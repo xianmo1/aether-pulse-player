@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Aether Pulse 桌面悬浮歌词</title>
+  <style>
+    :root {
+      --c1: #2ed9ff;
+      --c2: #ad47ff;
+      --c3: #ff61b8;
+      --font-scale: 1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+      user-select: none;
+    }
+    .hud {
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      padding: 10px 22px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      border: 1px solid transparent;
+      -webkit-app-region: drag;
+    }
+    body:not(.locked) .hud:hover {
+      background: rgba(8, 12, 28, 0.72);
+      border-color: rgba(155, 200, 255, 0.25);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(14px);
+    }
+    .toolbar {
+      position: absolute;
+      top: 6px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      opacity: 0;
+      transition: opacity 0.2s;
+      -webkit-app-region: no-drag;
+    }
+    body:not(.locked) .hud:hover .toolbar { opacity: 1; }
+    .meta {
+      font-size: 11px;
+      color: rgba(215, 232, 255, 0.75);
+      max-width: 52%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .btns {
+      display: flex;
+      gap: 5px;
+    }
+    .btns button {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border-radius: 99px;
+      height: 24px;
+      min-width: 24px;
+      padding: 0 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .btns button:hover {
+      background: rgba(46, 217, 255, 0.35);
+      border-color: var(--c1);
+    }
+    .main-line {
+      font-size: calc(30px * var(--font-scale));
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+      background-image: linear-gradient(
+        90deg,
+        #ffffff 0%,
+        var(--c1) var(--p, 0%),
+        var(--c3) var(--p, 0%),
+        rgba(242, 248, 255, 0.78) calc(var(--p, 0%) + 4%)
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-stroke: 0.6px rgba(6, 10, 24, 0.55);
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.92))
+              drop-shadow(0 0 14px color-mix(in srgb, var(--c1) 55%, transparent));
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 12px;
+    }
+    .sub-line {
+      margin-top: 4px;
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 500;
+      color: rgba(240, 246, 255, 0.92);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.85);
+      text-align: center;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="toolbar">
+      <div class="meta" id="meta">Aether Pulse 桌面悬浮歌词（拖动空白处移动）</div>
+      <div class="btns">
+        <button id="btnSmaller" title="缩小字号">A-</button>
+        <button id="btnLarger" title="放大字号">A+</button>
+        <button id="btnPrev" title="上一首">⏮</button>
+        <button id="btnPlay" title="播放/暂停">⏯</button>
+        <button id="btnNext" title="下一首">⏭</button>
+        <button id="btnLock" title="锁定穿透（需从右下角托盘菜单解锁）">🔒 穿透</button>
+        <button id="btnClose" title="关闭悬浮词">✕</button>
+      </div>
+    </div>
+    <div class="main-line" id="mainLine">♪ Aether Pulse · 星云律动 ♪</div>
+    <div class="sub-line" id="subLine">等待播放...</div>
+  </div>
+  <script>
+    let scale = 1.0;
+    const setScale = (s) => {
+      scale = Math.max(0.7, Math.min(1.5, s));
+      document.documentElement.style.setProperty('--font-scale', scale.toFixed(2));
+    };
+    document.getElementById('btnSmaller').onclick = () => setScale(scale - 0.1);
+    document.getElementById('btnLarger').onclick = () => setScale(scale + 0.1);
+    document.getElementById('btnPrev').onclick = () => window.lyricsBridge?.sendCommand('prev');
+    document.getElementById('btnPlay').onclick = () => window.lyricsBridge?.sendCommand('togglePlay');
+    document.getElementById('btnNext').onclick = () => window.lyricsBridge?.sendCommand('next');
+    document.getElementById('btnLock').onclick = () => window.lyricsBridge?.sendCommand('lock');
+    document.getElementById('btnClose').onclick = () => window.lyricsBridge?.sendCommand('close');
+
+    window.lyricsBridge?.onState((st) => {
+      if (st.colors && st.colors.length >= 3) {
+        document.documentElement.style.setProperty('--c1', st.colors[0]);
+        document.documentElement.style.setProperty('--c2', st.colors[1]);
+        document.documentElement.style.setProperty('--c3', st.colors[2]);
+      }
+      const mainEl = document.getElementById('mainLine');
+      mainEl.textContent = st.main || '♪ Aether Pulse ♪';
+      mainEl.style.setProperty('--p', `${Number(st.pct || 0).toFixed(1)}%`);
+      document.getElementById('subLine').textContent = st.sub || '';
+      document.getElementById('meta').textContent = `${st.title || 'Aether Pulse'}${st.artist ? ' · ' + st.artist : ''}`;
+      document.getElementById('btnPlay').textContent = st.playing ? '⏸' : '▶';
+    });
+
+    window.lyricsBridge?.onLockState((locked) => {
+      document.body.classList.toggle('locked', Boolean(locked));
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+// Aether Pulse — Spatial 3D Floating Lyrics Engine (LRC / YRC / QRC + Bilingual + Document PiP)
+
+function parseTimestamp(min, sec, frac = '0') {
+  const m = Number(min);
+  const s = Number(sec);
+  const f = frac.length === 3 ? Number(frac) / 1000 : Number(frac.padEnd(2, '0')) / 100;
+  return m * 60 + s + f;
+}
+
+export function parseLrc(text = '') {
+  const lines = [];
+  const timeTagRe = /\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const matches = [...trimmed.matchAll(timeTagRe)];
+    if (matches.length === 0) continue;
+    const content = trimmed.replace(timeTagRe, '').trim();
+    if (!content) continue;
+    for (const m of matches) {
+      lines.push({
+        time: parseTimestamp(m[1], m[2], m[3] || '0'),
+        duration: 0,
+        text: content,
+        trans: '',
+        words: null,
+      });
+    }
+  }
+  lines.sort((a, b) => a.time - b.time);
+  for (let i = 0; i < lines.length; i++) {
+    const next = lines[i + 1];
+    lines[i].duration = next ? Math.max(0.8, Math.min(12, next.time - lines[i].time)) : 5.0;
+  }
+  return lines;
+}
+
+export function parseYrc(text = '') {
+  const lines = [];
+  const lineRe = /^\[(\d+),(\d+)\](.*)$/;
+  const wordRe = /\((\d+),(\d+),\d+\)([^(]*)/g;
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const m = rawLine.trim().match(lineRe);
+    if (!m) continue;
+    const startSec = Number(m[1]) / 1000;
+    const durSec = Number(m[2]) / 1000;
+    const body = m[3] || '';
+    const words = [];
+    let fullText = '';
+    for (const wm of body.matchAll(wordRe)) {
+      const wStart = Number(wm[1]) / 1000;
+      const wDur = Number(wm[2]) / 1000;
+      const wText = wm[3] || '';
+      if (!wText) continue;
+      words.push({ start: wStart, duration: Math.max(0.05, wDur), text: wText });
+      fullText += wText;
+    }
+    if (!fullText.trim()) continue;
+    lines.push({
+      time: startSec,
+      duration: Math.max(0.5, durSec),
+      text: fullText.trim(),
+      trans: '',
+      words,
+    });
+  }
+  lines.sort((a, b) => a.time - b.time);
+  return lines;
+}
+
+export function parseQrc(text = '') {
+  const lines = [];
+  const lineRe = /^\[(\d+),(\d+)\](.*)$/;
+  const wordRe = /([^(]+)\((\d+),(\d+)\)/g;
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const m = rawLine.trim().match(lineRe);
+    if (!m) continue;
+    const startSec = Number(m[1]) / 1000;
+    const durSec = Number(m[2]) / 1000;
+    const body = m[3] || '';
+    const words = [];
+    let fullText = '';
+    for (const wm of body.matchAll(wordRe)) {
+      const wText = wm[1] || '';
+      const wStart = Number(wm[2]) / 1000;
+      const wDur = Number(wm[3]) / 1000;
+      if (!wText) continue;
+      words.push({ start: wStart, duration: Math.max(0.05, wDur), text: wText });
+      fullText += wText;
+    }
+    if (!fullText.trim()) continue;
+    lines.push({
+      time: startSec,
+      duration: Math.max(0.5, durSec),
+      text: fullText.trim(),
+      trans: '',
+      words,
+    });
+  }
+  lines.sort((a, b) => a.time - b.time);
+  return lines;
+}
+
+export function parseKrc(text = '') {
+  const lines = [];
+  const lineRe = /^\[(\d+),(\d+)\](.*)$/;
+  const wordRe = /<(\d+),(\d+),\d+>([^<]*)/g;
+  for (const rawLine of String(text).split(/\r?\n/)) {
+    const m = rawLine.trim().match(lineRe);
+    if (!m) continue;
+    const startSec = Number(m[1]) / 1000;
+    const durSec = Number(m[2]) / 1000;
+    const body = m[3] || '';
+    const words = [];
+    let fullText = '';
+    for (const wm of body.matchAll(wordRe)) {
+      const wStart = startSec + Number(wm[1]) / 1000;
+      const wDur = Number(wm[2]) / 1000;
+      const wText = wm[3] || '';
+      if (!wText) continue;
+      words.push({ start: wStart, duration: Math.max(0.05, wDur), text: wText });
+      fullText += wText;
+    }
+    if (!fullText.trim()) continue;
+    lines.push({
+      time: startSec,
+      duration: Math.max(0.5, durSec),
+      text: fullText.trim(),
+      trans: '',
+      words,
+    });
+  }
+  lines.sort((a, b) => a.time - b.time);
+  return lines;
+}
+
+export function buildUnifiedLyrics({ lrc = '', tlyric = '', yrc = '', qrc = '', krc = '' } = {}) {
+  let primary = [];
+  if (yrc && yrc.includes('](')) primary = parseYrc(yrc);
+  if (primary.length === 0 && qrc && /\(\d+,\d+\)/.test(qrc)) primary = parseQrc(qrc);
+  if (primary.length === 0 && krc && /<\d+,\d+,\d+>/.test(krc)) primary = parseKrc(krc);
+  if (primary.length === 0 && lrc) primary = parseLrc(lrc);
+
+  const transLines = tlyric ? parseLrc(tlyric) : [];
+  if (transLines.length > 0 && primary.length > 0) {
+    for (const line of primary) {
+      let best = null;
+      let bestDiff = 0.55;
+      for (const tl of transLines) {
+        const diff = Math.abs(tl.time - line.time);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          best = tl;
+        }
+      }
+      if (best && best.text !== line.text) {
+        line.trans = best.text;
+      }
+    }
+  }
+  return primary;
+}
+
+export class FloatingLyricsEngine {
+  constructor(stageEl, { onSeek, onLineChange } = {}) {
+    this.stageEl = stageEl;
+    this.onSeek = onSeek || (() => {});
+    this.onLineChange = onLineChange || (() => {});
+    this.lines = [];
+    this.nodes = [];
+    this.activeIndex = -1;
+    this.mode = 'spatial'; // 'spatial' | 'orbit' | 'floatbox'
+    this.showTranslation = true;
+    this.parallax = { x: 0, y: 0, tx: 0, ty: 0 };
+    this.time = 0;
+
+    // Document PiP desktop floating window state
+    this.pipWindow = null;
+    this.pipMainEl = null;
+    this.pipSubEl = null;
+    this.pipTrackEl = null;
+    this.currentTrackMeta = { title: '', artist: '' };
+    this.lastDesktopPushAt = 0;
+    this.activeColors = ['#2ed9ff', '#ad47ff', '#ff61b8'];
+    this.isPlayingFlag = false;
+  }
+
+  setDesktopVisualState({ colors, playing } = {}) {
+    if (colors) this.activeColors = colors;
+    if (typeof playing === 'boolean') this.isPlayingFlag = playing;
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.stageEl.dataset.mode = mode;
+    this.renderLinesDom();
+  }
+
+  setShowTranslation(show) {
+    this.showTranslation = show;
+    this.stageEl.classList.toggle('hide-trans', !show);
+  }
+
+  setTrackMeta(meta) {
+    this.currentTrackMeta = meta || { title: '', artist: '' };
+    if (this.pipTrackEl) {
+      this.pipTrackEl.textContent = `${this.currentTrackMeta.title || 'Aether Pulse'} · ${this.currentTrackMeta.artist || ''}`;
+    }
+  }
+
+  setPointer(normX, normY) {
+    this.parallax.tx = (normX - 0.5) * 2;
+    this.parallax.ty = (normY - 0.5) * 2;
+  }
+
+  setLyrics(lyricPayload) {
+    if (Array.isArray(lyricPayload)) {
+      this.lines = lyricPayload;
+    } else {
+      this.lines = buildUnifiedLyrics(lyricPayload || {});
+    }
+    this.activeIndex = -1;
+    this.renderLinesDom();
+  }
+
+  renderLinesDom() {
+    this.stageEl.innerHTML = '';
+    this.nodes = [];
+
+    if (!this.lines || this.lines.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'lyric-empty-floating';
+      empty.innerHTML = `
+        <div class="lyric-empty-title">纯音乐 / 暂无同步歌词</div>
+        <div class="lyric-empty-sub">沉浸于 72,000+ 实时声场粒子之中 · 可拖入 .lrc 文件加载歌词</div>
+      `;
+      this.stageEl.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    this.lines.forEach((line, idx) => {
+      const el = document.createElement('div');
+      el.className = 'float-lyric-line';
+      el.dataset.index = String(idx);
+      // Deterministic per-line buoyancy seed
+      const seed = ((idx * 1.6180339) % 1) * Math.PI * 2;
+      el.dataset.seed = seed.toFixed(4);
+
+      const mainWrap = document.createElement('div');
+      mainWrap.className = 'float-lyric-main';
+
+      if (line.words && line.words.length > 0) {
+        const wordEls = line.words.map((w) => {
+          const span = document.createElement('span');
+          span.className = 'lyric-word';
+          span.textContent = w.text;
+          span.style.setProperty('--p', '0%');
+          mainWrap.appendChild(span);
+          return { el: span, start: w.start, duration: w.duration };
+        });
+        el._wordEls = wordEls;
+      } else {
+        const span = document.createElement('span');
+        span.className = 'lyric-line-sweep';
+        span.textContent = line.text;
+        span.style.setProperty('--p', '0%');
+        mainWrap.appendChild(span);
+        el._sweepEl = span;
+      }
+
+      el.appendChild(mainWrap);
+
+      if (line.trans) {
+        const transEl = document.createElement('div');
+        transEl.className = 'float-lyric-trans';
+        transEl.textContent = line.trans;
+        el.appendChild(transEl);
+      }
+
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onSeek(line.time);
+      });
+
+      frag.appendChild(el);
+      this.nodes.push(el);
+    });
+    this.stageEl.appendChild(frag);
+  }
+
+  findActiveIndex(currentTime) {
+    if (!this.lines.length) return -1;
+    let lo = 0;
+    let hi = this.lines.length - 1;
+    let ans = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.lines[mid].time <= currentTime + 0.08) {
+        ans = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return ans;
+  }
+
+  update(dt, currentTime, audio) {
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    this.time += safeDt;
+    this.parallax.x += (this.parallax.tx - this.parallax.x) * Math.min(1, safeDt * 5);
+    this.parallax.y += (this.parallax.ty - this.parallax.y) * Math.min(1, safeDt * 5);
+
+    if (!this.lines.length || !this.nodes.length) return;
+
+    const newIdx = this.findActiveIndex(currentTime);
+    const beat = audio?.beatPulse || 0;
+    const mid = audio?.mid || 0;
+
+    if (newIdx !== this.activeIndex) {
+      this.activeIndex = newIdx;
+      const activeEl = this.nodes[newIdx];
+      const activeLine = this.lines[newIdx];
+      if (activeEl) {
+        const rect = activeEl.getBoundingClientRect();
+        this.onLineChange(rect, activeLine, newIdx);
+      }
+      this.updatePipWindow(activeLine, 0);
+    }
+
+    const activeIdx = Math.max(0, this.activeIndex);
+    const isOrbit = this.mode === 'orbit';
+    const isFloatBox = this.mode === 'floatbox';
+
+    for (let i = 0; i < this.nodes.length; i++) {
+      const el = this.nodes[i];
+      const line = this.lines[i];
+      const offset = i - activeIdx;
+      const absOff = Math.abs(offset);
+
+      const maxVisible = isFloatBox ? 1 : isOrbit ? 2 : 4;
+      if (absOff > maxVisible) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        el.style.visibility = 'hidden';
+        continue;
+      }
+
+      el.style.visibility = 'visible';
+      el.style.pointerEvents = 'auto';
+      const isActive = offset === 0;
+      el.classList.toggle('is-active', isActive);
+      el.classList.toggle('is-past', offset < 0);
+
+      const seed = Number(el.dataset.seed || 0);
+      // Organic zero-gravity floating drift
+      const floatY = Math.sin(this.time * (isActive ? 1.55 : 1.1) + seed) * (isActive ? 5.5 : 8.5);
+      const floatX = Math.cos(this.time * 0.85 + seed * 1.7) * (isActive ? 4.0 : 12.0 + absOff * 6.0);
+      const floatRot = Math.sin(this.time * 0.7 + seed) * (isActive ? 0.45 : 1.4);
+
+      let tx = floatX;
+      let ty = offset * 100 + floatY;
+      let tz = isActive ? 46 : -absOff * 78;
+      let scale = isActive ? 1.0 + beat * 0.042 + mid * 0.025 : Math.max(0.68, 1.0 - absOff * 0.13);
+      let blur = isActive ? 0 : Math.min(5.5, absOff * 1.45);
+      let opacity = isActive ? 1.0 : Math.max(0.14, 0.76 - absOff * 0.21);
+      let rotX = -offset * 5.5 + this.parallax.y * -4.5;
+      let rotY = this.parallax.x * 6.5;
+
+      if (isOrbit) {
+        // Curved cinematic orbital arc layout
+        tx = offset * 120 + floatX * 1.4;
+        ty = offset * 116 + floatY;
+        tz = isActive ? 65 : -absOff * 130;
+        rotY = offset * -14 + this.parallax.x * 8;
+        scale = isActive ? 1.12 + beat * 0.05 : Math.max(0.62, 0.82 - absOff * 0.14);
+        opacity = isActive ? 1.0 : Math.max(0.12, 0.52 - absOff * 0.2);
+      } else if (isFloatBox) {
+        // Minimal floating focus (only current + next gentle preview)
+        tx = floatX * 0.5;
+        ty = offset * 56 + floatY * 0.5;
+        tz = isActive ? 20 : -30;
+        blur = isActive ? 0 : 1.5;
+        scale = isActive ? 1.04 + beat * 0.03 : 0.78;
+        opacity = isActive ? 1.0 : offset === 1 ? 0.45 : 0.0;
+      }
+
+      el.style.opacity = opacity.toFixed(3);
+      el.style.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
+      el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${floatRot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+
+      // Update karaoke sweep progress
+      if (isActive) {
+        let linePct = 0;
+        if (el._wordEls) {
+          let doneWords = 0;
+          for (const w of el._wordEls) {
+            const wp = Math.max(0, Math.min(1, (currentTime - w.start) / Math.max(0.05, w.duration)));
+            w.el.style.setProperty('--p', `${(wp * 100).toFixed(1)}%`);
+            doneWords += wp;
+          }
+          linePct = (doneWords / el._wordEls.length) * 100;
+        } else if (el._sweepEl) {
+          const p = Math.max(0, Math.min(1, (currentTime - line.time) / Math.max(0.5, line.duration)));
+          linePct = p * 100;
+          el._sweepEl.style.setProperty('--p', `${linePct.toFixed(1)}%`);
+        }
+        this.updatePipWindow(line, linePct);
+      } else if (offset < 0) {
+        if (el._wordEls) {
+          for (const w of el._wordEls) w.el.style.setProperty('--p', '100%');
+        } else if (el._sweepEl) {
+          el._sweepEl.style.setProperty('--p', '100%');
+        }
+      } else {
+        if (el._wordEls) {
+          for (const w of el._wordEls) w.el.style.setProperty('--p', '0%');
+        } else if (el._sweepEl) {
+          el._sweepEl.style.setProperty('--p', '0%');
+        }
+      }
+    }
+  }
+
+  updatePipWindow(line, pct = 0) {
+    if (window.aetherDesktop?.isDesktop) {
+      const now = performance.now();
+      if (now - this.lastDesktopPushAt >= 36) {
+        this.lastDesktopPushAt = now;
+        window.aetherDesktop.pushLyricState({
+          main: line?.text || '♪ Aether Pulse ♪',
+          sub: line?.trans || '',
+          pct,
+          title: this.currentTrackMeta.title || 'Aether Pulse',
+          artist: this.currentTrackMeta.artist || '',
+          playing: this.isPlayingFlag,
+          colors: this.activeColors,
+        });
+      }
+    }
+    if (!this.pipWindow || this.pipWindow.closed) return;
+    if (this.pipMainEl) {
+      this.pipMainEl.textContent = line?.text || '♪ Aether Pulse ♪';
+      this.pipMainEl.style.setProperty('--p', `${pct.toFixed(1)}%`);
+    }
+    if (this.pipSubEl) {
+      this.pipSubEl.textContent = line?.trans || '';
+    }
+  }
+
+  async openDesktopPip({ onTogglePlay, onNext, onPrev } = {}) {
+    if (this.pipWindow && !this.pipWindow.closed) {
+      this.pipWindow.close();
+      this.pipWindow = null;
+      return false;
+    }
+
+    const htmlStyles = `
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        background: radial-gradient(circle at 20% 20%, #1b1642 0%, #090b1a 70%, #05060f 100%);
+        color: #f4f7ff;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 12px 18px;
+        overflow: hidden;
+        user-select: none;
+      }
+      .meta {
+        font-size: 11px;
+        color: rgba(185, 210, 255, 0.72);
+        letter-spacing: 0.08em;
+        margin-bottom: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+      .main {
+        font-size: 22px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.3;
+        background: linear-gradient(90deg, #5ce1ff var(--p, 0%), #e893ff var(--p, 0%), rgba(255,255,255,0.45) calc(var(--p, 0%) + 6%));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 0 12px rgba(92, 225, 255, 0.45));
+      }
+      .sub {
+        font-size: 13px;
+        color: rgba(220, 232, 255, 0.75);
+        margin-top: 4px;
+        text-align: center;
+      }
+      .ctrl {
+        position: fixed;
+        bottom: 6px;
+        right: 10px;
+        display: flex;
+        gap: 6px;
+        opacity: 0.25;
+        transition: opacity 0.2s;
+      }
+      body:hover .ctrl { opacity: 1; }
+      .ctrl button {
+        background: rgba(255,255,255,0.12);
+        border: 1px solid rgba(255,255,255,0.18);
+        color: #fff;
+        border-radius: 999px;
+        width: 26px;
+        height: 26px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .ctrl button:hover { background: rgba(92,225,255,0.35); }
+    `;
+
+    let win = null;
+    if ('documentPictureInPicture' in window) {
+      win = await window.documentPictureInPicture.requestWindow({
+        width: 560,
+        height: 126,
+      });
+    } else {
+      win = window.open('', 'AetherPulseLyrics', 'width=560,height=126,menubar=no,toolbar=no,location=no,status=no');
+    }
+    if (!win) return false;
+
+    this.pipWindow = win;
+    const doc = win.document;
+    doc.title = 'Aether Pulse 悬浮歌词';
+    doc.head.innerHTML = `<style>${htmlStyles}</style>`;
+    doc.body.innerHTML = `
+      <div class="meta" id="pipTrack"></div>
+      <div class="main" id="pipMain">♪ 等待播放 ♪</div>
+      <div class="sub" id="pipSub"></div>
+      <div class="ctrl">
+        <button id="pipPrev" title="上一首">⏮</button>
+        <button id="pipPlay" title="播放/暂停">⏯</button>
+        <button id="pipNext" title="下一首">⏭</button>
+      </div>
+    `;
+
+    this.pipTrackEl = doc.getElementById('pipTrack');
+    this.pipMainEl = doc.getElementById('pipMain');
+    this.pipSubEl = doc.getElementById('pipSub');
+
+    this.setTrackMeta(this.currentTrackMeta);
+    const activeLine = this.lines[this.activeIndex];
+    if (activeLine) this.updatePipWindow(activeLine, 50);
+
+    doc.getElementById('pipPrev')?.addEventListener('click', () => onPrev?.());
+    doc.getElementById('pipPlay')?.addEventListener('click', () => onTogglePlay?.());
+    doc.getElementById('pipNext')?.addEventListener('click', () => onNext?.());
+
+    win.addEventListener('pagehide', () => {
+      this.pipWindow = null;
+    });
+    return true;
+  }
+}

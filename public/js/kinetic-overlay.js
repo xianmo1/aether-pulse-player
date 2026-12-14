@@ -1,0 +1,355 @@
+// Aether Pulse — Canvas2D Liquid-Glass Refraction & Fluid Silk Overlay
+// Zero harsh flicker / zero lightning strobe: smooth water-ripple rings, buoyant glass pearls,
+// continuous fluid ribbon wave horizon, and smooth organic orbital harmonic wave
+
+export class KineticOverlay {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.pearls = [];
+    this.ripples = [];
+    this.ribbons = [];
+    this.smoothBins = new Float32Array(64);
+    this.colors = ['#52dbff', '#9473ff', '#f28fe0'];
+    this.showHorizon = true;
+    this.showHalo = false;
+    this.showMeteors = false;
+    this.haloAnchor = null;
+    this.time = 0;
+    this.nextPearlIn = 0.25;
+    this.resize();
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = dpr;
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.canvas.width = Math.max(1, Math.floor(this.width * dpr));
+    this.canvas.height = Math.max(1, Math.floor(this.height * dpr));
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  setColors(hexList) {
+    if (Array.isArray(hexList) && hexList.length >= 3) {
+      this.colors = hexList;
+    }
+  }
+
+  setHaloAnchor(anchor) {
+    this.haloAnchor = anchor;
+  }
+
+  spawnRipple(x, y, { maxRadius = 380, color = null, lineWidth = 2.0, alpha = 0.52 } = {}) {
+    this.ripples.push({
+      x,
+      y,
+      radius: 26,
+      maxRadius,
+      progress: 0,
+      speed: 0.62,
+      baseAlpha: alpha,
+      lineWidth,
+      color: color || this.colors[Math.floor(Math.random() * this.colors.length)],
+    });
+    if (this.ripples.length > 12) this.ripples.shift();
+  }
+
+  spawnPearls(x, y, count = 8, { speed = 85, upward = true } = {}) {
+    for (let i = 0; i < count; i++) {
+      const angle = upward
+        ? -Math.PI * 0.5 + (Math.random() - 0.5) * 1.8
+        : Math.random() * Math.PI * 2;
+      const spd = (0.25 + Math.random() * 0.7) * speed;
+      this.pearls.push({
+        x: x + (Math.random() - 0.5) * 24,
+        y: y + (Math.random() - 0.5) * 24,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - (upward ? 14 : 0),
+        age: 0,
+        maxAge: 1.4 + Math.random() * 1.3,
+        radius: 1.3 + Math.random() * 2.2,
+        phase: Math.random() * Math.PI * 2,
+        color: this.colors[Math.floor(Math.random() * this.colors.length)],
+      });
+    }
+    if (this.pearls.length > 90) {
+      this.pearls.splice(0, this.pearls.length - 90);
+    }
+  }
+
+  spawnTrail(x, y, vx = 0, vy = 0) {
+    if (!this.showMeteors) return;
+    this.pearls.push({
+      x: x + (Math.random() - 0.5) * 10,
+      y: y + (Math.random() - 0.5) * 10,
+      vx: vx * 0.06 + (Math.random() - 0.5) * 20,
+      vy: vy * 0.06 - 12 - Math.random() * 18,
+      age: 0,
+      maxAge: 0.9 + Math.random() * 0.6,
+      radius: 1.2 + Math.random() * 1.8,
+      phase: Math.random() * Math.PI * 2,
+      color: this.colors[Math.floor(Math.random() * this.colors.length)],
+    });
+    if (this.pearls.length > 90) this.pearls.shift();
+  }
+
+  emitLyricStardust(rect, count = 18) {
+    if (!rect || rect.width <= 0) return;
+    for (let i = 0; i < count; i++) {
+      const rx = rect.left + Math.random() * rect.width;
+      const ry = rect.top + Math.random() * rect.height;
+      this.pearls.push({
+        x: rx,
+        y: ry,
+        vx: (Math.random() - 0.5) * 26,
+        vy: -18 - Math.random() * 44,
+        age: 0,
+        maxAge: 1.6 + Math.random() * 1.4,
+        radius: 1.8 + Math.random() * 4.0,
+        phase: Math.random() * Math.PI * 2,
+        color: this.colors[i % this.colors.length],
+      });
+    }
+  }
+
+  // Subtle, luxury liquid-glass beat response: single serene ripple + minimal delicate glints
+  onBeat(intensity = 1.0, centerX = null, centerY = null) {
+    const cx = centerX ?? (this.haloAnchor ? this.haloAnchor.x : this.width * 0.5);
+    const cy = centerY ?? (this.haloAnchor ? this.haloAnchor.y : this.height * 0.48);
+
+    this.spawnRipple(cx, cy, {
+      maxRadius: 210 + intensity * 160,
+      lineWidth: 1.35,
+      alpha: 0.24,
+      color: this.colors[0],
+    });
+    if (this.showMeteors) {
+      this.spawnPearls(cx, cy, Math.round(4 + intensity * 4), {
+        speed: 65 + intensity * 45,
+        upward: false,
+      });
+    }
+  }
+
+  onSnare(intensity = 0.7) {
+    if (!this.showMeteors) return;
+    const cx = this.haloAnchor ? this.haloAnchor.x : this.width * 0.5;
+    const cy = this.haloAnchor ? this.haloAnchor.y : this.height * 0.48;
+    this.spawnPearls(cx, cy, Math.round(3 + intensity * 3), {
+      speed: 55,
+      upward: true,
+    });
+  }
+
+  // Continuous closed organic fluid spline wave breathing gracefully around the embedded cover
+  renderFluidOrbitalWave(ctx, audio) {
+    if (!this.showHalo) return;
+    const cx = this.haloAnchor ? this.haloAnchor.x : this.width * 0.5;
+    const cy = this.haloAnchor ? this.haloAnchor.y : this.height * 0.48;
+    const baseR = this.haloAnchor
+      ? this.haloAnchor.radius
+      : Math.min(this.width, this.height) * 0.25;
+
+    const bass = audio?.bass || 0;
+    const beat = audio?.beatPulse || 0;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Draw 2 soft layered organic fluid glass contour waves
+    for (let layer = 0; layer < 2; layer++) {
+      const pts = 72;
+      const coords = [];
+      const phaseShift = layer * 1.6;
+      const rBase = baseR * (layer === 0 ? 1.02 : 1.10) * (1.0 + bass * 0.055 + beat * 0.055);
+      for (let i = 0; i < pts; i++) {
+        const a = (i / pts) * Math.PI * 2;
+        const mirror = i < pts / 2 ? i : pts - i;
+        const bin = Math.min(54, Math.floor((mirror / (pts / 2)) * 44));
+        const val = this.smoothBins[bin] || 0;
+        const organic =
+          Math.sin(a * 4.0 + this.time * (layer === 0 ? 1.1 : -0.85) + phaseShift) * (6 + bass * 10) +
+          val * (layer === 0 ? 34 : 24);
+        const r = rBase + organic;
+        coords.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+      }
+
+      ctx.beginPath();
+      for (let i = 0; i < pts; i++) {
+        const p0 = coords[i];
+        const p1 = coords[(i + 1) % pts];
+        const mx = (p0.x + p1.x) * 0.5;
+        const my = (p0.y + p1.y) * 0.5;
+        if (i === 0) ctx.moveTo(mx, my);
+        else ctx.quadraticCurveTo(p0.x, p0.y, mx, my);
+      }
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(-rBase, -rBase, rBase, rBase);
+      grad.addColorStop(0, this.colors[0]);
+      grad.addColorStop(0.5, this.colors[1]);
+      grad.addColorStop(1, this.colors[2]);
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = layer === 0 ? 2.2 : 1.3;
+      ctx.globalAlpha = layer === 0 ? 0.52 + bass * 0.25 : 0.28 + bass * 0.18;
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = this.colors[layer === 0 ? 0 : 2];
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Silky continuous multi-layer liquid glass audio wave along bottom horizon (replaces harsh bars!)
+  renderLiquidHorizon(ctx) {
+    if (!this.showHorizon) return;
+    const baseY = this.height - 102;
+    const spanW = Math.min(this.width * 0.78, 1020);
+    const startX = (this.width - spanW) * 0.5;
+    const segs = 54;
+    const step = spanW / segs;
+
+    ctx.save();
+    for (let layer = 0; layer < 2; layer++) {
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const envelope = Math.sin(t * Math.PI); // Smooth tapered ends
+        const distMid = Math.abs(t - 0.5) * 2.0;
+        const bin = Math.min(56, Math.floor(distMid * 42));
+        const val = this.smoothBins[bin] || 0;
+        const flow =
+          Math.sin(t * 9.0 + this.time * (layer === 0 ? 1.8 : -1.35) + layer * 2.1) * 5.5;
+        const h = (val * (layer === 0 ? 64 : 42) + 8 + flow) * Math.pow(envelope, 1.35);
+        pts.push({ x: startX + i * step, y: baseY - Math.max(0, h) });
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, baseY);
+      ctx.lineTo(pts[0].x, pts[0].y);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+        const my = (pts[i].y + pts[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      ctx.lineTo(pts[pts.length - 1].x, baseY);
+      ctx.closePath();
+
+      const fillGrad = ctx.createLinearGradient(startX, baseY - 70, startX + spanW, baseY);
+      fillGrad.addColorStop(0, this.colors[0]);
+      fillGrad.addColorStop(0.5, this.colors[1]);
+      fillGrad.addColorStop(1, this.colors[2]);
+
+      ctx.fillStyle = fillGrad;
+      ctx.globalAlpha = layer === 0 ? 0.16 : 0.10;
+      ctx.fill();
+
+      // Glossy top meniscus line of the liquid wave
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+        const my = (pts[i].y + pts[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      ctx.strokeStyle = fillGrad;
+      ctx.lineWidth = layer === 0 ? 2.0 : 1.2;
+      ctx.globalAlpha = layer === 0 ? 0.65 : 0.36;
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = this.colors[layer === 0 ? 0 : 2];
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  render(dt, audio) {
+    const ctx = this.ctx;
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    this.time += safeDt;
+
+    // Smooth spectrum bins so waves glide like thick liquid crystal
+    if (audio?.bins64) {
+      for (let i = 0; i < 64; i++) {
+        this.smoothBins[i] += (audio.bins64[i] - this.smoothBins[i]) * Math.min(1, safeDt * 10);
+      }
+    }
+
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.globalCompositeOperation = 'screen';
+
+    // Gentle buoyant ambient liquid-glass dewdrop pearls
+    if (this.showMeteors) {
+      this.nextPearlIn -= safeDt * (1.0 + (audio?.energy || 0) * 1.4);
+      if (this.nextPearlIn <= 0) {
+        this.spawnPearls(Math.random() * this.width, this.height - 95, 1, {
+          speed: 35 + Math.random() * 35,
+          upward: true,
+        });
+        this.nextPearlIn = 0.22 + Math.random() * 0.35;
+      }
+    }
+
+    // 1. Organic Fluid Orbital Halo Wave
+    this.renderFluidOrbitalWave(ctx, audio);
+
+    // 2. Smooth Refractive Water-Ripple Rings
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const r = this.ripples[i];
+      r.progress += safeDt * r.speed;
+      if (r.progress >= 1.0) {
+        this.ripples.splice(i, 1);
+        continue;
+      }
+      const ease = 1.0 - Math.pow(1.0 - r.progress, 3);
+      const curR = 24 + (r.maxRadius - 24) * ease;
+      const alpha = Math.sin(r.progress * Math.PI) * r.baseAlpha;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, curR, 0, Math.PI * 2);
+      ctx.strokeStyle = r.color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = r.lineWidth * (1.0 - r.progress * 0.55);
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = r.color;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Translucent Liquid Glass Dewdrop Pearls (with glossy specular crescent!)
+    for (let i = this.pearls.length - 1; i >= 0; i--) {
+      const p = this.pearls[i];
+      p.age += safeDt;
+      if (p.age >= p.maxAge) {
+        this.pearls.splice(i, 1);
+        continue;
+      }
+      const lifeRatio = p.age / p.maxAge;
+      const alpha = Math.sin(lifeRatio * Math.PI) * 0.72;
+      p.vx *= Math.pow(0.45, safeDt);
+      p.vy *= Math.pow(0.55, safeDt);
+      p.x += (p.vx + Math.sin(this.time * 1.8 + p.phase) * 14) * safeDt;
+      p.y += (p.vy - 18) * safeDt;
+
+      const rad = p.radius * (0.75 + 0.35 * Math.sin(lifeRatio * Math.PI));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 1.8);
+      g.addColorStop(0, 'rgba(255,255,255,0.75)');
+      g.addColorStop(0.42, p.color);
+      g.addColorStop(1, 'rgba(255,255,255,0.0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Silky Liquid Horizon Wave
+    this.renderLiquidHorizon(ctx);
+
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}

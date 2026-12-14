@@ -1,0 +1,82 @@
+{
+  "name": "aether-pulse-player",
+  "version": "1.0.0",
+  "description": "Aether Pulse — Apple Liquid Glass 89K+ Starlight Particle & 3D Floating Lyrics Desktop Music Player (NetEase / QQ / KuGou)",
+  "author": "Aether Pulse",
+  "license": "MIT",
+  "type": "module",
+  "main": "electron/main.mjs",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "icon": "node scripts/generate-icon.mjs",
+    "desktop": "electron .",
+    "build:win": "npm run icon && electron-builder --win nsis portable",
+    "build:dir": "npm run icon && electron-builder --win --dir"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "build": {
+    "appId": "com.aetherpulse.player",
+    "productName": "Aether Pulse",
+    "copyright": "Copyright © 2026 Aether Pulse",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "public/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json",
+      "!data/**"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aether Pulse",
+      "uninstallDisplayName": "Aether Pulse 音乐播放器",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "artifactName": "Aether-Pulse-Setup-${version}.exe",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "language": "2052"
+    },
+    "portable": {
+      "artifactName": "Aether-Pulse-Portable-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
