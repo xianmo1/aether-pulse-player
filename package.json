@@ -11,8 +11,8 @@
     "dev": "node --watch server/index.mjs",
     "icon": "node scripts/generate-icon.mjs",
     "desktop": "electron .",
-    "build:win": "npm run icon && electron-builder --win nsis portable",
-    "build:dir": "npm run icon && electron-builder --win --dir"
+    "build:win": "npm run icon && electron-builder --win nsis portable --publish never",
+    "build:dir": "npm run icon && electron-builder --win --dir --publish never"
   },
   "engines": {
     "node": ">=20.0.0"
