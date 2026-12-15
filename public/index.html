@@ -2,7 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aether Pulse" />
+  <meta name="theme-color" content="#060914" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <title>AETHER PULSE · 液态玻璃流体粒子与空间浮动歌词播放器</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -82,6 +88,7 @@
     </form>
 
     <div class="header-actions">
+      <button class="pill-btn mobile-only-btn" id="btnMobileFx" title="视觉与液态玻璃调节">✦ 视觉</button>
       <button class="pill-btn" id="btnDrawerToggle" title="音乐库与歌单">
         <span class="dot-cyan"></span>音乐库
       </button>
@@ -103,8 +110,15 @@
     </div>
   </header>
 
-  <!-- Left Liquid Glass Visual Control Rail -->
+  <!-- Left Liquid Glass Visual Control Rail (slides up as iOS Sheet on mobile) -->
   <aside class="fx-rail glass-panel" id="fxRail">
+    <div class="mobile-sheet-head">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-head-row">
+        <span>粒子宇宙与液态玻璃调节</span>
+        <button class="close-btn" id="btnCloseFxSheet" title="关闭">✕</button>
+      </div>
+    </div>
     <div class="rail-section">
       <div class="rail-label">
         <span>流体宇宙 (1-8)</span>
@@ -432,6 +446,14 @@
             <input id="kgApiBaseInput" type="text" placeholder="例如 http://localhost:3001" />
             <button class="mini-btn kg-accent" id="btnKgSaveConfig">保存酷狗音乐配置</button>
           </details>
+        </div>
+      </div>
+
+      <div class="modal-gateway-row">
+        <label for="gatewayBaseInput">iOS / 远程音乐网关地址（留空使用本机同源；iOS 独立安装版填局域网电脑或云端地址，如 http://192.168.1.x:3920）</label>
+        <div class="gateway-input-group">
+          <input id="gatewayBaseInput" type="text" placeholder="留空默认当前服务，例如 http://192.168.1.10:3920" />
+          <button class="mini-btn accent" id="btnSaveGateway">保存网关</button>
         </div>
       </div>
 

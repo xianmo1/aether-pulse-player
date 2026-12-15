@@ -1,0 +1,17 @@
+{
+  "appId": "com.aetherpulse.ios",
+  "appName": "Aether Pulse",
+  "webDir": "public",
+  "server": {
+    "iosScheme": "https",
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false,
+    "backgroundColor": "#060914",
+    "preferredContentMode": "mobile"
+  }
+}

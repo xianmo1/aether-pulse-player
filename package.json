@@ -8,11 +8,14 @@
   "main": "electron/main.mjs",
   "scripts": {
     "start": "node server/index.mjs",
+    "start:lan": "node -e \"process.env.HOST='0.0.0.0'; import('./server/index.mjs')\"",
     "dev": "node --watch server/index.mjs",
     "icon": "node scripts/generate-icon.mjs",
     "desktop": "electron .",
     "build:win": "npm run icon && electron-builder --win nsis portable --publish never",
-    "build:dir": "npm run icon && electron-builder --win --dir --publish never"
+    "build:dir": "npm run icon && electron-builder --win --dir --publish never",
+    "ios:sync": "cap sync ios",
+    "ios:open": "cap open ios"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -78,5 +81,10 @@
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
   }
 }

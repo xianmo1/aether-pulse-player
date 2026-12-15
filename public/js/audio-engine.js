@@ -755,8 +755,14 @@ export class AudioEngine {
 // Extract vibrant harmonious 3-color palette from album cover URL via local CORS proxy
 export async function extractPaletteFromCover(coverUrl) {
   if (!coverUrl) return null;
+  let gatewayBase = '';
+  try {
+    gatewayBase = (localStorage.getItem('aether_gateway_base') || '').trim().replace(/\/+$/, '');
+  } catch {
+    gatewayBase = '';
+  }
   const src = coverUrl.startsWith('http')
-    ? `/api/proxy/image?url=${encodeURIComponent(coverUrl)}`
+    ? `${gatewayBase}/api/proxy/image?url=${encodeURIComponent(coverUrl)}`
     : coverUrl;
 
   return new Promise((resolve) => {

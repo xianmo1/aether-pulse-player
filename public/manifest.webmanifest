@@ -1,0 +1,18 @@
+{
+  "name": "Aether Pulse · 星云律动",
+  "short_name": "Aether Pulse",
+  "description": "Apple 液态玻璃 3D 粒子与空间浮动歌词音乐播放器（网易云 / QQ / 酷狗）",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060914",
+  "theme_color": "#060914",
+  "icons": [
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

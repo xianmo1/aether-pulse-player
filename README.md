@@ -31,11 +31,29 @@
 
 ---
 
-## 下载桌面安装版（Windows x64）
+## 下载桌面安装版与 iOS 适配版
 
+### Windows x64 桌面安装版
 前往 **[Releases](../../releases)** 下载最新安装包：
 - **`Aether-Pulse-Setup-1.0.0.exe`**：Windows 安装向导版（支持自定义安装目录、桌面与开始菜单快捷方式、系统托盘与全局媒体键）
 - **`Aether-Pulse-Portable-1.0.0.exe`**：Windows 免安装绿色便携版
+
+### iOS / iPadOS 适配版（原生 Capacitor Xcode 工程 + iOS PWA）
+本仓库已完整适配 iOS 端（灵动岛 / 底部安全区、纵向全出血动态专辑封面 + 3D 浮动歌词、触控滑动切歌、滑出式 Apple 液态玻璃底栏、锁屏与灵动岛 `MediaSession`、`AVAudioSession` 后台锁屏播放、远程/局域网网关配置）：
+
+1. **零门槛即刻在 iPhone 上使用（无需开发者账号，推荐）**：
+   - 在电脑执行 `npm run start:lan` 启动局域网网关（监听 `0.0.0.0:3920`）；
+   - iPhone 与电脑连接同一 Wi-Fi，用 Safari 打开 `http://<你的电脑局域网IP>:3920`，点击底部 **分享 → 添加到主屏幕**，即可获得全屏无地址栏的液态玻璃 iOS 客户端体验。
+2. **原生 iOS `.ipa` 侧载安装（AltStore / SideStore / TrollStore）**：
+   - 推送 `ios-v*` 标签或在 GitHub Actions 运行 `Build iOS IPA & TestFlight`，自动在 `macos-latest` 编译出原生 `Aether-Pulse-iOS-unsigned.ipa`（内置 `ios/App/App.xcodeproj` 与 `1024px` App Store 合规图标），下载后可通过 AltStore / SideStore / Sideloadly 安装到 iPhone。
+   - 在 iOS 原生 App 内打开顶部 **「三平台账号」→「iOS / 远程音乐网关地址」** 填入局域网电脑或云端网关地址即可畅听网易云 / QQ / 酷狗（不填网关也可离线畅玩内置实时合成器演示曲与 iOS 文件 App 导入的本地音频/歌词）。
+3. **自动发布到你自己的 Apple TestFlight（需 Apple Developer Program 账号）**：
+   - 在本 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中添加以下 7 个签名与 App Store Connect 密钥后，推送 `ios-v*` 标签或手动运行 `Build iOS IPA & TestFlight` 即可自动签名并上传至你的 TestFlight：
+     - `APPLE_TEAM_ID`（Apple 开发者 Team ID）
+     - `APPLE_DIST_CERT_P12`（Apple Distribution `.p12` 证书的 Base64）
+     - `APPLE_DIST_CERT_PASSWORD`（`.p12` 证书密码）
+     - `APPLE_PROVISIONING_PROFILE`（对应 `com.aetherpulse.ios` 的 App Store `.mobileprovision` 的 Base64）
+     - `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_API_KEY_P8`（App Store Connect API Key 的 ID、Issuer ID 与 `.p8` 文件 Base64）
 
 ## 从源码运行与打包
 

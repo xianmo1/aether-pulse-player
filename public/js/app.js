@@ -6,6 +6,47 @@ import { renderQrToCanvas } from './qrcode-mini.js';
 
 const $ = (id) => document.getElementById(id);
 
+// Remote Gateway support for iOS Capacitor native app & LAN mobile access
+const GATEWAY_KEY = 'aether_gateway_base';
+function getGatewayBase() {
+  try {
+    return (localStorage.getItem(GATEWAY_KEY) || '').trim().replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+}
+function apiUrl(path) {
+  const base = getGatewayBase();
+  if (!base || !String(path).startsWith('/api/')) return path;
+  return `${base}${path}`;
+}
+// Seamlessly route relative /api/* fetches to configured remote gateway on iOS
+const _origFetch = window.fetch.bind(window);
+window.fetch = (input, init) => {
+  if (typeof input === 'string' && input.startsWith('/api/')) {
+    return _origFetch(apiUrl(input), init);
+  }
+  return _origFetch(input, init);
+};
+
+function syncMediaSession(track) {
+  if (!('mediaSession' in navigator) || !track) return;
+  try {
+    const artworkSrc = getCoverDisplaySrc(track.cover);
+    const artwork = artworkSrc && !artworkSrc.startsWith('data:image/svg')
+      ? [{ src: artworkSrc, sizes: '512x512', type: 'image/jpeg' }]
+      : [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }];
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title || 'Aether Pulse',
+      artist: track.artist || 'Aether Pulse Studio',
+      album: track.album || 'Aether Pulse',
+      artwork,
+    });
+  } catch {
+    // ignore unsupported mediaSession fields
+  }
+}
+
 const QUALITY_LABELS = {
   jymaster: '超清母带',
   sky: '沉浸环绕',
@@ -127,7 +168,7 @@ function updateQualityUI(qualityKey, negotiatedLabel = '') {
 function getCoverDisplaySrc(cover) {
   if (!cover) return DEMO_TRACKS[0].cover;
   if (cover.startsWith('http://') || cover.startsWith('https://')) {
-    return `/api/proxy/image?url=${encodeURIComponent(cover)}`;
+    return apiUrl(`/api/proxy/image?url=${encodeURIComponent(cover)}`);
   }
   return cover;
 }
@@ -174,6 +215,7 @@ function updateNowPlayingUI(track, qualityText = '') {
   }
 
   lyrics.setTrackMeta({ title, artist });
+  syncMediaSession(track);
   renderQueueList();
 }
 
@@ -259,7 +301,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     updateNowPlayingUI(track, `${shortQ}${trialTag}`);
     updateQualityUI(state.audioQuality, shortQ);
     try {
-      await audio.loadStreamUrl(streamRes.proxyUrl, autoPlay, preserveTime);
+      await audio.loadStreamUrl(apiUrl(streamRes.proxyUrl), autoPlay, preserveTime);
       if (streamRes.isTrial) {
         showToast('当前为 VIP 试听片段，可点击「跨平台换源」或关联 VIP 账号');
       }
@@ -323,7 +365,7 @@ async function tryCrossPlatformMatch(targetTrack = null) {
       const targetName =
         res.sourcePlatform === 'qq' ? 'QQ音乐' : res.sourcePlatform === 'kugou' ? '酷狗音乐' : '网易云';
       updateNowPlayingUI(track, `跨平台音源 · ${targetName}`);
-      await audio.loadStreamUrl(res.stream.proxyUrl, true);
+      await audio.loadStreamUrl(apiUrl(res.stream.proxyUrl), true);
       showToast(`已成功从 ${targetName} 补全音源: ${res.track.title}`);
       return true;
     }
@@ -1263,6 +1305,67 @@ function bindEvents() {
     loadUserPlaylists();
   });
 
+  // iOS / Remote Gateway Config
+  if ($('gatewayBaseInput')) {
+    $('gatewayBaseInput').value = getGatewayBase();
+    $('btnSaveGateway')?.addEventListener('click', async () => {
+      const val = $('gatewayBaseInput').value.trim().replace(/\/+$/, '');
+      try {
+        localStorage.setItem(GATEWAY_KEY, val);
+      } catch {
+        // ignore storage quota
+      }
+      showToast(val ? `已连接远程网关: ${val}` : '已恢复使用默认本地网关');
+      await fetchInitialState();
+    });
+  }
+
+  // iOS Mobile Bottom Sheet FX Controls & Cover Swipe Track Navigation
+  const fxRail = $('fxRail');
+  $('btnMobileFx')?.addEventListener('click', () => {
+    fxRail?.classList.toggle('sheet-open');
+    $('btnMobileFx')?.classList.toggle('active', fxRail?.classList.contains('sheet-open'));
+  });
+  $('btnCloseFxSheet')?.addEventListener('click', () => {
+    fxRail?.classList.remove('sheet-open');
+    $('btnMobileFx')?.classList.remove('active');
+  });
+
+  // Touch horizontal swipe on cover showcase -> Prev / Next track (iOS tactile gesture!)
+  let touchStartX = 0;
+  let touchStartY = 0;
+  $('coverShowcase')?.addEventListener('touchstart', (e) => {
+    const t = e.touches?.[0];
+    if (!t) return;
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+  }, { passive: true });
+  $('coverShowcase')?.addEventListener('touchend', (e) => {
+    const t = e.changedTouches?.[0];
+    if (!t) return;
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) playNext(false);
+      else playPrev();
+    }
+  }, { passive: true });
+
+  // iOS Lock-Screen & Dynamic Island MediaSession Controls
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', () => audio.play());
+      navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+      navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
+      navigator.mediaSession.setActionHandler('nexttrack', () => playNext(false));
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (typeof details.seekTime === 'number') audio.seek(details.seekTime);
+      });
+    } catch {
+      // ignore unsupported handlers
+    }
+  }
+
   $('localFileInput').addEventListener('change', (e) => ingestLocalFiles(e.target.files));
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => {
@@ -1368,7 +1471,13 @@ function frame(now) {
 }
 
 async function boot() {
-  particles.setDensity(0.85); // Version 1 crisp starlight texture at ~89K particles (slightly denser than V1 72K)!
+  const isMobile = window.innerWidth <= 940;
+  const initDensity = isMobile ? 0.45 : 0.85; // ~47K smooth 60FPS on iPhone GPU, ~89K on Desktop GPU
+  particles.setDensity(initDensity);
+  if (isMobile && $('densitySlider')) {
+    $('densitySlider').value = '45';
+    $('densityVal').textContent = '45%';
+  }
   audio.setBeatGain(1.1);
   bindEvents();
   await fetchInitialState();

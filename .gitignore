@@ -1,6 +1,8 @@
 node_modules/
 dist/
 data/
+ios/App/build/
+ios/App/CapApp-SPM/symlinks/
 *.log
 .DS_Store
 Thumbs.db
