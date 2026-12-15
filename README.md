@@ -61,13 +61,6 @@
      - `APPLE_PROVISIONING_PROFILE`（对应 `com.aetherpulse.ios` 的 App Store `.mobileprovision` 的 Base64）
      - `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_API_KEY_P8`（App Store Connect API Key 的 ID、Issuer ID 与 `.p8` 文件 Base64）
 
-## 公网多人部署（让朋友打开网址即用 · 多用户账号隔离）
-
-支持 `AETHER_MULTI_USER=true` 公网多用户模式：
-- 每个浏览器 / 手机设备自动生成独立 256-bit 会话令牌（`X-Aether-Session`），网易云 / QQ / 酷狗登录态与偏好设置**按设备完全隔离，互不串号**；
-- 内置 SSRF 防护（公网模式下限制自定义外部 API 仅允许公网 HTTPS 地址）与一键「清空本机会话」按钮；
-- 服务端仅依赖 Node.js 原生内置模块，Docker 镜像极简（无需额外 npm 运行时依赖）。
-
 ### 一键部署到云平台
 - **Render（免费方案，自动识别 `render.yaml` + `Dockerfile`）**：  
   👉 [点击一键部署到 Render](https://render.com/deploy?repo=https://github.com/xianmo1/aether-pulse-player)
