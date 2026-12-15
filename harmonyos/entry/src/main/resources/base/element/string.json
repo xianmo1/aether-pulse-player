@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Aether Pulse 液态玻璃星云粒子音乐播放器"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Aether Pulse 主界面"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Aether Pulse"
+    }
+  ]
+}

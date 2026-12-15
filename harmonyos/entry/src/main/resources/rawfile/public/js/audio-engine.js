@@ -1,0 +1,825 @@
+// Aether Pulse — Unified Web Audio Engine
+// (Real Stream + Local Files + Built-in Demo Synth + High-Art Procedural Covers + Spectral-Flux Kick & Snare Beat Detector)
+
+// Gallery-grade atmospheric generative artwork (Apple Music Spatial editorial style)
+function makeEditorialCoverSvg(variant) {
+  const presets = {
+    supernova: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+      <defs>
+        <radialGradient id="g1" cx="28%" cy="24%" r="78%">
+          <stop offset="0%" stop-color="#3ce8ff" stop-opacity="0.92"/>
+          <stop offset="38%" stop-color="#5d42ff" stop-opacity="0.72"/>
+          <stop offset="76%" stop-color="#19103d"/>
+          <stop offset="100%" stop-color="#070816"/>
+        </radialGradient>
+        <radialGradient id="g2" cx="76%" cy="68%" r="62%">
+          <stop offset="0%" stop-color="#ff5ea8" stop-opacity="0.88"/>
+          <stop offset="45%" stop-color="#7c2ae8" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#070816" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="glassArc" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75"/>
+          <stop offset="45%" stop-color="#7ceeff" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#ff7ad9" stop-opacity="0.06"/>
+        </linearGradient>
+        <radialGradient id="sphere" cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+          <stop offset="22%" stop-color="#8cf4ff" stop-opacity="0.88"/>
+          <stop offset="56%" stop-color="#6b4dff" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#150d3a" stop-opacity="0.25"/>
+        </radialGradient>
+        <filter id="blurLg" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="28"/></filter>
+        <filter id="blurSm" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <rect width="600" height="600" fill="#070816"/>
+      <rect width="600" height="600" fill="url(#g1)"/>
+      <rect width="600" height="600" fill="url(#g2)"/>
+      <!-- Flowing sculpted translucent glass ribbons -->
+      <path d="M-80 390 C 90 170, 310 510, 680 180 L 680 320 C 330 600, 120 280, -80 490 Z" fill="url(#glassArc)" opacity="0.55" filter="url(#blurSm)"/>
+      <path d="M-60 220 C 160 60, 410 350, 660 90" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="2.2"/>
+      <path d="M-40 460 C 200 310, 380 480, 650 260" fill="none" stroke="rgba(140,244,255,0.34)" stroke-width="1.6"/>
+      <!-- Sculpted refractive crystal pearl -->
+      <circle cx="310" cy="255" r="142" fill="#46c8ff" opacity="0.24" filter="url(#blurLg)"/>
+      <circle cx="300" cy="248" r="118" fill="url(#sphere)"/>
+      <circle cx="300" cy="248" r="118" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.6"/>
+      <ellipse cx="264" cy="204" rx="46" ry="22" transform="rotate(-28 264 204)" fill="rgba(255,255,255,0.42)" filter="url(#blurSm)"/>
+      <!-- Fine editorial starlight dust -->
+      <g fill="#ffffff" opacity="0.72">
+        <circle cx="96" cy="112" r="2.2"/><circle cx="484" cy="96" r="2.8"/><circle cx="432" cy="176" r="1.6"/>
+        <circle cx="136" cy="368" r="1.8"/><circle cx="516" cy="312" r="2.1"/><circle cx="212" cy="84" r="1.5"/>
+      </g>
+    </svg>`,
+    aurora: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+      <defs>
+        <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#041524"/><stop offset="55%" stop-color="#0b1838"/><stop offset="100%" stop-color="#1d0d36"/>
+        </linearGradient>
+        <linearGradient id="curtain1" x1="0%" y1="0%" x2="100%" y2="80%">
+          <stop offset="0%" stop-color="#19ffd0" stop-opacity="0.88"/>
+          <stop offset="50%" stop-color="#3898ff" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#d45cff" stop-opacity="0.1"/>
+        </linearGradient>
+        <linearGradient id="curtain2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#e86bff" stop-opacity="0.75"/>
+          <stop offset="55%" stop-color="#2ee8ff" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#041524" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="b1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter>
+      </defs>
+      <rect width="600" height="600" fill="url(#sky)"/>
+      <path d="M-40 120 Q 170 280 340 130 T 660 220 L 660 440 Q 410 310 240 420 T -40 340 Z" fill="url(#curtain1)" filter="url(#b1)"/>
+      <path d="M-60 280 Q 190 90 420 260 T 680 140 L 680 340 Q 430 460 190 320 T -60 440 Z" fill="url(#curtain2)" filter="url(#b1)"/>
+      <circle cx="300" cy="252" r="106" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+      <circle cx="300" cy="252" r="64" fill="rgba(25,255,208,0.22)" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+    </svg>`,
+    solaris: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+      <defs>
+        <radialGradient id="sunBg" cx="50%" cy="42%" r="72%">
+          <stop offset="0%" stop-color="#ffb85c" stop-opacity="0.92"/>
+          <stop offset="32%" stop-color="#ff4980" stop-opacity="0.72"/>
+          <stop offset="68%" stop-color="#2a164c"/>
+          <stop offset="100%" stop-color="#080814"/>
+        </radialGradient>
+        <radialGradient id="eclipse" cx="46%" cy="44%" r="54%">
+          <stop offset="0%" stop-color="#120c22"/>
+          <stop offset="84%" stop-color="#190f2e"/>
+          <stop offset="100%" stop-color="#ffb86c" stop-opacity="0.85"/>
+        </radialGradient>
+        <filter id="glowS" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="20"/></filter>
+      </defs>
+      <rect width="600" height="600" fill="url(#sunBg)"/>
+      <circle cx="300" cy="245" r="132" fill="#ffbe6b" opacity="0.65" filter="url(#glowS)"/>
+      <circle cx="300" cy="245" r="104" fill="url(#eclipse)" stroke="rgba(255,232,190,0.85)" stroke-width="2"/>
+      <ellipse cx="300" cy="435" rx="220" ry="26" fill="rgba(255,175,95,0.28)" filter="url(#glowS)"/>
+    </svg>`,
+  };
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(presets[variant] || presets.supernova)}`;
+}
+
+import { resolveGatewayBase } from './runtime-config.js';
+
+export const DEMO_TRACKS = [
+  {
+    uid: 'demo:supernova-pulse',
+    platform: 'demo',
+    id: 'supernova-pulse',
+    title: '星海脉动 (Supernova Pulse)',
+    artist: 'Aether Pulse Studio',
+    album: 'Nebula Resonance · 内置实时合成演示',
+    cover: makeEditorialCoverSvg('supernova'),
+    duration: 96,
+    bpm: 122,
+    palette: {
+      rgb: [[0.14, 0.88, 1.0], [0.68, 0.25, 1.0], [1.0, 0.34, 0.72]],
+      hex: ['#24e0ff', '#ad40ff', '#ff57b8'],
+    },
+    synthConfig: {
+      bpm: 122,
+      rootMidi: 57,
+      chords: [
+        [57, 60, 64, 69],
+        [53, 57, 60, 65],
+        [60, 64, 67, 72],
+        [55, 59, 62, 67],
+      ],
+      arpPattern: [0, 1, 2, 3, 2, 1, 3, 2],
+      style: 'synthwave',
+    },
+    lyric: {
+      lrc: `[00:00.00]星海脉动 · Aether Pulse
+[00:03.90]十二万颗光子在暗夜里苏醒
+[00:07.80]重低音鼓点如超新星震荡星云
+[00:11.80]每一帧跃迁都追随你的呼吸
+[00:15.70]悬浮的词句在三维宇宙里轻盈漂移
+[00:19.60]当鼓点落下 黑洞视界与星翼瞬间绽放
+[00:23.60]流动的音符编织成光年的极光
+[00:27.50]网易云与QQ音乐 在同一片声场汇聚
+[00:31.50]无损音质随心切换 任旋律自由回响
+[00:35.40]移动鼠标 掀起引力漩涡
+[00:39.30]点击屏幕 释放超新星冲击波
+[00:43.30]八大宇宙粒子形态 随鼓点剧烈脉动
+[00:47.20]开启桌面悬浮词窗 让歌词浮于万千窗口之上
+[00:51.20]在这片没有重力的赛博星海里
+[00:55.10]音乐不再只是被听见 而是被看见
+[00:59.00]跟随节拍 跃入下一场光影风暴
+[01:03.00]此刻 宇宙与你同频共振
+[01:07.00]光尘散落之处 皆是回声
+[01:12.00]搜索你喜爱的歌曲 或关联你的双平台歌单
+[01:18.00]Aether Pulse · 120K GPU 粒子声场全速运转中`,
+      tlyric: `[00:00.00]Supernova Pulse · Real-Time WebGL2 Audio Engine
+[00:03.90]120,000 luminous photons awaken in the obsidian dark
+[00:07.80]Punchy drum kicks detonate shockwaves through the nebula
+[00:11.80]Every warp frame breathes with the rhythm of sound
+[00:15.70]Floating lyrics drift weightlessly across 3D perspective space
+[00:19.60]When the kick drops, Gargantua & Phoenix Wings erupt in light
+[00:23.60]Flowing frequencies weave auroras across light-years
+[00:27.50]NetEase Cloud Music & QQ Music unite on one stage
+[00:31.50]Switch lossless & Hi-Res tiers seamlessly inside the dock
+[00:35.40]Move your cursor to bend the 3D particle vortex
+[00:39.30]Click anywhere to unleash a radial supernova shockwave
+[00:43.30]8 cosmic formations pulsing violently with every beat
+[00:47.20]Launch Desktop Floating Lyrics above every OS window
+[00:51.20]Inside this zero-gravity cosmic soundscape
+[00:55.10]Music is no longer just heard — it becomes visible
+[00:59.00]Follow the beat into the next storm of stardust
+[01:03.00]At this moment, the cosmos resonates in phase with you
+[01:07.00]Wherever stardust settles, melodies echo back
+[01:12.00]Search any song or link your NetEase & QQ accounts above
+[01:18.00]Aether Pulse · 120K GPU Particle Engine Online`,
+    },
+  },
+  {
+    uid: 'demo:cyber-aurora',
+    platform: 'demo',
+    id: 'cyber-aurora',
+    title: '赛博极光 (Cyber Aurora)',
+    artist: 'Neon Horizon',
+    album: 'Quantum Drift · 内置实时合成演示',
+    cover: makeEditorialCoverSvg('aurora'),
+    duration: 88,
+    bpm: 128,
+    palette: {
+      rgb: [[0.08, 0.96, 0.74], [0.18, 0.58, 1.0], [0.91, 0.36, 1.0]],
+      hex: ['#14f5bd', '#2e94ff', '#e85cff'],
+    },
+    synthConfig: {
+      bpm: 128,
+      rootMidi: 62,
+      chords: [
+        [62, 65, 69, 74],
+        [58, 62, 65, 70],
+        [60, 64, 67, 72],
+        [57, 60, 64, 69],
+      ],
+      arpPattern: [0, 2, 1, 3, 2, 3, 1, 0],
+      style: 'trance',
+    },
+    lyric: {
+      lrc: `[00:00.00]赛博极光 · Cyber Aurora
+[00:03.75]穿过霓虹雨幕 驶向午夜频率
+[00:07.50]量子波峰随合成器琶音剧烈涌动
+[00:11.25]翡翠与电光紫在天穹交织折射
+[00:15.00]每段副歌都是一次跃迁加速
+[00:18.75]像素化作流星 从歌词边缘剥落升空
+[00:22.50]在128BPM的心跳中失重漂浮
+[00:26.25]按下数字键 1 到 8 瞬间切换八大宇宙形态
+[00:30.00]凤凰星翼与黑洞视界随鼓点撕裂夜空
+[00:33.75]即使在离线时刻 声场依然永不熄灭
+[00:37.50]拖入本地 MP3 或 FLAC 立即点亮专属星云`,
+      tlyric: `[00:00.00]Cyber Aurora · 128 BPM Progressive Synth
+[00:03.75]Drifting through neon rain into midnight frequencies
+[00:07.50]Quantum ridges surge with arpeggiated synths
+[00:11.25]Emerald and electric violet refract across the sky
+[00:15.00]Every chorus ignites another hyperdrive surge
+[00:18.75]Stardust peels off the floating lyrics into orbit
+[00:22.50]Weightless inside a 128 BPM cosmic heartbeat
+[00:26.25]Press keys 1 to 8 to morph across 8 cosmic worlds
+[00:30.00]Phoenix Wings & Gargantua erupt on every drum hit
+[00:33.75]Even offline, the resonant soundscape never fades
+[00:37.50]Drop local MP3/FLAC & LRC files to ignite your nebula`,
+    },
+  },
+  {
+    uid: 'demo:midnight-solaris',
+    platform: 'demo',
+    id: 'midnight-solaris',
+    title: '午夜索拉里斯 (Midnight Solaris)',
+    artist: 'Velvet Cosmos',
+    album: 'Orbital Lullaby · 内置实时合成演示',
+    cover: makeEditorialCoverSvg('solaris'),
+    duration: 92,
+    bpm: 96,
+    palette: {
+      rgb: [[1.0, 0.65, 0.18], [1.0, 0.24, 0.45], [0.42, 0.38, 1.0]],
+      hex: ['#ffa62e', '#ff3d73', '#6b61ff'],
+    },
+    synthConfig: {
+      bpm: 96,
+      rootMidi: 53,
+      chords: [
+        [53, 57, 60, 64],
+        [55, 59, 62, 67],
+        [52, 55, 59, 64],
+        [57, 60, 64, 67],
+      ],
+      arpPattern: [0, 1, 2, 3, 2, 1, 0, 2],
+      style: 'ambient',
+    },
+    lyric: {
+      lrc: `[00:00.00]午夜索拉里斯 · Midnight Solaris
+[00:05.00]琥珀色的星尘缓缓坠入引力之海
+[00:10.00]慢板鼓点像遥远行星的潮汐呼吸
+[00:15.00]暖金与玫瑰星云在视野深处铺展
+[00:20.00]点击左下角专辑封面 展开全息唱片展示台
+[00:25.00]切换引力环绕模式 感受电影字幕般的纵深
+[00:30.00]让夜晚安静下来 只剩旋律与微光`,
+      tlyric: `[00:00.00]Midnight Solaris · 96 BPM Dreamy Chillwave
+[00:05.00]Amber stardust slowly descends into the sea of gravity
+[00:10.00]Downtempo pulses breathe like distant planetary tides
+[00:15.00]Warm gold and rose nebulas unfold across deep space
+[00:20.00]Click the album cover to open the 3D holographic showcase
+[00:25.00]Switch to Orbit mode for cinematic depth-of-field motion
+[00:30.00]Let the night quiet down until only melody and glow remain`,
+    },
+  },
+];
+
+function midiToFreq(m) {
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+
+class DemoSynthPlayer {
+  constructor(ctx, destination) {
+    this.ctx = ctx;
+    this.destination = destination;
+    this.isPlaying = false;
+    this.config = DEMO_TRACKS[0].synthConfig;
+    this.duration = 96;
+    this.elapsed = 0;
+    this.stepIndex = 0;
+    this.lastWallTime = 0;
+    this.timer = null;
+    this.nextStepTime = 0;
+  }
+
+  load(track) {
+    this.stop();
+    this.config = track.synthConfig || DEMO_TRACKS[0].synthConfig;
+    this.duration = track.duration || 96;
+    this.elapsed = 0;
+    this.stepIndex = 0;
+  }
+
+  play() {
+    if (this.isPlaying) return;
+    this.isPlaying = true;
+    this.lastWallTime = performance.now();
+    this.nextStepTime = this.ctx.currentTime + 0.04;
+    this.scheduleLoop();
+  }
+
+  pause() {
+    this.isPlaying = false;
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+
+  stop() {
+    this.pause();
+    this.elapsed = 0;
+    this.stepIndex = 0;
+  }
+
+  seek(sec) {
+    this.elapsed = Math.max(0, Math.min(this.duration, sec));
+    const stepDur = 60 / this.config.bpm / 4;
+    this.stepIndex = Math.floor(this.elapsed / stepDur);
+  }
+
+  getCurrentTime() {
+    if (this.isPlaying) {
+      const now = performance.now();
+      this.elapsed += (now - this.lastWallTime) / 1000;
+      this.lastWallTime = now;
+      if (this.elapsed >= this.duration) {
+        this.elapsed = this.elapsed % this.duration;
+      }
+    }
+    return this.elapsed;
+  }
+
+  scheduleLoop() {
+    if (!this.isPlaying) return;
+    const stepDur = 60 / this.config.bpm / 4;
+    while (this.nextStepTime < this.ctx.currentTime + 0.14) {
+      this.triggerStep(this.stepIndex, this.nextStepTime, stepDur);
+      this.nextStepTime += stepDur;
+      this.stepIndex++;
+    }
+    this.timer = setTimeout(() => this.scheduleLoop(), 35);
+  }
+
+  triggerStep(step, t, stepDur) {
+    const ctx = this.ctx;
+    const { chords, arpPattern, style } = this.config;
+    const bar = Math.floor(step / 16);
+    const beatInBar = step % 16;
+    const chord = chords[bar % chords.length];
+
+    // 1. Heavy Punchy Sub Kick (drives explosive GPU beat shockwaves!)
+    const isKick =
+      style === 'ambient'
+        ? beatInBar === 0 || beatInBar === 10
+        : beatInBar % 4 === 0 || (style === 'trance' && beatInBar === 14);
+    if (isKick) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, t);
+      osc.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+      gain.gain.setValueAtTime(0.78, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.29);
+      osc.connect(gain);
+      gain.connect(this.destination);
+      osc.start(t);
+      osc.stop(t + 0.31);
+    }
+
+    // 2. Crisp Snare / Clap on 4 & 12
+    if (beatInBar === 4 || beatInBar === 12) {
+      const bufSize = Math.floor(ctx.sampleRate * 0.15);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 2100;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(style === 'ambient' ? 0.18 : 0.32, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.destination);
+      noise.start(t);
+    }
+
+    // 3. Hi-hat shimmer
+    if (beatInBar % 2 === 1) {
+      const bufSize = Math.floor(ctx.sampleRate * 0.045);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.2));
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 7200;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+      noise.connect(hp);
+      hp.connect(gain);
+      gain.connect(this.destination);
+      noise.start(t);
+    }
+
+    // 4. Rolling Synth Bassline
+    if (beatInBar % 2 === 0) {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const bassNote = chord[0] - 12 + (beatInBar === 14 ? 2 : 0);
+      osc.frequency.setValueAtTime(midiToFreq(bassNote), t);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(660, t);
+      filter.frequency.exponentialRampToValueAtTime(160, t + stepDur * 1.8);
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 1.9);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.destination);
+      osc.start(t);
+      osc.stop(t + stepDur * 2);
+    }
+
+    // 5. Lush Detuned Cosmic Pad
+    if (beatInBar === 0) {
+      const padDur = stepDur * 16;
+      for (const midi of chord) {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(midiToFreq(midi), t);
+        osc.detune.setValueAtTime((Math.random() - 0.5) * 14, t);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1500, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.055, t + 0.35);
+        gain.gain.linearRampToValueAtTime(0.04, t + padDur - 0.3);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + padDur);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.destination);
+        osc.start(t);
+        osc.stop(t + padDur + 0.05);
+      }
+    }
+
+    // 6. Sparkling Starlight Arpeggio
+    if (style !== 'ambient' || beatInBar % 2 === 0) {
+      const noteIdx = arpPattern[step % arpPattern.length] % chord.length;
+      const arpMidi = chord[noteIdx] + 12;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = style === 'trance' ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(midiToFreq(arpMidi), t);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3600, t);
+      filter.frequency.exponentialRampToValueAtTime(900, t + stepDur * 1.6);
+      gain.gain.setValueAtTime(0.09, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 1.7);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.destination);
+      osc.start(t);
+      osc.stop(t + stepDur * 1.8);
+    }
+  }
+}
+
+export class AudioEngine {
+  constructor({ onEnded, onError, onStateChange } = {}) {
+    this.onEnded = onEnded || (() => {});
+    this.onError = onError || (() => {});
+    this.onStateChange = onStateChange || (() => {});
+
+    this.audioEl = new Audio();
+    this.audioEl.crossOrigin = 'anonymous';
+    this.audioEl.preload = 'auto';
+
+    this.ctx = null;
+    this.masterGain = null;
+    this.analyser = null;
+    this.mediaSource = null;
+    this.synth = null;
+
+    this.mode = 'demo';
+    this.volume = 0.82;
+    this.beatGain = 1.35; // User-adjustable beat impact multiplier (0.5..2.2)
+    this.freqData = null;
+    this.prevFreq = null;
+    this.bins64 = new Float32Array(64);
+
+    // Dual-band spectral-flux Kick & Snare drum transient detectors
+    this.kickHistory = new Float32Array(36);
+    this.kickFluxHist = new Float32Array(32);
+    this.snareFluxHist = new Float32Array(32);
+    this.histIdx = 0;
+    this.lastBeatAt = 0;
+    this.lastSnareAt = 0;
+    this.beatPulse = 0;
+    this.snarePulse = 0;
+    this.smoothBass = 0;
+    this.smoothMid = 0;
+    this.smoothTreble = 0;
+
+    this.audioEl.addEventListener('ended', () => this.onEnded());
+    this.audioEl.addEventListener('play', () => this.onStateChange(true));
+    this.audioEl.addEventListener('pause', () => this.onStateChange(false));
+    this.audioEl.addEventListener('error', () => {
+      if (this.mode === 'stream' && this.audioEl.src) {
+        this.onError(new Error('音频流解码或网络加载失败'));
+      }
+    });
+  }
+
+  setBeatGain(mult) {
+    this.beatGain = Math.max(0.4, Math.min(2.4, Number(mult) || 1.35));
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.volume;
+
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 1024;
+      this.analyser.smoothingTimeConstant = 0.62; // Faster attack for razor-sharp drum transients!
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+      this.prevFreq = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.masterGain.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
+      this.mediaSource.connect(this.masterGain);
+
+      this.synth = new DemoSynthPlayer(this.ctx, this.masterGain);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  async loadDemoTrack(track, autoPlay = true) {
+    this.ensureContext();
+    this.audioEl.pause();
+    this.mode = 'demo';
+    this.synth.load(track);
+    if (autoPlay) {
+      this.synth.play();
+      this.onStateChange(true);
+    } else {
+      this.onStateChange(false);
+    }
+  }
+
+  async loadStreamUrl(url, autoPlay = true, startTime = 0) {
+    this.ensureContext();
+    if (this.synth) this.synth.stop();
+    this.mode = 'stream';
+    this.audioEl.src = url;
+    this.audioEl.load();
+    if (startTime > 0) {
+      const seekOnce = () => {
+        this.audioEl.currentTime = startTime;
+        this.audioEl.removeEventListener('loadedmetadata', seekOnce);
+      };
+      this.audioEl.addEventListener('loadedmetadata', seekOnce);
+    }
+    if (autoPlay) {
+      await this.audioEl.play();
+    }
+  }
+
+  async play() {
+    this.ensureContext();
+    if (this.mode === 'demo') {
+      this.synth.play();
+      this.onStateChange(true);
+    } else {
+      await this.audioEl.play();
+    }
+  }
+
+  pause() {
+    if (this.mode === 'demo') {
+      this.synth?.pause();
+      this.onStateChange(false);
+    } else {
+      this.audioEl.pause();
+    }
+  }
+
+  isPlaying() {
+    if (this.mode === 'demo') return Boolean(this.synth?.isPlaying);
+    return !this.audioEl.paused && !this.audioEl.ended;
+  }
+
+  getCurrentTime() {
+    if (this.mode === 'demo') return this.synth ? this.synth.getCurrentTime() : 0;
+    return Number.isFinite(this.audioEl.currentTime) ? this.audioEl.currentTime : 0;
+  }
+
+  getDuration(fallback = 0) {
+    if (this.mode === 'demo') return this.synth ? this.synth.duration : fallback;
+    return Number.isFinite(this.audioEl.duration) && this.audioEl.duration > 0
+      ? this.audioEl.duration
+      : fallback;
+  }
+
+  seek(sec) {
+    if (this.mode === 'demo') {
+      this.synth?.seek(sec);
+    } else if (Number.isFinite(sec)) {
+      this.audioEl.currentTime = Math.max(0, sec);
+    }
+  }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, Number(v)));
+    if (this.masterGain) {
+      this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+    }
+  }
+
+  getMetrics(dt = 0.016) {
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    let bass = 0;
+    let mid = 0;
+    let treble = 0;
+    let beat = false;
+    let beatStrength = 0;
+    let snare = false;
+
+    if (this.analyser && this.freqData && this.isPlaying()) {
+      this.analyser.getByteFrequencyData(this.freqData);
+      const count = this.freqData.length; // 512 bins (~43Hz/bin at 44.1kHz)
+
+      // Log-scaled 64 bins
+      for (let i = 0; i < 64; i++) {
+        const t0 = Math.pow(i / 64, 1.85);
+        const t1 = Math.pow((i + 1) / 64, 1.85);
+        const start = Math.floor(t0 * (count * 0.72));
+        const end = Math.max(start + 1, Math.floor(t1 * (count * 0.72)));
+        let sum = 0;
+        for (let j = start; j < end && j < count; j++) sum += this.freqData[j];
+        this.bins64[i] = sum / ((end - start) * 255);
+      }
+
+      // Kick / Sub-bass energy (bins 0..6 => ~0..260Hz) + positive spectral flux!
+      let kickEnergy = 0;
+      let kickFlux = 0;
+      for (let i = 0; i < 7; i++) {
+        const v = this.freqData[i] / 255;
+        const pv = this.prevFreq[i] / 255;
+        kickEnergy += v;
+        if (v > pv) kickFlux += v - pv;
+      }
+      kickEnergy /= 7;
+      kickFlux /= 7;
+      bass = kickEnergy;
+
+      // Mid + Snare/Clap transient band (bins 28..96 => ~1.2kHz..4.2kHz)
+      let snareFlux = 0;
+      for (let i = 10; i < 64; i++) mid += this.freqData[i];
+      mid /= 54 * 255;
+      for (let i = 28; i < 96; i++) {
+        const v = this.freqData[i] / 255;
+        const pv = this.prevFreq[i] / 255;
+        if (v > pv) snareFlux += v - pv;
+      }
+      snareFlux /= 68;
+
+      for (let i = 64; i < 200; i++) treble += this.freqData[i];
+      treble /= 136 * 255;
+
+      // Adaptive rolling baselines
+      let avgKick = 0;
+      let avgKickFlux = 0;
+      let avgSnareFlux = 0;
+      for (let i = 0; i < this.kickHistory.length; i++) avgKick += this.kickHistory[i];
+      avgKick /= this.kickHistory.length;
+      for (let i = 0; i < this.kickFluxHist.length; i++) {
+        avgKickFlux += this.kickFluxHist[i];
+        avgSnareFlux += this.snareFluxHist[i];
+      }
+      avgKickFlux /= this.kickFluxHist.length;
+      avgSnareFlux /= this.snareFluxHist.length;
+
+      const now = performance.now();
+      // Kick trigger: either sharp sub-bass flux spike OR strong bass peak above rolling mean
+      const fluxHit = kickFlux > 0.045 && kickFlux > avgKickFlux * 1.72 && kickEnergy > 0.24;
+      const peakHit = kickEnergy > 0.34 && kickEnergy > avgKick * 1.24;
+      if ((fluxHit || peakHit) && now - this.lastBeatAt > 210) {
+        beat = true;
+        this.lastBeatAt = now;
+        const ratio = Math.max(kickEnergy / Math.max(0.18, avgKick), kickFlux / Math.max(0.03, avgKickFlux));
+        beatStrength = Math.min(1.6, (0.75 + (ratio - 1.0) * 0.65) * this.beatGain);
+        this.beatPulse = Math.max(this.beatPulse, beatStrength);
+      }
+
+      // Snare / clap trigger
+      if (snareFlux > 0.035 && snareFlux > avgSnareFlux * 1.85 && now - this.lastSnareAt > 190) {
+        snare = true;
+        this.lastSnareAt = now;
+        this.snarePulse = Math.min(1.25, 0.78 * this.beatGain);
+      }
+
+      this.kickHistory[this.histIdx % this.kickHistory.length] = kickEnergy;
+      this.kickFluxHist[this.histIdx % this.kickFluxHist.length] = kickFlux;
+      this.snareFluxHist[this.histIdx % this.snareFluxHist.length] = snareFlux;
+      this.histIdx++;
+      this.prevFreq.set(this.freqData);
+    } else {
+      const t = performance.now() * 0.001;
+      for (let i = 0; i < 64; i++) {
+        this.bins64[i] = 0.04 + 0.03 * Math.sin(t * 1.6 + i * 0.25);
+      }
+      bass = 0.06 + 0.03 * Math.sin(t * 1.2);
+      mid = 0.05 + 0.03 * Math.cos(t * 0.9);
+      treble = 0.04;
+    }
+
+    this.smoothBass += (bass - this.smoothBass) * Math.min(1, safeDt * 18);
+    this.smoothMid += (mid - this.smoothMid) * Math.min(1, safeDt * 14);
+    this.smoothTreble += (treble - this.smoothTreble) * Math.min(1, safeDt * 14);
+    // Crisp exponential decay for tactile punchy beat rebound
+    this.beatPulse *= Math.pow(0.035, safeDt);
+    if (this.beatPulse < 0.005) this.beatPulse = 0;
+    this.snarePulse *= Math.pow(0.018, safeDt);
+    if (this.snarePulse < 0.005) this.snarePulse = 0;
+
+    return {
+      bass: this.smoothBass,
+      mid: this.smoothMid,
+      treble: this.smoothTreble,
+      energy: this.smoothBass * 0.5 + this.smoothMid * 0.35 + this.smoothTreble * 0.15,
+      beat,
+      beatStrength,
+      beatPulse: this.beatPulse,
+      snare,
+      snarePulse: this.snarePulse,
+      bins64: this.bins64,
+    };
+  }
+}
+
+// Extract vibrant harmonious 3-color palette from album cover URL via local CORS proxy
+export async function extractPaletteFromCover(coverUrl) {
+  if (!coverUrl) return null;
+  const gatewayBase = resolveGatewayBase();
+  const src = coverUrl.startsWith('http')
+    ? `${gatewayBase}/api/proxy/image?url=${encodeURIComponent(coverUrl)}`
+    : coverUrl;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 24;
+        c.height = 24;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, 24, 24);
+        const { data } = ctx.getImageData(0, 0, 24, 24);
+        const buckets = [];
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const sat = max === 0 ? 0 : (max - min) / max;
+          const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+          if (lum > 0.18 && lum < 0.92 && sat > 0.22) {
+            buckets.push({ r, g, b, score: sat * (1 - Math.abs(lum - 0.55)) });
+          }
+        }
+        buckets.sort((a, b) => b.score - a.score);
+        if (buckets.length < 3) return resolve(null);
+
+        const picked = [buckets[0]];
+        for (const item of buckets) {
+          if (picked.length >= 3) break;
+          const farEnough = picked.every(
+            (p) => Math.hypot(p.r - item.r, p.g - item.g, p.b - item.b) > 78
+          );
+          if (farEnough) picked.push(item);
+        }
+        while (picked.length < 3) {
+          const base = picked[0];
+          picked.push({
+            r: Math.min(255, Math.round(base.g * 0.9 + 40)),
+            g: Math.min(255, Math.round(base.b * 0.9 + 50)),
+            b: Math.min(255, Math.round(base.r * 0.9 + 60)),
+          });
+        }
+        const toHex = (cObj) =>
+          '#' + [cObj.r, cObj.g, cObj.b].map((v) => v.toString(16).padStart(2, '0')).join('');
+        resolve({
+          rgb: picked.map((p) => [
+            Math.min(1, p.r / 255 * 1.15),
+            Math.min(1, p.g / 255 * 1.15),
+            Math.min(1, p.b / 255 * 1.15),
+          ]),
+          hex: picked.map(toHex),
+        });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}

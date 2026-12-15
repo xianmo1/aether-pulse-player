@@ -1,0 +1,134 @@
+name: Build Android & HarmonyOS Release
+
+on:
+  push:
+    tags:
+      - 'android-v*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      public_gateway_url:
+        description: '可选：内置默认公网 HTTPS 网关地址（留空则读取仓库变量 AETHER_PUBLIC_GATEWAY）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-harmony:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Inject Built-in Public Gateway URL (if configured)
+        env:
+          INPUT_GATEWAY: ${{ github.event.inputs.public_gateway_url }}
+          VAR_GATEWAY: ${{ vars.AETHER_PUBLIC_GATEWAY }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const gw = (process.env.INPUT_GATEWAY || process.env.VAR_GATEWAY || "").trim().replace(/\/+$/, "");
+            if (!gw) {
+              console.log("No AETHER_PUBLIC_GATEWAY configured; keeping manual gateway mode.");
+              process.exit(0);
+            }
+            const file = "public/js/runtime-config.js";
+            const src = fs.readFileSync(file, "utf8");
+            const out = src.replace(
+              /export const DEFAULT_PUBLIC_GATEWAY = .*?;/,
+              "export const DEFAULT_PUBLIC_GATEWAY = " + JSON.stringify(gw) + ";"
+            );
+            fs.writeFileSync(file, out, "utf8");
+            console.log("Baked DEFAULT_PUBLIC_GATEWAY into Android & HarmonyOS bundles:", gw);
+          '
+
+      - name: Generate Icons & Sync Android + HarmonyOS NEXT Assets
+        run: |
+          npm run android:sync
+          npm run harmony:sync
+
+      - name: Prepare Release Keystore & Build Signed Android / HarmonyOS APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/aether-release.jks"
+          KS_PASS="${ANDROID_KEYSTORE_PASS:-aetherpulse2026}"
+          KEY_ALIAS="${ANDROID_KEY_ALIAS:-aetherpulse}"
+          KEY_PASS="${ANDROID_KEY_PASS:-aetherpulse2026}"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=Aether Pulse, OU=Music, O=Aether Pulse, L=Shanghai, C=CN"
+          fi
+
+          cd android
+          chmod +x gradlew
+          AETHER_KEYSTORE_PATH="$KEYSTORE_PATH" \
+          AETHER_KEYSTORE_PASS="$KS_PASS" \
+          AETHER_KEY_ALIAS="$KEY_ALIAS" \
+          AETHER_KEY_PASS="$KEY_PASS" \
+          ./gradlew assembleRelease --no-daemon
+
+          cd ..
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Aether-Pulse-Android-HarmonyOS-1.0.0.apk
+          zip -r -q dist/Aether-Pulse-HarmonyOS-NEXT-Project-1.0.0.zip harmonyos
+          ls -lh dist/
+
+      - name: Upload Android & HarmonyOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-Pulse-Android-HarmonyOS
+          path: |
+            dist/Aether-Pulse-Android-HarmonyOS-*.apk
+            dist/Aether-Pulse-HarmonyOS-NEXT-Project-*.zip
+
+      - name: Publish Android & HarmonyOS Release (on tag)
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: Aether Pulse ${{ github.ref_name }} — Android & 鸿蒙 HarmonyOS 适配版
+          body: |
+            ### Aether Pulse ${{ github.ref_name }} Android & 鸿蒙（HarmonyOS）液态玻璃版发布
+
+            - **一步直装签名 APK（Android 8+ & 鸿蒙 HarmonyOS 2 / 3 / 4 全兼容）**：
+              - 沉浸式暗夜全面屏（Edge-to-Edge 透明状态栏与导航手势条）、支持横竖屏自适应、支持 `MediaSession` 锁屏/通知栏封面与切歌控制、硬件返回键优先关闭抽屉/弹窗再退入后台持续播放。
+              - 内置明文局域网 + HTTPS 混合内容支持、自适应 Android 桌面图标（`mdpi`–`xxxhdpi`）、自动规范化网关地址（漏写 `http://` 自动补全 + 保存时实时连通测试）。
+            - **纯血鸿蒙 HarmonyOS NEXT（5.0+ / API 12+）原生 ArkTS 工程**：
+              - 完整 Stage Model 原生工程（`harmonyos/`），内置 `@kit.ArkWeb`、`audioPlayback` 后台音频权限、灵动安全区 `AvoidArea` 沉浸式避让与 `npm run harmony:sync` 一键资源同步脚本；下载下方 `.zip` 后可直接用华为 **DevEco Studio** 打开编译/签发 `.hap`。
+
+            ### 安装与使用说明
+            1. **Android 手机 & 华为/荣耀 HarmonyOS 2/3/4 手机**：直接下载 **`Aether-Pulse-Android-HarmonyOS-1.0.0.apk`** 安装打开即可（免电脑、免签名工具）。
+            2. **连接曲库**：首次打开点右上角「**三平台账号**」→ 滑到底部「**远程音乐网关地址**」，填入你的公网部署网址（如 Render/Zeabur 地址）或电脑局域网地址（如 `http://10.6.41.32:3920`），即可畅听网易云音乐 / QQ音乐 / 酷狗音乐（离线亦可直接播放合成器与本地音频）。
+            3. **纯血鸿蒙 HarmonyOS NEXT（鸿蒙 5+）**：下载 **`Aether-Pulse-HarmonyOS-NEXT-Project-1.0.0.zip`** 解压并用 DevEco Studio 打开运行或打包 `.hap`；或直接用华为浏览器打开你的公网部署网址使用 PWA 版。
+          files: |
+            dist/Aether-Pulse-Android-HarmonyOS-*.apk
+            dist/Aether-Pulse-HarmonyOS-NEXT-Project-*.zip

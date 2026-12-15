@@ -44,6 +44,11 @@
 - **Intel Mac**：`Aether-Pulse-1.0.0-mac-x64.dmg`（或 `.zip`）
 - 首次打开若 macOS 提示“无法验证开发者”，将应用拖入「应用程序」后在终端执行 `xattr -cr "/Applications/Aether Pulse.app"` 即可正常启动。
 
+### Android & 鸿蒙（HarmonyOS）适配版
+前往 **[Releases](../../releases)** 下载安装包：
+- **Android 8+ & 鸿蒙 HarmonyOS 2 / 3 / 4（一步直装）**：下载 **`Aether-Pulse-Android-HarmonyOS-1.0.0.apk`** 直接安装到手机（已签名、沉浸式全面屏、自适应桌面图标、锁屏/通知栏播控、返回键退后台不中断音乐、自动补全网关 `http://`）。
+- **纯血鸿蒙 HarmonyOS NEXT（鸿蒙 5.0+ / API 12+）**：仓库内置完整 Stage Model ArkTS 原生工程 [`harmonyos/`](harmonyos/)（支持 `ArkWeb`、`audioPlayback` 后台播放与 `AvoidArea` 沉浸安全区），运行 `npm run harmony:sync` 同步前端资源后用 **DevEco Studio** 打开即可一键真机运行或打包 `.hap`（也可下载 Release 中的 `Aether-Pulse-HarmonyOS-NEXT-Project-1.0.0.zip`）。
+
 ### iOS / iPadOS 适配版（原生 Capacitor Xcode 工程 + iOS PWA）
 本仓库已完整适配 iOS 端（灵动岛 / 底部安全区、纵向全出血动态专辑封面 + 3D 浮动歌词、触控滑动切歌、滑出式 Apple 液态玻璃底栏、锁屏与灵动岛 `MediaSession`、`AVAudioSession` 后台锁屏播放、远程/局域网网关配置）：
 

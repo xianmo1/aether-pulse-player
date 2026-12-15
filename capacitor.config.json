@@ -13,5 +13,11 @@
     "scrollEnabled": false,
     "backgroundColor": "#060914",
     "preferredContentMode": "mobile"
+  },
+  "android": {
+    "backgroundColor": "#060914",
+    "allowMixedContent": true,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
   }
 }

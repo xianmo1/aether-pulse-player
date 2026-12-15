@@ -6,6 +6,8 @@ import { renderQrToCanvas } from './qrcode-mini.js';
 import {
   DEFAULT_PUBLIC_GATEWAY,
   GATEWAY_STORAGE_KEY,
+  isNativeCapacitorApp,
+  normalizeGatewayUrl,
   resolveGatewayBase,
 } from './runtime-config.js';
 
@@ -62,6 +64,12 @@ function apiUrl(path) {
 const _origFetch = window.fetch.bind(window);
 window.fetch = (input, init) => {
   if (typeof input === 'string' && input.startsWith('/api/')) {
+    const base = getGatewayBase();
+    if (!base && isNativeCapacitorApp()) {
+      return Promise.reject(
+        new Error('请先点右上角「三平台账号」→ 滑到底部填入音乐网关地址（如 http://10.6.41.32:3920 或你的公网 HTTPS 网址）')
+      );
+    }
     const nextInit = { ...(init || {}) };
     const headers = new Headers(nextInit.headers || {});
     if (!headers.has('X-Aether-Session')) {
@@ -1930,14 +1938,25 @@ function bindEvents() {
       $('gatewayBaseInput').placeholder = `内置默认公网网关: ${DEFAULT_PUBLIC_GATEWAY}`;
     }
     $('btnSaveGateway')?.addEventListener('click', async () => {
-      const val = $('gatewayBaseInput').value.trim().replace(/\/+$/, '');
+      const val = normalizeGatewayUrl($('gatewayBaseInput').value);
+      $('gatewayBaseInput').value = val;
       try {
         if (val) localStorage.setItem(GATEWAY_KEY, val);
         else localStorage.removeItem(GATEWAY_KEY);
       } catch {
         // ignore storage quota
       }
-      showToast(val ? `已连接远程网关: ${val}` : DEFAULT_PUBLIC_GATEWAY ? `已恢复内置公网网关: ${DEFAULT_PUBLIC_GATEWAY}` : '已恢复使用默认同源网关');
+      const targetLabel = val || DEFAULT_PUBLIC_GATEWAY || window.location.origin;
+      try {
+        const health = await fetch('/api/health').then((r) => r.json());
+        if (health?.ok) {
+          showToast(`✅ 网关连通成功: ${targetLabel}`);
+        } else {
+          showToast(`已保存网关: ${targetLabel}`);
+        }
+      } catch {
+        showToast(`⚠ 已保存网关 ${targetLabel}，但暂无法连通（请确认电脑网关已启动且 3920 端口已放行）`);
+      }
       await fetchInitialState();
     });
     $('btnResetSession')?.addEventListener('click', async () => {
@@ -1963,6 +1982,37 @@ function bindEvents() {
     fxRail?.classList.remove('sheet-open');
     $('btnMobileFx')?.classList.remove('active');
   });
+
+  // Android / HarmonyOS hardware back gesture hook (close overlays before backgrounding)
+  window.__aetherHandleBack = () => {
+    if ($('accountModal')?.classList.contains('open')) {
+      closeModal();
+      return true;
+    }
+    if ($('playlistPickerModal')?.classList.contains('open')) {
+      $('btnClosePickerModal')?.click();
+      return true;
+    }
+    if ($('qualityMenu')?.classList.contains('open')) {
+      $('qualityMenu').classList.remove('open');
+      $('qualityMenu').setAttribute('aria-hidden', 'true');
+      return true;
+    }
+    if (fxRail?.classList.contains('sheet-open')) {
+      fxRail.classList.remove('sheet-open');
+      $('btnMobileFx')?.classList.remove('active');
+      return true;
+    }
+    if ($('libraryDrawer')?.classList.contains('open')) {
+      $('btnCloseDrawer')?.click();
+      return true;
+    }
+    if (document.body.classList.contains('zen-mode')) {
+      toggleZen();
+      return true;
+    }
+    return false;
+  };
 
   // Touch horizontal swipe on cover showcase -> Prev / Next track (iOS tactile gesture!)
   let touchStartX = 0;

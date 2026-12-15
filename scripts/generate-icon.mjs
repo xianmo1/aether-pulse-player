@@ -282,6 +282,39 @@ fs.mkdirSync(pwaIconDir, { recursive: true });
 fs.writeFileSync(path.join(pwaIconDir, 'apple-touch-icon.png'), iosIconPng);
 fs.writeFileSync(path.join(pwaIconDir, 'icon-512.png'), png512);
 
+// Generate Android Adaptive Launcher Icons (all mipmap densities: mdpi -> xxxhdpi)
+const androidResDir = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res');
+if (fs.existsSync(androidResDir)) {
+  const androidDensities = [
+    { name: 'mdpi', legacy: 48, fg: 108 },
+    { name: 'hdpi', legacy: 72, fg: 162 },
+    { name: 'xhdpi', legacy: 96, fg: 216 },
+    { name: 'xxhdpi', legacy: 144, fg: 324 },
+    { name: 'xxxhdpi', legacy: 192, fg: 432 },
+  ];
+  for (const d of androidDensities) {
+    const dir = path.join(androidResDir, `mipmap-${d.name}`);
+    fs.mkdirSync(dir, { recursive: true });
+    const legacyPng = encodePng(d.legacy, d.legacy, renderIconRgba(d.legacy, { insetScale: 0.96 }));
+    // Adaptive icon foreground keeps safe-zone padding (~66% center) so circular/squircle masks never clip the core
+    const fgPng = encodePng(d.fg, d.fg, renderIconRgba(d.fg, { insetScale: 0.66 }));
+    fs.writeFileSync(path.join(dir, 'ic_launcher.png'), legacyPng);
+    fs.writeFileSync(path.join(dir, 'ic_launcher_round.png'), legacyPng);
+    fs.writeFileSync(path.join(dir, 'ic_launcher_foreground.png'), fgPng);
+  }
+}
+
+// Generate HarmonyOS NEXT App Icon (1024px & 512px)
+const harmonyAppMedia = path.join(__dirname, '..', 'harmonyos', 'AppScope', 'resources', 'base', 'media');
+const harmonyEntryMedia = path.join(__dirname, '..', 'harmonyos', 'entry', 'src', 'main', 'resources', 'base', 'media');
+for (const hDir of [harmonyAppMedia, harmonyEntryMedia]) {
+  if (fs.existsSync(path.dirname(hDir))) {
+    fs.mkdirSync(hDir, { recursive: true });
+    fs.writeFileSync(path.join(hDir, 'app_icon.png'), iosIconPng);
+    fs.writeFileSync(path.join(hDir, 'icon.png'), png512);
+  }
+}
+
 console.log(
-  `Generated build/icon.png (${png512.length} B), build/icon-mac.png (${pngMac1024.length} B), build/icon.ico (${icoBuf.length} B), and 1024px iOS AppIcon (${iosIconPng.length} B)`
+  `Generated build/icon.png (${png512.length} B), build/icon-mac.png (${pngMac1024.length} B), build/icon.ico (${icoBuf.length} B), iOS 1024px, Android mipmaps, and HarmonyOS icons`
 );

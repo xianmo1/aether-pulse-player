@@ -1,0 +1,738 @@
+// Aether Pulse — WebGL2 120,000+ Silky Liquid-Flow GPU Particle & Iridescent Glass Caustics Engine
+// Zero harsh flicker / zero strobe: smooth hydrodynamic bass ripples & luminous silk flow
+
+export const PARTICLE_PRESETS = [
+  { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
+  { id: 'galaxy', index: 1, name: '丝绸星系', en: 'SILK GALAXY' },
+  { id: 'dna', index: 2, name: '流体双螺旋', en: 'FLUID HELIX' },
+  { id: 'quantum', index: 3, name: '极光声海', en: 'AURORA SEA' },
+  { id: 'portal', index: 4, name: '光影折跃', en: 'PRISM FLOW' },
+  { id: 'blackhole', index: 5, name: '引力透镜', en: 'LENS ORBIT' },
+  { id: 'phoenix', index: 6, name: '流光星翼', en: 'LIGHT WINGS' },
+  { id: 'sakura', index: 7, name: '琉璃花雨', en: 'GLASS PETALS' },
+];
+
+export const COLOR_THEMES = [
+  { id: 'auto', name: '封面取色', rgb: null, hex: null },
+  { id: 'cyber', name: '冰晶极光', rgb: [[0.32, 0.86, 1.0], [0.58, 0.45, 1.0], [0.95, 0.56, 0.88]], hex: ['#52dbff', '#9473ff', '#f28fe0'] },
+  { id: 'solaris', name: '琥珀琉璃', rgb: [[1.0, 0.72, 0.40], [0.96, 0.42, 0.64], [0.48, 0.54, 1.0]], hex: ['#ffb866', '#f56ba3', '#7a8aff'] },
+  { id: 'aurora', name: '翡翠雾光', rgb: [[0.24, 0.94, 0.82], [0.32, 0.66, 1.0], [0.76, 0.50, 1.0]], hex: ['#3df0d1', '#52a8ff', '#c280ff'] },
+  { id: 'crimson', name: '玫瑰星云', rgb: [[1.0, 0.44, 0.58], [0.96, 0.64, 0.42], [0.62, 0.46, 1.0]], hex: ['#ff7094', '#f5a36b', '#9e75ff'] },
+];
+
+const NEBULA_VERT = `#version 300 es
+precision highp float;
+const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+out vec2 vUv;
+void main() {
+  vec2 p = POS[gl_VertexID];
+  vUv = p * 0.5 + 0.5;
+  gl_Position = vec4(p, 0.0, 1.0);
+}
+`;
+
+const NEBULA_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uBass;
+uniform float uMid;
+uniform float uTreble;
+uniform float uBeat;
+uniform vec2 uMouse;
+uniform vec3 uColorA;
+uniform vec3 uColorB;
+uniform vec3 uColorC;
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p = rot * p * 1.96 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+  vec2 uv = (vUv - 0.5) * aspect;
+  vec2 mouse = (uMouse - 0.5) * aspect;
+
+  // Silky slow-flowing molten liquid glass caustics (zero strobe)
+  float t = uTime * 0.095;
+  vec2 q = vec2(
+    fbm(uv * 1.25 + vec2(t, -t * 0.5)),
+    fbm(uv * 1.25 + vec2(-t * 0.55, t * 0.72) + 4.3)
+  );
+  vec2 r = vec2(
+    fbm(uv * 1.75 + 1.9 * q + vec2(t * 0.4, uMid * 0.28)),
+    fbm(uv * 1.75 + 1.9 * q - vec2(uBass * 0.26, t * 0.35))
+  );
+  float f = fbm(uv * 1.55 + 1.65 * r);
+
+  // Deep obsidian cosmos base (Version 1 crisp dark-space contrast so luminous starlight pops!)
+  vec3 col = vec3(0.007, 0.010, 0.026);
+
+  // Volumetric aurora ribbons
+  col = mix(col, uColorA * 0.22, smoothstep(0.28, 0.88, f));
+  col = mix(col, uColorB * 0.28, smoothstep(0.36, 0.94, length(q)));
+  col += uColorC * pow(clamp(r.x * r.y * 1.4, 0.0, 1.0), 2.5) * (0.16 + uTreble * 0.26);
+
+  // Smooth core bloom reacting gracefully to bass & beat (no harsh strobe)
+  float distCenter = length(uv);
+  float coreGlow = exp(-distCenter * (3.0 - uBass * 0.70)) * (0.14 + uBass * 0.24 + uBeat * 0.22);
+  col += mix(uColorA, uColorC, 0.5) * coreGlow;
+
+  // Subtle pointer aura
+  float distMouse = length(uv - mouse);
+  col += uColorB * exp(-distMouse * 4.4) * 0.14;
+
+  // Cinematic vignette
+  float vignette = smoothstep(1.38, 0.24, length(uv));
+  col *= (0.42 + 0.58 * vignette);
+
+  col += (hash(gl_FragCoord.xy + fract(uTime * 0.1)) - 0.5) * 0.010;
+  fragColor = vec4(col, 1.0);
+}
+`;
+
+const PARTICLE_VERT = `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec4 aSeed;
+layout(location = 1) in vec2 aExtra;
+
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uBass;
+uniform float uMid;
+uniform float uTreble;
+uniform float uBeat;
+uniform float uSnare;
+uniform float uEnergy;
+uniform float uFromPreset;
+uniform float uToPreset;
+uniform float uMorph;
+uniform vec2 uMouse;
+uniform float uMouseActive;
+uniform float uDensityScale;
+uniform float uSpectrum[64];
+uniform vec4 uBursts[6];
+
+out float vColorMix;
+out float vAlpha;
+out float vGlassSheen;
+out float vDepth;
+out float vPetal;
+
+const float PI = 3.14159265359;
+const float TAU = 6.28318530718;
+
+mat2 rot2(float a) {
+  float s = sin(a);
+  float c = cos(a);
+  return mat2(c, -s, s, c);
+}
+
+vec3 fluidCurl(vec3 p, float t) {
+  float s1 = sin(p.y * 1.35 + t * 0.72) * cos(p.z * 1.15 - t * 0.54);
+  float s2 = sin(p.z * 1.25 - t * 0.62) * cos(p.x * 1.30 + t * 0.68);
+  float s3 = sin(p.x * 1.18 + t * 0.52) * cos(p.y * 1.40 - t * 0.75);
+  return vec3(s1, s2, s3);
+}
+
+vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
+  float r0 = seed.x;
+  float ang = seed.y;
+  float elev = seed.z;
+  float layer = seed.w;
+  float phase = extra.y;
+
+  if (preset == 0) {
+    // 0: LIQUID HALO — Flowing fluid torus & soft orbital crystal veil
+    if (layer < 0.60) {
+      float theta = ang + t * (0.20 + 0.10 * r0);
+      float phi = acos(clamp(elev * 2.0 - 1.0, -1.0, 1.0));
+      float wave = 1.0
+        + 0.22 * sin(phi * 4.0 + t * 1.05) * cos(theta * 3.0 - t * 0.8)
+        + specVal * 0.44
+        + uBass * 0.24;
+      float rad = (0.72 + 0.45 * pow(r0, 0.78)) * wave;
+      vec3 p = vec3(
+        rad * sin(phi) * cos(theta),
+        rad * cos(phi),
+        rad * sin(phi) * sin(theta)
+      );
+      p += fluidCurl(p * 1.15, t) * (0.14 + uMid * 0.24);
+      return p;
+    } else if (layer < 0.88) {
+      float ringSide = step(0.74, layer);
+      float rad = (1.24 + r0 * 1.48) + specVal * 0.36 + uBass * 0.18;
+      float dir = mix(1.0, -0.85, ringSide);
+      float a = ang + t * dir * (0.36 / (0.55 + rad * 0.45));
+      float thickness = (elev - 0.5) * (0.16 + uMid * 0.16);
+      vec3 p = vec3(cos(a) * rad, thickness + sin(a * 3.0 + t * 1.4) * 0.08, sin(a) * rad);
+      p.yz = rot2(mix(0.44, -0.52, ringSide) + sin(t * 0.2) * 0.12) * p.yz;
+      p.xy = rot2(mix(0.16, -0.22, ringSide)) * p.xy;
+      return p;
+    } else {
+      float rad = 2.1 + r0 * 2.9;
+      float theta = ang + t * 0.045;
+      float phi = acos(clamp(elev * 2.0 - 1.0, -1.0, 1.0));
+      return vec3(rad * sin(phi) * cos(theta), rad * cos(phi), rad * sin(phi) * sin(theta));
+    }
+  } else if (preset == 1) {
+    // 1: SILK GALAXY — Graceful 5-arm silk ribbon spiral
+    float arm = floor(layer * 5.0);
+    float rad = pow(r0, 0.78) * 2.75 + 0.08;
+    float spin = rad * 2.85 + arm * (TAU * 0.2) - t * (0.32 + uMid * 0.16);
+    float scatter = (elev - 0.5) * (0.28 + rad * 0.14);
+    float a = spin + scatter;
+    float y = (fract(phase * 7.13) - 0.5) * (0.26 * exp(-rad * 0.52) + 0.05 + specVal * 0.22);
+    vec3 p = vec3(cos(a) * rad, y, sin(a) * rad);
+    p *= (1.0 + uBass * 0.18 + specVal * 0.14);
+    p.yz = rot2(0.70 + sin(t * 0.22) * 0.14) * p.yz;
+    p.xz = rot2(t * 0.09) * p.xz;
+    return p;
+  } else if (preset == 2) {
+    // 2: FLUID HELIX — Flowing double helix ribbons
+    float xSpan = (r0 - 0.5) * 4.9;
+    float twist = xSpan * 2.2 + t * 1.05;
+    float radius = 0.66 + uBass * 0.26 + specVal * 0.30;
+    vec3 p;
+    if (layer < 0.72) {
+      float strand = step(0.36, layer) * PI;
+      float jitter = (elev - 0.5) * 0.18;
+      p = vec3(xSpan, sin(twist + strand) * (radius + jitter), cos(twist + strand) * (radius + jitter));
+    } else if (layer < 0.90) {
+      float rungIdx = floor(r0 * 30.0) / 30.0;
+      float rx = (rungIdx - 0.5) * 4.6;
+      float rt = rx * 2.2 + t * 1.05;
+      float bridge = (elev - 0.5) * 2.0;
+      p = vec3(rx, sin(rt) * radius * bridge, cos(rt) * radius * bridge);
+    } else {
+      float a = ang + t * 0.55;
+      float rr = 1.28 + elev * 1.25 + uMid * 0.35;
+      p = vec3(xSpan, sin(a) * rr, cos(a) * rr);
+    }
+    p.xz = rot2(sin(t * 0.24) * 0.34) * p.xz;
+    p.xy = rot2(0.18 * cos(t * 0.2)) * p.xy;
+    return p;
+  } else if (preset == 3) {
+    // 3: AURORA SEA — Smooth undulating liquid glass ocean
+    float gx = (r0 - 0.5) * 5.6;
+    float gz = (elev - 0.5) * 5.0;
+    float wave1 = sin(gx * 1.9 + t * 1.25) * cos(gz * 1.65 - t * 0.95);
+    float wave2 = sin(length(vec2(gx, gz)) * 2.5 - t * 1.85 - uBass * 2.4);
+    float height = (wave1 * 0.34 + wave2 * 0.26) * (0.72 + uMid * 0.82)
+      + specVal * 0.95 * exp(-abs(gz) * 0.42)
+      - 0.50;
+    vec3 p = vec3(gx, height + (layer - 0.5) * 0.08, gz);
+    p.yz = rot2(0.44) * p.yz;
+    p.xz = rot2(sin(t * 0.14) * 0.26) * p.xz;
+    return p;
+  } else if (preset == 4) {
+    // 4: PRISM FLOW — Smooth refractive crystal stream tunnel
+    float speed = 0.48 + uBass * 0.65 + uEnergy * 0.42;
+    float zCycle = fract(r0 - t * 0.16 * speed);
+    float z = mix(-3.8, 2.7, zCycle);
+    float twist = z * 0.85 + t * 0.65;
+    float tunnelR = 0.74 + 0.66 * pow(elev, 0.72) + 0.18 * sin(ang * 5.0 + twist) + specVal * 0.42;
+    float a = ang + twist * 0.52;
+    return vec3(cos(a) * tunnelR, sin(a) * tunnelR, z);
+  } else if (preset == 5) {
+    // 5: LENS ORBIT — Smooth gravitational-lensing glass black hole
+    if (layer < 0.60) {
+      float rad = 0.68 + pow(r0, 1.25) * 2.25;
+      float orbitSpd = 1.15 / (0.38 + rad * 0.85);
+      float a = ang + t * orbitSpd;
+      float y = (elev - 0.5) * (0.08 + 0.04 * rad) + sin(a * 3.0 + t * 1.4) * specVal * 0.12;
+      vec3 p = vec3(cos(a) * rad, y, sin(a) * rad);
+      p.yz = rot2(0.28) * p.yz;
+      p.xy = rot2(-0.18) * p.xy;
+      return p;
+    } else if (layer < 0.84) {
+      float rad = 0.66 + pow(r0, 1.7) * 0.72 + uBass * 0.16;
+      float a = ang + t * 0.52;
+      float arch = sin(a);
+      vec3 p = vec3(cos(a) * rad, arch * rad * 1.06, (elev - 0.5) * 0.35 - abs(arch) * 0.25);
+      p.xy = rot2(-0.18) * p.xy;
+      return p;
+    } else {
+      float signY = step(0.92, layer) * 2.0 - 1.0;
+      float jetLen = (0.45 + r0 * 2.35) * (1.0 + uBass * 0.38 + uBeat * 0.30 + specVal * 0.28);
+      float jetR = (0.05 + r0 * 0.24) * (0.6 + elev * 0.8);
+      float a = ang + t * 2.2 + jetLen * 2.2;
+      vec3 p = vec3(cos(a) * jetR, signY * (0.58 + jetLen), sin(a) * jetR);
+      p.xy = rot2(-0.18) * p.xy;
+      return p;
+    }
+  } else if (preset == 6) {
+    // 6: LIGHT WINGS — Flowing luminous silk wings gliding smoothly on beats
+    float side = step(0.5, fract(phase * 13.7)) * 2.0 - 1.0;
+    if (layer < 0.84) {
+      float u = r0;
+      float v = elev;
+      float flap = sin(t * 1.75 - u * 1.9 + uBass * 1.1) * (0.36 + uMid * 0.28 + uBeat * 0.22);
+      float wingX = side * (0.24 + pow(u, 0.85) * 2.55);
+      float arch = sin(u * PI * 0.92) * 1.15 - u * 0.24;
+      float featherCut = sin(v * 20.0 + u * 7.0) * 0.07 * u;
+      float wingY = arch + (v - 0.55) * (0.95 * (1.0 - u * 0.45)) + flap * u + featherCut + specVal * 0.24 * u;
+      float wingZ = -pow(u, 1.3) * 0.72 + cos(u * 2.8 + t * 1.75) * 0.24 * u + (v - 0.5) * 0.22;
+      vec3 p = vec3(wingX, wingY - 0.14, wingZ);
+      p.xz = rot2(sin(t * 0.26) * 0.26) * p.xz;
+      return p;
+    } else {
+      float rise = fract(r0 + t * (0.14 + uEnergy * 0.18));
+      float spread = 0.45 + rise * 2.2;
+      float a = ang + t * 0.75;
+      return vec3(cos(a) * spread * elev, mix(-1.4, 2.1, rise), sin(a) * spread * elev);
+    }
+  } else {
+    // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
+    float heightCycle = fract(r0 - t * (0.065 + uMid * 0.06));
+    float y = mix(-2.1, 2.3, heightCycle);
+    float funnelR = 0.58 + pow(abs(y * 0.48), 1.2) * 1.65 + elev * 1.15 + specVal * 0.38;
+    float swirl = ang + t * (0.32 + 0.40 / (0.5 + funnelR)) + y * 1.25;
+    float flutterX = sin(t * 1.9 + phase * 18.0) * 0.16;
+    float flutterY = cos(t * 1.5 + phase * 14.0) * 0.12;
+    vec3 p = vec3(cos(swirl) * funnelR + flutterX, y + flutterY, sin(swirl) * funnelR);
+    p.yz = rot2(0.18) * p.yz;
+    return p;
+  }
+}
+
+void main() {
+  int binIdx = clamp(int(aExtra.x * 63.0), 0, 63);
+  float specVal = uSpectrum[binIdx];
+
+  int pFrom = int(floor(uFromPreset + 0.5));
+  int pTo = int(floor(uToPreset + 0.5));
+  float m = smoothstep(0.0, 1.0, uMorph);
+
+  vec3 posA = formationPos(pFrom, aSeed, aExtra, uTime, specVal);
+  vec3 posB = (pFrom == pTo) ? posA : formationPos(pTo, aSeed, aExtra, uTime, specVal);
+  vec3 pos = mix(posA, posB, m);
+
+  // Smooth hydrodynamic drum-beat swell (strong tactile feel, zero harsh strobe!)
+  float smoothKick = smoothstep(0.0, 1.4, uBeat) * 1.0;
+  float radialSwell = 1.0 + smoothKick * (0.18 + 0.14 * aSeed.w) + specVal * smoothKick * 0.12;
+  pos *= radialSwell;
+  pos += fluidCurl(pos * 1.3, uTime * 1.0) * (uSnare * 0.08 + smoothKick * 0.06);
+
+  // Smooth camera drift
+  float camYaw = sin(uTime * 0.13) * 0.22 + (uMouse.x - 0.5) * 0.44 * uMouseActive;
+  float camPitch = cos(uTime * 0.10) * 0.13 + (uMouse.y - 0.5) * 0.30 * uMouseActive;
+  pos.xz = rot2(camYaw) * pos.xz;
+  pos.yz = rot2(camPitch) * pos.yz;
+
+  // Silky 3D pointer liquid vortex
+  if (uMouseActive > 0.01) {
+    vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+    vec3 mousePos = vec3((uMouse - 0.5) * 2.9 * aspect, 0.0);
+    vec3 diff = pos - mousePos;
+    float d = length(diff);
+    float influence = exp(-d * 1.3) * uMouseActive;
+    vec3 swirl = normalize(vec3(-diff.y, diff.x, diff.z * 0.5) + vec3(0.0001));
+    pos += swirl * influence * (0.44 + uMid * 0.32) + normalize(diff + vec3(0.0001)) * influence * 0.15;
+  }
+
+  // Smooth expanding hydrodynamic ripple waves (zero harsh flash!)
+  float rippleGlow = 0.0;
+  for (int i = 0; i < 6; i++) {
+    vec4 b = uBursts[i];
+    if (b.z >= 0.0 && b.z <= 1.0) {
+      vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+      vec3 bPos = vec3(b.xy * 1.95 * aspect, 0.0);
+      vec3 delta = pos - bPos;
+      float dist = length(delta);
+      float waveR = b.z * 4.3;
+      float ring = exp(-pow((dist - waveR) * 2.4, 2.0)) * sin(b.z * PI) * b.w;
+      pos += normalize(delta + vec3(0.0001)) * ring * 0.62;
+      rippleGlow += ring;
+    }
+  }
+
+  // Smooth breathing camera depth (NO screen-shake jitter!)
+  float camZ = 4.32 - uBass * 0.28 - smoothKick * 0.34;
+  float zDist = max(0.35, camZ - pos.z);
+  float fov = 1.66;
+  float aspect = uResolution.x / max(uResolution.y, 1.0);
+  vec2 projected = vec2(pos.x / aspect, pos.y) * (fov / zDist);
+
+  gl_Position = vec4(projected, clamp(pos.z * 0.1, -0.99, 0.99), 1.0);
+
+  // Version 1 crisp starlight pinpoint sizing + slightly richer density & smooth beat swell
+  float hero = step(0.972, aSeed.w);
+  float sakuraBlend = mix(float(pFrom == 7), float(pTo == 7), m);
+  float baseSize = mix(1.1, 3.8, pow(aSeed.w, 2.6)) + hero * 5.2 + sakuraBlend * 1.1;
+  float audioBoost = 1.0 + specVal * 1.15 + smoothKick * 0.55 + rippleGlow * 0.85;
+  float dpr = clamp(uResolution.x / 1280.0, 0.85, 2.0);
+  gl_PointSize = clamp((baseSize * audioBoost * dpr * uDensityScale) / (zDist * 0.46), 1.0, 22.0);
+
+  vColorMix = fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25);
+  // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
+  vGlassSheen = hero * 1.05 + rippleGlow * 0.55 + smoothKick * 0.28;
+  vDepth = clamp(1.0 - (zDist - 1.2) / 5.6, 0.16, 1.0);
+  vPetal = sakuraBlend * step(0.88, aSeed.w);
+  vAlpha = clamp((0.105 + hero * 0.56 + specVal * 0.38 + smoothKick * 0.20 + rippleGlow * 0.55) * vDepth, 0.04, 0.94);
+}
+`;
+
+const PARTICLE_FRAG = `#version 300 es
+precision highp float;
+
+in float vColorMix;
+in float vAlpha;
+in float vGlassSheen;
+in float vDepth;
+in float vPetal;
+
+uniform vec3 uColorA;
+uniform vec3 uColorB;
+uniform vec3 uColorC;
+
+out vec4 fragColor;
+
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+
+  if (vPetal > 0.5) {
+    vec2 q = vec2(p.x * 1.35, p.y);
+    float d = length(q) + 0.24 * sin(atan(q.y, q.x) * 2.0);
+    if (d > 0.94) discard;
+    float soft = smoothstep(0.94, 0.18, d);
+    vec3 pCol = mix(uColorC, vec3(1.0, 0.92, 0.98), 0.50);
+    fragColor = vec4(pCol * soft * vAlpha * 0.85, soft * vAlpha);
+    return;
+  }
+
+  float r2 = dot(p, p);
+  if (r2 > 1.0) discard;
+
+  // Version 1 signature crisp plasma orb + hot pinpoint core + delicate 4-point hero star flare!
+  float halo = exp(-r2 * 5.8);
+  float core = exp(-r2 * 22.0);
+
+  float flare = 0.0;
+  if (vGlassSheen > 0.88) {
+    float crossX = exp(-abs(p.y) * 15.0) * exp(-abs(p.x) * 2.8);
+    float crossY = exp(-abs(p.x) * 15.0) * exp(-abs(p.y) * 2.8);
+    flare = (crossX + crossY) * 0.56 * min(vGlassSheen, 1.6);
+  }
+
+  vec3 col = mix(uColorA, uColorB, smoothstep(0.0, 0.62, vColorMix));
+  col = mix(col, uColorC, smoothstep(0.55, 1.0, vColorMix));
+  col = mix(col, vec3(1.0, 0.99, 1.0), core * 0.82 + flare * 0.55);
+
+  float intensity = (halo * 0.46 + core * 0.90 + flare) * vAlpha;
+  fragColor = vec4(col * intensity, intensity);
+}
+`;
+
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(shader);
+    gl.deleteShader(shader);
+    throw new Error(`Shader compile error: ${log}`);
+  }
+  return shader;
+}
+
+function createProgram(gl, vertSrc, fragSrc) {
+  const vs = compileShader(gl, gl.VERTEX_SHADER, vertSrc);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragSrc);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    const log = gl.getProgramInfoLog(prog);
+    gl.deleteProgram(prog);
+    throw new Error(`Program link error: ${log}`);
+  }
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  return prog;
+}
+
+export class WebGLParticleEngine {
+  constructor(canvas, { maxParticles = 105000 } = {}) {
+    this.canvas = canvas;
+    this.maxParticles = maxParticles;
+    this.activeParticles = Math.floor(maxParticles * 0.85);
+    this.density = 0.85;
+
+    this.fromPreset = 0;
+    this.toPreset = 0;
+    this.morphProgress = 1.0;
+
+    this.mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: 0 };
+    this.bursts = Array.from({ length: 6 }, () => ({ x: 0, y: 0, age: -1, intensity: 0 }));
+    this.burstCursor = 0;
+
+    this.palette = {
+      a: [0.32, 0.86, 1.0],
+      b: [0.58, 0.45, 1.0],
+      c: [0.95, 0.56, 0.88],
+    };
+    this.targetPalette = structuredClone(this.palette);
+
+    this.spectrum64 = new Float32Array(64);
+    this.smoothBeat = 0;
+    this.smoothSnare = 0;
+    this.time = 0;
+    this.ready = false;
+
+    this.initGL();
+  }
+
+  initGL() {
+    const gl = this.canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      powerPreference: 'high-performance',
+      premultipliedAlpha: false,
+    });
+    if (!gl) return;
+    this.gl = gl;
+
+    this.nebulaProg = createProgram(gl, NEBULA_VERT, NEBULA_FRAG);
+    this.particleProg = createProgram(gl, PARTICLE_VERT, PARTICLE_FRAG);
+    this.nebulaVao = gl.createVertexArray();
+
+    const seeds = new Float32Array(this.maxParticles * 4);
+    const extras = new Float32Array(this.maxParticles * 2);
+    for (let i = 0; i < this.maxParticles; i++) {
+      seeds[i * 4 + 0] = Math.random();
+      seeds[i * 4 + 1] = Math.random() * Math.PI * 2;
+      seeds[i * 4 + 2] = Math.random();
+      seeds[i * 4 + 3] = Math.random();
+      extras[i * 2 + 0] = Math.pow(Math.random(), 1.35);
+      extras[i * 2 + 1] = Math.random();
+    }
+
+    this.particleVao = gl.createVertexArray();
+    gl.bindVertexArray(this.particleVao);
+
+    const seedBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+
+    const extraBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, extraBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, extras, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+
+    gl.bindVertexArray(null);
+
+    this.uNebula = {
+      res: gl.getUniformLocation(this.nebulaProg, 'uResolution'),
+      time: gl.getUniformLocation(this.nebulaProg, 'uTime'),
+      bass: gl.getUniformLocation(this.nebulaProg, 'uBass'),
+      mid: gl.getUniformLocation(this.nebulaProg, 'uMid'),
+      treble: gl.getUniformLocation(this.nebulaProg, 'uTreble'),
+      beat: gl.getUniformLocation(this.nebulaProg, 'uBeat'),
+      mouse: gl.getUniformLocation(this.nebulaProg, 'uMouse'),
+      colorA: gl.getUniformLocation(this.nebulaProg, 'uColorA'),
+      colorB: gl.getUniformLocation(this.nebulaProg, 'uColorB'),
+      colorC: gl.getUniformLocation(this.nebulaProg, 'uColorC'),
+    };
+
+    this.uParticle = {
+      res: gl.getUniformLocation(this.particleProg, 'uResolution'),
+      time: gl.getUniformLocation(this.particleProg, 'uTime'),
+      bass: gl.getUniformLocation(this.particleProg, 'uBass'),
+      mid: gl.getUniformLocation(this.particleProg, 'uMid'),
+      treble: gl.getUniformLocation(this.particleProg, 'uTreble'),
+      beat: gl.getUniformLocation(this.particleProg, 'uBeat'),
+      snare: gl.getUniformLocation(this.particleProg, 'uSnare'),
+      energy: gl.getUniformLocation(this.particleProg, 'uEnergy'),
+      fromPreset: gl.getUniformLocation(this.particleProg, 'uFromPreset'),
+      toPreset: gl.getUniformLocation(this.particleProg, 'uToPreset'),
+      morph: gl.getUniformLocation(this.particleProg, 'uMorph'),
+      mouse: gl.getUniformLocation(this.particleProg, 'uMouse'),
+      mouseActive: gl.getUniformLocation(this.particleProg, 'uMouseActive'),
+      densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
+      spectrum: gl.getUniformLocation(this.particleProg, 'uSpectrum[0]'),
+      bursts: gl.getUniformLocation(this.particleProg, 'uBursts[0]'),
+      colorA: gl.getUniformLocation(this.particleProg, 'uColorA'),
+      colorB: gl.getUniformLocation(this.particleProg, 'uColorB'),
+      colorC: gl.getUniformLocation(this.particleProg, 'uColorC'),
+    };
+
+    this.burstFlat = new Float32Array(24);
+    this.ready = true;
+    this.setDensity(1.0);
+    this.resize();
+  }
+
+  resize() {
+    if (!this.ready) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    this.gl.viewport(0, 0, w, h);
+  }
+
+  setPreset(presetIdOrIndex) {
+    const idx =
+      typeof presetIdOrIndex === 'number'
+        ? presetIdOrIndex
+        : Math.max(0, PARTICLE_PRESETS.findIndex((p) => p.id === presetIdOrIndex));
+    if (idx === this.toPreset) return;
+    this.fromPreset = this.morphProgress >= 0.99 ? this.toPreset : this.fromPreset;
+    this.toPreset = idx;
+    this.morphProgress = 0.0;
+  }
+
+  setDensity(scale) {
+    this.density = Math.max(0.2, Math.min(1.2, Number(scale) || 0.65));
+    this.activeParticles = Math.floor(this.maxParticles * Math.min(1.0, this.density));
+  }
+
+  setPalette(a, b, c) {
+    this.targetPalette = { a: [...a], b: [...b], c: [...c] };
+  }
+
+  setPointer(normX, normY, active = true) {
+    this.mouse.tx = normX;
+    this.mouse.ty = 1.0 - normY;
+    if (active) this.mouse.active = 1.0;
+  }
+
+  triggerBurst(ndcX = 0, ndcY = 0, intensity = 1.0) {
+    this.bursts[this.burstCursor] = { x: ndcX, y: ndcY, age: 0.0, intensity };
+    this.burstCursor = (this.burstCursor + 1) % this.bursts.length;
+  }
+
+  render(dt, audio) {
+    if (!this.ready) return;
+    const gl = this.gl;
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    this.time += safeDt * (0.95 + (audio?.energy || 0) * 0.35);
+
+    if (this.morphProgress < 1.0) {
+      this.morphProgress = Math.min(1.0, this.morphProgress + safeDt * 0.72);
+    }
+
+    this.mouse.x += (this.mouse.tx - this.mouse.x) * Math.min(1, safeDt * 5.5);
+    this.mouse.y += (this.mouse.ty - this.mouse.y) * Math.min(1, safeDt * 5.5);
+    this.mouse.active = Math.max(0, this.mouse.active - safeDt * 0.18);
+
+    const lerp = Math.min(1, safeDt * 1.8);
+    for (const key of ['a', 'b', 'c']) {
+      for (let i = 0; i < 3; i++) {
+        this.palette[key][i] += (this.targetPalette[key][i] - this.palette[key][i]) * lerp;
+      }
+    }
+
+    // Silky fluid wave envelope (smooth rise & gentle hydrodynamic decay — NO harsh blink!)
+    const targetBeat = audio?.beatPulse || 0;
+    const targetSnare = audio?.snarePulse || 0;
+    this.smoothBeat += (targetBeat - this.smoothBeat) * Math.min(1, safeDt * (targetBeat > this.smoothBeat ? 11.0 : 4.2));
+    this.smoothSnare += (targetSnare - this.smoothSnare) * Math.min(1, safeDt * (targetSnare > this.smoothSnare ? 9.0 : 3.8));
+
+    for (let i = 0; i < 6; i++) {
+      const b = this.bursts[i];
+      if (b.age >= 0) {
+        b.age += safeDt * 0.78;
+        if (b.age > 1.0) b.age = -1;
+      }
+      this.burstFlat[i * 4 + 0] = b.x;
+      this.burstFlat[i * 4 + 1] = b.y;
+      this.burstFlat[i * 4 + 2] = b.age;
+      this.burstFlat[i * 4 + 3] = b.intensity;
+    }
+
+    if (audio?.bins64) {
+      for (let i = 0; i < 64; i++) {
+        this.spectrum64[i] += (audio.bins64[i] - this.spectrum64[i]) * 0.22;
+      }
+    } else {
+      for (let i = 0; i < 64; i++) this.spectrum64[i] *= 0.94;
+    }
+
+    const bass = audio?.bass || 0;
+    const mid = audio?.mid || 0;
+    const treble = audio?.treble || 0;
+    const energy = audio?.energy || 0;
+
+    // Pass 1: Liquid Glass Caustics Nebula
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.nebulaProg);
+    gl.bindVertexArray(this.nebulaVao);
+    gl.uniform2f(this.uNebula.res, this.canvas.width, this.canvas.height);
+    gl.uniform1f(this.uNebula.time, this.time);
+    gl.uniform1f(this.uNebula.bass, bass);
+    gl.uniform1f(this.uNebula.mid, mid);
+    gl.uniform1f(this.uNebula.treble, treble);
+    gl.uniform1f(this.uNebula.beat, this.smoothBeat);
+    gl.uniform2f(this.uNebula.mouse, this.mouse.x, this.mouse.y);
+    gl.uniform3fv(this.uNebula.colorA, this.palette.a);
+    gl.uniform3fv(this.uNebula.colorB, this.palette.b);
+    gl.uniform3fv(this.uNebula.colorC, this.palette.c);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // Pass 2: 120K Silky Liquid-Bokeh GPU Particles
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(this.particleProg);
+    gl.bindVertexArray(this.particleVao);
+
+    gl.uniform2f(this.uParticle.res, this.canvas.width, this.canvas.height);
+    gl.uniform1f(this.uParticle.time, this.time);
+    gl.uniform1f(this.uParticle.bass, bass);
+    gl.uniform1f(this.uParticle.mid, mid);
+    gl.uniform1f(this.uParticle.treble, treble);
+    gl.uniform1f(this.uParticle.beat, this.smoothBeat);
+    gl.uniform1f(this.uParticle.snare, this.smoothSnare);
+    gl.uniform1f(this.uParticle.energy, energy);
+    gl.uniform1f(this.uParticle.fromPreset, this.fromPreset);
+    gl.uniform1f(this.uParticle.toPreset, this.toPreset);
+    gl.uniform1f(this.uParticle.morph, this.morphProgress);
+    gl.uniform2f(this.uParticle.mouse, this.mouse.x, this.mouse.y);
+    gl.uniform1f(this.uParticle.mouseActive, this.mouse.active);
+    gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
+    gl.uniform1fv(this.uParticle.spectrum, this.spectrum64);
+    gl.uniform4fv(this.uParticle.bursts, this.burstFlat);
+    gl.uniform3fv(this.uParticle.colorA, this.palette.a);
+    gl.uniform3fv(this.uParticle.colorB, this.palette.b);
+    gl.uniform3fv(this.uParticle.colorC, this.palette.c);
+
+    gl.drawArrays(gl.POINTS, 0, this.activeParticles);
+    gl.bindVertexArray(null);
+  }
+}

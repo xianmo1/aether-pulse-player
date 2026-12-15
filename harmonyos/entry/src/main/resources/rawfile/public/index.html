@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aether Pulse" />
+  <meta name="theme-color" content="#060914" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <title>AETHER PULSE · 液态玻璃流体粒子与空间浮动歌词播放器</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="show-cover-stage">
+  <!-- Layer 1: WebGL2 Liquid Glass Caustics + 120,000+ Silky Fluid Bokeh Particles -->
+  <canvas id="glCanvas" aria-hidden="true"></canvas>
+
+  <!-- Layer 2: Canvas2D Refractive Ripples, Liquid Pearls, Orbital Wave & Fluid Horizon -->
+  <canvas id="vfxCanvas" aria-hidden="true"></canvas>
+
+  <!-- Layer 3: Center Spatial Stage (Full-Bleed Recessed Dynamic Album Artwork + 3D Floating Lyrics) -->
+  <main id="lyricsViewport" class="lyrics-viewport">
+    <!-- Apple Music iOS 26 Full-Bleed Embedded Dynamic Cover Plinth -->
+    <section class="cover-showcase glass-panel" id="coverShowcase" aria-label="嵌入式动态专辑封面">
+      <div class="cover-well" id="coverWell">
+        <!-- Edge-to-edge living animated artwork -->
+        <div class="cover-motion-layer" id="coverMotionLayer">
+          <img id="stageCoverImg" alt="专辑封面" />
+        </div>
+        <!-- Live Liquid Glass Caustics & Soft Beat Ripples -->
+        <canvas id="dynamicCoverCanvas" class="dynamic-cover-canvas" width="360" height="440" aria-hidden="true"></canvas>
+        <!-- Curved optical glass Fresnel lens -->
+        <div class="cover-glass-lens"></div>
+
+        <!-- Minimal floating micro-status pill in top-left (leaves 95% artwork pure) -->
+        <div class="cover-top-pill">
+          <span class="source-badge demo" id="trackPlatformBadge">DEMO</span>
+          <span class="cover-top-sep">·</span>
+          <span class="quality-micro" id="trackQualityBadge">122 BPM</span>
+          <div class="live-eq" id="coverLiveEq" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <!-- Apple Music Progressive Frosted Melt Base: seamlessly dissolves bottom artwork into Liquid Glass -->
+        <div class="cover-melt-backdrop" aria-hidden="true"></div>
+        <div class="cover-meta">
+          <div class="cover-meta-title" id="trackTitle">星海脉动 (Supernova Pulse)</div>
+          <div class="cover-meta-artist" id="trackArtist">Aether Pulse Studio</div>
+          <div class="cover-meta-album" id="trackAlbum" title="点击打开并播放整张专辑">Nebula Resonance · 内置实时合成演示</div>
+          <div class="cover-meta-actions">
+            <button class="cover-ghost-btn" id="btnCrossMatch" title="当前曲目在另一平台智能匹配音源">⇄ 跨平台换源</button>
+            <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放当前歌曲所属专辑" hidden>💿 整张专辑</button>
+            <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="将当前曲目加入自定义播放列表">＋ 收藏</button>
+            <button class="cover-ghost-btn accent" id="btnBurstNow" title="释放声波涟漪">✦ 涟漪</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D Spatial Floating Lyrics -->
+    <div id="lyricsStage" class="lyrics-stage" data-mode="spatial"></div>
+  </main>
+
+  <!-- Top Liquid Glass Header -->
+  <header class="top-bar glass-panel" id="topBar">
+    <div class="brand-group">
+      <div class="brand-orb"></div>
+      <div class="brand-text">
+        <span class="brand-title">AETHER PULSE</span>
+        <span class="brand-sub" id="telemetryPill">120K FLUID · 60 FPS</span>
+      </div>
+    </div>
+
+    <form class="search-box" id="searchForm">
+      <div class="platform-switch" id="searchPlatformSwitch">
+        <button type="button" class="pf-chip active" data-platform="all">三平台</button>
+        <button type="button" class="pf-chip ncm" data-platform="netease">网易云</button>
+        <button type="button" class="pf-chip qq" data-platform="qq">QQ</button>
+        <button type="button" class="pf-chip kugou" data-platform="kugou">酷狗</button>
+      </div>
+      <input
+        id="searchInput"
+        type="text"
+        placeholder="搜索 网易云 / QQ / 酷狗 歌曲、歌手，回车聚合检索..."
+        autocomplete="off"
+      />
+      <button type="submit" class="icon-btn primary-glow" title="搜索">搜索</button>
+    </form>
+
+    <div class="header-actions">
+      <button class="pill-btn mobile-only-btn" id="btnMobileFx" title="视觉与液态玻璃调节">✦ 视觉</button>
+      <button class="pill-btn" id="btnDrawerToggle" title="音乐库与歌单">
+        <span class="dot-cyan"></span>音乐库
+      </button>
+      <button class="pill-btn account-btn" id="btnAccounts" title="关联网易云、QQ音乐与酷狗音乐账号">
+        <span class="pf-dot ncm" id="dotNcm" title="网易云状态"></span>
+        <span class="pf-dot qq" id="dotQq" title="QQ音乐状态"></span>
+        <span class="pf-dot kugou" id="dotKg" title="酷狗音乐状态"></span>
+        <span id="accountBtnLabel">三平台账号</span>
+      </button>
+      <button class="pill-btn" id="btnPipLyrics" title="开启桌面置顶悬浮歌词窗">
+        桌面悬浮词
+      </button>
+      <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
+      <div class="win-controls" id="winControls">
+        <button class="win-btn" id="btnWinMin" title="最小化">─</button>
+        <button class="win-btn" id="btnWinMax" title="最大化 / 还原">□</button>
+        <button class="win-btn win-close" id="btnWinClose" title="最小化到托盘">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Liquid Glass Visual Control Rail (slides up as iOS Sheet on mobile) -->
+  <aside class="fx-rail glass-panel" id="fxRail">
+    <div class="mobile-sheet-head">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-head-row">
+        <span>粒子宇宙与液态玻璃调节</span>
+        <button class="close-btn" id="btnCloseFxSheet" title="关闭">✕</button>
+      </div>
+    </div>
+    <div class="rail-section">
+      <div class="rail-label">
+        <span>流体宇宙 (1-8)</span>
+        <label class="inline-mini-check" title="每20秒自动平滑变形切换粒子宇宙">
+          <input type="checkbox" id="chkAutoCruise" />
+          <span>巡游</span>
+        </label>
+      </div>
+      <div class="preset-grid" id="presetPills">
+        <button class="fx-pill active" data-preset="supernova">1 液态环</button>
+        <button class="fx-pill" data-preset="galaxy">2 丝绸系</button>
+        <button class="fx-pill" data-preset="dna">3 双螺旋</button>
+        <button class="fx-pill" data-preset="quantum">4 极光海</button>
+        <button class="fx-pill" data-preset="portal">5 折跃流</button>
+        <button class="fx-pill" data-preset="blackhole">6 引力镜</button>
+        <button class="fx-pill" data-preset="phoenix">7 流光翼</button>
+        <button class="fx-pill" data-preset="sakura">8 琉璃雨</button>
+      </div>
+    </div>
+
+    <div class="rail-divider"></div>
+
+    <div class="rail-section">
+      <div class="rail-label">琉璃色域</div>
+      <div class="theme-dots" id="themeSwatches">
+        <button class="theme-dot active" data-theme="auto" title="封面动态取色">封面</button>
+        <button class="theme-dot" data-theme="cyber" title="冰晶极光" style="--swatch:linear-gradient(135deg,#52dbff,#f28fe0)"></button>
+        <button class="theme-dot" data-theme="solaris" title="琥珀琉璃" style="--swatch:linear-gradient(135deg,#ffb866,#f56ba3)"></button>
+        <button class="theme-dot" data-theme="aurora" title="翡翠雾光" style="--swatch:linear-gradient(135deg,#3df0d1,#52a8ff)"></button>
+        <button class="theme-dot" data-theme="crimson" title="玫瑰星云" style="--swatch:linear-gradient(135deg,#ff7094,#f5a36b)"></button>
+      </div>
+    </div>
+
+    <div class="rail-divider"></div>
+
+    <div class="rail-section">
+      <div class="rail-label">浮动歌词 & 玻璃层</div>
+      <div class="lyric-mode-row" id="lyricModePills">
+        <button class="fx-pill active" data-lyric-mode="spatial">3D浮空</button>
+        <button class="fx-pill" data-lyric-mode="orbit">环绕</button>
+        <button class="fx-pill" data-lyric-mode="floatbox">极简</button>
+      </div>
+      <div class="rail-toggles">
+        <label class="mini-check"><input type="checkbox" id="chkCoverStage" checked /><span>嵌入封面</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkTranslation" checked /><span>双语译文</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkHalo" /><span>流体光环</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkMeteors" /><span>琉璃浮珠</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkHorizon" checked /><span>流体波浪</span></label>
+      </div>
+    </div>
+
+    <div class="rail-divider"></div>
+
+    <!-- Apple iOS 26 / macOS Tahoe Style Liquid Glass Controls -->
+    <div class="rail-section">
+      <div class="rail-label">液态玻璃材质</div>
+      <div class="lyric-mode-row" id="glassModePills">
+        <button class="fx-pill" data-glass-mode="clear" title="Apple Clear 清透光学玻璃">清透</button>
+        <button class="fx-pill active" data-glass-mode="balanced" title="Apple Standard 标准液态玻璃">标准</button>
+        <button class="fx-pill" data-glass-mode="tinted" title="Apple Tinted 高对比雾面玻璃">雾面</button>
+      </div>
+      <div class="rail-label" style="margin-top:8px;"><span>玻璃强度</span><span id="glassStrengthVal">58%</span></div>
+      <input type="range" id="glassStrengthSlider" min="15" max="100" value="58" class="cyber-range" />
+      <div class="rail-label" style="margin-top:7px;"><span>玻璃透明度</span><span id="glassOpacityVal">38%</span></div>
+      <input type="range" id="glassOpacitySlider" min="8" max="82" value="38" class="cyber-range" />
+    </div>
+
+    <div class="rail-divider"></div>
+
+    <div class="rail-section">
+      <div class="rail-label"><span>粒子浓度</span><span id="densityVal">85%</span></div>
+      <input type="range" id="densitySlider" min="30" max="100" value="85" class="cyber-range" />
+      <div class="rail-label" style="margin-top:7px;"><span>鼓点律动感</span><span id="beatGainVal">110%</span></div>
+      <input type="range" id="beatGainSlider" min="40" max="170" value="110" class="cyber-range" />
+    </div>
+  </aside>
+
+  <!-- Slide-Over Tri-Platform Library, Albums, Playlists & Custom Lists Drawer -->
+  <aside class="library-drawer glass-panel" id="libraryDrawer">
+    <div class="drawer-header">
+      <div class="drawer-tabs" id="drawerTabs">
+        <button class="d-tab active" data-tab="search">搜索</button>
+        <button class="d-tab" data-tab="albums">专辑</button>
+        <button class="d-tab" data-tab="playlists">歌单</button>
+        <button class="d-tab" data-tab="custom">我的</button>
+        <button class="d-tab" data-tab="charts">榜单</button>
+        <button class="d-tab" data-tab="queue">队列</button>
+      </div>
+      <button class="close-btn" id="btnCloseDrawer" title="收起面板">✕</button>
+    </div>
+
+    <div class="drawer-pane active" id="pane-search">
+      <div class="pane-hint" id="searchMeta">在顶部输入关键词，即可同时检索网易云、QQ音乐与酷狗音乐（歌曲与专辑）</div>
+      <div class="track-list" id="searchResultsList"></div>
+    </div>
+
+    <!-- Tri-Platform Album Browser & Full-Album Playback -->
+    <div class="drawer-pane" id="pane-albums">
+      <form class="import-pl-box" id="albumSearchForm">
+        <select id="albumPlatformSelect">
+          <option value="all">三平台</option>
+          <option value="netease">网易云</option>
+          <option value="qq">QQ音乐</option>
+          <option value="kugou">酷狗</option>
+        </select>
+        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑播放..." />
+        <button type="submit" class="mini-btn accent">搜专辑</button>
+      </form>
+      <div class="collection-banner" id="albumDetailBanner" hidden></div>
+      <div class="album-grid" id="albumsGrid"></div>
+      <div class="track-list" id="albumTracksList"></div>
+    </div>
+
+    <!-- Tri-Platform Playlists (Featured Hot + Search + URL Import + Linked User Playlists) -->
+    <div class="drawer-pane" id="pane-playlists">
+      <div class="sub-filter-bar">
+        <div class="pill-segment" id="plModeSwitch">
+          <button type="button" class="seg-btn active" data-pl-mode="discover">精选 / 搜歌单</button>
+          <button type="button" class="seg-btn" data-pl-mode="linked">已关联账号歌单</button>
+        </div>
+        <div class="pill-segment compact" id="plPlatformSwitch">
+          <button type="button" class="seg-btn active" data-pl-platform="all">全部</button>
+          <button type="button" class="seg-btn" data-pl-platform="netease">网易云</button>
+          <button type="button" class="seg-btn" data-pl-platform="qq">QQ</button>
+          <button type="button" class="seg-btn" data-pl-platform="kugou">酷狗</button>
+        </div>
+      </div>
+      <form class="import-pl-box" id="plSearchOrImportForm">
+        <select id="importPlPlatform">
+          <option value="auto">自动识别</option>
+          <option value="netease">网易云</option>
+          <option value="qq">QQ音乐</option>
+          <option value="kugou">酷狗</option>
+        </select>
+        <input id="importPlInput" type="text" placeholder="搜三平台歌单关键词，或粘贴歌单链接 / ID..." />
+        <button type="submit" id="btnImportPl" class="mini-btn accent">搜索/导入</button>
+      </form>
+      <div class="collection-banner" id="playlistDetailBanner" hidden></div>
+      <div class="playlist-grid" id="userPlaylistsGrid"></div>
+      <div class="track-list" id="playlistTracksList"></div>
+    </div>
+
+    <!-- User Custom Playlists (Create / Rename / Delete / Add & Remove Tracks / Play All) -->
+    <div class="drawer-pane" id="pane-custom">
+      <form class="import-pl-box" id="createCustomPlForm">
+        <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." />
+        <button type="submit" class="mini-btn accent">＋ 新建</button>
+        <button type="button" class="mini-btn" id="btnSaveQueueAsCustom" title="把当前播放队列一键保存为自定义播放列表">存当前队列</button>
+      </form>
+      <div class="collection-banner" id="customDetailBanner" hidden></div>
+      <div class="playlist-grid" id="customPlaylistsGrid"></div>
+      <div class="track-list" id="customTracksList"></div>
+    </div>
+
+    <div class="drawer-pane" id="pane-charts">
+      <div class="chart-pills" id="chartPills"></div>
+      <div class="track-list" id="chartTracksList"></div>
+    </div>
+
+    <div class="drawer-pane" id="pane-queue">
+      <div class="local-drop-bar">
+        <label class="mini-btn accent" for="localFileInput">+ 导入本地音频 / .lrc</label>
+        <input id="localFileInput" type="file" multiple accept="audio/*,.lrc,.txt" hidden />
+        <button type="button" class="mini-btn" id="btnQueueToCustom">存为我的歌单</button>
+      </div>
+      <div class="track-list" id="queueTracksList"></div>
+    </div>
+  </aside>
+
+  <!-- Bottom Liquid Glass Playback Dock with Recessed Dynamic Cover & Quality Switcher -->
+  <footer class="player-dock glass-panel" id="playerDock">
+    <div class="dock-progress-row">
+      <span class="time-label" id="timeCurrent">00:00</span>
+      <div class="progress-track" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-thumb" id="progressThumb"></div>
+      </div>
+      <span class="time-label" id="timeTotal">01:36</span>
+    </div>
+
+    <div class="dock-controls-row">
+      <!-- Dock Left: Recessed Mini Dynamic Album Cover + Track Info -->
+      <div class="dock-left">
+        <button class="dock-cover-btn" id="btnToggleCoverStage" title="展开 / 收起 嵌入式动态专辑封面">
+          <img id="dockCoverImg" alt="封面" />
+          <span class="dock-cover-sheen"></span>
+        </button>
+        <div class="dock-track-meta">
+          <div class="dock-track-title" id="dockTrackTitle">星海脉动 (Supernova Pulse)</div>
+          <div class="dock-track-sub">
+            <span class="source-badge demo" id="dockPlatformBadge">DEMO</span>
+            <span id="dockTrackArtist">Aether Pulse Studio</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dock Center: Playback Transport -->
+      <div class="dock-center">
+        <button class="ctrl-icon" id="btnLoopMode" title="列表循环">⟳</button>
+        <button class="ctrl-btn" id="btnPrev" title="上一首">⏮</button>
+        <button class="ctrl-btn play-main" id="btnPlay" title="播放 / 暂停 (Space)">▶</button>
+        <button class="ctrl-btn" id="btnNext" title="下一首">⏭</button>
+      </div>
+
+      <!-- Dock Right: Audio Quality Selector + Volume -->
+      <div class="dock-right">
+        <div class="quality-wrap" id="qualityWrap">
+          <button class="quality-pill-btn" id="btnQuality" title="切换音质（网易云 / QQ音乐实时无缝切换）">
+            <span class="q-dot"></span>
+            <span id="qualityBtnLabel">极高 HQ</span>
+          </button>
+          <div class="quality-popover glass-panel" id="qualityMenu" aria-hidden="true">
+            <div class="q-menu-title">选择播放音质（自动向下兼容）</div>
+            <button class="q-option" data-quality="jymaster">
+              <span class="q-name">超清母带 / 环绕</span>
+              <span class="q-desc">Master · 24bit/192k · VIP</span>
+            </button>
+            <button class="q-option" data-quality="hires">
+              <span class="q-name">Hi-Res 臻品解析</span>
+              <span class="q-desc">FLAC · 24bit/96k · VIP</span>
+            </button>
+            <button class="q-option" data-quality="lossless">
+              <span class="q-name">SQ 无损品质</span>
+              <span class="q-desc">FLAC · ~960kbps</span>
+            </button>
+            <button class="q-option active" data-quality="exhigh">
+              <span class="q-name">HQ 极高音质</span>
+              <span class="q-desc">MP3 · 320kbps</span>
+            </button>
+            <button class="q-option" data-quality="standard">
+              <span class="q-name">标准流畅</span>
+              <span class="q-desc">MP3/M4A · 128kbps</span>
+            </button>
+          </div>
+        </div>
+
+        <span class="vol-icon">🔊</span>
+        <input type="range" id="volumeSlider" min="0" max="100" value="82" class="cyber-range vol-range" />
+      </div>
+    </div>
+  </footer>
+
+  <!-- Dual-Platform Account Link Modal -->
+  <div class="modal-backdrop" id="accountModal" aria-hidden="true">
+    <div class="modal-shell glass-panel">
+      <div class="modal-head">
+        <div>
+          <h2>三平台账号关联中心</h2>
+          <p>关联网易云音乐、QQ音乐与酷狗音乐账号，解锁个人歌单同步、无损/Hi-Res音质与三平台无缝音源互补</p>
+        </div>
+        <button class="close-btn" id="btnCloseModal">✕</button>
+      </div>
+
+      <div class="platform-cards">
+        <div class="platform-card ncm-card">
+          <div class="pc-head">
+            <div class="pc-brand">
+              <span class="pc-logo ncm">云</span>
+              <div>
+                <h3>网易云音乐</h3>
+                <span class="pc-status" id="ncmStatusText">未关联账号</span>
+              </div>
+            </div>
+            <button class="mini-btn danger" id="btnNcmLogout" hidden>断开关联</button>
+          </div>
+          <div class="pc-profile" id="ncmProfileBox" hidden>
+            <img id="ncmAvatar" alt="" />
+            <div>
+              <div class="pf-name" id="ncmNickname"></div>
+              <div class="pf-meta" id="ncmUid"></div>
+            </div>
+          </div>
+          <div class="qr-zone">
+            <div class="qr-frame" id="ncmQrFrame">
+              <canvas id="ncmQrCanvas" width="160" height="160" hidden></canvas>
+              <img id="ncmQrImg" alt="" hidden />
+              <div class="qr-placeholder" id="ncmQrPlaceholder">点击下方生成网易云登录二维码</div>
+            </div>
+            <div class="qr-actions">
+              <button class="mini-btn accent" id="btnNcmQr">生成扫码登录二维码</button>
+              <span class="qr-msg" id="ncmQrMsg">使用网易云音乐 App 扫码</span>
+            </div>
+          </div>
+          <details class="advanced-auth">
+            <summary>Cookie 快捷绑定 / 外部 API 代理（可选）</summary>
+            <label>Cookie（含 MUSIC_U）</label>
+            <textarea id="ncmCookieInput" rows="2" placeholder="MUSIC_U=xxxx; __csrf=xxxx"></textarea>
+            <label>自定义 NeteaseCloudMusicApi 地址（留空使用内置引擎）</label>
+            <input id="ncmApiBaseInput" type="text" placeholder="例如 http://localhost:3000" />
+            <button class="mini-btn accent" id="btnNcmSaveConfig">保存网易云配置</button>
+          </details>
+        </div>
+
+        <div class="platform-card qq-card">
+          <div class="pc-head">
+            <div class="pc-brand">
+              <span class="pc-logo qq">Q</span>
+              <div>
+                <h3>QQ 音乐</h3>
+                <span class="pc-status" id="qqStatusText">未关联账号</span>
+              </div>
+            </div>
+            <button class="mini-btn danger" id="btnQqLogout" hidden>断开关联</button>
+          </div>
+          <div class="pc-profile" id="qqProfileBox" hidden>
+            <img id="qqAvatar" alt="" />
+            <div>
+              <div class="pf-name" id="qqNickname"></div>
+              <div class="pf-meta" id="qqUid"></div>
+            </div>
+          </div>
+          <div class="qr-zone">
+            <div class="qr-frame" id="qqQrFrame">
+              <img id="qqQrImg" alt="" hidden />
+              <div class="qr-placeholder" id="qqQrPlaceholder">点击下方生成 QQ 登录二维码</div>
+            </div>
+            <div class="qr-actions">
+              <button class="mini-btn qq-accent" id="btnQqQr">生成 QQ 扫码二维码</button>
+              <span class="qr-msg" id="qqQrMsg">使用手机 QQ 扫码确认</span>
+            </div>
+          </div>
+          <details class="advanced-auth">
+            <summary>QQ号 / Cookie 快捷绑定 / 外部 API</summary>
+            <label>QQ 号（UIN，可直接同步公开歌单）</label>
+            <input id="qqUinInput" type="text" placeholder="例如 123456789" />
+            <label>QQ音乐 Cookie（含 qm_keyst / qqmusic_key 解锁无损/VIP）</label>
+            <textarea id="qqCookieInput" rows="2" placeholder="uin=o123456; qm_keyst=Q_H_L_..."></textarea>
+            <label>自定义 QQMusicApi 地址（留空使用内置引擎）</label>
+            <input id="qqApiBaseInput" type="text" placeholder="例如 http://localhost:3300" />
+            <button class="mini-btn qq-accent" id="btnQqSaveConfig">保存 QQ 音乐配置</button>
+          </details>
+        </div>
+
+        <!-- KuGou Music Card -->
+        <div class="platform-card kg-card">
+          <div class="pc-head">
+            <div class="pc-brand">
+              <span class="pc-logo kg">狗</span>
+              <div>
+                <h3>酷狗音乐</h3>
+                <span class="pc-status" id="kgStatusText">未关联账号</span>
+              </div>
+            </div>
+            <button class="mini-btn danger" id="btnKgLogout" hidden>断开关联</button>
+          </div>
+          <div class="pc-profile" id="kgProfileBox" hidden>
+            <img id="kgAvatar" alt="" />
+            <div>
+              <div class="pf-name" id="kgNickname"></div>
+              <div class="pf-meta" id="kgUid"></div>
+            </div>
+          </div>
+          <div class="qr-zone">
+            <div class="qr-frame" id="kgQrFrame">
+              <canvas id="kgQrCanvas" width="160" height="160" hidden></canvas>
+              <img id="kgQrImg" alt="" hidden />
+              <div class="qr-placeholder" id="kgQrPlaceholder">点击下方生成酷狗登录二维码</div>
+            </div>
+            <div class="qr-actions">
+              <button class="mini-btn kg-accent" id="btnKgQr">生成酷狗扫码二维码</button>
+              <span class="qr-msg" id="kgQrMsg">使用酷狗音乐 App 扫码确认</span>
+            </div>
+          </div>
+          <details class="advanced-auth" open>
+            <summary>UserID / Token / Cookie / 外部 API（推荐）</summary>
+            <label>酷狗 UserID（可选）</label>
+            <input id="kgUserIdInput" type="text" placeholder="例如 123456789" />
+            <label>酷狗 Token 或完整 Cookie</label>
+            <textarea id="kgCookieInput" rows="2" placeholder="token=... 或 kg_mid=...; KugooID=...; t=..."></textarea>
+            <label>自定义 KuGouMusicApi 地址（留空使用内置引擎）</label>
+            <input id="kgApiBaseInput" type="text" placeholder="例如 http://localhost:3001" />
+            <button class="mini-btn kg-accent" id="btnKgSaveConfig">保存酷狗音乐配置</button>
+          </details>
+        </div>
+      </div>
+
+      <div class="modal-gateway-row">
+        <div class="gateway-head">
+          <label for="gatewayBaseInput">iOS / 公网远程音乐网关地址（留空使用同源或内置公网网关，支持多用户独立会话隔离）</label>
+          <span class="gateway-status-badge" id="gatewayStatusBadge">正在检测网关模式...</span>
+        </div>
+        <div class="gateway-input-group">
+          <input id="gatewayBaseInput" type="text" placeholder="留空默认当前服务，例如 https://aether-pulse.onrender.com" />
+          <button class="mini-btn accent" id="btnSaveGateway">保存网关</button>
+          <button class="mini-btn danger" id="btnResetSession" title="仅清空当前设备会话与绑定状态">清空本机会话</button>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <label class="mini-check">
+          <input type="checkbox" id="chkAutoCrossMatch" checked />
+          <span>三平台智能音源补全（单平台无版权/VIP试听受限时自动尝试另两个平台）</span>
+        </label>
+        <button class="mini-btn accent" id="btnSyncAllPlaylists">立即同步三平台歌单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Playlist Picker Modal (Add Track / Batch to Any Custom Playlist) -->
+  <div class="modal-backdrop" id="playlistPickerModal" aria-hidden="true">
+    <div class="picker-shell glass-panel">
+      <div class="picker-head">
+        <div>
+          <h3 id="pickerTitle">添加到自定义播放列表</h3>
+          <p id="pickerSubtitle">选择已有歌单或直接创建新播放列表</p>
+        </div>
+        <button class="close-btn" id="btnClosePicker">✕</button>
+      </div>
+      <form class="import-pl-box" id="pickerQuickCreateForm">
+        <input id="pickerNewNameInput" type="text" maxlength="60" placeholder="输入新播放列表名称并立即加入..." />
+        <button type="submit" class="mini-btn accent">新建并加入</button>
+      </form>
+      <div class="picker-list" id="pickerPlaylistsList"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Zen Exit Pill -->
+  <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

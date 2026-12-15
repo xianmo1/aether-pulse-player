@@ -18,7 +18,10 @@
     "build:mac:arm64": "npm run icon && electron-builder --mac dmg zip --arm64 --publish never",
     "build:dir": "npm run icon && electron-builder --win --dir --publish never",
     "ios:sync": "cap sync ios",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "android:sync": "npm run icon && cap sync android",
+    "android:open": "cap open android",
+    "harmony:sync": "npm run icon && node scripts/sync-harmony.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -131,6 +134,7 @@
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0"
