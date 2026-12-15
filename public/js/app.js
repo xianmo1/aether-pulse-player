@@ -122,6 +122,15 @@ const state = {
   currentPresetIdx: 0,
   serverState: null,
   chartsLoaded: false,
+  albumsLoaded: false,
+  playlistsLoaded: false,
+  customPlaylists: [],
+  activeCustomId: null,
+  plMode: 'discover',
+  plPlatform: 'all',
+  activeAlbumUid: null,
+  activePlaylistUid: null,
+  pickerTracks: [],
   ncmQrTimer: null,
   qqQrTimer: null,
   kgQrTimer: null,
@@ -224,7 +233,11 @@ function updateNowPlayingUI(track, qualityText = '') {
 
   $('trackTitle').textContent = title;
   $('trackArtist').textContent = artist;
-  $('trackAlbum').textContent = album;
+  const albEl = $('trackAlbum');
+  albEl.textContent = album;
+  const hasAlbum = Boolean(track.albumId && ['netease', 'qq', 'kugou'].includes(track.platform));
+  albEl.classList.toggle('clickable', hasAlbum);
+  if ($('btnOpenCurrentAlbum')) $('btnOpenCurrentAlbum').hidden = !hasAlbum;
   $('dockTrackTitle').textContent = title;
   $('dockTrackArtist').textContent = artist;
 
@@ -446,7 +459,18 @@ function playPrev() {
   playTrack(state.queue[state.currentIndex], { autoPlay: true });
 }
 
-function renderTrackRows(container, tracks, { replaceQueue = false } = {}) {
+function playTrackCollection(tracks, startIdx = 0, label = '') {
+  if (!tracks || !tracks.length) {
+    showToast('当前列表暂无可播放曲目');
+    return;
+  }
+  state.queue = [...tracks];
+  state.currentIndex = Math.max(0, Math.min(startIdx, tracks.length - 1));
+  playTrack(state.queue[state.currentIndex], { autoPlay: true });
+  if (label) showToast(`开始播放: ${label}（共 ${tracks.length} 首）`);
+}
+
+function renderTrackRows(container, tracks, { replaceQueue = false, customPlaylistId = null } = {}) {
   container.innerHTML = '';
   if (!tracks || tracks.length === 0) {
     container.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">暂无曲目</div>';
@@ -470,6 +494,7 @@ function renderTrackRows(container, tracks, { replaceQueue = false } = {}) {
             : t.platform === 'local'
               ? '本地'
               : 'DEMO';
+    const hasAlbum = Boolean(t.albumId && ['netease', 'qq', 'kugou'].includes(t.platform));
 
     row.innerHTML = `
       ${thumbHtml}
@@ -481,8 +506,33 @@ function renderTrackRows(container, tracks, { replaceQueue = false } = {}) {
         </div>
         <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</div>
       </div>
+      <div class="track-actions">
+        ${hasAlbum ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑">💿</button>' : ''}
+        ${
+          customPlaylistId
+            ? `${idx > 0 ? '<button type="button" class="track-act-btn act-up" title="上移">↑</button>' : ''}<button type="button" class="track-act-btn danger act-remove" title="从歌单移出">✕</button>`
+            : '<button type="button" class="track-act-btn act-add" title="添加到我的自定义歌单">＋</button>'
+        }
+      </div>
       <div class="track-dur">${formatTime(t.duration)}</div>
     `;
+
+    row.querySelector('.act-album')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openAlbumDetail(t.platform, t.albumId);
+    });
+    row.querySelector('.act-add')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPlaylistPicker([t], `将「${t.title}」添加到自定义播放列表`);
+    });
+    row.querySelector('.act-remove')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await removeTrackFromCustomPlaylist(customPlaylistId, t.uid);
+    });
+    row.querySelector('.act-up')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await moveCustomTrack(customPlaylistId, idx, idx - 1);
+    });
 
     row.addEventListener('click', () => {
       if (replaceQueue) {
@@ -525,7 +575,9 @@ function switchDrawerTab(tabName) {
   document.querySelectorAll('.d-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
   document.querySelectorAll('.drawer-pane').forEach((p) => p.classList.toggle('active', p.id === `pane-${tabName}`));
   if (tabName === 'charts' && !state.chartsLoaded) loadInitialChart();
-  if (tabName === 'playlists') loadUserPlaylists();
+  if (tabName === 'playlists' && !state.playlistsLoaded) loadPlaylistsView();
+  if (tabName === 'albums' && !state.albumsLoaded) searchAlbums($('albumSearchInput')?.value.trim() || '周杰伦');
+  if (tabName === 'custom') renderCustomPlaylistsView();
 }
 
 async function runSearch(query) {
@@ -534,6 +586,7 @@ async function runSearch(query) {
   openDrawer('search');
   $('searchMeta').textContent = `正在检索「${q}」...`;
   $('searchResultsList').innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">正在跨平台高速查询...</div>';
+  if ($('albumSearchInput')) $('albumSearchInput').value = q;
   try {
     const res = await fetch(
       `/api/search?q=${encodeURIComponent(q)}&platform=${state.searchPlatform}&limit=15`
@@ -541,7 +594,7 @@ async function runSearch(query) {
     const ncmC = res.counts?.netease || 0;
     const qqC = res.counts?.qq || 0;
     const kgC = res.counts?.kugou || 0;
-    $('searchMeta').textContent = `共找到 ${res.tracks.length} 首（网易云 ${ncmC} · QQ音乐 ${qqC} · 酷狗 ${kgC}）`;
+    $('searchMeta').textContent = `共找到 ${res.tracks.length} 首（网易云 ${ncmC} · QQ音乐 ${qqC} · 酷狗 ${kgC}）· 点 💿 看整张专辑，点 ＋ 收藏到歌单`;
     renderTrackRows($('searchResultsList'), res.tracks, { replaceQueue: false });
   } catch (err) {
     $('searchMeta').textContent = `检索异常: ${err.message}`;
@@ -581,55 +634,460 @@ function loadInitialChart() {
   if (charts[0]) loadChart(charts[0].platform, charts[0].id);
 }
 
-async function loadUserPlaylists() {
-  const grid = $('userPlaylistsGrid');
-  grid.innerHTML = '<div class="pane-hint" style="grid-column:1/-1;">正在同步双平台歌单...</div>';
+// ============================================================
+// ALBUMS (Tri-Platform Album Search, Selection & Full Playback)
+// ============================================================
+async function searchAlbums(keyword, platform = null) {
+  const q = String(keyword || '').trim();
+  const pf = platform || $('albumPlatformSelect')?.value || 'all';
+  const grid = $('albumsGrid');
+  if (!grid) return;
+  state.albumsLoaded = true;
+  if (!q) {
+    grid.innerHTML = '<div class="pane-hint" style="grid-column:1/-1;">输入专辑名或歌手即可检索网易云 / QQ / 酷狗整张专辑</div>';
+    return;
+  }
+  grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">正在检索「${escapeHtml(q)}」三平台专辑...</div>`;
   try {
-    const res = await fetch('/api/playlists').then((r) => r.json());
-    const all = [...(res.netease || []), ...(res.qq || []), ...(res.kugou || [])];
+    const res = await fetch(`/api/albums/search?q=${encodeURIComponent(q)}&platform=${pf}&limit=8`).then((r) => r.json());
+    const albums = res.albums || [];
     grid.innerHTML = '';
-    if (all.length === 0) {
-      grid.innerHTML =
-        '<div class="pane-hint" style="grid-column:1/-1;">尚未关联账号或歌单为空。点击顶部「三平台账号」或直接在上方粘贴任意歌单链接/ID 导入。</div>';
+    if (!albums.length) {
+      grid.innerHTML = '<div class="pane-hint" style="grid-column:1/-1;">未找到匹配专辑，试试换个关键词或平台</div>';
       return;
     }
-    for (const pl of all) {
+    for (const alb of albums) {
       const card = document.createElement('div');
-      card.className = 'pl-card';
-      const coverSrc = pl.cover ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(pl.cover)}`) : '';
-      const pfName = pl.platform === 'netease' ? '网易云' : pl.platform === 'qq' ? 'QQ音乐' : '酷狗音乐';
+      card.className = `album-card${state.activeAlbumUid === alb.uid ? ' active' : ''}`;
+      const pfName = alb.platform === 'netease' ? '网易云' : alb.platform === 'qq' ? 'QQ' : '酷狗';
+      const coverSrc = getCoverDisplaySrc(alb.cover);
       card.innerHTML = `
-        <img src="${coverSrc}" alt="" />
-        <div class="pl-card-meta">
-          <div class="pl-card-name">${escapeHtml(pl.name)}</div>
-          <div class="pl-card-sub">${pfName} · ${pl.trackCount} 首</div>
+        <img src="${coverSrc}" loading="lazy" alt="" />
+        <div class="album-card-meta">
+          <div class="album-card-title">${escapeHtml(alb.name)}</div>
+          <div class="album-card-artist">${escapeHtml(alb.artist)}</div>
+          <div class="album-card-foot">
+            <span class="source-badge ${alb.platform}">${pfName}</span>
+            <span>${alb.trackCount ? `${alb.trackCount}首` : ''}${alb.publishTime ? ` · ${alb.publishTime.slice(0, 4)}` : ''}</span>
+          </div>
         </div>
       `;
-      card.addEventListener('click', () => loadPlaylistTracks(pl.platform, pl.id, pl.name));
+      card.addEventListener('click', () => openAlbumDetail(alb.platform, alb.id, { fallbackMeta: alb }));
       grid.appendChild(card);
     }
   } catch (err) {
-    grid.innerHTML = `<div class="pane-hint">同步失败: ${escapeHtml(err.message)}</div>`;
+    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">专辑检索失败: ${escapeHtml(err.message)}</div>`;
   }
 }
 
-async function loadPlaylistTracks(platform, id, name = '') {
-  $('playlistTracksList').innerHTML = `<div class="pane-hint" style="padding:14px;">正在载入歌单 ${escapeHtml(name || id)}...</div>`;
+async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMeta = null } = {}) {
+  if (!platform || !albumId) return;
+  openDrawer('albums');
+  const uid = `${platform}:alb:${albumId}`;
+  state.activeAlbumUid = uid;
+  document.querySelectorAll('#albumsGrid .album-card').forEach((el) => el.classList.remove('active'));
+  const banner = $('albumDetailBanner');
+  const listEl = $('albumTracksList');
+  if (banner) banner.hidden = true;
+  listEl.innerHTML = '<div class="pane-hint" style="padding:14px;text-align:center;">正在载入整张专辑曲目...</div>';
+  try {
+    const res = await fetch(`/api/album/${platform}/${encodeURIComponent(albumId)}`).then((r) => r.json());
+    const alb = res.album || fallbackMeta || { platform, id: albumId, name: '专辑详情', artist: '', cover: '' };
+    const tracks = res.tracks || [];
+    const pfName = platform === 'netease' ? '网易云' : platform === 'qq' ? 'QQ音乐' : '酷狗音乐';
+    const coverSrc = getCoverDisplaySrc(alb.cover || tracks[0]?.cover || '');
+    if (banner) {
+      banner.hidden = false;
+      banner.innerHTML = `
+        <img src="${coverSrc}" alt="" />
+        <div class="cb-body">
+          <div class="cb-title">
+            <span class="source-badge ${platform}">${pfName}</span>
+            <span>${escapeHtml(alb.name || '未知专辑')}</span>
+          </div>
+          <div class="cb-sub">${escapeHtml(alb.artist || '')}${alb.publishTime ? ' · ' + escapeHtml(alb.publishTime) : ''} · ${tracks.length} 首</div>
+          <div class="cb-actions">
+            <button type="button" class="mini-btn accent" id="btnPlayWholeAlbum">▶ 播放整张专辑</button>
+            <button type="button" class="mini-btn" id="btnSaveAlbumToCustom">＋ 存为我的歌单</button>
+          </div>
+        </div>
+      `;
+      $('btnPlayWholeAlbum')?.addEventListener('click', () => playTrackCollection(tracks, 0, alb.name));
+      $('btnSaveAlbumToCustom')?.addEventListener('click', () =>
+        openPlaylistPicker(tracks, `收藏专辑「${alb.name}」(${tracks.length} 首)`, alb.name)
+      );
+    }
+    renderTrackRows(listEl, tracks, { replaceQueue: true });
+    if (autoPlay && tracks.length) {
+      playTrackCollection(tracks, 0, alb.name);
+    } else {
+      showToast(`已载入专辑「${alb.name}」（${tracks.length} 首）`);
+    }
+  } catch (err) {
+    listEl.innerHTML = `<div class="pane-hint">载入专辑失败: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+// ============================================================
+// TRI-PLATFORM PLAYLISTS (Featured / Search / Import / Linked)
+// ============================================================
+function detectPlatformAndId(raw, explicitPlatform = 'auto') {
+  const s = String(raw || '').trim();
+  if (!s) return { kind: 'empty' };
+  const lower = s.toLowerCase();
+  let detected = explicitPlatform === 'auto' ? '' : explicitPlatform;
+  if (lower.includes('163.com') || lower.includes('163cn')) detected = 'netease';
+  else if (lower.includes('qq.com')) detected = 'qq';
+  else if (lower.includes('kugou.com')) detected = 'kugou';
+
+  const urlMatch = s.match(/(?:id=|playlist\/|details\/|special\/single\/|specialid=)(\d+)/i);
+  if (urlMatch) {
+    return { kind: 'import', platform: detected || 'netease', id: urlMatch[1] };
+  }
+  if (/^\d{5,}$/.test(s)) {
+    return { kind: 'import', platform: detected || (state.plPlatform !== 'all' ? state.plPlatform : 'netease'), id: s };
+  }
+  return { kind: 'search', query: s, platform: detected || state.plPlatform || 'all' };
+}
+
+async function loadPlaylistsView({ query = '' } = {}) {
+  state.playlistsLoaded = true;
+  if (state.plMode === 'linked') {
+    return loadUserPlaylists();
+  }
+  return loadDiscoverPlaylists(query);
+}
+
+function renderPlaylistCardsGrid(playlists, emptyMsg) {
+  const grid = $('userPlaylistsGrid');
+  grid.innerHTML = '';
+  if (!playlists.length) {
+    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">${emptyMsg}</div>`;
+    return;
+  }
+  for (const pl of playlists) {
+    const card = document.createElement('div');
+    card.className = `pl-card${state.activePlaylistUid === pl.uid ? ' active' : ''}`;
+    const coverSrc = getCoverDisplaySrc(pl.cover);
+    const pfName = pl.platform === 'netease' ? '网易云' : pl.platform === 'qq' ? 'QQ' : '酷狗';
+    card.innerHTML = `
+      <img src="${coverSrc}" loading="lazy" alt="" />
+      <div class="pl-card-meta">
+        <div class="pl-card-name">${escapeHtml(pl.name)}</div>
+        <div class="pl-card-sub">
+          <span class="source-badge ${pl.platform}">${pfName}</span>
+          <span>${pl.trackCount ? `${pl.trackCount}首` : pl.creator || '歌单'}</span>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', () => loadPlaylistTracks(pl.platform, pl.id, pl.name, pl));
+    grid.appendChild(card);
+  }
+}
+
+async function loadDiscoverPlaylists(query = '') {
+  const grid = $('userPlaylistsGrid');
+  const pf = state.plPlatform || 'all';
+  grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">${
+    query ? `正在检索三平台「${escapeHtml(query)}」歌单...` : '正在加载网易云 / QQ / 酷狗精选热门歌单...'
+  }</div>`;
+  try {
+    const params = new URLSearchParams({ platform: pf, limit: pf === 'all' ? '6' : '12' });
+    if (query) params.set('q', query);
+    const res = await fetch(`/api/playlists/discover?${params}`).then((r) => r.json());
+    renderPlaylistCardsGrid(
+      res.playlists || [],
+      query ? '未找到相关歌单，试试换个关键词或直接粘贴歌单链接/ID' : '暂未拉取到精选歌单，请尝试搜索或粘贴歌单链接/ID'
+    );
+  } catch (err) {
+    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">加载歌单失败: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function loadUserPlaylists() {
+  const grid = $('userPlaylistsGrid');
+  grid.innerHTML = '<div class="pane-hint" style="grid-column:1/-1;">正在同步已关联的三平台个人歌单...</div>';
+  try {
+    const res = await fetch('/api/playlists').then((r) => r.json());
+    let all = [...(res.netease || []), ...(res.qq || []), ...(res.kugou || [])];
+    if (state.plPlatform !== 'all') {
+      all = all.filter((p) => p.platform === state.plPlatform);
+    }
+    renderPlaylistCardsGrid(
+      all,
+      '尚未关联账号或歌单为空。点击顶部「三平台账号」登录，或切换到「精选 / 搜歌单」直接畅听三平台公开歌单。'
+    );
+  } catch (err) {
+    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">同步失败: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function loadPlaylistTracks(platform, id, name = '', fallbackMeta = null) {
+  state.activePlaylistUid = `${platform}:pl:${id}`;
+  document.querySelectorAll('#userPlaylistsGrid .pl-card').forEach((el) => el.classList.remove('active'));
+  const banner = $('playlistDetailBanner');
+  if (banner) banner.hidden = true;
+  $('playlistTracksList').innerHTML = `<div class="pane-hint" style="padding:14px;text-align:center;">正在载入歌单 ${escapeHtml(name || id)}...</div>`;
   try {
     const res = await fetch(`/api/playlist/${platform}/${encodeURIComponent(id)}`).then((r) => r.json());
-    renderTrackRows($('playlistTracksList'), res.tracks || [], { replaceQueue: true });
-    showToast(`已载入 ${res.tracks?.length || 0} 首曲目`);
+    const tracks = res.tracks || [];
+    const pl = res.playlist || fallbackMeta || { platform, id, name: name || `歌单 #${id}`, cover: '' };
+    const pfName = platform === 'netease' ? '网易云' : platform === 'qq' ? 'QQ音乐' : '酷狗音乐';
+    const coverSrc = getCoverDisplaySrc(pl.cover || tracks[0]?.cover || '');
+    if (banner) {
+      banner.hidden = false;
+      banner.innerHTML = `
+        <img src="${coverSrc}" alt="" />
+        <div class="cb-body">
+          <div class="cb-title">
+            <span class="source-badge ${platform}">${pfName}</span>
+            <span>${escapeHtml(pl.name || name || id)}</span>
+          </div>
+          <div class="cb-sub">${pl.creator ? escapeHtml(pl.creator) + ' · ' : ''}共 ${tracks.length} 首曲目</div>
+          <div class="cb-actions">
+            <button type="button" class="mini-btn accent" id="btnPlayWholePl">▶ 播放全部</button>
+            <button type="button" class="mini-btn" id="btnSavePlToCustom">＋ 存为我的歌单</button>
+          </div>
+        </div>
+      `;
+      $('btnPlayWholePl')?.addEventListener('click', () => playTrackCollection(tracks, 0, pl.name));
+      $('btnSavePlToCustom')?.addEventListener('click', () =>
+        openPlaylistPicker(tracks, `收藏歌单「${pl.name}」(${tracks.length} 首)`, pl.name)
+      );
+    }
+    renderTrackRows($('playlistTracksList'), tracks, { replaceQueue: true });
+    showToast(`已载入「${pl.name || id}」（${tracks.length} 首）`);
   } catch (err) {
     $('playlistTracksList').innerHTML = `<div class="pane-hint">载入失败: ${escapeHtml(err.message)}</div>`;
   }
 }
 
-function extractPlaylistId(raw) {
-  const s = String(raw || '').trim();
-  const mId = s.match(/(?:id=|playlist\/|details\/)(\d+)/);
-  if (mId) return mId[1];
-  const digits = s.match(/\d{5,}/);
-  return digits ? digits[0] : s;
+// ============================================================
+// CUSTOM PLAYLISTS (Create / Rename / Delete / Add & Remove)
+// ============================================================
+function syncCustomPlaylists(list) {
+  state.customPlaylists = Array.isArray(list) ? list : [];
+  if (state.activeCustomId && !state.customPlaylists.some((p) => p.id === state.activeCustomId)) {
+    state.activeCustomId = state.customPlaylists[0]?.id || null;
+  } else if (!state.activeCustomId && state.customPlaylists.length) {
+    state.activeCustomId = state.customPlaylists[0].id;
+  }
+  renderCustomPlaylistsView();
+}
+
+function renderCustomPlaylistsView() {
+  const grid = $('customPlaylistsGrid');
+  const banner = $('customDetailBanner');
+  const listEl = $('customTracksList');
+  if (!grid || !listEl) return;
+
+  grid.innerHTML = '';
+  if (!state.customPlaylists.length) {
+    if (banner) banner.hidden = true;
+    grid.innerHTML =
+      '<div class="pane-hint" style="grid-column:1/-1;padding:6px 0;">还没有自定义播放列表。在上方输入名称点「＋ 新建」，或在任意歌曲旁点「＋」即可快速创建收藏！</div>';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  for (const pl of state.customPlaylists) {
+    const card = document.createElement('div');
+    card.className = `pl-card${pl.id === state.activeCustomId ? ' active' : ''}`;
+    const coverSrc = getCoverDisplaySrc(pl.cover || pl.tracks?.[0]?.cover || '');
+    card.innerHTML = `
+      <img src="${coverSrc}" loading="lazy" alt="" />
+      <div class="pl-card-meta">
+        <div class="pl-card-name">${escapeHtml(pl.name)}</div>
+        <div class="pl-card-sub">自定义 · ${(pl.tracks || []).length} 首</div>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      state.activeCustomId = pl.id;
+      renderCustomPlaylistsView();
+    });
+    grid.appendChild(card);
+  }
+
+  const active = state.customPlaylists.find((p) => p.id === state.activeCustomId) || state.customPlaylists[0];
+  if (!active) return;
+  state.activeCustomId = active.id;
+  const tracks = active.tracks || [];
+  const coverSrc = getCoverDisplaySrc(active.cover || tracks[0]?.cover || '');
+
+  if (banner) {
+    banner.hidden = false;
+    banner.innerHTML = `
+      <img src="${coverSrc}" alt="" />
+      <div class="cb-body">
+        <div class="cb-title" id="customTitleDisplay">
+          <span class="source-badge demo">自建</span>
+          <span>${escapeHtml(active.name)}</span>
+        </div>
+        <div class="cb-sub">共 ${tracks.length} 首曲目 · 跨网易云 / QQ / 酷狗自由混编</div>
+        <div class="cb-actions" id="customBannerActions">
+          <button type="button" class="mini-btn accent" id="btnPlayCustomAll">▶ 播放全部</button>
+          <button type="button" class="mini-btn" id="btnAddPlayingToCustom">＋ 加入正在播放</button>
+          <button type="button" class="mini-btn" id="btnRenameCustom">✎ 重命名</button>
+          <button type="button" class="mini-btn danger" id="btnDeleteCustom">删除</button>
+        </div>
+      </div>
+    `;
+    $('btnPlayCustomAll')?.addEventListener('click', () => playTrackCollection(tracks, 0, active.name));
+    $('btnAddPlayingToCustom')?.addEventListener('click', async () => {
+      const cur = state.queue[state.currentIndex];
+      if (!cur) return showToast('当前没有正在播放的曲目');
+      await addTracksToCustomPlaylist(active.id, [cur]);
+    });
+    $('btnRenameCustom')?.addEventListener('click', () => {
+      const actions = $('customBannerActions');
+      if (!actions) return;
+      actions.innerHTML = `
+        <input id="inlineRenameInput" type="text" maxlength="60" value="${escapeHtml(active.name)}" style="flex:1;min-width:120px;background:rgba(0,0,0,0.34);border:1px solid rgba(255,255,255,0.28);border-radius:10px;color:#fff;padding:4px 8px;font-size:11.5px;outline:none;" />
+        <button type="button" class="mini-btn accent" id="btnConfirmRename">保存</button>
+        <button type="button" class="mini-btn" id="btnCancelRename">取消</button>
+      `;
+      const inp = $('inlineRenameInput');
+      inp?.focus();
+      inp?.select();
+      const doSave = async () => {
+        const nextName = inp?.value.trim();
+        if (!nextName) return showToast('歌单名称不能为空');
+        const res = await fetch(`/api/custom-playlists/${encodeURIComponent(active.id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: nextName }),
+        }).then((r) => r.json());
+        if (res.error) return showToast(res.error);
+        syncCustomPlaylists(res.playlists);
+        showToast(`已重命名为「${nextName}」`);
+      };
+      $('btnConfirmRename')?.addEventListener('click', doSave);
+      $('btnCancelRename')?.addEventListener('click', () => renderCustomPlaylistsView());
+      inp?.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') doSave();
+        else if (ev.key === 'Escape') renderCustomPlaylistsView();
+      });
+    });
+    $('btnDeleteCustom')?.addEventListener('click', async () => {
+      const res = await fetch(`/api/custom-playlists/${encodeURIComponent(active.id)}`, {
+        method: 'DELETE',
+      }).then((r) => r.json());
+      if (res.error) return showToast(res.error);
+      showToast(`已删除播放列表「${active.name}」`);
+      syncCustomPlaylists(res.playlists);
+    });
+  }
+
+  renderTrackRows(listEl, tracks, { replaceQueue: true, customPlaylistId: active.id });
+}
+
+async function createCustomPlaylist(name, tracks = []) {
+  const cleanName = String(name || '').trim();
+  if (!cleanName) {
+    showToast('请输入自定义播放列表名称');
+    return null;
+  }
+  const res = await fetch('/api/custom-playlists', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: cleanName, tracks }),
+  }).then((r) => r.json());
+  if (res.error) {
+    showToast(`创建失败: ${res.error}`);
+    return null;
+  }
+  state.activeCustomId = res.playlist?.id || null;
+  syncCustomPlaylists(res.playlists);
+  showToast(
+    tracks.length
+      ? `已创建「${cleanName}」并收录 ${res.playlist?.tracks?.length || tracks.length} 首曲目`
+      : `已创建自定义播放列表「${cleanName}」`
+  );
+  return res.playlist;
+}
+
+async function addTracksToCustomPlaylist(plId, tracks) {
+  const res = await fetch(`/api/custom-playlists/${encodeURIComponent(plId)}/tracks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tracks }),
+  }).then((r) => r.json());
+  if (res.error) {
+    showToast(`添加失败: ${res.error}`);
+    return;
+  }
+  syncCustomPlaylists(res.playlists);
+  const plName = res.playlist?.name || '自定义歌单';
+  showToast(res.addedCount > 0 ? `已加入「${plName}」(+${res.addedCount} 首)` : `曲目已在「${plName}」中`);
+}
+
+async function removeTrackFromCustomPlaylist(plId, trackUid) {
+  const res = await fetch(
+    `/api/custom-playlists/${encodeURIComponent(plId)}/tracks/${encodeURIComponent(trackUid)}`,
+    { method: 'DELETE' }
+  ).then((r) => r.json());
+  if (res.error) return showToast(res.error);
+  syncCustomPlaylists(res.playlists);
+  showToast('已从该播放列表移出');
+}
+
+async function moveCustomTrack(plId, fromIdx, toIdx) {
+  const pl = state.customPlaylists.find((p) => p.id === plId);
+  if (!pl || !pl.tracks) return;
+  if (toIdx < 0 || toIdx >= pl.tracks.length) return;
+  const copy = [...pl.tracks];
+  const [moved] = copy.splice(fromIdx, 1);
+  copy.splice(toIdx, 0, moved);
+  const res = await fetch(`/api/custom-playlists/${encodeURIComponent(plId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tracks: copy }),
+  }).then((r) => r.json());
+  if (res.error) return showToast(res.error);
+  syncCustomPlaylists(res.playlists);
+}
+
+// Picker Modal to add 1 or many tracks to any Custom Playlist
+function openPlaylistPicker(tracks, subtitle = '', suggestedName = '') {
+  const validTracks = (tracks || []).filter((t) => t && t.title);
+  if (!validTracks.length) return showToast('没有可收藏的曲目');
+  state.pickerTracks = validTracks;
+  $('pickerSubtitle').textContent = subtitle || `将 ${validTracks.length} 首曲目添加到自定义播放列表`;
+  $('pickerNewNameInput').value = suggestedName || '';
+
+  const listEl = $('pickerPlaylistsList');
+  listEl.innerHTML = '';
+  if (!state.customPlaylists.length) {
+    listEl.innerHTML = '<div class="pane-hint" style="padding:10px 4px;">暂无已有播放列表，直接在上方输入名称点击「新建并加入」即可！</div>';
+  } else {
+    for (const pl of state.customPlaylists) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'picker-item';
+      const coverSrc = getCoverDisplaySrc(pl.cover || pl.tracks?.[0]?.cover || '');
+      btn.innerHTML = `
+        <img src="${coverSrc}" alt="" />
+        <div class="picker-item-meta">
+          <div class="picker-item-name">${escapeHtml(pl.name)}</div>
+          <div class="picker-item-sub">${(pl.tracks || []).length} 首曲目</div>
+        </div>
+        <span class="mini-btn accent">加入</span>
+      `;
+      btn.addEventListener('click', async () => {
+        await addTracksToCustomPlaylist(pl.id, state.pickerTracks);
+        closePlaylistPicker();
+      });
+      listEl.appendChild(btn);
+    }
+  }
+  $('playlistPickerModal').classList.add('open');
+  $('playlistPickerModal').setAttribute('aria-hidden', 'false');
+}
+
+function closePlaylistPicker() {
+  $('playlistPickerModal')?.classList.remove('open');
+  $('playlistPickerModal')?.setAttribute('aria-hidden', 'true');
+  state.pickerTracks = [];
 }
 
 function applyServerState(srv) {
@@ -704,6 +1162,9 @@ function applyServerState(srv) {
       opacity: srv.preferences.glassOpacity ?? 38,
       mode: srv.preferences.glassMode || 'balanced',
     });
+  }
+  if (Array.isArray(srv.customPlaylists)) {
+    syncCustomPlaylists(srv.customPlaylists);
   }
   const badge = $('gatewayStatusBadge');
   if (badge) {
@@ -1060,11 +1521,91 @@ function bindEvents() {
     const btn = e.target.closest('.d-tab');
     if (btn) switchDrawerTab(btn.dataset.tab);
   });
-  $('btnImportPl').addEventListener('click', () => {
-    const pf = $('importPlPlatform').value;
-    const id = extractPlaylistId($('importPlInput').value);
-    if (!id) return showToast('请输入有效的歌单链接或歌单 ID');
-    loadPlaylistTracks(pf, id);
+
+  // Album search & current cover album jump
+  $('albumSearchForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    searchAlbums($('albumSearchInput').value);
+  });
+  $('albumPlatformSelect')?.addEventListener('change', () => {
+    const kw = $('albumSearchInput')?.value.trim();
+    if (kw) searchAlbums(kw);
+  });
+  const openCurrentTrackAlbum = () => {
+    const cur = state.queue[state.currentIndex];
+    if (cur?.albumId && ['netease', 'qq', 'kugou'].includes(cur.platform)) {
+      openAlbumDetail(cur.platform, cur.albumId);
+    }
+  };
+  $('trackAlbum')?.addEventListener('click', openCurrentTrackAlbum);
+  $('btnOpenCurrentAlbum')?.addEventListener('click', openCurrentTrackAlbum);
+  $('btnAddCurrentToCustom')?.addEventListener('click', () => {
+    const cur = state.queue[state.currentIndex];
+    if (!cur) return showToast('当前没有正在播放的曲目');
+    openPlaylistPicker([cur], `将「${cur.title}」添加到自定义播放列表`);
+  });
+
+  // Tri-Platform Playlists mode/platform filters & smart search/import
+  $('plModeSwitch')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    state.plMode = btn.dataset.plMode;
+    document.querySelectorAll('#plModeSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    loadPlaylistsView({ query: $('importPlInput')?.value.trim() || '' });
+  });
+  $('plPlatformSwitch')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    state.plPlatform = btn.dataset.plPlatform;
+    document.querySelectorAll('#plPlatformSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    loadPlaylistsView({ query: $('importPlInput')?.value.trim() || '' });
+  });
+  $('plSearchOrImportForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = $('importPlInput').value;
+    const explicit = $('importPlPlatform').value;
+    const parsed = detectPlatformAndId(raw, explicit);
+    if (parsed.kind === 'empty') {
+      state.plMode = 'discover';
+      document.querySelectorAll('#plModeSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.plMode === 'discover'));
+      return loadDiscoverPlaylists('');
+    }
+    if (parsed.kind === 'import') {
+      return loadPlaylistTracks(parsed.platform, parsed.id);
+    }
+    state.plMode = 'discover';
+    if (parsed.platform) state.plPlatform = parsed.platform;
+    document.querySelectorAll('#plModeSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.plMode === 'discover'));
+    document.querySelectorAll('#plPlatformSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.plPlatform === state.plPlatform));
+    loadDiscoverPlaylists(parsed.query);
+  });
+
+  // Custom Playlists create / save queue / picker modal
+  $('createCustomPlForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = $('newCustomPlName');
+    const created = await createCustomPlaylist(inp.value);
+    if (created) inp.value = '';
+  });
+  const saveCurrentQueue = () => {
+    if (!state.queue.length) return showToast('播放队列为空');
+    openPlaylistPicker(state.queue, `将当前播放队列（${state.queue.length} 首）保存为自定义播放列表`, '我的精选队列');
+  };
+  $('btnSaveQueueAsCustom')?.addEventListener('click', saveCurrentQueue);
+  $('btnQueueToCustom')?.addEventListener('click', saveCurrentQueue);
+
+  $('btnClosePicker')?.addEventListener('click', closePlaylistPicker);
+  $('playlistPickerModal')?.addEventListener('click', (e) => {
+    if (e.target === $('playlistPickerModal')) closePlaylistPicker();
+  });
+  $('pickerQuickCreateForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nm = $('pickerNewNameInput').value.trim();
+    const created = await createCustomPlaylist(nm, state.pickerTracks);
+    if (created) {
+      $('pickerNewNameInput').value = '';
+      closePlaylistPicker();
+    }
   });
 
   // Particle presets (1-8) & Auto-Cruise
@@ -1369,6 +1910,8 @@ function bindEvents() {
   });
   $('btnSyncAllPlaylists').addEventListener('click', () => {
     closeModal();
+    state.plMode = 'linked';
+    document.querySelectorAll('#plModeSwitch .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.plMode === 'linked'));
     openDrawer('playlists');
     loadUserPlaylists();
   });

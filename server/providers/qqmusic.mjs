@@ -110,6 +110,7 @@ function normalizeSearchSong(item) {
     id: mid,
     songId: String(item.id || item.songid || ''),
     mediaMid: item.file?.media_mid || item.strMediaMid || mid,
+    albumId: albumMid,
     title: item.name || item.title || item.songname || '未知曲目',
     artist: singers.join(' / ') || '未知歌手',
     album: item.album?.name || item.album?.title || item.albumname || '',
@@ -429,12 +430,67 @@ export async function getQQUserPlaylists(uin, { cookie = '', apiBase = '' } = {}
   return playlists;
 }
 
-export async function getQQPlaylistTracks(dissid, { cookie = '', apiBase = '', limit = 60 } = {}) {
+export async function getQQPlaylistDetail(dissid, { cookie = '', apiBase = '', limit = 80 } = {}) {
   if (apiBase) {
     const json = await externalApiGet(apiBase, '/songlist', { id: dissid }, cookie);
     const list = json?.data?.songlist || [];
-    return list.slice(0, limit).map(normalizeSearchSong);
+    if (list.length) {
+      return {
+        playlist: {
+          uid: `qq:pl:${dissid}`,
+          platform: 'qq',
+          id: String(dissid),
+          name: json?.data?.dissname || `QQ歌单 #${dissid}`,
+          cover: (json?.data?.logo || '').replace(/^http:/, 'https:'),
+          creator: json?.data?.nickname || '',
+          description: json?.data?.desc || '',
+          trackCount: json?.data?.songnum || list.length,
+        },
+        tracks: list.slice(0, limit).map(normalizeSearchSong),
+      };
+    }
   }
+
+  // Primary: modern musicu.fcg uniform_get_Dissinfo (highly reliable without legacy referer issues)
+  try {
+    const data = await musicuRequest(
+      {
+        diss: {
+          module: 'music.srfDissInfo.aiDissInfo',
+          method: 'uniform_get_Dissinfo',
+          param: {
+            disstid: Number(dissid),
+            song_begin: 0,
+            song_num: limit,
+            onlysonglist: 0,
+            ctx: 1,
+          },
+        },
+      },
+      cookie
+    );
+    const d = data?.diss?.data;
+    const list = d?.songlist || [];
+    if (list.length > 0) {
+      const dir = d?.dirinfo || {};
+      return {
+        playlist: {
+          uid: `qq:pl:${dissid}`,
+          platform: 'qq',
+          id: String(dissid),
+          name: dir.title || `QQ歌单 #${dissid}`,
+          cover: (dir.picurl || '').replace(/^http:/, 'https:'),
+          creator: dir.creator?.nick || '',
+          description: dir.desc || '',
+          trackCount: Number(dir.songnum || list.length),
+        },
+        tracks: list.slice(0, limit).map(normalizeSearchSong),
+      };
+    }
+  } catch {
+    // Fallback to legacy c.y.qq.com
+  }
+
   const u = new URL('https://c.y.qq.com/qzone/fcg-bin/fcg_ucc_getcdinfo_byids_cp.fcg');
   u.searchParams.set('type', '1');
   u.searchParams.set('json', '1');
@@ -442,10 +498,164 @@ export async function getQQPlaylistTracks(dissid, { cookie = '', apiBase = '', l
   u.searchParams.set('onlysong', '0');
   u.searchParams.set('disstid', String(dissid));
   u.searchParams.set('format', 'json');
-  const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(12000) });
+  const res = await fetch(u.toString(), {
+    headers: buildHeaders(cookie, { Referer: `https://y.qq.com/n/ryqq/playlist/${dissid}` }),
+    signal: AbortSignal.timeout(12000),
+  });
   const json = await res.json();
-  const list = json?.cdlist?.[0]?.songlist || [];
-  return list.slice(0, limit).map(normalizeSearchSong);
+  const cd = json?.cdlist?.[0] || {};
+  const list = cd.songlist || [];
+  return {
+    playlist: {
+      uid: `qq:pl:${dissid}`,
+      platform: 'qq',
+      id: String(dissid),
+      name: cd.dissname || `QQ歌单 #${dissid}`,
+      cover: (cd.logo || '').replace(/^http:/, 'https:'),
+      creator: cd.nickname || '',
+      description: cd.desc || '',
+      trackCount: Number(cd.songnum || list.length),
+    },
+    tracks: list.slice(0, limit).map(normalizeSearchSong),
+  };
+}
+
+export async function getQQPlaylistTracks(dissid, opts = {}) {
+  const { tracks } = await getQQPlaylistDetail(dissid, opts);
+  return tracks;
+}
+
+export async function searchQQAlbums(keyword, { limit = 12, page = 1, cookie = '' } = {}) {
+  const data = await musicuRequest(
+    {
+      req_0: {
+        module: 'music.search.SearchCgiService',
+        method: 'DoSearchForQQMusicDesktop',
+        param: {
+          query: keyword,
+          search_type: 2,
+          num_per_page: limit,
+          page_num: page,
+        },
+      },
+    },
+    cookie
+  );
+  const list = data?.req_0?.data?.body?.album?.list || [];
+  return list.map((a) => {
+    const mid = a.albumMID || a.albumMid || '';
+    const cover = (a.albumPic || getCoverUrl(mid)).replace(/^http:/, 'https:');
+    const singers = Array.isArray(a.singer_list)
+      ? a.singer_list.map((s) => s.name).filter(Boolean).join(' / ')
+      : a.singerName || '未知歌手';
+    return {
+      uid: `qq:alb:${mid}`,
+      platform: 'qq',
+      id: mid,
+      name: a.albumName || '未知专辑',
+      artist: singers,
+      cover,
+      trackCount: Number(a.song_count || 0),
+      publishTime: a.publicTime || '',
+      description: '',
+    };
+  });
+}
+
+export async function getQQAlbumDetail(albumMid, { limit = 80, cookie = '' } = {}) {
+  const data = await musicuRequest(
+    {
+      info: {
+        module: 'music.musichallAlbum.AlbumInfoServer',
+        method: 'GetAlbumDetail',
+        param: { albumMid },
+      },
+      songs: {
+        module: 'music.musichallAlbum.AlbumSongList',
+        method: 'GetAlbumSongList',
+        param: { albumMid, begin: 0, num: limit, order: 2 },
+      },
+    },
+    cookie
+  );
+  const basic = data?.info?.data?.basicInfo || {};
+  const singers = (data?.info?.data?.singer?.singerList || []).map((s) => s.name).filter(Boolean);
+  const rawList = data?.songs?.data?.songList || [];
+  const cover = getCoverUrl(basic.albumMid || albumMid);
+  const tracks = rawList.map((entry) => {
+    const t = normalizeSearchSong(entry.songInfo || entry);
+    if (!t.cover) t.cover = cover;
+    if (!t.albumId) t.albumId = albumMid;
+    if (!t.album) t.album = basic.albumName || '';
+    return t;
+  });
+  return {
+    album: {
+      uid: `qq:alb:${albumMid}`,
+      platform: 'qq',
+      id: albumMid,
+      name: basic.albumName || tracks[0]?.album || '未知专辑',
+      artist: singers.join(' / ') || tracks[0]?.artist || '未知歌手',
+      cover,
+      trackCount: Number(data?.songs?.data?.totalNum || tracks.length),
+      publishTime: basic.publishDate || '',
+      description: basic.desc || '',
+    },
+    tracks,
+  };
+}
+
+export async function searchQQPlaylists(keyword, { limit = 12, page = 1, cookie = '' } = {}) {
+  const data = await musicuRequest(
+    {
+      req_0: {
+        module: 'music.search.SearchCgiService',
+        method: 'DoSearchForQQMusicDesktop',
+        param: {
+          query: keyword,
+          search_type: 3,
+          num_per_page: limit,
+          page_num: page,
+        },
+      },
+    },
+    cookie
+  );
+  const list = data?.req_0?.data?.body?.songlist?.list || [];
+  return list.map((pl) => ({
+    uid: `qq:pl:${pl.dissid}`,
+    platform: 'qq',
+    id: String(pl.dissid),
+    name: String(pl.dissname || 'QQ歌单').replace(/<\/?em>/gi, ''),
+    cover: (pl.imgurl || '').replace(/^http:/, 'https:'),
+    trackCount: Number(pl.song_count || 0),
+    playCount: Number(pl.listennum || 0),
+    creator: pl.creator?.name || '',
+  }));
+}
+
+export async function getQQFeaturedPlaylists({ limit = 12, cookie = '' } = {}) {
+  const data = await musicuRequest(
+    {
+      recomPlaylist: {
+        module: 'playlist.HotRecommendServer',
+        method: 'get_hot_recommend',
+        param: { async: 1, cmd: 2 },
+      },
+    },
+    cookie
+  );
+  const list = data?.recomPlaylist?.data?.v_hot || [];
+  return list.slice(0, limit).map((pl) => ({
+    uid: `qq:pl:${pl.content_id}`,
+    platform: 'qq',
+    id: String(pl.content_id),
+    name: pl.title || 'QQ精选歌单',
+    cover: (pl.cover || '').replace(/^http:/, 'https:'),
+    trackCount: Number(pl.song_count || 0),
+    playCount: Number(pl.listen_num || 0),
+    creator: pl.username || 'QQ音乐精选',
+  }));
 }
 
 export async function getQQChartTracks(topId = 26, { limit = 50, cookie = '' } = {}) {

@@ -370,21 +370,158 @@ export async function getKugouChartTracks(rankId = '8888', { limit = 40, cookie 
   return list.map(normalizeSearchItem);
 }
 
-export async function getKugouPlaylistTracks(specialId, { limit = 60, cookie = '', apiBase = '' } = {}) {
+export async function getKugouPlaylistDetail(specialId, { limit = 80, cookie = '', apiBase = '' } = {}) {
   if (apiBase) {
     const json = await externalApiGet(apiBase, '/playlist/track/all', { id: specialId, pagesize: limit, page: 1 }, cookie);
     const list = json?.data?.info || json?.data?.songs || [];
-    return list.map(normalizeSearchItem);
+    return {
+      playlist: {
+        uid: `kugou:pl:${specialId}`,
+        platform: 'kugou',
+        id: String(specialId),
+        name: json?.data?.name || `酷狗歌单 #${specialId}`,
+        cover: fixCoverUrl(json?.data?.pic || ''),
+        creator: json?.data?.nickname || '',
+        description: json?.data?.intro || '',
+        trackCount: list.length,
+      },
+      tracks: list.map(normalizeSearchItem),
+    };
   }
-  const u = new URL('http://mobilecdnbj.kugou.com/api/v3/special/song');
-  u.searchParams.set('specialid', String(specialId));
-  u.searchParams.set('page', '1');
+  const [infoRes, songRes] = await Promise.all([
+    fetch(`http://mobilecdnbj.kugou.com/api/v3/special/info?specialid=${encodeURIComponent(specialId)}&json=true`, {
+      headers: buildHeaders(cookie),
+      signal: AbortSignal.timeout(10000),
+    })
+      .then((r) => r.json())
+      .catch(() => ({})),
+    fetch(
+      `http://mobilecdnbj.kugou.com/api/v3/special/song?specialid=${encodeURIComponent(specialId)}&page=1&pagesize=${limit}&json=true`,
+      { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) }
+    ).then((r) => r.json()),
+  ]);
+  const info = infoRes?.data || {};
+  const list = songRes?.data?.info || [];
+  const tracks = list.map(normalizeSearchItem);
+  return {
+    playlist: {
+      uid: `kugou:pl:${specialId}`,
+      platform: 'kugou',
+      id: String(specialId),
+      name: info.specialname || `酷狗歌单 #${specialId}`,
+      cover: fixCoverUrl(info.imgurl || tracks[0]?.cover || ''),
+      creator: info.nickname || '酷狗精选',
+      description: info.intro || '',
+      trackCount: Number(info.songcount || songRes?.data?.total || tracks.length),
+    },
+    tracks,
+  };
+}
+
+export async function getKugouPlaylistTracks(specialId, opts = {}) {
+  const { tracks } = await getKugouPlaylistDetail(specialId, opts);
+  return tracks;
+}
+
+export async function searchKugouAlbums(keyword, { limit = 12, page = 1, cookie = '' } = {}) {
+  const u = new URL('http://mobilecdn.kugou.com/api/v3/search/album');
+  u.searchParams.set('format', 'json');
+  u.searchParams.set('keyword', keyword);
+  u.searchParams.set('page', String(page));
   u.searchParams.set('pagesize', String(limit));
-  u.searchParams.set('json', 'true');
   const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
   const json = await res.json();
   const list = json?.data?.info || [];
-  return list.map(normalizeSearchItem);
+  return list.map((a) => ({
+    uid: `kugou:alb:${a.albumid}`,
+    platform: 'kugou',
+    id: String(a.albumid),
+    name: String(a.albumname || '未知专辑').replace(/<\/?em>/gi, ''),
+    artist: String(a.singername || '未知歌手').replace(/<\/?em>/gi, ''),
+    cover: fixCoverUrl(a.imgurl || ''),
+    trackCount: Number(a.songcount || 0),
+    publishTime: String(a.publishtime || '').slice(0, 10),
+    description: a.intro || '',
+  }));
+}
+
+export async function getKugouAlbumDetail(albumId, { limit = 80, cookie = '' } = {}) {
+  const [infoRes, songRes] = await Promise.all([
+    fetch(`http://mobilecdnbj.kugou.com/api/v3/album/info?albumid=${encodeURIComponent(albumId)}&json=true`, {
+      headers: buildHeaders(cookie),
+      signal: AbortSignal.timeout(10000),
+    })
+      .then((r) => r.json())
+      .catch(() => ({})),
+    fetch(
+      `http://mobilecdnbj.kugou.com/api/v3/album/song?albumid=${encodeURIComponent(albumId)}&page=1&pagesize=${limit}&json=true`,
+      { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) }
+    ).then((r) => r.json()),
+  ]);
+  const info = infoRes?.data || {};
+  const cover = fixCoverUrl(info.imgurl || '');
+  const list = songRes?.data?.info || [];
+  const tracks = list.map((item) => {
+    const t = normalizeSearchItem(item);
+    if (!t.cover && cover) t.cover = cover;
+    if (!t.album && info.albumname) t.album = info.albumname;
+    if (!t.albumId) t.albumId = String(albumId);
+    return t;
+  });
+  return {
+    album: {
+      uid: `kugou:alb:${albumId}`,
+      platform: 'kugou',
+      id: String(albumId),
+      name: info.albumname || tracks[0]?.album || '未知专辑',
+      artist: info.singername || tracks[0]?.artist || '未知歌手',
+      cover,
+      trackCount: Number(info.songcount || songRes?.data?.total || tracks.length),
+      publishTime: String(info.publishtime || '').slice(0, 10),
+      description: info.intro || '',
+    },
+    tracks,
+  };
+}
+
+export async function searchKugouPlaylists(keyword, { limit = 12, page = 1, cookie = '' } = {}) {
+  const u = new URL('http://mobilecdn.kugou.com/api/v3/search/special');
+  u.searchParams.set('format', 'json');
+  u.searchParams.set('keyword', keyword);
+  u.searchParams.set('page', String(page));
+  u.searchParams.set('pagesize', String(limit));
+  const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
+  const json = await res.json();
+  const list = json?.data?.info || [];
+  return list.map((pl) => ({
+    uid: `kugou:pl:${pl.specialid}`,
+    platform: 'kugou',
+    id: String(pl.specialid),
+    name: String(pl.specialname || '酷狗歌单').replace(/<\/?em>/gi, ''),
+    cover: fixCoverUrl(pl.imgurl || ''),
+    trackCount: Number(pl.songcount || 0),
+    playCount: Number(pl.playcount || 0),
+    creator: pl.nickname || '',
+  }));
+}
+
+export async function getKugouFeaturedPlaylists({ limit = 12, cookie = '' } = {}) {
+  const res = await fetch('http://m.kugou.com/plist/index&json=true', {
+    headers: buildHeaders(cookie),
+    signal: AbortSignal.timeout(10000),
+  });
+  const json = await res.json();
+  const list = json?.plist?.list?.info || [];
+  return list.slice(0, limit).map((pl) => ({
+    uid: `kugou:pl:${pl.specialid}`,
+    platform: 'kugou',
+    id: String(pl.specialid),
+    name: pl.specialname || '酷狗精选歌单',
+    cover: fixCoverUrl(pl.imgurl || ''),
+    trackCount: Number(pl.songcount || 0),
+    playCount: Number(pl.playcount || 0),
+    creator: pl.username || '酷狗精选',
+  }));
 }
 
 export async function getKugouUserPlaylists({ cookie = '', userid = '', token = '', apiBase = '' } = {}) {

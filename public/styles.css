@@ -648,7 +648,7 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
 .library-drawer {
   position: fixed;
   right: 16px; top: 86px; bottom: 118px;
-  width: min(444px, calc(100vw - 32px));
+  width: min(472px, calc(100vw - 32px));
   z-index: 25;
   border-radius: 28px;
   background: var(--liquid-fill-strong);
@@ -660,14 +660,15 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
 .library-drawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
 
 .drawer-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 11px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
-.drawer-tabs { display: flex; gap: 4px; }
+.drawer-tabs { display: flex; gap: 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.drawer-tabs::-webkit-scrollbar { display: none; }
 .d-tab {
   border: none; background: transparent; color: var(--text-dim);
-  font-size: 12px; padding: 6px 11px; border-radius: 99px;
-  cursor: pointer; transition: all 0.2s;
+  font-size: 12px; padding: 6px 10px; border-radius: 99px;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
 }
 .d-tab.active {
   background: rgba(255, 255, 255, 0.20);
@@ -695,17 +696,117 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
 .import-pl-box select option { background: #0c1228; }
 .import-pl-box input { flex: 1; min-width: 0; }
 
-.playlist-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 175px; overflow-y: auto; }
+.playlist-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 190px; overflow-y: auto; flex-shrink: 0; }
 .pl-card {
   display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 14px;
   background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
-  cursor: pointer; transition: all 0.2s; min-width: 0;
+  cursor: pointer; transition: all 0.2s; min-width: 0; position: relative;
 }
 .pl-card:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.42); }
-.pl-card img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; flex-shrink: 0; }
-.pl-card-meta { min-width: 0; }
+.pl-card.active {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--accent-a) 26%, rgba(255,255,255,0.10)), color-mix(in srgb, var(--accent-b) 20%, rgba(255,255,255,0.06)));
+  border-color: rgba(255, 255, 255, 0.48);
+}
+.pl-card img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: rgba(255, 255, 255, 0.08); }
+.pl-card-meta { min-width: 0; flex: 1; }
 .pl-card-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-card-sub { font-size: 10px; color: var(--text-dim); }
+.pl-card-sub { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+
+/* Sub-filter bars & Album Cards */
+.sub-filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+.pill-segment {
+  display: inline-flex; gap: 2px; padding: 2px; border-radius: 99px;
+  background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.seg-btn {
+  border: none; background: transparent; color: var(--text-dim);
+  font-size: 11px; padding: 4px 9px; border-radius: 99px; cursor: pointer; transition: all 0.18s; white-space: nowrap;
+}
+.pill-segment.compact .seg-btn { padding: 4px 7px; font-size: 10.5px; }
+.seg-btn.active {
+  background: rgba(255, 255, 255, 0.22); color: #fff; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.album-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 225px; overflow-y: auto; flex-shrink: 0; padding-right: 2px; }
+.album-grid::-webkit-scrollbar { width: 5px; }
+.album-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 99px; }
+.album-card {
+  display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 15px;
+  background: rgba(255, 255, 255, 0.065); border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer; transition: all 0.2s; min-width: 0;
+}
+.album-card:hover { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.42); transform: translateY(-1px); }
+.album-card.active {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--accent-a) 26%, rgba(255,255,255,0.10)), color-mix(in srgb, var(--accent-b) 20%, rgba(255,255,255,0.06)));
+  border-color: rgba(255, 255, 255, 0.48);
+}
+.album-card img { width: 46px; height: 46px; border-radius: 11px; object-fit: cover; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); background: rgba(255,255,255,0.08); }
+.album-card-meta { min-width: 0; flex: 1; }
+.album-card-title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.album-card-artist { font-size: 10.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.album-card-foot { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 10px; color: rgba(226, 232, 240, 0.65); }
+
+/* Collection Detail Banner (Album / Platform Playlist / Custom Playlist) */
+.collection-banner {
+  display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: 17px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+.collection-banner[hidden] { display: none; }
+.collection-banner img {
+  width: 58px; height: 58px; border-radius: 13px; object-fit: cover; flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42); background: rgba(255, 255, 255, 0.08);
+}
+.cb-body { flex: 1; min-width: 0; }
+.cb-title { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.cb-sub { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.cb-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.cb-actions .mini-btn { padding: 4px 10px; font-size: 11px; }
+
+/* Track row quick actions (View Album / Add to Custom Playlist / Remove) */
+.track-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.track-act-btn {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(235, 244, 255, 0.85);
+  font-size: 11px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all 0.16s; padding: 0;
+}
+.track-act-btn:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.5); color: #fff; transform: scale(1.08); }
+.track-act-btn.danger:hover { background: rgba(255, 79, 110, 0.52); border-color: rgba(255, 79, 110, 0.8); }
+.cover-meta-album.clickable { cursor: pointer; text-decoration: underline dotted rgba(255, 255, 255, 0.45); text-underline-offset: 3px; }
+.cover-meta-album.clickable:hover { color: #fff; }
+
+/* Custom Playlist Picker Modal */
+.picker-shell {
+  width: min(460px, 100%); max-height: 78vh;
+  border-radius: 26px; padding: 20px; background: var(--liquid-fill-strong);
+  display: flex; flex-direction: column; gap: 12px;
+  box-sizing: border-box; overflow: hidden;
+}
+.picker-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.picker-head > div { flex: 1; min-width: 0; }
+.picker-head .close-btn { flex-shrink: 0; }
+.picker-head h3 { font-size: 16px; font-weight: 700; }
+.picker-head p { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; }
+.picker-shell .import-pl-box { width: 100%; min-width: 0; }
+.picker-shell .import-pl-box .mini-btn { flex-shrink: 0; white-space: nowrap; }
+.picker-list { display: flex; flex-direction: column; gap: 7px; overflow-y: auto; max-height: 46vh; padding-right: 2px; }
+.picker-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer; transition: all 0.18s; text-align: left; color: #fff; width: 100%;
+}
+.picker-item:hover { background: rgba(255, 255, 255, 0.17); border-color: rgba(255, 255, 255, 0.45); }
+.picker-item img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; flex-shrink: 0; background: rgba(255,255,255,0.08); }
+.picker-item-meta { flex: 1; min-width: 0; }
+.picker-item-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-item-sub { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
 
 .local-drop-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .drop-tip { font-size: 10.5px; color: var(--text-dim); }

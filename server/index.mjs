@@ -19,6 +19,11 @@ import {
   checkNeteaseQr,
   getNeteaseUserPlaylists,
   getNeteasePlaylistTracks,
+  getNeteasePlaylistDetail,
+  searchNeteaseAlbums,
+  getNeteaseAlbumDetail,
+  searchNeteasePlaylists,
+  getNeteaseFeaturedPlaylists,
   NETEASE_CHARTS,
 } from './providers/netease.mjs';
 import {
@@ -27,8 +32,12 @@ import {
   getQQLyric,
   getQQAccount,
   getQQUserPlaylists,
-  getQQPlaylistTracks,
+  getQQPlaylistDetail,
   getQQChartTracks,
+  searchQQAlbums,
+  getQQAlbumDetail,
+  searchQQPlaylists,
+  getQQFeaturedPlaylists,
   createQQQr,
   checkQQQr,
   QQ_CHARTS,
@@ -39,8 +48,12 @@ import {
   getKugouLyric,
   getKugouAccount,
   getKugouUserPlaylists,
-  getKugouPlaylistTracks,
+  getKugouPlaylistDetail,
   getKugouChartTracks,
+  searchKugouAlbums,
+  getKugouAlbumDetail,
+  searchKugouPlaylists,
+  getKugouFeaturedPlaylists,
   createKugouQr,
   checkKugouQr,
   KUGOU_CHARTS,
@@ -174,6 +187,7 @@ function safeStateView(store, { multiUser = isMultiUserMode(), hasSession = fals
       profile: store.kugou?.profile || null,
     },
     preferences: store.preferences,
+    customPlaylists: Array.isArray(store.customPlaylists) ? store.customPlaylists : [],
     charts: {
       netease: NETEASE_CHARTS,
       qq: QQ_CHARTS,
@@ -327,6 +341,45 @@ function serveStatic(req, res, pathname, publicDir = DEFAULT_PUBLIC_DIR) {
   fs.createReadStream(fullPath).pipe(res);
 }
 
+function sanitizeTrackForStorage(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const platform = String(raw.platform || 'netease').slice(0, 16);
+  const id = String(raw.id || '').slice(0, 128);
+  const uid = String(raw.uid || `${platform}:${id}`).slice(0, 160);
+  if (!uid || !raw.title) return null;
+  return {
+    uid,
+    platform,
+    id,
+    songId: raw.songId ? String(raw.songId).slice(0, 64) : '',
+    mediaMid: raw.mediaMid ? String(raw.mediaMid).slice(0, 128) : '',
+    albumId: raw.albumId ? String(raw.albumId).slice(0, 128) : '',
+    emixsongid: raw.emixsongid ? String(raw.emixsongid).slice(0, 128) : '',
+    hash: raw.hash ? String(raw.hash).slice(0, 128) : '',
+    hash320: raw.hash320 ? String(raw.hash320).slice(0, 128) : '',
+    sqHash: raw.sqHash ? String(raw.sqHash).slice(0, 128) : '',
+    hiresHash: raw.hiresHash ? String(raw.hiresHash).slice(0, 128) : '',
+    title: String(raw.title).slice(0, 200),
+    artist: String(raw.artist || '未知歌手').slice(0, 200),
+    album: String(raw.album || '').slice(0, 200),
+    cover: String(raw.cover || '').slice(0, 600),
+    duration: Number(raw.duration || 0),
+    vip: Boolean(raw.vip),
+    fee: Number(raw.fee || 0),
+  };
+}
+
+function interleaveLists(...lists) {
+  const out = [];
+  const maxLen = Math.max(0, ...lists.map((l) => l.length));
+  for (let i = 0; i < maxLen; i++) {
+    for (const l of lists) {
+      if (l[i]) out.push(l[i]);
+    }
+  }
+  return out;
+}
+
 export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
   return http.createServer(async (req, res) => {
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
@@ -335,7 +388,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-Aether-Session',
     });
     res.end();
@@ -484,30 +537,267 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, { netease: ncm, qq, kugou });
     }
 
-    // Specific playlist tracks (supports NetEase, QQ, KuGou public playlist ID import!)
+    // Specific playlist tracks + metadata (supports NetEase, QQ, KuGou public playlist ID import!)
     const plMatch = pathname.match(/^\/api\/playlist\/(netease|qq|kugou)\/([^/]+)$/);
     if (plMatch && req.method === 'GET') {
-      const [, platform, id] = plMatch;
+      const [, platform, rawId] = plMatch;
+      const id = decodeURIComponent(rawId);
       const store = loadStore(sessionId);
-      const tracks =
+      const detail =
         platform === 'netease'
-          ? await getNeteasePlaylistTracks(id, {
+          ? await getNeteasePlaylistDetail(id, {
               cookie: store.netease.cookie,
               apiBase: store.netease.apiBase,
               limit: 80,
             })
           : platform === 'qq'
-            ? await getQQPlaylistTracks(id, {
+            ? await getQQPlaylistDetail(id, {
                 cookie: store.qq.cookie,
                 apiBase: store.qq.apiBase,
                 limit: 80,
               })
-            : await getKugouPlaylistTracks(id, {
+            : await getKugouPlaylistDetail(id, {
                 cookie: store.kugou?.cookie,
                 apiBase: store.kugou?.apiBase,
                 limit: 80,
               });
-      return sendJson(res, 200, { platform, id, tracks });
+      return sendJson(res, 200, { platform, id, playlist: detail.playlist, tracks: detail.tracks });
+    }
+
+    // Discover / search public playlists across all 3 platforms (NetEase + QQ + KuGou)
+    if (pathname === '/api/playlists/discover' && req.method === 'GET') {
+      const platform = urlObj.searchParams.get('platform') || 'all';
+      const q = (urlObj.searchParams.get('q') || '').trim();
+      const limit = Math.min(24, Math.max(4, Number(urlObj.searchParams.get('limit') || 10)));
+      const store = loadStore(sessionId);
+      const errors = {};
+      const [ncm, qq, kg] = await Promise.all([
+        platform === 'all' || platform === 'netease'
+          ? (q
+              ? searchNeteasePlaylists(q, { limit, cookie: store.netease.cookie, apiBase: store.netease.apiBase })
+              : getNeteaseFeaturedPlaylists({ limit, cookie: store.netease.cookie, apiBase: store.netease.apiBase })
+            ).catch((e) => {
+              errors.netease = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
+        platform === 'all' || platform === 'qq'
+          ? (q
+              ? searchQQPlaylists(q, { limit, cookie: store.qq.cookie })
+              : getQQFeaturedPlaylists({ limit, cookie: store.qq.cookie })
+            ).catch((e) => {
+              errors.qq = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
+        platform === 'all' || platform === 'kugou'
+          ? (q
+              ? searchKugouPlaylists(q, { limit, cookie: store.kugou?.cookie })
+              : getKugouFeaturedPlaylists({ limit, cookie: store.kugou?.cookie })
+            ).catch((e) => {
+              errors.kugou = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
+      ]);
+      return sendJson(res, 200, {
+        playlists: interleaveLists(ncm, qq, kg),
+        counts: { netease: ncm.length, qq: qq.length, kugou: kg.length },
+        errors,
+      });
+    }
+
+    // Search albums across all 3 platforms (NetEase + QQ + KuGou)
+    if (pathname === '/api/albums/search' && req.method === 'GET') {
+      const q = (urlObj.searchParams.get('q') || '').trim();
+      const platform = urlObj.searchParams.get('platform') || 'all';
+      const limit = Math.min(24, Math.max(4, Number(urlObj.searchParams.get('limit') || 10)));
+      if (!q) return sendJson(res, 200, { albums: [], counts: { netease: 0, qq: 0, kugou: 0 }, errors: {} });
+      const store = loadStore(sessionId);
+      const errors = {};
+      const [ncm, qq, kg] = await Promise.all([
+        platform === 'all' || platform === 'netease'
+          ? searchNeteaseAlbums(q, { limit, cookie: store.netease.cookie, apiBase: store.netease.apiBase }).catch((e) => {
+              errors.netease = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
+        platform === 'all' || platform === 'qq'
+          ? searchQQAlbums(q, { limit, cookie: store.qq.cookie }).catch((e) => {
+              errors.qq = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
+        platform === 'all' || platform === 'kugou'
+          ? searchKugouAlbums(q, { limit, cookie: store.kugou?.cookie }).catch((e) => {
+              errors.kugou = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
+      ]);
+      return sendJson(res, 200, {
+        albums: interleaveLists(ncm, qq, kg),
+        counts: { netease: ncm.length, qq: qq.length, kugou: kg.length },
+        errors,
+      });
+    }
+
+    // Album detail + full album tracks (NetEase + QQ + KuGou)
+    const albumMatch = pathname.match(/^\/api\/album\/(netease|qq|kugou)\/([^/]+)$/);
+    if (albumMatch && req.method === 'GET') {
+      const [, platform, rawId] = albumMatch;
+      const id = decodeURIComponent(rawId);
+      const store = loadStore(sessionId);
+      const detail =
+        platform === 'netease'
+          ? await getNeteaseAlbumDetail(id, { cookie: store.netease.cookie, apiBase: store.netease.apiBase })
+          : platform === 'qq'
+            ? await getQQAlbumDetail(id, { cookie: store.qq.cookie, limit: 80 })
+            : await getKugouAlbumDetail(id, { cookie: store.kugou?.cookie, limit: 80 });
+      return sendJson(res, 200, { platform, id, album: detail.album, tracks: detail.tracks });
+    }
+
+    // Custom Playlists CRUD (fully isolated per-device in multi-user mode!)
+    if (pathname === '/api/custom-playlists' && req.method === 'GET') {
+      const store = loadStore(sessionId);
+      return sendJson(res, 200, { playlists: Array.isArray(store.customPlaylists) ? store.customPlaylists : [] });
+    }
+
+    if (pathname === '/api/custom-playlists' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const name = String(body.name || '').trim().slice(0, 60);
+      if (!name) return sendJson(res, 400, { error: '请输入歌单名称' });
+      const description = String(body.description || '').trim().slice(0, 200);
+      const rawTracks = Array.isArray(body.tracks) ? body.tracks : [];
+      const seen = new Set();
+      const tracks = [];
+      for (const rt of rawTracks) {
+        const clean = sanitizeTrackForStorage(rt);
+        if (clean && !seen.has(clean.uid)) {
+          seen.add(clean.uid);
+          tracks.push(clean);
+        }
+        if (tracks.length >= 500) break;
+      }
+      const cover = String(body.cover || tracks.find((t) => t.cover)?.cover || '').slice(0, 600);
+      const nowIso = new Date().toISOString();
+      const created = {
+        id: `cpl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        description,
+        cover,
+        tracks,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.customPlaylists) ? s.customPlaylists : [];
+        if (list.length >= 50) throw new Error('自定义播放列表数量已达上限（50 个）');
+        s.customPlaylists = [created, ...list];
+        return s;
+      }, sessionId);
+      return sendJson(res, 201, { ok: true, playlist: created, playlists: next.customPlaylists });
+    }
+
+    const cplTrackDelMatch = pathname.match(/^\/api\/custom-playlists\/([^/]+)\/tracks\/([^/]+)$/);
+    if (cplTrackDelMatch && req.method === 'DELETE') {
+      const plId = decodeURIComponent(cplTrackDelMatch[1]);
+      const trackUid = decodeURIComponent(cplTrackDelMatch[2]);
+      let updatedPl = null;
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.customPlaylists) ? s.customPlaylists : [];
+        const target = list.find((p) => p.id === plId);
+        if (!target) throw new Error('未找到该自定义播放列表');
+        target.tracks = (target.tracks || []).filter((t) => t.uid !== trackUid);
+        if (!target.cover || !target.tracks.some((t) => t.cover === target.cover)) {
+          target.cover = target.tracks.find((t) => t.cover)?.cover || '';
+        }
+        target.updatedAt = new Date().toISOString();
+        updatedPl = target;
+        s.customPlaylists = list;
+        return s;
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, playlist: updatedPl, playlists: next.customPlaylists });
+    }
+
+    const cplTracksAddMatch = pathname.match(/^\/api\/custom-playlists\/([^/]+)\/tracks$/);
+    if (cplTracksAddMatch && req.method === 'POST') {
+      const plId = decodeURIComponent(cplTracksAddMatch[1]);
+      const body = await readJsonBody(req);
+      const incoming = Array.isArray(body.tracks) ? body.tracks : body.track ? [body.track] : [];
+      if (!incoming.length) return sendJson(res, 400, { error: '没有可添加的曲目' });
+      let updatedPl = null;
+      let addedCount = 0;
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.customPlaylists) ? s.customPlaylists : [];
+        const target = list.find((p) => p.id === plId);
+        if (!target) throw new Error('未找到该自定义播放列表');
+        target.tracks = Array.isArray(target.tracks) ? target.tracks : [];
+        const existing = new Set(target.tracks.map((t) => t.uid));
+        for (const rt of incoming) {
+          const clean = sanitizeTrackForStorage(rt);
+          if (clean && !existing.has(clean.uid) && target.tracks.length < 500) {
+            existing.add(clean.uid);
+            target.tracks.push(clean);
+            addedCount += 1;
+          }
+        }
+        if (!target.cover) {
+          target.cover = target.tracks.find((t) => t.cover)?.cover || '';
+        }
+        target.updatedAt = new Date().toISOString();
+        updatedPl = target;
+        s.customPlaylists = list;
+        return s;
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, addedCount, playlist: updatedPl, playlists: next.customPlaylists });
+    }
+
+    const cplMatch = pathname.match(/^\/api\/custom-playlists\/([^/]+)$/);
+    if (cplMatch && req.method === 'PATCH') {
+      const plId = decodeURIComponent(cplMatch[1]);
+      const body = await readJsonBody(req);
+      let updatedPl = null;
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.customPlaylists) ? s.customPlaylists : [];
+        const target = list.find((p) => p.id === plId);
+        if (!target) throw new Error('未找到该自定义播放列表');
+        if (body.name !== undefined) {
+          const nm = String(body.name).trim().slice(0, 60);
+          if (!nm) throw new Error('歌单名称不能为空');
+          target.name = nm;
+        }
+        if (body.description !== undefined) {
+          target.description = String(body.description).trim().slice(0, 200);
+        }
+        if (Array.isArray(body.tracks)) {
+          const seen = new Set();
+          target.tracks = body.tracks
+            .map(sanitizeTrackForStorage)
+            .filter((t) => t && !seen.has(t.uid) && seen.add(t.uid))
+            .slice(0, 500);
+        }
+        if (body.cover !== undefined) {
+          target.cover = String(body.cover || '').slice(0, 600);
+        } else if (!target.cover) {
+          target.cover = (target.tracks || []).find((t) => t.cover)?.cover || '';
+        }
+        target.updatedAt = new Date().toISOString();
+        updatedPl = target;
+        s.customPlaylists = list;
+        return s;
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, playlist: updatedPl, playlists: next.customPlaylists });
+    }
+
+    if (cplMatch && req.method === 'DELETE') {
+      const plId = decodeURIComponent(cplMatch[1]);
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.customPlaylists) ? s.customPlaylists : [];
+        s.customPlaylists = list.filter((p) => p.id !== plId);
+        return s;
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, playlists: next.customPlaylists });
     }
 
     // Track playable stream URL (NetEase + QQ + KuGou)

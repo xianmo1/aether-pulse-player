@@ -189,6 +189,7 @@ function normalizeTrack(song) {
     uid: `netease:${song.id}`,
     platform: 'netease',
     id: String(song.id),
+    albumId: String(album.id || ''),
     title: song.name || '未知曲目',
     artist: artists.join(' / ') || '未知歌手',
     album: album.name || '',
@@ -418,21 +419,168 @@ export async function getNeteaseUserPlaylists(uid, { cookie = '', apiBase = '' }
   }));
 }
 
-export async function getNeteasePlaylistTracks(playlistId, { cookie = '', apiBase = '', limit = 60 } = {}) {
+export async function getNeteasePlaylistDetail(playlistId, { cookie = '', apiBase = '', limit = 80 } = {}) {
   if (apiBase) {
-    const json = await externalApiGet(apiBase, '/playlist/track/all', { id: playlistId, limit, offset: 0 }, cookie);
-    if (json?.songs?.length) return json.songs.map(normalizeTrack);
+    const [detailRes, tracksRes] = await Promise.all([
+      externalApiGet(apiBase, '/playlist/detail', { id: playlistId }, cookie).catch(() => ({})),
+      externalApiGet(apiBase, '/playlist/track/all', { id: playlistId, limit, offset: 0 }, cookie).catch(() => ({})),
+    ]);
+    const pl = detailRes?.playlist || {};
+    const songs = tracksRes?.songs || pl.tracks || [];
+    if (songs.length) {
+      return {
+        playlist: {
+          uid: `netease:pl:${playlistId}`,
+          platform: 'netease',
+          id: String(playlistId),
+          name: pl.name || `网易云歌单 #${playlistId}`,
+          cover: (pl.coverImgUrl || '').replace(/^http:/, 'https:'),
+          creator: pl.creator?.nickname || '',
+          description: pl.description || '',
+          trackCount: pl.trackCount || songs.length,
+        },
+        tracks: songs.slice(0, limit).map(normalizeTrack),
+      };
+    }
   }
   const { data } = await weapiPost('/weapi/v6/playlist/detail', { id: playlistId, n: limit, s: 8 }, cookie);
   const playlist = data?.playlist;
-  if (!playlist) return [];
+  if (!playlist) return { playlist: null, tracks: [] };
   const directTracks = playlist.tracks || [];
-  if (directTracks.length >= Math.min(limit, playlist.trackCount || 0) || !playlist.trackIds?.length) {
-    return directTracks.slice(0, limit).map(normalizeTrack);
+  let tracks = directTracks.slice(0, limit).map(normalizeTrack);
+  if (directTracks.length < Math.min(limit, playlist.trackCount || 0) && playlist.trackIds?.length) {
+    const ids = playlist.trackIds.slice(0, limit).map((t) => ({ id: t.id }));
+    const { data: detail } = await weapiPost('/weapi/v3/song/detail', { c: JSON.stringify(ids) }, cookie);
+    if (detail?.songs?.length) tracks = detail.songs.map(normalizeTrack);
   }
-  const ids = playlist.trackIds.slice(0, limit).map((t) => ({ id: t.id }));
-  const { data: detail } = await weapiPost('/weapi/v3/song/detail', { c: JSON.stringify(ids) }, cookie);
-  return (detail?.songs || directTracks).map(normalizeTrack);
+  return {
+    playlist: {
+      uid: `netease:pl:${playlist.id || playlistId}`,
+      platform: 'netease',
+      id: String(playlist.id || playlistId),
+      name: playlist.name || `网易云歌单 #${playlistId}`,
+      cover: (playlist.coverImgUrl || '').replace(/^http:/, 'https:'),
+      creator: playlist.creator?.nickname || '',
+      description: playlist.description || '',
+      trackCount: playlist.trackCount || tracks.length,
+    },
+    tracks,
+  };
+}
+
+export async function getNeteasePlaylistTracks(playlistId, opts = {}) {
+  const { tracks } = await getNeteasePlaylistDetail(playlistId, opts);
+  return tracks;
+}
+
+function normalizeNeteaseAlbum(alb) {
+  const coverRaw = (alb.picUrl || alb.blurPicUrl || '').replace(/^http:/, 'https:');
+  const cover = coverRaw && !coverRaw.includes('param=') ? `${coverRaw}?param=500y500` : coverRaw;
+  const artists = (alb.artists || (alb.artist ? [alb.artist] : [])).map((a) => a.name).filter(Boolean);
+  const pub = alb.publishTime ? new Date(alb.publishTime).toISOString().slice(0, 10) : '';
+  return {
+    uid: `netease:alb:${alb.id}`,
+    platform: 'netease',
+    id: String(alb.id),
+    name: alb.name || '未知专辑',
+    artist: artists.join(' / ') || '未知歌手',
+    cover,
+    trackCount: Number(alb.size || 0),
+    publishTime: pub,
+    description: alb.description || '',
+  };
+}
+
+export async function searchNeteaseAlbums(keyword, { limit = 12, offset = 0, cookie = '', apiBase = '' } = {}) {
+  if (apiBase) {
+    const json = await externalApiGet(apiBase, '/cloudsearch', { keywords: keyword, limit, offset, type: 10 }, cookie);
+    return (json?.result?.albums || []).map(normalizeNeteaseAlbum);
+  }
+  try {
+    const { data } = await eapiPost(
+      '/api/cloudsearch/pc',
+      { s: keyword, type: 10, limit, offset, total: true },
+      cookie
+    );
+    const list = data?.result?.albums || [];
+    if (list.length) return list.map(normalizeNeteaseAlbum);
+  } catch {
+    // fallback to weapi/search/get
+  }
+  const { data } = await weapiPost('/weapi/search/get', { s: keyword, type: 10, limit, offset, total: true }, cookie);
+  return (data?.result?.albums || []).map(normalizeNeteaseAlbum);
+}
+
+export async function getNeteaseAlbumDetail(albumId, { cookie = '', apiBase = '' } = {}) {
+  if (apiBase) {
+    const json = await externalApiGet(apiBase, '/album', { id: albumId }, cookie);
+    if (json?.album) {
+      const album = normalizeNeteaseAlbum(json.album);
+      const tracks = (json.songs || []).map((s) => {
+        const t = normalizeTrack(s);
+        if (!t.cover) t.cover = album.cover;
+        if (!t.albumId) t.albumId = album.id;
+        return t;
+      });
+      return { album: { ...album, trackCount: album.trackCount || tracks.length }, tracks };
+    }
+  }
+  const { data } = await weapiPost(`/weapi/v1/album/${encodeURIComponent(albumId)}`, {}, cookie);
+  const rawAlbum = data?.album;
+  if (!rawAlbum) return { album: null, tracks: [] };
+  const album = normalizeNeteaseAlbum(rawAlbum);
+  const tracks = (data?.songs || []).map((s) => {
+    const t = normalizeTrack(s);
+    if (!t.cover) t.cover = album.cover;
+    if (!t.album) t.album = album.name;
+    if (!t.albumId) t.albumId = album.id;
+    return t;
+  });
+  return { album: { ...album, trackCount: album.trackCount || tracks.length }, tracks };
+}
+
+function normalizeNeteasePlaylistItem(pl) {
+  const coverRaw = (pl.coverImgUrl || '').replace(/^http:/, 'https:');
+  const cover = coverRaw && !coverRaw.includes('param=') ? `${coverRaw}?param=400y400` : coverRaw;
+  return {
+    uid: `netease:pl:${pl.id}`,
+    platform: 'netease',
+    id: String(pl.id),
+    name: pl.name || '网易云歌单',
+    cover,
+    trackCount: Number(pl.trackCount || 0),
+    playCount: Number(pl.playCount || 0),
+    creator: pl.creator?.nickname || '',
+  };
+}
+
+export async function searchNeteasePlaylists(keyword, { limit = 12, offset = 0, cookie = '', apiBase = '' } = {}) {
+  if (apiBase) {
+    const json = await externalApiGet(apiBase, '/cloudsearch', { keywords: keyword, limit, offset, type: 1000 }, cookie);
+    return (json?.result?.playlists || []).map(normalizeNeteasePlaylistItem);
+  }
+  try {
+    const { data } = await eapiPost(
+      '/api/cloudsearch/pc',
+      { s: keyword, type: 1000, limit, offset, total: true },
+      cookie
+    );
+    const list = data?.result?.playlists || [];
+    if (list.length) return list.map(normalizeNeteasePlaylistItem);
+  } catch {
+    // fallback
+  }
+  const { data } = await weapiPost('/weapi/search/get', { s: keyword, type: 1000, limit, offset, total: true }, cookie);
+  return (data?.result?.playlists || []).map(normalizeNeteasePlaylistItem);
+}
+
+export async function getNeteaseFeaturedPlaylists({ limit = 12, cat = '全部', cookie = '', apiBase = '' } = {}) {
+  if (apiBase) {
+    const json = await externalApiGet(apiBase, '/top/playlist', { limit, cat, order: 'hot' }, cookie);
+    return (json?.playlists || []).map(normalizeNeteasePlaylistItem);
+  }
+  const { data } = await weapiPost('/weapi/playlist/list', { cat, order: 'hot', limit, offset: 0, total: true }, cookie);
+  return (data?.playlists || []).map(normalizeNeteasePlaylistItem);
 }
 
 export const NETEASE_CHARTS = [

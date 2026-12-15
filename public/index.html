@@ -48,9 +48,11 @@
         <div class="cover-meta">
           <div class="cover-meta-title" id="trackTitle">星海脉动 (Supernova Pulse)</div>
           <div class="cover-meta-artist" id="trackArtist">Aether Pulse Studio</div>
-          <div class="cover-meta-album" id="trackAlbum">Nebula Resonance · 内置实时合成演示</div>
+          <div class="cover-meta-album" id="trackAlbum" title="点击打开并播放整张专辑">Nebula Resonance · 内置实时合成演示</div>
           <div class="cover-meta-actions">
             <button class="cover-ghost-btn" id="btnCrossMatch" title="当前曲目在另一平台智能匹配音源">⇄ 跨平台换源</button>
+            <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放当前歌曲所属专辑" hidden>💿 整张专辑</button>
+            <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="将当前曲目加入自定义播放列表">＋ 收藏</button>
             <button class="cover-ghost-btn accent" id="btnBurstNow" title="释放声波涟漪">✦ 涟漪</button>
           </div>
         </div>
@@ -196,21 +198,81 @@
     </div>
   </aside>
 
-  <!-- Slide-Over Dual-Platform Library & Search Drawer -->
+  <!-- Slide-Over Tri-Platform Library, Albums, Playlists & Custom Lists Drawer -->
   <aside class="library-drawer glass-panel" id="libraryDrawer">
     <div class="drawer-header">
       <div class="drawer-tabs" id="drawerTabs">
-        <button class="d-tab active" data-tab="search">搜索结果</button>
-        <button class="d-tab" data-tab="charts">三平台榜单</button>
-        <button class="d-tab" data-tab="playlists">关联歌单</button>
-        <button class="d-tab" data-tab="queue">播放队列</button>
+        <button class="d-tab active" data-tab="search">搜索</button>
+        <button class="d-tab" data-tab="albums">专辑</button>
+        <button class="d-tab" data-tab="playlists">歌单</button>
+        <button class="d-tab" data-tab="custom">我的</button>
+        <button class="d-tab" data-tab="charts">榜单</button>
+        <button class="d-tab" data-tab="queue">队列</button>
       </div>
       <button class="close-btn" id="btnCloseDrawer" title="收起面板">✕</button>
     </div>
 
     <div class="drawer-pane active" id="pane-search">
-      <div class="pane-hint" id="searchMeta">在顶部输入关键词，即可同时检索网易云、QQ音乐与酷狗音乐</div>
+      <div class="pane-hint" id="searchMeta">在顶部输入关键词，即可同时检索网易云、QQ音乐与酷狗音乐（歌曲与专辑）</div>
       <div class="track-list" id="searchResultsList"></div>
+    </div>
+
+    <!-- Tri-Platform Album Browser & Full-Album Playback -->
+    <div class="drawer-pane" id="pane-albums">
+      <form class="import-pl-box" id="albumSearchForm">
+        <select id="albumPlatformSelect">
+          <option value="all">三平台</option>
+          <option value="netease">网易云</option>
+          <option value="qq">QQ音乐</option>
+          <option value="kugou">酷狗</option>
+        </select>
+        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑播放..." />
+        <button type="submit" class="mini-btn accent">搜专辑</button>
+      </form>
+      <div class="collection-banner" id="albumDetailBanner" hidden></div>
+      <div class="album-grid" id="albumsGrid"></div>
+      <div class="track-list" id="albumTracksList"></div>
+    </div>
+
+    <!-- Tri-Platform Playlists (Featured Hot + Search + URL Import + Linked User Playlists) -->
+    <div class="drawer-pane" id="pane-playlists">
+      <div class="sub-filter-bar">
+        <div class="pill-segment" id="plModeSwitch">
+          <button type="button" class="seg-btn active" data-pl-mode="discover">精选 / 搜歌单</button>
+          <button type="button" class="seg-btn" data-pl-mode="linked">已关联账号歌单</button>
+        </div>
+        <div class="pill-segment compact" id="plPlatformSwitch">
+          <button type="button" class="seg-btn active" data-pl-platform="all">全部</button>
+          <button type="button" class="seg-btn" data-pl-platform="netease">网易云</button>
+          <button type="button" class="seg-btn" data-pl-platform="qq">QQ</button>
+          <button type="button" class="seg-btn" data-pl-platform="kugou">酷狗</button>
+        </div>
+      </div>
+      <form class="import-pl-box" id="plSearchOrImportForm">
+        <select id="importPlPlatform">
+          <option value="auto">自动识别</option>
+          <option value="netease">网易云</option>
+          <option value="qq">QQ音乐</option>
+          <option value="kugou">酷狗</option>
+        </select>
+        <input id="importPlInput" type="text" placeholder="搜三平台歌单关键词，或粘贴歌单链接 / ID..." />
+        <button type="submit" id="btnImportPl" class="mini-btn accent">搜索/导入</button>
+      </form>
+      <div class="collection-banner" id="playlistDetailBanner" hidden></div>
+      <div class="playlist-grid" id="userPlaylistsGrid"></div>
+      <div class="track-list" id="playlistTracksList"></div>
+    </div>
+
+    <!-- User Custom Playlists (Create / Rename / Delete / Add & Remove Tracks / Play All) -->
+    <div class="drawer-pane" id="pane-custom">
+      <form class="import-pl-box" id="createCustomPlForm">
+        <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." />
+        <button type="submit" class="mini-btn accent">＋ 新建</button>
+        <button type="button" class="mini-btn" id="btnSaveQueueAsCustom" title="把当前播放队列一键保存为自定义播放列表">存当前队列</button>
+      </form>
+      <div class="collection-banner" id="customDetailBanner" hidden></div>
+      <div class="playlist-grid" id="customPlaylistsGrid"></div>
+      <div class="track-list" id="customTracksList"></div>
     </div>
 
     <div class="drawer-pane" id="pane-charts">
@@ -218,25 +280,11 @@
       <div class="track-list" id="chartTracksList"></div>
     </div>
 
-    <div class="drawer-pane" id="pane-playlists">
-      <div class="import-pl-box">
-        <select id="importPlPlatform">
-          <option value="netease">网易云歌单</option>
-          <option value="qq">QQ音乐歌单</option>
-          <option value="kugou">酷狗歌单</option>
-        </select>
-        <input id="importPlInput" type="text" placeholder="粘贴歌单链接或歌单ID直接导入..." />
-        <button id="btnImportPl" class="mini-btn accent">导入</button>
-      </div>
-      <div class="playlist-grid" id="userPlaylistsGrid"></div>
-      <div class="track-list" id="playlistTracksList"></div>
-    </div>
-
     <div class="drawer-pane" id="pane-queue">
       <div class="local-drop-bar">
-        <label class="mini-btn accent" for="localFileInput">+ 导入本地音频 / .lrc 歌词</label>
+        <label class="mini-btn accent" for="localFileInput">+ 导入本地音频 / .lrc</label>
         <input id="localFileInput" type="file" multiple accept="audio/*,.lrc,.txt" hidden />
-        <span class="drop-tip">支持直接拖拽 MP3/FLAC/WAV + LRC 到窗口</span>
+        <button type="button" class="mini-btn" id="btnQueueToCustom">存为我的歌单</button>
       </div>
       <div class="track-list" id="queueTracksList"></div>
     </div>
@@ -468,6 +516,24 @@
         </label>
         <button class="mini-btn accent" id="btnSyncAllPlaylists">立即同步三平台歌单</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Custom Playlist Picker Modal (Add Track / Batch to Any Custom Playlist) -->
+  <div class="modal-backdrop" id="playlistPickerModal" aria-hidden="true">
+    <div class="picker-shell glass-panel">
+      <div class="picker-head">
+        <div>
+          <h3 id="pickerTitle">添加到自定义播放列表</h3>
+          <p id="pickerSubtitle">选择已有歌单或直接创建新播放列表</p>
+        </div>
+        <button class="close-btn" id="btnClosePicker">✕</button>
+      </div>
+      <form class="import-pl-box" id="pickerQuickCreateForm">
+        <input id="pickerNewNameInput" type="text" maxlength="60" placeholder="输入新播放列表名称并立即加入..." />
+        <button type="submit" class="mini-btn accent">新建并加入</button>
+      </form>
+      <div class="picker-list" id="pickerPlaylistsList"></div>
     </div>
   </div>
 
