@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install dependencies
         run: npm ci
@@ -39,13 +39,14 @@ jobs:
             -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build/derived \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             build
           mkdir -p build/Payload
-          cp -R build/derived/Build/Products/Release-iphoneos/App.app build/Payload/AetherPulse.app
+          cp -R build/derived/Build/Products/Release-iphoneos/App.app build/Payload/App.app
           cd build
           zip -r -q Aether-Pulse-iOS-unsigned.ipa Payload
           ls -lh Aether-Pulse-iOS-unsigned.ipa

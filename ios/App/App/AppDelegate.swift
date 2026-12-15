@@ -7,7 +7,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // Enable native iOS background & lock-screen audio playback (ignores hardware silent switch)
         do {
             let audioSession = AVAudioSession.sharedInstance()
-            try audioSession.setCategory(.playback, mode: .default, options: [.allowAirPlay, .allowBluetoothA2DP])
+            try audioSession.setCategory(.playback, mode: .default)
             try audioSession.setActive(true)
         } catch {
             print("[Aether Pulse] AVAudioSession setup error: \(error)")
