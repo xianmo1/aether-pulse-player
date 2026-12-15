@@ -1219,9 +1219,12 @@ function bindEvents() {
     }
   });
 
-  // Electron Desktop Window Controls
+  // Electron Desktop Window Controls (Windows / macOS)
   if (window.aetherDesktop?.isDesktop) {
     document.body.classList.add('is-desktop');
+    if (window.aetherDesktop.platform === 'darwin') {
+      document.body.classList.add('is-macos');
+    }
     $('btnWinMin')?.addEventListener('click', () => window.aetherDesktop.windowMinimize());
     $('btnWinMax')?.addEventListener('click', () => window.aetherDesktop.windowMaximize());
     $('btnWinClose')?.addEventListener('click', () => window.aetherDesktop.windowClose());

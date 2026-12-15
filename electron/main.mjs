@@ -15,7 +15,9 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.join(__dirname, '..');
 
-// Persist NetEase/QQ sessions & preferences cleanly in userData (writable even when installed in Program Files)
+const isMac = process.platform === 'darwin';
+
+// Persist NetEase/QQ/KuGou sessions & preferences cleanly in userData (writable even in Program Files / Applications)
 process.env.AETHER_DATA_DIR = path.join(app.getPath('userData'), 'data');
 
 // Ensure hardware WebGL2 GPU acceleration works smoothly
@@ -96,6 +98,7 @@ function createDesktopLyricsWindow() {
     skipTaskbar: true,
     resizable: true,
     hasShadow: false,
+    roundedCorners: false,
     minimizable: false,
     maximizable: false,
     backgroundColor: '#00000000',
@@ -174,9 +177,71 @@ function refreshTrayMenu() {
   tray.setContextMenu(menu);
 }
 
+function setupMacApplicationMenu() {
+  if (!isMac) return;
+  const template = [
+    {
+      label: app.name,
+      submenu: [
+        { role: 'about', label: '关于 Aether Pulse' },
+        { type: 'separator' },
+        { role: 'services', label: '服务' },
+        { type: 'separator' },
+        { role: 'hide', label: '隐藏 Aether Pulse' },
+        { role: 'hideOthers', label: '隐藏其他' },
+        { role: 'unhide', label: '全部显示' },
+        { type: 'separator' },
+        {
+          label: '退出 Aether Pulse',
+          accelerator: 'Command+Q',
+          click: () => {
+            isQuitting = true;
+            app.quit();
+          },
+        },
+      ],
+    },
+    {
+      label: '编辑',
+      submenu: [
+        { role: 'undo', label: '撤销' },
+        { role: 'redo', label: '重做' },
+        { type: 'separator' },
+        { role: 'cut', label: '剪切' },
+        { role: 'copy', label: '拷贝' },
+        { role: 'paste', label: '粘贴' },
+        { role: 'selectAll', label: '全选' },
+      ],
+    },
+    {
+      label: '播放控制',
+      submenu: [
+        { label: '播放 / 暂停', accelerator: 'CommandOrControl+P', click: () => sendMainCommand('togglePlay') },
+        { label: '上一首', accelerator: 'CommandOrControl+Left', click: () => sendMainCommand('prev') },
+        { label: '下一首', accelerator: 'CommandOrControl+Right', click: () => sendMainCommand('next') },
+        { type: 'separator' },
+        { label: '开启 / 关闭桌面悬浮歌词', accelerator: 'CommandOrControl+Shift+L', click: () => toggleDesktopLyrics() },
+      ],
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { role: 'minimize', label: '最小化' },
+        { role: 'zoom', label: '缩放' },
+        { role: 'togglefullscreen', label: '进入全屏幕' },
+        { type: 'separator' },
+        { role: 'close', label: '隐藏到菜单栏' },
+        { role: 'front', label: '前置全部窗口' },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 function createTray() {
   const iconImg = nativeImage.createFromPath(getIconPath());
-  tray = new Tray(iconImg.isEmpty() ? nativeImage.createEmpty() : iconImg.resize({ width: 16, height: 16 }));
+  const traySize = isMac ? 18 : 16;
+  tray = new Tray(iconImg.isEmpty() ? nativeImage.createEmpty() : iconImg.resize({ width: traySize, height: traySize }));
   tray.setToolTip('Aether Pulse · 星云粒子与浮动歌词音乐播放器');
   tray.on('double-click', () => {
     if (mainWindow) {
@@ -195,12 +260,23 @@ async function createMainWindow() {
     publicDir: path.join(APP_ROOT, 'public'),
   });
 
+  const macWindowOpts = isMac
+    ? {
+        titleBarStyle: 'hiddenInset',
+        trafficLightPosition: { x: 24, y: 36 },
+        vibrancy: 'under-window',
+        visualEffectState: 'active',
+      }
+    : {
+        frame: false,
+      };
+
   mainWindow = new BrowserWindow({
     width: 1380,
     height: 860,
     minWidth: 1020,
     minHeight: 660,
-    frame: false,
+    ...macWindowOpts,
     backgroundColor: '#05060f',
     icon: getIconPath(),
     show: false,
@@ -278,6 +354,7 @@ ipcMain.on('lyrics:command', (_e, cmd) => {
 });
 
 app.whenReady().then(async () => {
+  setupMacApplicationMenu();
   await createMainWindow();
   createTray();
 
@@ -288,6 +365,15 @@ app.whenReady().then(async () => {
     globalShortcut.register('MediaPreviousTrack', () => sendMainCommand('prev'));
   } catch {
     // ignore if another media app exclusively claims global media keys
+  }
+});
+
+app.on('activate', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+    mainWindow.focus();
+  } else {
+    createMainWindow();
   }
 });
 

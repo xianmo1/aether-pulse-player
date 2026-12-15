@@ -14,6 +14,8 @@
     "icon": "node scripts/generate-icon.mjs",
     "desktop": "electron .",
     "build:win": "npm run icon && electron-builder --win nsis portable --publish never",
+    "build:mac": "npm run icon && electron-builder --mac dmg zip --arm64 --x64 --publish never",
+    "build:mac:arm64": "npm run icon && electron-builder --mac dmg zip --arm64 --publish never",
     "build:dir": "npm run icon && electron-builder --win --dir --publish never",
     "ios:sync": "cap sync ios",
     "ios:open": "cap open ios"
@@ -77,6 +79,51 @@
     },
     "portable": {
       "artifactName": "Aether-Pulse-Portable-${version}.exe"
+    },
+    "mac": {
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.music",
+      "darkModeSupport": true,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Aether-Pulse-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Aether Pulse ${version}",
+      "iconSize": 96,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 150,
+          "y": 190,
+          "type": "file"
+        },
+        {
+          "x": 390,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   },
   "devDependencies": {

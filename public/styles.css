@@ -431,6 +431,8 @@ body.is-desktop .top-bar .header-actions { -webkit-app-region: no-drag; }
   border-left: 1px solid rgba(255, 255, 255, 0.22);
 }
 body.is-desktop .win-controls { display: flex; }
+body.is-desktop.is-macos .win-controls { display: none; }
+body.is-desktop.is-macos .top-bar { padding-left: 88px; }
 .win-btn {
   width: 28px; height: 28px; border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.22);

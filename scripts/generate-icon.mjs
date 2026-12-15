@@ -70,12 +70,12 @@ function smoothstep(edge0, edge1, x) {
 }
 
 // Procedural high-craft Aether Pulse Cosmic Nebula Disc Icon
-function renderIconRgba(size) {
+function renderIconRgba(size, { insetScale = 1.0 } = {}) {
   const buf = Buffer.alloc(size * size * 4);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const u = (x + 0.5) / size * 2 - 1;
-      const v = (y + 0.5) / size * 2 - 1;
+      const u = ((x + 0.5) / size * 2 - 1) / insetScale;
+      const v = ((y + 0.5) / size * 2 - 1) / insetScale;
 
       // Squircle rounded-icon mask
       const squircle = Math.pow(Math.pow(Math.abs(u), 4.6) + Math.pow(Math.abs(v), 4.6), 1 / 4.6);
@@ -144,9 +144,11 @@ function renderIconRgba(size) {
   return buf;
 }
 
-// Generate 512x512 PNG icon
+// Generate 512x512 PNG icon (Windows/PWA/Tray) and 1024x1024 macOS HIG Dock icon (with ~10% Apple safe margin)
 const png512 = encodePng(512, 512, renderIconRgba(512));
 fs.writeFileSync(path.join(BUILD_DIR, 'icon.png'), png512);
+const pngMac1024 = encodePng(1024, 1024, renderIconRgba(1024, { insetScale: 0.855 }));
+fs.writeFileSync(path.join(BUILD_DIR, 'icon-mac.png'), pngMac1024);
 
 // Generate multi-size Windows .ico (embedding PNG frames — supported on all Windows Vista+/10/11 & electron-builder)
 const icoSizes = [256, 128, 64, 48, 32, 16];
@@ -280,4 +282,6 @@ fs.mkdirSync(pwaIconDir, { recursive: true });
 fs.writeFileSync(path.join(pwaIconDir, 'apple-touch-icon.png'), iosIconPng);
 fs.writeFileSync(path.join(pwaIconDir, 'icon-512.png'), png512);
 
-console.log(`Generated build/icon.png (${png512.length} B), build/icon.ico (${icoBuf.length} B), and 1024px iOS AppIcon (${iosIconPng.length} B)`);
+console.log(
+  `Generated build/icon.png (${png512.length} B), build/icon-mac.png (${pngMac1024.length} B), build/icon.ico (${icoBuf.length} B), and 1024px iOS AppIcon (${iosIconPng.length} B)`
+);

@@ -38,6 +38,12 @@
 - **`Aether-Pulse-Setup-1.0.0.exe`**：Windows 安装向导版（支持自定义安装目录、桌面与开始菜单快捷方式、系统托盘与全局媒体键）
 - **`Aether-Pulse-Portable-1.0.0.exe`**：Windows 免安装绿色便携版
 
+### macOS 原生桌面版（Apple Silicon M1–M4 & Intel）
+前往 **[Releases](../../releases)** 下载 macOS 安装包（原生红黄绿交通灯融入液态玻璃顶栏、`under-window` 磨砂透底、菜单栏托盘、Dock 唤起、全屏悬浮歌词与本地独立三平台音乐网关）：
+- **Apple Silicon（M1 / M2 / M3 / M4）**：`Aether-Pulse-1.0.0-mac-arm64.dmg`（或 `.zip`）
+- **Intel Mac**：`Aether-Pulse-1.0.0-mac-x64.dmg`（或 `.zip`）
+- 首次打开若 macOS 提示“无法验证开发者”，将应用拖入「应用程序」后在终端执行 `xattr -cr "/Applications/Aether Pulse.app"` 即可正常启动。
+
 ### iOS / iPadOS 适配版（原生 Capacitor Xcode 工程 + iOS PWA）
 本仓库已完整适配 iOS 端（灵动岛 / 底部安全区、纵向全出血动态专辑封面 + 3D 浮动歌词、触控滑动切歌、滑出式 Apple 液态玻璃底栏、锁屏与灵动岛 `MediaSession`、`AVAudioSession` 后台锁屏播放、远程/局域网网关配置）：
 

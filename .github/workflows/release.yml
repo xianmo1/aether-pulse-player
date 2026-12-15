@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+      - 'mac-v*'
   workflow_dispatch:
 
 permissions:
@@ -11,35 +12,80 @@ permissions:
 
 jobs:
   build-windows:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Install dependencies
         run: npm ci
       - name: Build Windows NSIS installer & Portable exe
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: npm run build:win
-      - name: Publish GitHub Release
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-Pulse-Windows-x64
+          path: |
+            dist/Aether-Pulse-Setup-*.exe
+            dist/Aether-Pulse-Portable-*.exe
+      - name: Publish Windows Assets to GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
           name: Aether Pulse ${{ github.ref_name }} — Apple 液态玻璃星云粒子桌面音乐播放器
-          body: |
-            ### Aether Pulse ${{ github.ref_name }} 桌面版正式发布
-
-            - **Apple 风格液态玻璃材质系统**：支持「清透 / 标准 / 雾面」预设与玻璃强度、玻璃透明度实时滑杆调节。
-            - **全出血嵌入式动态专辑封面**：渐融毛玻璃过渡 + 慢速呼吸飘移 + 焦散流光 + 鼓点涟漪与实时 EQ。
-            - **89K+ 通透星芒粒子与柔滑鼓点律动**：WebGL2 双 Pass 渲染，支持 8 种 3D 宇宙形态实时变形（快捷键 `1`–`8`）。
-            - **3D 空间浮动歌词 & 原生透明置顶桌面悬浮词**：支持网易云 `YRC`、QQ `QRC`、酷狗 `KRC` 逐字歌词与桌面鼠标穿透锁定。
-            - **网易云 / QQ / 酷狗三平台聚合 & 5 档音质切换**：支持跨平台聚合搜索、三平台热歌榜、账号关联、自动换源补全与播放栏实时切换无损/Hi-Res 音质。
-
-            ### 下载说明（Windows x64）
-            - **`Aether-Pulse-Setup-1.0.0.exe`**：安装向导版（推荐，支持自定义安装目录、桌面与开始菜单快捷方式）
-            - **`Aether-Pulse-Portable-1.0.0.exe`**：免安装绿色便携版（下载后双击直接运行）
           files: |
             dist/Aether-Pulse-Setup-*.exe
             dist/Aether-Pulse-Portable-*.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Build macOS DMG & ZIP (Apple Silicon arm64 + Intel x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          npm run build:mac
+          ls -lh dist/
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aether-Pulse-macOS-arm64-x64
+          path: |
+            dist/Aether-Pulse-*-mac-*.dmg
+            dist/Aether-Pulse-*-mac-*.zip
+      - name: Publish macOS Assets to GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: Aether Pulse ${{ github.ref_name }} — macOS 原生液态玻璃桌面版 (Apple Silicon & Intel)
+          body: |
+            ### Aether Pulse ${{ github.ref_name }} macOS 原生液态玻璃桌面版
+
+            - **Apple Silicon（M1/M2/M3/M4）与 Intel 双架构原生打包**：同时提供 `.dmg` 拖拽安装镜像与 `.zip` 免挂载压缩包。
+            - **macOS 原生窗口与系统体验**：原生红黄绿交通灯融入液态玻璃顶栏、原生 `under-window` 磨砂透底、`Cmd+C / Cmd+V / Cmd+Q` 标准菜单栏、菜单栏托盘快捷切歌、Dock 隐藏/唤起生命周期与全屏桌面悬浮歌词。
+            - **全功能三平台音乐引擎**：内置本地网关独立保存你的网易云音乐 / QQ音乐 / 酷狗音乐登录态，支持 89K+ 星芒粒子宇宙、嵌入式动态封面、Apple 液态玻璃调节、5 档音质无缝切换与三平台智能换源。
+
+            ### 下载说明（macOS）
+            - **M1 / M2 / M3 / M4 芯片 Mac（推荐）**：下载 `Aether-Pulse-1.0.0-mac-arm64.dmg`（或 `.zip`）
+            - **Intel 芯片 Mac**：下载 `Aether-Pulse-1.0.0-mac-x64.dmg`（或 `.zip`）
+
+            ### 首次打开提示（未公证开源构建）
+            由于本开源版暂未使用付费 Apple Developer ID 公证，首次将 `Aether Pulse.app` 拖入「应用程序」后若 macOS 提示“无法验证开发者”或“已损坏”，请任选其一即可正常打开：
+            1. 终端执行一次解除隔离属性：
+               ```bash
+               xattr -cr "/Applications/Aether Pulse.app"
+               ```
+            2. 或前往 **系统设置 → 隐私与安全性** 底部点击「**仍要打开**」。
+          files: |
+            dist/Aether-Pulse-*-mac-*.dmg
+            dist/Aether-Pulse-*-mac-*.zip
