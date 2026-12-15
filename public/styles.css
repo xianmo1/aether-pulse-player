@@ -1059,7 +1059,7 @@ body.zen-mode .zen-exit-btn:hover { opacity: 1; }
 
   /* Vertical Spatial Stage for iPhone: Zero-Overlap Dynamic Cover + Masked 3D Floating Lyrics */
   .lyrics-viewport {
-    inset: calc(106px + env(safe-area-inset-top, 0px)) 12px calc(134px + env(safe-area-inset-bottom, 0px)) 12px;
+    inset: calc(134px + env(safe-area-inset-top, 0px)) 12px calc(122px + env(safe-area-inset-bottom, 0px)) 12px;
     flex-direction: column;
     justify-content: flex-start;
     gap: 8px;
@@ -1070,6 +1070,15 @@ body.zen-mode .zen-exit-btn:hover { opacity: 1; }
     padding: 5px;
     border-radius: 25px;
   }
+  .cover-top-pill {
+    top: 9px;
+    left: 9px;
+    padding: 3px 8px 3px 4px;
+    gap: 4px;
+    max-width: calc(100% - 18px);
+  }
+  .cover-top-pill .source-badge { font-size: 8.5px; padding: 1.5px 5px; }
+  .cover-top-pill .quality-micro { font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
   .cover-well {
     aspect-ratio: 1 / 1.06;
     border-radius: 20px;
