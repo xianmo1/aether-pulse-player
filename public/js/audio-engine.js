@@ -96,6 +96,8 @@ function makeEditorialCoverSvg(variant) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(presets[variant] || presets.supernova)}`;
 }
 
+import { resolveGatewayBase } from './runtime-config.js';
+
 export const DEMO_TRACKS = [
   {
     uid: 'demo:supernova-pulse',
@@ -755,12 +757,7 @@ export class AudioEngine {
 // Extract vibrant harmonious 3-color palette from album cover URL via local CORS proxy
 export async function extractPaletteFromCover(coverUrl) {
   if (!coverUrl) return null;
-  let gatewayBase = '';
-  try {
-    gatewayBase = (localStorage.getItem('aether_gateway_base') || '').trim().replace(/\/+$/, '');
-  } catch {
-    gatewayBase = '';
-  }
+  const gatewayBase = resolveGatewayBase();
   const src = coverUrl.startsWith('http')
     ? `${gatewayBase}/api/proxy/image?url=${encodeURIComponent(coverUrl)}`
     : coverUrl;

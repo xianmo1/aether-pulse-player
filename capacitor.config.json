@@ -3,7 +3,7 @@
   "appName": "Aether Pulse",
   "webDir": "public",
   "server": {
-    "iosScheme": "https",
+    "iosScheme": "capacitor",
     "androidScheme": "https",
     "cleartext": true
   },

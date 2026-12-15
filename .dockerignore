@@ -1,0 +1,13 @@
+node_modules
+dist
+data
+ios
+electron
+build
+docs
+scripts
+.git
+.github
+*.log
+*.ipa
+*.exe

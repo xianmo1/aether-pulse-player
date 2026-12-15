@@ -3,28 +3,72 @@ import { KineticOverlay } from './kinetic-overlay.js';
 import { FloatingLyricsEngine } from './lyrics-engine.js';
 import { AudioEngine, DEMO_TRACKS, extractPaletteFromCover } from './audio-engine.js';
 import { renderQrToCanvas } from './qrcode-mini.js';
+import {
+  DEFAULT_PUBLIC_GATEWAY,
+  GATEWAY_STORAGE_KEY,
+  resolveGatewayBase,
+} from './runtime-config.js';
 
 const $ = (id) => document.getElementById(id);
 
-// Remote Gateway support for iOS Capacitor native app & LAN mobile access
-const GATEWAY_KEY = 'aether_gateway_base';
-function getGatewayBase() {
+// Remote Gateway & Multi-User Session Isolation support for Public Cloud / iOS Capacitor
+const GATEWAY_KEY = GATEWAY_STORAGE_KEY;
+const SESSION_KEY = 'aether_session_id';
+
+function generateSessionId() {
+  const bytes = new Uint8Array(32);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function getOrCreateSessionId() {
   try {
-    return (localStorage.getItem(GATEWAY_KEY) || '').trim().replace(/\/+$/, '');
+    let sid = (localStorage.getItem(SESSION_KEY) || '').trim();
+    if (!/^[a-f0-9_-]{24,96}$/i.test(sid)) {
+      sid = generateSessionId();
+      localStorage.setItem(SESSION_KEY, sid);
+    }
+    return sid;
   } catch {
-    return '';
+    return generateSessionId();
   }
 }
+
+function rotateSessionId() {
+  const fresh = generateSessionId();
+  try {
+    localStorage.setItem(SESSION_KEY, fresh);
+  } catch {
+    // ignore storage errors
+  }
+  return fresh;
+}
+
+function getGatewayBase() {
+  return resolveGatewayBase();
+}
+
 function apiUrl(path) {
   const base = getGatewayBase();
   if (!base || !String(path).startsWith('/api/')) return path;
   return `${base}${path}`;
 }
-// Seamlessly route relative /api/* fetches to configured remote gateway on iOS
+
+// Seamlessly route relative /api/* fetches to configured remote gateway & attach isolated session token
 const _origFetch = window.fetch.bind(window);
 window.fetch = (input, init) => {
   if (typeof input === 'string' && input.startsWith('/api/')) {
-    return _origFetch(apiUrl(input), init);
+    const nextInit = { ...(init || {}) };
+    const headers = new Headers(nextInit.headers || {});
+    if (!headers.has('X-Aether-Session')) {
+      headers.set('X-Aether-Session', getOrCreateSessionId());
+    }
+    nextInit.headers = headers;
+    return _origFetch(apiUrl(input), nextInit);
   }
   return _origFetch(input, init);
 };
@@ -552,7 +596,7 @@ async function loadUserPlaylists() {
     for (const pl of all) {
       const card = document.createElement('div');
       card.className = 'pl-card';
-      const coverSrc = pl.cover ? `/api/proxy/image?url=${encodeURIComponent(pl.cover)}` : '';
+      const coverSrc = pl.cover ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(pl.cover)}`) : '';
       const pfName = pl.platform === 'netease' ? '网易云' : pl.platform === 'qq' ? 'QQ音乐' : '酷狗音乐';
       card.innerHTML = `
         <img src="${coverSrc}" alt="" />
@@ -609,7 +653,9 @@ function applyServerState(srv) {
   $('btnNcmLogout').hidden = !ncmOn;
   if (srv.netease?.profile) {
     $('ncmProfileBox').hidden = false;
-    $('ncmAvatar').src = srv.netease.profile.avatar ? `/api/proxy/image?url=${encodeURIComponent(srv.netease.profile.avatar)}` : '';
+    $('ncmAvatar').src = srv.netease.profile.avatar
+      ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(srv.netease.profile.avatar)}`)
+      : '';
     $('ncmNickname').textContent = srv.netease.profile.nickname;
     $('ncmUid').textContent = `UID: ${srv.netease.profile.uid} ${srv.netease.profile.vipType ? '· 黑胶VIP' : ''}`;
   } else {
@@ -621,7 +667,9 @@ function applyServerState(srv) {
   $('btnQqLogout').hidden = !qqOn;
   if (srv.qq?.profile) {
     $('qqProfileBox').hidden = false;
-    $('qqAvatar').src = srv.qq.profile.avatar ? `/api/proxy/image?url=${encodeURIComponent(srv.qq.profile.avatar)}` : '';
+    $('qqAvatar').src = srv.qq.profile.avatar
+      ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(srv.qq.profile.avatar)}`)
+      : '';
     $('qqNickname').textContent = srv.qq.profile.nickname;
     $('qqUid').textContent = `QQ UIN: ${srv.qq.profile.uid}`;
   } else {
@@ -635,7 +683,9 @@ function applyServerState(srv) {
     $('btnKgLogout').hidden = !kgOn;
     if (srv.kugou?.profile) {
       $('kgProfileBox').hidden = false;
-      $('kgAvatar').src = srv.kugou.profile.avatar ? `/api/proxy/image?url=${encodeURIComponent(srv.kugou.profile.avatar)}` : '';
+      $('kgAvatar').src = srv.kugou.profile.avatar
+        ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(srv.kugou.profile.avatar)}`)
+        : '';
       $('kgNickname').textContent = srv.kugou.profile.nickname;
       $('kgUid').textContent = `KuGou ID: ${srv.kugou.profile.uid}`;
     } else {
@@ -654,6 +704,18 @@ function applyServerState(srv) {
       opacity: srv.preferences.glassOpacity ?? 38,
       mode: srv.preferences.glassMode || 'balanced',
     });
+  }
+  const badge = $('gatewayStatusBadge');
+  if (badge) {
+    const mode = srv.serverMode || {};
+    const gwLabel = getGatewayBase() || window.location.origin;
+    if (mode.multiUser) {
+      badge.classList.add('isolated');
+      badge.textContent = `🛡 云端多用户隔离模式 · 账号仅当前设备可见，互不串号 (${gwLabel})`;
+    } else {
+      badge.classList.remove('isolated');
+      badge.textContent = `💻 本机桌面模式 · 本地独立保存登录态 (${gwLabel})`;
+    }
   }
 }
 
@@ -1244,6 +1306,7 @@ function bindEvents() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cookie, apiBase }),
     }).then((r) => r.json());
+    if (res.error) return showToast(`保存失败: ${res.error}`);
     if (res.state) applyServerState(res.state);
     showToast(res.profile ? `网易云已绑定: ${res.profile.nickname}` : '网易云配置已保存');
   });
@@ -1261,6 +1324,7 @@ function bindEvents() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ uin, cookie, apiBase }),
     }).then((r) => r.json());
+    if (res.error) return showToast(`保存失败: ${res.error}`);
     if (res.state) applyServerState(res.state);
     showToast(res.profile ? `QQ音乐已绑定: ${res.profile.nickname}` : 'QQ音乐配置已保存');
   });
@@ -1284,6 +1348,7 @@ function bindEvents() {
         apiBase,
       }),
     }).then((r) => r.json());
+    if (res.error) return showToast(`保存失败: ${res.error}`);
     if (res.state) applyServerState(res.state);
     showToast(res.profile ? `酷狗音乐已绑定: ${res.profile.nickname}` : '酷狗音乐配置已保存');
   });
@@ -1305,18 +1370,40 @@ function bindEvents() {
     loadUserPlaylists();
   });
 
-  // iOS / Remote Gateway Config
+  // iOS / Remote Gateway Config & Per-Device Session Reset
   if ($('gatewayBaseInput')) {
-    $('gatewayBaseInput').value = getGatewayBase();
+    const savedCustom = (() => {
+      try {
+        return (localStorage.getItem(GATEWAY_KEY) || '').trim();
+      } catch {
+        return '';
+      }
+    })();
+    $('gatewayBaseInput').value = savedCustom;
+    if (DEFAULT_PUBLIC_GATEWAY) {
+      $('gatewayBaseInput').placeholder = `内置默认公网网关: ${DEFAULT_PUBLIC_GATEWAY}`;
+    }
     $('btnSaveGateway')?.addEventListener('click', async () => {
       const val = $('gatewayBaseInput').value.trim().replace(/\/+$/, '');
       try {
-        localStorage.setItem(GATEWAY_KEY, val);
+        if (val) localStorage.setItem(GATEWAY_KEY, val);
+        else localStorage.removeItem(GATEWAY_KEY);
       } catch {
         // ignore storage quota
       }
-      showToast(val ? `已连接远程网关: ${val}` : '已恢复使用默认本地网关');
+      showToast(val ? `已连接远程网关: ${val}` : DEFAULT_PUBLIC_GATEWAY ? `已恢复内置公网网关: ${DEFAULT_PUBLIC_GATEWAY}` : '已恢复使用默认同源网关');
       await fetchInitialState();
+    });
+    $('btnResetSession')?.addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/session/reset', { method: 'POST' }).then((r) => r.json());
+        rotateSessionId();
+        if (res.state) applyServerState(res.state);
+        else await fetchInitialState();
+        showToast('已清空当前设备的三平台登录态并生成全新隔离会话');
+      } catch (err) {
+        showToast(`清空会话失败: ${err.message}`);
+      }
     });
   }
 

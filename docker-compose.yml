@@ -1,0 +1,18 @@
+services:
+  aether-pulse:
+    build: .
+    container_name: aether-pulse-player
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3920}:3920"
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=3920
+      - AETHER_MULTI_USER=true
+      - AETHER_DATA_DIR=/app/data
+    volumes:
+      - aether_sessions:/app/data
+
+volumes:
+  aether_sessions:

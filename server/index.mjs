@@ -3,7 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { loadStore, updateStore } from './store.mjs';
+import {
+  loadStore,
+  updateStore,
+  clearSession,
+  isMultiUserMode,
+  normalizeSessionId,
+} from './store.mjs';
 import {
   searchNetease,
   getNeteaseSongUrl,
@@ -58,6 +64,7 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 const ALLOWED_PROXY_HOSTS = [
@@ -108,8 +115,44 @@ async function readJsonBody(req) {
   return JSON.parse(raw);
 }
 
-function safeStateView(store) {
+function isPrivateOrLocalHost(hostname) {
+  const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || h.endsWith('.local') || h.endsWith('.internal')) {
+    return true;
+  }
+  if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
+  const m172 = h.match(/^172\.(\d+)\./);
+  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
+  if (/^(fc|fd|fe80)/i.test(h)) return true;
+  return false;
+}
+
+function sanitizeApiBase(raw) {
+  const val = String(raw || '').trim().replace(/\/+$/, '');
+  if (!val) return '';
+  let u;
+  try {
+    u = new URL(val);
+  } catch {
+    throw new Error('自定义 API 地址格式无效');
+  }
+  if (isMultiUserMode()) {
+    if (u.protocol !== 'https:' || isPrivateOrLocalHost(u.hostname)) {
+      throw new Error('公网多用户模式下自定义 API 仅允许公网 HTTPS 地址');
+    }
+  } else if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    throw new Error('自定义 API 地址必须以 http:// 或 https:// 开头');
+  }
+  return u.origin + u.pathname.replace(/\/+$/, '');
+}
+
+function safeStateView(store, { multiUser = isMultiUserMode(), hasSession = false } = {}) {
   return {
+    serverMode: {
+      multiUser,
+      isolated: multiUser && hasSession,
+    },
     netease: {
       connected: Boolean(store.netease.cookie || store.netease.profile),
       hasCookie: Boolean(store.netease.cookie),
@@ -293,20 +336,34 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Aether-Session',
     });
     res.end();
     return;
   }
 
+  const multiUser = isMultiUserMode();
+  const sessionId = normalizeSessionId(req.headers['x-aether-session']);
+  const stateMeta = { multiUser, hasSession: Boolean(sessionId) };
+
   try {
     if (pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, name: 'Aether Pulse Gateway', version: '1.0.0' });
+      return sendJson(res, 200, {
+        ok: true,
+        name: 'Aether Pulse Gateway',
+        version: '1.0.0',
+        multiUser,
+      });
     }
 
     if (pathname === '/api/state' && req.method === 'GET') {
-      const store = loadStore();
-      return sendJson(res, 200, safeStateView(store));
+      const store = loadStore(sessionId);
+      return sendJson(res, 200, safeStateView(store, stateMeta));
+    }
+
+    if (pathname === '/api/session/reset' && req.method === 'POST') {
+      const fresh = clearSession(sessionId);
+      return sendJson(res, 200, { ok: true, state: safeStateView(fresh, stateMeta) });
     }
 
     if (pathname === '/api/preferences' && req.method === 'POST') {
@@ -314,7 +371,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const next = updateStore((s) => {
         s.preferences = { ...s.preferences, ...body };
         return s;
-      });
+      }, sessionId);
       return sendJson(res, 200, { ok: true, preferences: next.preferences });
     }
 
@@ -325,7 +382,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const limit = Math.min(40, Math.max(1, Number(urlObj.searchParams.get('limit') || 15)));
       if (!q) return sendJson(res, 200, { tracks: [], errors: {} });
 
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const errors = {};
 
       const [ncmTracks, qqTracks, kgTracks] = await Promise.all([
@@ -379,7 +436,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
     const chartMatch = pathname.match(/^\/api\/charts\/(netease|qq|kugou)\/([^/]+)$/);
     if (chartMatch && req.method === 'GET') {
       const [, platform, id] = chartMatch;
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const tracks =
         platform === 'netease'
           ? await getNeteasePlaylistTracks(id, {
@@ -401,7 +458,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
 
     // User playlists across all 3 linked platforms
     if (pathname === '/api/playlists' && req.method === 'GET') {
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const [ncm, qq, kugou] = await Promise.all([
         store.netease.profile?.uid
           ? getNeteaseUserPlaylists(store.netease.profile.uid, {
@@ -431,7 +488,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
     const plMatch = pathname.match(/^\/api\/playlist\/(netease|qq|kugou)\/([^/]+)$/);
     if (plMatch && req.method === 'GET') {
       const [, platform, id] = plMatch;
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const tracks =
         platform === 'netease'
           ? await getNeteasePlaylistTracks(id, {
@@ -458,7 +515,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const platform = urlObj.searchParams.get('platform');
       const id = urlObj.searchParams.get('id') || '';
       const mediaMid = urlObj.searchParams.get('mediaMid') || '';
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const quality = urlObj.searchParams.get('quality') || store.preferences.audioQuality || 'exhigh';
 
       if (platform === 'netease') {
@@ -518,7 +575,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const { title = '', artist = '', excludePlatform = '' } = body;
       const targets = ['netease', 'qq', 'kugou'].filter((p) => p !== excludePlatform);
       const query = `${title} ${artist}`.trim();
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const quality = store.preferences.audioQuality || 'exhigh';
 
       for (const targetPlatform of targets) {
@@ -580,7 +637,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
     if (pathname === '/api/lyric' && req.method === 'GET') {
       const platform = urlObj.searchParams.get('platform');
       const id = urlObj.searchParams.get('id') || '';
-      const store = loadStore();
+      const store = loadStore(sessionId);
       if (platform === 'netease') {
         const lyric = await getNeteaseLyric(id, {
           cookie: store.netease.cookie,
@@ -610,14 +667,14 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
 
     // NetEase Auth
     if (pathname === '/api/auth/netease/qr/create' && req.method === 'POST') {
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const qr = await createNeteaseQr({ apiBase: store.netease.apiBase });
       return sendJson(res, 200, qr);
     }
 
     if (pathname === '/api/auth/netease/qr/check' && req.method === 'GET') {
       const key = urlObj.searchParams.get('key') || '';
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const status = await checkNeteaseQr(key, { apiBase: store.netease.apiBase });
       if (status.code === 803 && status.cookie) {
         const profile = await getNeteaseAccount({
@@ -629,17 +686,18 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
           s.netease.profile = profile;
           s.netease.updatedAt = new Date().toISOString();
           return s;
-        });
-        return sendJson(res, 200, { ...status, profile, state: safeStateView(next) });
+        }, sessionId);
+        return sendJson(res, 200, { ...status, profile, state: safeStateView(next, stateMeta) });
       }
       return sendJson(res, 200, status);
     }
 
     if (pathname === '/api/auth/netease/config' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const cookie = body.cookie !== undefined ? String(body.cookie).trim() : store.netease.cookie;
-      const apiBase = body.apiBase !== undefined ? String(body.apiBase).trim() : store.netease.apiBase;
+      const apiBase =
+        body.apiBase !== undefined ? sanitizeApiBase(body.apiBase) : store.netease.apiBase;
       const profile = cookie ? await getNeteaseAccount({ cookie, apiBase }).catch(() => null) : null;
       const next = updateStore((s) => {
         s.netease.cookie = cookie;
@@ -647,8 +705,8 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
         s.netease.profile = profile;
         s.netease.updatedAt = new Date().toISOString();
         return s;
-      });
-      return sendJson(res, 200, { ok: true, profile, state: safeStateView(next) });
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, profile, state: safeStateView(next, stateMeta) });
     }
 
     if (pathname === '/api/auth/netease/logout' && req.method === 'POST') {
@@ -656,8 +714,8 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
         s.netease.cookie = '';
         s.netease.profile = null;
         return s;
-      });
-      return sendJson(res, 200, { ok: true, state: safeStateView(next) });
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, state: safeStateView(next, stateMeta) });
     }
 
     // QQ Music Auth
@@ -670,7 +728,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const token = urlObj.searchParams.get('token') || '';
       const status = await checkQQQr(token);
       if (status.code === 0 && status.cookie) {
-        const store = loadStore();
+        const store = loadStore(sessionId);
         const profile = await getQQAccount({
           cookie: status.cookie,
           uin: status.uin,
@@ -686,18 +744,18 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
           s.qq.profile = profile;
           s.qq.updatedAt = new Date().toISOString();
           return s;
-        });
-        return sendJson(res, 200, { ...status, profile, state: safeStateView(next) });
+        }, sessionId);
+        return sendJson(res, 200, { ...status, profile, state: safeStateView(next, stateMeta) });
       }
       return sendJson(res, 200, status);
     }
 
     if (pathname === '/api/auth/qq/config' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const cookie = body.cookie !== undefined ? String(body.cookie).trim() : store.qq.cookie;
       const uin = body.uin !== undefined ? String(body.uin).trim() : store.qq.uin;
-      const apiBase = body.apiBase !== undefined ? String(body.apiBase).trim() : store.qq.apiBase;
+      const apiBase = body.apiBase !== undefined ? sanitizeApiBase(body.apiBase) : store.qq.apiBase;
       const profile =
         cookie || uin ? await getQQAccount({ cookie, uin, apiBase }).catch(() => null) : null;
       const next = updateStore((s) => {
@@ -707,8 +765,8 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
         s.qq.profile = profile;
         s.qq.updatedAt = new Date().toISOString();
         return s;
-      });
-      return sendJson(res, 200, { ok: true, profile, state: safeStateView(next) });
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, profile, state: safeStateView(next, stateMeta) });
     }
 
     if (pathname === '/api/auth/qq/logout' && req.method === 'POST') {
@@ -717,20 +775,20 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
         s.qq.uin = '';
         s.qq.profile = null;
         return s;
-      });
-      return sendJson(res, 200, { ok: true, state: safeStateView(next) });
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, state: safeStateView(next, stateMeta) });
     }
 
     // KuGou Music Auth
     if (pathname === '/api/auth/kugou/qr/create' && req.method === 'POST') {
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const qr = await createKugouQr({ apiBase: store.kugou?.apiBase });
       return sendJson(res, 200, qr);
     }
 
     if (pathname === '/api/auth/kugou/qr/check' && req.method === 'GET') {
       const key = urlObj.searchParams.get('key') || '';
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const status = await checkKugouQr(key, { apiBase: store.kugou?.apiBase });
       if (status.status === 4 && (status.token || status.userid)) {
         const profile = {
@@ -747,20 +805,20 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
             updatedAt: new Date().toISOString(),
           };
           return s;
-        });
-        return sendJson(res, 200, { ...status, profile, state: safeStateView(next) });
+        }, sessionId);
+        return sendJson(res, 200, { ...status, profile, state: safeStateView(next, stateMeta) });
       }
       return sendJson(res, 200, status);
     }
 
     if (pathname === '/api/auth/kugou/config' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const store = loadStore();
+      const store = loadStore(sessionId);
       const prev = store.kugou || {};
       const cookie = body.cookie !== undefined ? String(body.cookie).trim() : prev.cookie || '';
       const userid = body.userid !== undefined ? String(body.userid).trim() : prev.userid || '';
       const token = body.token !== undefined ? String(body.token).trim() : prev.token || '';
-      const apiBase = body.apiBase !== undefined ? String(body.apiBase).trim() : prev.apiBase || '';
+      const apiBase = body.apiBase !== undefined ? sanitizeApiBase(body.apiBase) : prev.apiBase || '';
       const profile =
         cookie || userid || token
           ? await getKugouAccount({ cookie, userid, token, apiBase }).catch(() => null)
@@ -768,16 +826,16 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const next = updateStore((s) => {
         s.kugou = { cookie, userid, token, apiBase, profile, updatedAt: new Date().toISOString() };
         return s;
-      });
-      return sendJson(res, 200, { ok: true, profile, state: safeStateView(next) });
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, profile, state: safeStateView(next, stateMeta) });
     }
 
     if (pathname === '/api/auth/kugou/logout' && req.method === 'POST') {
       const next = updateStore((s) => {
         s.kugou = { cookie: '', userid: '', token: '', apiBase: s.kugou?.apiBase || '', profile: null, updatedAt: null };
         return s;
-      });
-      return sendJson(res, 200, { ok: true, state: safeStateView(next) });
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, state: safeStateView(next, stateMeta) });
     }
 
     // Proxies

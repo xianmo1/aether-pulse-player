@@ -55,6 +55,26 @@
      - `APPLE_PROVISIONING_PROFILE`（对应 `com.aetherpulse.ios` 的 App Store `.mobileprovision` 的 Base64）
      - `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_API_KEY_P8`（App Store Connect API Key 的 ID、Issuer ID 与 `.p8` 文件 Base64）
 
+## 公网多人部署（让朋友打开网址即用 · 多用户账号隔离）
+
+支持 `AETHER_MULTI_USER=true` 公网多用户模式：
+- 每个浏览器 / 手机设备自动生成独立 256-bit 会话令牌（`X-Aether-Session`），网易云 / QQ / 酷狗登录态与偏好设置**按设备完全隔离，互不串号**；
+- 内置 SSRF 防护（公网模式下限制自定义外部 API 仅允许公网 HTTPS 地址）与一键「清空本机会话」按钮；
+- 服务端仅依赖 Node.js 原生内置模块，Docker 镜像极简（无需额外 npm 运行时依赖）。
+
+### 一键部署到云平台
+- **Render（免费方案，自动识别 `render.yaml` + `Dockerfile`）**：  
+  👉 [点击一键部署到 Render](https://render.com/deploy?repo=https://github.com/xianmo1/aether-pulse-player)
+- **Zeabur / Railway**：直接导入本 GitHub 仓库，平台会自动识别根目录 `Dockerfile` 并启用 `AETHER_MULTI_USER=true` 多用户隔离与 `/api/health` 健康检查。
+- **自有云服务器（Docker Compose 一键运行）**：
+  ```bash
+  git clone https://github.com/xianmo1/aether-pulse-player.git
+  cd aether-pulse-player
+  docker compose up -d
+  ```
+- **将你的公网 HTTPS 网关直接内置进下一版 iOS IPA**：  
+  部署完成后拿到公网地址（如 `https://aether-pulse-xxxx.onrender.com`），在 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables** 中新建变量 `AETHER_PUBLIC_GATEWAY` 填入该地址（或在 Actions 运行 `Build iOS IPA & TestFlight` 时填入 `public_gateway_url`），编译出的 `Aether-Pulse-iOS-unsigned.ipa` / TestFlight 包即**开箱自动连接你的公网多用户网关，别人装完不用手动填地址**。
+
 ## 从源码运行与打包
 
 ```bash
@@ -64,8 +84,14 @@ npm install
 # 启动桌面端（Electron 开发模式）
 npm run desktop
 
-# 仅启动 Web 端（http://127.0.0.1:3920）
+# 仅启动本机单用户 Web 端（http://127.0.0.1:3920）
 npm start
+
+# 启动局域网单用户网关（http://0.0.0.0:3920）
+npm run start:lan
+
+# 启动公网多用户隔离模式（HOST=0.0.0.0 AETHER_MULTI_USER=true）
+npm run start:public
 
 # 打包 Windows NSIS 安装版与便携版
 npm run build:win

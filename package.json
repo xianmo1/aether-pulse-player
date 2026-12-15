@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server/index.mjs",
     "start:lan": "node -e \"process.env.HOST='0.0.0.0'; import('./server/index.mjs')\"",
+    "start:public": "node -e \"process.env.HOST='0.0.0.0'; process.env.AETHER_MULTI_USER='true'; import('./server/index.mjs')\"",
     "dev": "node --watch server/index.mjs",
     "icon": "node scripts/generate-icon.mjs",
     "desktop": "electron .",

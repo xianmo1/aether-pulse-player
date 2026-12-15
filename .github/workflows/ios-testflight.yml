@@ -6,6 +6,11 @@ on:
       - 'ios-v*'
       - 'v*'
   workflow_dispatch:
+    inputs:
+      public_gateway_url:
+        description: '可选：内置默认公网 HTTPS 网关地址（留空则读取仓库变量 AETHER_PUBLIC_GATEWAY）'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -25,6 +30,28 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Inject Built-in Public Gateway URL (if configured)
+        env:
+          INPUT_GATEWAY: ${{ github.event.inputs.public_gateway_url }}
+          VAR_GATEWAY: ${{ vars.AETHER_PUBLIC_GATEWAY }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const gw = (process.env.INPUT_GATEWAY || process.env.VAR_GATEWAY || "").trim().replace(/\/+$/, "");
+            if (!gw) {
+              console.log("No AETHER_PUBLIC_GATEWAY configured; keeping manual gateway mode.");
+              process.exit(0);
+            }
+            const file = "public/js/runtime-config.js";
+            const src = fs.readFileSync(file, "utf8");
+            const out = src.replace(
+              /export const DEFAULT_PUBLIC_GATEWAY = .*?;/,
+              "export const DEFAULT_PUBLIC_GATEWAY = " + JSON.stringify(gw) + ";"
+            );
+            fs.writeFileSync(file, out, "utf8");
+            console.log("Baked DEFAULT_PUBLIC_GATEWAY into iOS bundle:", gw);
+          '
 
       - name: Generate App Store 1024px iOS Icon & Sync Capacitor iOS
         run: |

@@ -450,10 +450,14 @@
       </div>
 
       <div class="modal-gateway-row">
-        <label for="gatewayBaseInput">iOS / 远程音乐网关地址（留空使用本机同源；iOS 独立安装版填局域网电脑或云端地址，如 http://192.168.1.x:3920）</label>
+        <div class="gateway-head">
+          <label for="gatewayBaseInput">iOS / 公网远程音乐网关地址（留空使用同源或内置公网网关，支持多用户独立会话隔离）</label>
+          <span class="gateway-status-badge" id="gatewayStatusBadge">正在检测网关模式...</span>
+        </div>
         <div class="gateway-input-group">
-          <input id="gatewayBaseInput" type="text" placeholder="留空默认当前服务，例如 http://192.168.1.10:3920" />
+          <input id="gatewayBaseInput" type="text" placeholder="留空默认当前服务，例如 https://aether-pulse.onrender.com" />
           <button class="mini-btn accent" id="btnSaveGateway">保存网关</button>
+          <button class="mini-btn danger" id="btnResetSession" title="仅清空当前设备会话与绑定状态">清空本机会话</button>
         </div>
       </div>
 
