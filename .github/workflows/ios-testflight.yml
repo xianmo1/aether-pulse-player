@@ -60,10 +60,20 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
+          name: Aether Pulse iOS ${{ github.ref_name }} — 液态玻璃原生 iOS 版
+          body: |
+            ### Aether Pulse iOS ${{ github.ref_name }} 适配版发布
+
+            - **原生 Capacitor + Swift Xcode 工程**：内置 `AVAudioSession` 后台锁屏播放（无视静音键）、灵动岛 / 锁屏 `MediaSession` 封面与控制、`1024px` App Store 合规图标。
+            - **iPhone / iPad 液态玻璃交互**：灵动岛与底部安全区适配、纵向全出血动态专辑封面、触控左右滑动切歌、滑出式液态玻璃与粒子调节面板、5 档音质切换与远程/局域网音乐网关设置。
+
+            ### 安装方式
+            1. **免开发者账号侧载**：下载下方 `Aether-Pulse-iOS-unsigned.ipa`，通过 AltStore / SideStore / TrollStore / Sideloadly 安装到 iPhone。
+            2. **免安装 Safari PWA**：电脑运行 `npm run start:lan`，iPhone Safari 访问 `http://<电脑局域网IP>:3920` 后点击「分享 → 添加到主屏幕」。
+            3. **自动上传 TestFlight**：在仓库 Settings → Secrets 中配置 Apple 开发者证书与 App Store Connect API Key 后，推送新 `ios-v*` 标签即可自动签名上传至你的 TestFlight。
           files: ios/App/build/Aether-Pulse-iOS-unsigned.ipa
 
       - name: Sign & Upload to Apple TestFlight (when Apple Developer Secrets are configured)
-        if: ${{ secrets.APPLE_DIST_CERT_P12 != '' && secrets.APPLE_PROVISIONING_PROFILE != '' && secrets.ASC_API_KEY_P8 != '' }}
         env:
           APPLE_DIST_CERT_P12: ${{ secrets.APPLE_DIST_CERT_P12 }}
           APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
@@ -73,6 +83,10 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
         run: |
+          if [ -z "$APPLE_DIST_CERT_P12" ] || [ -z "$APPLE_PROVISIONING_PROFILE" ] || [ -z "$ASC_API_KEY_P8" ]; then
+            echo "Apple Developer signing secrets not configured yet — skipping TestFlight upload (unsigned IPA already published)."
+            exit 0
+          fi
           set -e
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
           KEYCHAIN_PASSWORD="$(uuidgen)"
