@@ -3,7 +3,7 @@
 import { CinemaEngine } from './cinema-engine.js?v=1.2.3';
 
 const REPO = 'xianmo1/aether-pulse-player';
-const FALLBACK_VERSION = 'v1.3.0';
+const FALLBACK_VERSION = 'v1.3.1';
 
 const toastEl = document.getElementById('siteToast');
 let toastTimer = null;
@@ -462,5 +462,5 @@ fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
     syncSmartCta(tag);
   })
   .catch(() => {
-    // keep verified v1.3.0 fallback links
+    // keep verified v1.3.1 fallback links
   });

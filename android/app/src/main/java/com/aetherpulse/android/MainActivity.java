@@ -1,12 +1,15 @@
 package com.aetherpulse.android;
 
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -14,11 +17,17 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -26,7 +35,69 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
+    private static volatile WeakReference<MainActivity> activeInstance = new WeakReference<>(null);
     private LocalMediaProxy mediaProxy;
+    private volatile boolean landscapeImmersiveActive = false;
+
+    public static boolean dispatchWidgetCommand(String cmd) {
+        MainActivity act = activeInstance.get();
+        if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+        act.runOnUiThread(() -> {
+            WebView wv = act.getBridge() != null ? act.getBridge().getWebView() : null;
+            if (wv != null) {
+                String safe = cmd.replaceAll("[^a-zA-Z0-9_-]", "");
+                wv.evaluateJavascript(
+                    "window.__aetherWidgetCommand && window.__aetherWidgetCommand('" + safe + "');",
+                    null
+                );
+            }
+        });
+        return true;
+    }
+
+    private void applyDarkEdgeToEdgeChrome(boolean hideSystemBars) {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().hide();
+        }
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller != null) {
+            controller.setAppearanceLightStatusBars(false);
+            controller.setAppearanceLightNavigationBars(false);
+            if (hideSystemBars) {
+                controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsetsCompat.Type.systemBars());
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars());
+            }
+        }
+    }
+
+    private void injectSafeAreaInsets(Insets insets) {
+        float density = Math.max(1f, getResources().getDisplayMetrics().density);
+        int topDp = Math.round(insets.top / density);
+        int bottomDp = Math.round(insets.bottom / density);
+        int leftDp = Math.round(insets.left / density);
+        int rightDp = Math.round(insets.right / density);
+        WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+        if (wv != null) {
+            String js =
+                "(function(){var r=document.documentElement.style;" +
+                "r.setProperty('--android-inset-top','" + topDp + "px');" +
+                "r.setProperty('--android-inset-bottom','" + bottomDp + "px');" +
+                "r.setProperty('--android-inset-left','" + leftDp + "px');" +
+                "r.setProperty('--android-inset-right','" + rightDp + "px');" +
+                "window.__AETHER_ANDROID__=true;})();";
+            wv.post(() -> wv.evaluateJavascript(js, null));
+        }
+    }
 
     private static final class NativeBridge {
         private final MainActivity activity;
@@ -81,6 +152,40 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean canInAppUpdate() {
             return true;
+        }
+
+        @JavascriptInterface
+        public void setLandscapeImmersive(boolean enabled) {
+            activity.landscapeImmersiveActive = enabled;
+            activity.runOnUiThread(() -> {
+                if (enabled) {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                    activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    activity.applyDarkEdgeToEdgeChrome(true);
+                } else {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                    activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    activity.applyDarkEdgeToEdgeChrome(false);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void syncWidgetState(String payloadJson) {
+            try {
+                JSONObject obj = new JSONObject(payloadJson);
+                MusicWidgetProvider.saveAndRefresh(
+                    activity.getApplicationContext(),
+                    obj.optString("title", ""),
+                    obj.optString("artist", ""),
+                    obj.optString("lyric", ""),
+                    obj.optString("badge", ""),
+                    obj.optBoolean("playing", false),
+                    obj.optString("cover", "")
+                );
+            } catch (Exception ignored) {
+                // ignore malformed widget sync payload
+            }
         }
 
         @JavascriptInterface
@@ -262,6 +367,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        activeInstance = new WeakReference<>(this);
         mediaProxy = new LocalMediaProxy();
         mediaProxy.start();
 
@@ -271,6 +377,16 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.dark(Color.TRANSPARENT)
         );
         super.onCreate(savedInstanceState);
+        applyDarkEdgeToEdgeChrome(false);
+
+        View rootView = getWindow().getDecorView();
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets sysBars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            injectSafeAreaInsets(sysBars);
+            return windowInsets;
+        });
 
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
         if (webView != null) {
@@ -282,7 +398,7 @@ public class MainActivity extends BridgeActivity {
             settings.setDomStorageEnabled(true);
         }
 
-        // Smart back gesture: close open drawers/modals first, then background app cleanly while keeping music playing
+        // Smart back gesture: exit landscape / close overlays first, then background cleanly while keeping music playing
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -304,7 +420,30 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null) {
+            String cmd = intent.getStringExtra("aether_widget_cmd");
+            if (cmd != null && !cmd.isEmpty()) {
+                dispatchWidgetCommand(cmd);
+            }
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applyDarkEdgeToEdgeChrome(landscapeImmersiveActive);
+            ViewCompat.requestApplyInsets(getWindow().getDecorView());
+        }
+    }
+
+    @Override
     public void onDestroy() {
+        if (activeInstance.get() == this) {
+            activeInstance.clear();
+        }
         if (mediaProxy != null) {
             mediaProxy.stop();
         }

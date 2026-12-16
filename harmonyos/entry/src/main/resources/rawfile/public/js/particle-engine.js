@@ -91,17 +91,19 @@ void main() {
   );
   float f = fbm(uv * 1.55 + 1.65 * r);
 
-  // Deep obsidian cosmos base (Version 1 crisp dark-space contrast so luminous starlight pops!)
-  vec3 col = vec3(0.007, 0.010, 0.026);
+  // Deep obsidian cosmos base + portrait-adapted luminous aurora depth
+  float aspectRatio = uResolution.x / max(uResolution.y, 1.0);
+  float portraitBoost = clamp((1.0 - aspectRatio) / 0.56, 0.0, 1.0);
+  vec3 col = vec3(0.008, 0.012, 0.030);
 
-  // Volumetric aurora ribbons
-  col = mix(col, uColorA * 0.22, smoothstep(0.28, 0.88, f));
-  col = mix(col, uColorB * 0.28, smoothstep(0.36, 0.94, length(q)));
-  col += uColorC * pow(clamp(r.x * r.y * 1.4, 0.0, 1.0), 2.5) * (0.16 + uTreble * 0.26);
+  // Volumetric aurora ribbons (richer on portrait OLED screens)
+  col = mix(col, uColorA * (0.24 + portraitBoost * 0.11), smoothstep(0.26, 0.86, f));
+  col = mix(col, uColorB * (0.30 + portraitBoost * 0.12), smoothstep(0.34, 0.92, length(q)));
+  col += uColorC * pow(clamp(r.x * r.y * 1.45, 0.0, 1.0), 2.3) * (0.18 + portraitBoost * 0.10 + uTreble * 0.28);
 
   // Smooth core bloom reacting gracefully to bass & beat (no harsh strobe)
   float distCenter = length(uv);
-  float coreGlow = exp(-distCenter * (3.0 - uBass * 0.70)) * (0.14 + uBass * 0.24 + uBeat * 0.22);
+  float coreGlow = exp(-distCenter * (2.85 - portraitBoost * 0.65 - uBass * 0.68)) * (0.16 + portraitBoost * 0.08 + uBass * 0.24 + uBeat * 0.24);
   col += mix(uColorA, uColorC, 0.5) * coreGlow;
 
   // Subtle pointer aura
@@ -374,29 +376,30 @@ void main() {
     }
   }
 
-  // Smooth breathing camera depth (NO screen-shake jitter!)
-  float camZ = 4.32 - uBass * 0.28 - smoothKick * 0.34;
+  // Portrait-aware perspective framing so narrow phone screens display the full 3D nebula!
+  float aspect = uResolution.x / max(uResolution.y, 1.0);
+  float portrait = clamp((1.0 - aspect) / 0.56, 0.0, 1.0);
+  float camZ = (4.32 + portrait * 1.25) - uBass * 0.28 - smoothKick * 0.34;
   float zDist = max(0.35, camZ - pos.z);
   float fov = 1.66;
-  float aspect = uResolution.x / max(uResolution.y, 1.0);
-  vec2 projected = vec2(pos.x / aspect, pos.y) * (fov / zDist);
+  vec2 projected = vec2(pos.x / max(aspect, 0.68), pos.y * (1.0 + portrait * 0.24)) * (fov / zDist);
 
   gl_Position = vec4(projected, clamp(pos.z * 0.1, -0.99, 0.99), 1.0);
 
-  // Version 1 crisp starlight pinpoint sizing + slightly richer density & smooth beat swell
-  float hero = step(0.972, aSeed.w);
+  // Crisp starlight pinpoint sizing scaled properly for both desktop & high-DPI mobile screens
+  float hero = step(0.968, aSeed.w);
   float sakuraBlend = mix(float(pFrom == 7), float(pTo == 7), m);
-  float baseSize = mix(1.1, 3.8, pow(aSeed.w, 2.6)) + hero * 5.2 + sakuraBlend * 1.1;
-  float audioBoost = 1.0 + specVal * 1.15 + smoothKick * 0.55 + rippleGlow * 0.85;
-  float dpr = clamp(uResolution.x / 1280.0, 0.85, 2.0);
-  gl_PointSize = clamp((baseSize * audioBoost * dpr * uDensityScale) / (zDist * 0.46), 1.0, 22.0);
+  float baseSize = mix(1.2, 4.0, pow(aSeed.w, 2.5)) + hero * 5.6 + sakuraBlend * 1.1;
+  float audioBoost = 1.0 + specVal * 1.18 + smoothKick * 0.58 + rippleGlow * 0.88;
+  float resScale = clamp(max(uResolution.x, uResolution.y) / 1360.0, 0.96, 2.15) * (1.0 + portrait * 0.28);
+  gl_PointSize = clamp((baseSize * audioBoost * resScale * uDensityScale) / (zDist * 0.45), 1.35, 24.0);
 
   vColorMix = fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25);
   // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
-  vGlassSheen = hero * 1.05 + rippleGlow * 0.55 + smoothKick * 0.28;
-  vDepth = clamp(1.0 - (zDist - 1.2) / 5.6, 0.16, 1.0);
+  vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30;
+  vDepth = clamp(1.0 - (zDist - 1.2) / 6.2, 0.20, 1.0);
   vPetal = sakuraBlend * step(0.88, aSeed.w);
-  vAlpha = clamp((0.105 + hero * 0.56 + specVal * 0.38 + smoothKick * 0.20 + rippleGlow * 0.55) * vDepth, 0.04, 0.94);
+  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55) * vDepth, 0.06, 0.96);
 }
 `;
 

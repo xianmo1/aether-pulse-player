@@ -819,15 +819,45 @@ export async function extractPaletteFromCover(coverUrl) {
             b: Math.min(255, Math.round(base.r * 0.9 + 60)),
           });
         }
+        const rgbToHsv = (r, g, b) => {
+          const rn = r / 255, gn = g / 255, bn = b / 255;
+          const mx = Math.max(rn, gn, bn), mn = Math.min(rn, gn, bn), d = mx - mn;
+          let h = 0;
+          if (d > 1e-5) {
+            if (mx === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+            else if (mx === gn) h = ((bn - rn) / d + 2) / 6;
+            else h = ((rn - gn) / d + 4) / 6;
+          }
+          return [h, mx === 0 ? 0 : d / mx, mx];
+        };
+        const hsvToRgb = (h, s, v) => {
+          const i = Math.floor(h * 6);
+          const f = h * 6 - i;
+          const p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+          const m = [
+            [v, t, p], [q, v, p], [p, v, t],
+            [p, q, v], [t, p, v], [v, p, q],
+          ][((i % 6) + 6) % 6];
+          return { r: Math.round(m[0] * 255), g: Math.round(m[1] * 255), b: Math.round(m[2] * 255) };
+        };
+        // Lift dark/earthy/muddy album cover colors into luminous jewel-toned starlight so particles always sparkle!
+        const luminous = picked.map((cObj, idx) => {
+          let [h, s, v] = rgbToHsv(cObj.r, cObj.g, cObj.b);
+          if (s < 0.26) h = (0.54 + idx * 0.14) % 1.0; // monochrome cover -> cool cyan/violet/rose aurora
+          s = Math.max(0.52, Math.min(0.88, s * 1.18 + 0.16));
+          v = Math.max(idx === 0 ? 0.88 : 0.80, Math.min(0.98, v * 1.25 + 0.22));
+          if (idx === 2) h = (h + 0.12) % 1.0;
+          return hsvToRgb(h, s, v);
+        });
         const toHex = (cObj) =>
           '#' + [cObj.r, cObj.g, cObj.b].map((v) => v.toString(16).padStart(2, '0')).join('');
         resolve({
-          rgb: picked.map((p) => [
-            Math.min(1, p.r / 255 * 1.15),
-            Math.min(1, p.g / 255 * 1.15),
-            Math.min(1, p.b / 255 * 1.15),
+          rgb: luminous.map((p) => [
+            Math.min(1, p.r / 255),
+            Math.min(1, p.g / 255),
+            Math.min(1, p.b / 255),
           ]),
-          hex: picked.map(toHex),
+          hex: luminous.map(toHex),
         });
       } catch {
         resolve(null);

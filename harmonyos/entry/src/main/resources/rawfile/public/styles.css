@@ -1331,11 +1331,43 @@ body.zen-mode .zen-exit-btn:hover { opacity: 1; }
 }
 .gateway-input-group input:focus { border-color: var(--accent-a); }
 
+/* Unified Cross-Platform Safe Area Vars (iOS notch + Android WindowInsets + HarmonyOS) */
+:root {
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--android-inset-top, 0px), var(--harmony-inset-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px), var(--harmony-inset-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--android-inset-left, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--android-inset-right, 0px));
+}
+
+.landscape-toggle-btn { display: none; }
+.landscape-exit-btn {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  right: calc(18px + var(--safe-right));
+  z-index: 46;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-10px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
 /* =========================================================
-   iOS / iPadOS RESPONSIVE LIQUID GLASS & SAFE-AREA ADAPTATION
+   iOS / Android / HarmonyOS RESPONSIVE LIQUID GLASS ADAPTATION
    ========================================================= */
 @media (max-width: 940px) {
   .mobile-only-btn { display: inline-flex; }
+  .landscape-toggle-btn { display: inline-flex; }
   .mobile-sheet-head {
     display: flex;
     flex-direction: column;
@@ -1360,17 +1392,17 @@ body.zen-mode .zen-exit-btn:hover { opacity: 1; }
     font-weight: 700;
   }
 
-  /* Dynamic Island / Notch Safe-Area Compact 2-Row Top Header */
+  /* Edge-to-Edge Translucent Status Bar Safe-Area Header */
   .top-bar {
-    top: calc(8px + max(env(safe-area-inset-top, 0px), var(--harmony-inset-top, 0px)));
+    top: calc(8px + var(--safe-top));
     left: 10px;
     right: 10px;
     height: auto;
-    min-height: 46px;
-    padding: 7px 10px;
+    min-height: 44px;
+    padding: 8px 10px;
     border-radius: 22px;
     flex-wrap: wrap;
-    gap: 7px 6px;
+    gap: 7px 5px;
   }
   .brand-group { gap: 6px; }
   .brand-orb { width: 20px; height: 20px; }
@@ -1381,19 +1413,25 @@ body.zen-mode .zen-exit-btn:hover { opacity: 1; }
     order: 3;
     flex: 1 1 100%;
     max-width: none;
-    height: 34px;
+    height: 36px;
     gap: 4px;
+    padding: 3px 4px 3px 5px;
   }
-  .pf-chip { padding: 3px 5px; font-size: 10px; }
-  .search-box input { font-size: 12px; min-width: 60px; }
-  .icon-btn { height: 26px; padding: 0 10px; font-size: 11px; }
-  .header-actions { gap: 4px; }
-  .pill-btn { height: 28px; padding: 0 8px; font-size: 10.5px; gap: 4px; }
-  #accountBtnLabel { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .platform-switch {
+    gap: 1px; padding: 2px;
+    max-width: 58%; overflow-x: auto; scrollbar-width: none;
+  }
+  .platform-switch::-webkit-scrollbar { display: none; }
+  .pf-chip { padding: 3.5px 6px; font-size: 10px; white-space: nowrap; flex-shrink: 0; }
+  .search-box input { font-size: 12px; min-width: 68px; padding: 0 5px; }
+  .icon-btn { height: 28px; padding: 0 11px; font-size: 11px; flex-shrink: 0; }
+  .header-actions { gap: 4px; flex: 1; justify-content: flex-end; min-width: 0; }
+  .pill-btn { height: 28px; padding: 0 7.5px; font-size: 10.5px; gap: 3.5px; white-space: nowrap; }
+  #accountBtnLabel { max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #btnPipLyrics, #btnZenMode { display: none; }
   .update-pill-btn:not(.has-update) { display: none; }
   .update-banner {
-    top: calc(114px + max(env(safe-area-inset-top, 0px), var(--harmony-inset-top, 0px)));
+    top: calc(114px + var(--safe-top));
     right: 10px;
     left: 10px;
     width: auto;
@@ -1402,60 +1440,95 @@ body.zen-mode .zen-exit-btn:hover { opacity: 1; }
   .upd-mirror-row { flex-direction: column; align-items: stretch; gap: 6px; }
   .upd-select { max-width: none; }
 
-  /* Vertical Spatial Stage for iPhone: Zero-Overlap Dynamic Cover + Masked 3D Floating Lyrics */
+  /* Keep Mobile Toast Cleanly Above Bottom Dock (Zero Top-Bar Overlap / Clipping!) */
+  .toast {
+    top: auto;
+    bottom: calc(112px + var(--safe-bottom));
+    max-width: calc(100vw - 28px);
+    text-align: center;
+    font-size: 12px;
+    padding: 8px 15px;
+    transform: translate(-50%, 14px);
+  }
+  .toast.show { transform: translate(-50%, 0); }
+
+  /* Vertical Spatial Stage for Mobile: Flagship Dynamic Cover + High-Contrast 3D Lyrics */
   .lyrics-viewport {
-    inset: calc(134px + max(env(safe-area-inset-top, 0px), var(--harmony-inset-top, 0px))) 12px calc(122px + max(env(safe-area-inset-bottom, 0px), var(--harmony-inset-bottom, 0px))) 12px;
+    inset: calc(122px + var(--safe-top)) 14px calc(118px + var(--safe-bottom)) 14px;
     flex-direction: column;
     justify-content: flex-start;
-    gap: 8px;
+    align-items: center;
+    gap: 12px;
   }
 
   .cover-showcase {
-    width: min(226px, 58vw);
+    width: min(286px, 76vw, 36vh);
     padding: 5px;
-    border-radius: 25px;
+    border-radius: 28px;
   }
   .cover-top-pill {
-    top: 9px;
-    left: 9px;
-    padding: 3px 8px 3px 4px;
-    gap: 4px;
-    max-width: calc(100% - 18px);
+    top: 10px;
+    left: 10px;
+    padding: 3.5px 9px 3.5px 5px;
+    gap: 5px;
+    max-width: calc(100% - 20px);
   }
-  .cover-top-pill .source-badge { font-size: 8.5px; padding: 1.5px 5px; }
-  .cover-top-pill .quality-micro { font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
+  .cover-top-pill .source-badge { font-size: 9px; padding: 2px 6px; }
+  .cover-top-pill .quality-micro { font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; }
   .cover-well {
-    aspect-ratio: 1 / 1.06;
-    border-radius: 20px;
+    aspect-ratio: 1 / 1.02;
+    border-radius: 23px;
   }
-  .cover-meta { padding: 10px 12px 10px; }
-  .cover-meta-title { font-size: 14.5px; }
-  .cover-meta-artist { font-size: 11px; }
+  .cover-meta { padding: 12px 13px 12px; }
+  .cover-meta-title { font-size: 16px; }
+  .cover-meta-artist { font-size: 12px; }
   .cover-meta-album { display: none; }
-  .cover-meta-actions { margin-top: 6px; gap: 5px; }
-  .cover-ghost-btn { padding: 4px 7px; font-size: 9.5px; white-space: nowrap; }
+  .cover-meta-actions {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+    width: 100%;
+  }
+  .cover-ghost-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5.5px 6px;
+    font-size: 10.5px;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
 
   .lyrics-stage {
     width: 100%;
-    min-height: 160px;
+    min-height: 150px;
     flex: 1;
     overflow: hidden;
-    mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 80%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 80%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 16%, black 82%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 16%, black 82%, transparent 100%);
   }
-  .float-lyric-line { padding: 4px 10px; }
-  .float-lyric-main { font-size: 15px; }
-  .float-lyric-line.is-active .float-lyric-main { font-size: 20px; }
-  .float-lyric-trans { font-size: 11px; }
+  .float-lyric-line { padding: 5px 10px; }
+  .float-lyric-main { font-size: 15.5px; color: rgba(235, 245, 255, 0.72); }
+  .float-lyric-line.is-active .float-lyric-main {
+    font-size: 21px;
+    color: #ffffff;
+    text-shadow: 0 0 22px color-mix(in srgb, var(--accent-a) 75%, rgba(255,255,255,0.6));
+  }
+  .float-lyric-trans { font-size: 11.5px; color: rgba(220, 236, 255, 0.74); }
 
-  /* iOS Slide-Up Bottom Sheet for Liquid Glass & Particle FX */
+  /* Mobile Slide-Up Bottom Sheet for Liquid Glass & Particle FX */
   .fx-rail {
     top: auto;
     left: 10px;
     right: 10px;
-    bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--harmony-inset-bottom, 0px)));
+    bottom: calc(10px + var(--safe-bottom));
     width: auto;
-    max-height: 78vh;
+    max-height: 76vh;
     padding: 10px 13px 14px;
     gap: 7px;
     z-index: 35;
@@ -1473,32 +1546,169 @@ body.zen-mode .zen-exit-btn:hover { opacity: 1; }
   }
   .preset-grid { grid-template-columns: repeat(4, 1fr); }
 
-  /* iOS Bottom Sheet Library Drawer */
+  /* Mobile Bottom Sheet Library Drawer */
   .library-drawer {
-    top: calc(64px + max(env(safe-area-inset-top, 0px), var(--harmony-inset-top, 0px)));
+    top: calc(56px + var(--safe-top));
     left: 10px;
     right: 10px;
-    bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--harmony-inset-bottom, 0px)));
+    bottom: calc(10px + var(--safe-bottom));
     width: auto;
     z-index: 36;
   }
 
-  /* iOS Safe-Area Floating Bottom Playback Dock */
+  /* Safe-Area Floating Bottom Playback Dock */
   .player-dock {
-    bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--harmony-inset-bottom, 0px)));
+    bottom: calc(10px + var(--safe-bottom));
     width: calc(100vw - 20px);
     border-radius: 24px;
-    padding: 8px 13px 10px;
+    padding: 9px 13px 10px;
     gap: 6px;
   }
+  .time-label { color: rgba(226, 238, 255, 0.80); font-size: 10.5px; }
   .dock-cover-btn { width: 38px; height: 38px; border-radius: 10px; }
   .dock-track-meta { display: none; }
   .vol-icon, .vol-range { display: none; }
-  .ctrl-icon, .ctrl-btn { width: 32px; height: 32px; font-size: 13px; }
-  .ctrl-btn.play-main { width: 42px; height: 42px; font-size: 16px; }
-  .quality-pill-btn { height: 28px; padding: 0 9px; font-size: 10.5px; }
+  .ctrl-icon, .ctrl-btn { width: 34px; height: 34px; font-size: 13.5px; }
+  .ctrl-btn.play-main { width: 44px; height: 44px; font-size: 17px; }
+  .quality-pill-btn { height: 30px; padding: 0 10px; font-size: 11px; }
+  .quality-popover {
+    width: min(260px, calc(100vw - 32px));
+    max-height: 52vh;
+    overflow-y: auto;
+    right: 0;
+    bottom: calc(100% + 10px);
+  }
 
   .platform-cards { grid-template-columns: 1fr; }
   .modal-shell { padding: 16px; border-radius: 24px; }
   .modal-foot { flex-direction: column; align-items: stretch; }
+}
+
+@media (max-width: 480px) {
+  .brand-title { display: none; }
+  .brand-orb { width: 24px; height: 24px; }
+  .top-bar { justify-content: space-between; }
+}
+
+/* =========================================================
+   LANDSCAPE IMMERSIVE CINEMA MODE (Auto on Phone Rotate + One-Tap Toggle)
+   ========================================================= */
+@media (orientation: landscape) and (max-height: 560px) {
+  .landscape-toggle-btn { display: inline-flex !important; }
+  .top-bar {
+    top: calc(8px + var(--safe-top));
+    left: calc(14px + var(--safe-left));
+    right: calc(14px + var(--safe-right));
+    height: 46px;
+    padding: 5px 12px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .search-box { order: 0; flex: 1; height: 32px; max-width: 440px; }
+  .brand-sub { display: none; }
+  .mobile-only-btn { display: inline-flex; }
+  #btnPipLyrics, #btnZenMode { display: none; }
+  .fx-rail {
+    top: auto;
+    left: calc(14px + var(--safe-left));
+    right: calc(14px + var(--safe-right));
+    bottom: calc(10px + var(--safe-bottom));
+    width: auto;
+    max-height: 78vh;
+    z-index: 35;
+    border-radius: 24px;
+    background: var(--liquid-fill-strong);
+    transform: translateY(calc(100% + 40px));
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+  }
+  .fx-rail.sheet-open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+  .mobile-sheet-head { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .preset-grid { grid-template-columns: repeat(4, 1fr); }
+  .library-drawer {
+    top: calc(58px + var(--safe-top));
+    right: calc(14px + var(--safe-right));
+    bottom: calc(10px + var(--safe-bottom));
+    left: auto;
+    width: min(440px, 56vw);
+    z-index: 36;
+  }
+  .lyrics-viewport {
+    inset: calc(18px + var(--safe-top)) calc(24px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(24px + var(--safe-left)) !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(20px, 4vw, 48px) !important;
+  }
+  .cover-showcase {
+    width: min(232px, 58vh) !important;
+    padding: 5px !important;
+    border-radius: 26px !important;
+    flex-shrink: 0;
+  }
+  .cover-well { aspect-ratio: 1 / 1 !important; border-radius: 21px !important; }
+  .cover-meta { padding: 10px 12px !important; }
+  .cover-meta-title { font-size: 14.5px !important; }
+  .cover-meta-artist { font-size: 11px !important; }
+  .cover-meta-actions { display: flex; flex-wrap: nowrap; gap: 4px; margin-top: 6px; }
+  .cover-ghost-btn { flex: 1 1 0; padding: 4px 4px !important; font-size: 9.5px !important; white-space: nowrap; }
+  .lyrics-stage {
+    flex: 1 !important;
+    width: auto !important;
+    height: min(76vh, 320px) !important;
+    min-height: 0 !important;
+    align-items: flex-start;
+  }
+  .float-lyric-main { font-size: 17px !important; }
+  .float-lyric-line.is-active .float-lyric-main { font-size: 25px !important; }
+  .player-dock {
+    bottom: calc(10px + var(--safe-bottom));
+    width: min(640px, calc(100vw - 36px - var(--safe-left) - var(--safe-right)));
+    padding: 7px 16px 8px;
+    border-radius: 22px;
+  }
+  .dock-cover-btn { width: 34px; height: 34px; }
+  .dock-track-meta { display: flex; }
+  .vol-icon, .vol-range { display: none; }
+  .toast { top: auto; bottom: calc(92px + var(--safe-bottom)); }
+}
+
+/* Explicit Landscape Immersive Class (works both on rotated phone & desktop widescreen cinema!) */
+body.landscape-immersive .lyrics-viewport {
+  inset: calc(18px + var(--safe-top)) calc(28px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(28px + var(--safe-left)) !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(24px, 4.5vw, 60px) !important;
+}
+body.landscape-immersive .fx-rail:not(.sheet-open) {
+  opacity: 0;
+  transform: translateX(-24px);
+  pointer-events: none;
+}
+body.landscape-immersive.ls-hud-hidden .top-bar {
+  opacity: 0;
+  transform: translateY(-22px);
+  pointer-events: none;
+}
+body.landscape-immersive.ls-hud-hidden .player-dock {
+  opacity: 0;
+  transform: translate(-50%, 26px);
+  pointer-events: none;
+}
+body.landscape-immersive.ls-hud-hidden .cover-meta-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+body.landscape-immersive .cover-showcase {
+  width: min(300px, 60vh);
+}
+body.landscape-immersive .lyrics-stage {
+  height: min(78vh, 420px);
+}
+body.landscape-immersive .float-lyric-line.is-active .float-lyric-main {
+  font-size: clamp(24px, 3.6vw, 34px);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--accent-a) 80%, rgba(255,255,255,0.65));
 }

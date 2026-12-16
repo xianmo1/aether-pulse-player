@@ -4,4 +4,6 @@
     <string name="title_activity_main">Aether Pulse</string>
     <string name="package_name">com.aetherpulse.android</string>
     <string name="custom_url_scheme">com.aetherpulse.android</string>
+    <string name="widget_name">Aether Pulse 星云播控</string>
+    <string name="widget_desc">液态玻璃桌面播控小组件 · 实时显示封面、歌词并一键切歌</string>
 </resources>

@@ -180,7 +180,39 @@ const state = {
   currentQualityBadge: '',
   wpCmdSeq: 0,
   lastWpPushAt: 0,
+  lastWidgetPushAt: 0,
+  lastWidgetLyric: '',
+  landscapeImmersive: false,
+  lsHudTimer: null,
 };
+
+function syncAndroidHomeWidget(force = false, lyricOverride = null) {
+  if (!window.AetherNative?.syncWidgetState) return;
+  const now = performance.now();
+  const track = state.queue[state.currentIndex];
+  if (!track) return;
+  const activeLyric =
+    lyricOverride !== null
+      ? lyricOverride
+      : (document.querySelector('.float-lyric-line.is-active .float-lyric-main')?.textContent || '').trim();
+  if (!force && activeLyric === state.lastWidgetLyric && now - state.lastWidgetPushAt < 1800) return;
+  state.lastWidgetPushAt = now;
+  state.lastWidgetLyric = activeLyric;
+  try {
+    window.AetherNative.syncWidgetState(
+      JSON.stringify({
+        title: track.title || 'Aether Pulse',
+        artist: track.artist || 'Aether Pulse Studio',
+        lyric: activeLyric || track.album || '',
+        badge: state.currentQualityBadge || platformLabel(track.platform, true) || '无损',
+        playing: audio.isPlaying(),
+        cover: track.cover && track.cover.startsWith('http') ? track.cover : '',
+      })
+    );
+  } catch {
+    // ignore widget bridge errors
+  }
+}
 
 function isLocalWallpaperBridgeHost() {
   const h = (window.location?.hostname || '').toLowerCase();
@@ -320,6 +352,7 @@ const audio = new AudioEngine({
     $('coverMotionLayer')?.classList.toggle('paused', !playing);
     lyrics.setDesktopVisualState({ playing });
     pushWallpaperNowPlaying(true);
+    syncAndroidHomeWidget(true);
   },
 });
 
@@ -331,6 +364,10 @@ const lyrics = new FloatingLyricsEngine(lyricsStage, {
   },
   onLineChange: (rect) => {
     vfx.emitLyricStardust(rect, 8);
+    const activeTxt = (document.querySelector('.float-lyric-line.is-active .float-lyric-main')?.textContent || '').trim();
+    if (activeTxt && activeTxt !== state.lastWidgetLyric) {
+      syncAndroidHomeWidget(true, activeTxt);
+    }
   },
 });
 
@@ -479,6 +516,7 @@ function updateNowPlayingUI(track, qualityText = '') {
 
   lyrics.setTrackMeta({ title, artist });
   syncMediaSession(track);
+  syncAndroidHomeWidget(true, '');
   renderQueueList();
 }
 
@@ -2261,10 +2299,113 @@ function bindEvents() {
     $('btnMobileFx')?.classList.remove('active');
   });
 
-  // Android / HarmonyOS hardware back gesture hook (close overlays before backgrounding)
+  // Android / Mobile Landscape Immersive Cinema Mode (One-Tap Toggle + Auto-Hide HUD + Native Rotation)
+  const scheduleLandscapeHudHide = () => {
+    clearTimeout(state.lsHudTimer);
+    document.body.classList.remove('ls-hud-hidden');
+    if (!state.landscapeImmersive) return;
+    state.lsHudTimer = setTimeout(() => {
+      if (
+        state.landscapeImmersive &&
+        !$('libraryDrawer')?.classList.contains('open') &&
+        !$('fxRail')?.classList.contains('sheet-open') &&
+        !$('accountModal')?.classList.contains('open') &&
+        !inAppUpdater?.isOpen()
+      ) {
+        document.body.classList.add('ls-hud-hidden');
+      }
+    }, 4200);
+  };
+
+  const setLandscapeImmersive = async (enabled, { silent = false } = {}) => {
+    state.landscapeImmersive = Boolean(enabled);
+    document.body.classList.toggle('landscape-immersive', state.landscapeImmersive);
+    $('btnLandscapeMode')?.classList.toggle('active', state.landscapeImmersive);
+    if ($('btnLandscapeMode')) {
+      $('btnLandscapeMode').textContent = state.landscapeImmersive ? '⛶ 竖屏' : '⛶ 横屏';
+    }
+    if (state.landscapeImmersive) {
+      closeDrawer();
+      fxRail?.classList.remove('sheet-open');
+      $('btnMobileFx')?.classList.remove('active');
+      if (window.AetherNative?.setLandscapeImmersive) {
+        window.AetherNative.setLandscapeImmersive(true);
+      } else {
+        try { await document.documentElement.requestFullscreen?.(); } catch { /* ignore */ }
+        try { await screen.orientation?.lock?.('landscape'); } catch { /* ignore */ }
+      }
+      scheduleLandscapeHudHide();
+      if (!silent) showToast('已进入横屏沉浸剧场 · 轻触画面可呼出/隐藏控制栏');
+    } else {
+      clearTimeout(state.lsHudTimer);
+      document.body.classList.remove('ls-hud-hidden');
+      if (window.AetherNative?.setLandscapeImmersive) {
+        window.AetherNative.setLandscapeImmersive(false);
+      } else {
+        try { screen.orientation?.unlock?.(); } catch { /* ignore */ }
+        try { if (document.fullscreenElement) await document.exitFullscreen?.(); } catch { /* ignore */ }
+      }
+      if (!silent) showToast('已退出横屏沉浸模式');
+    }
+    setTimeout(() => {
+      particles.resize();
+      vfx.resize();
+      updateHaloAnchorFromCover();
+    }, 260);
+  };
+
+  $('btnLandscapeMode')?.addEventListener('click', () => setLandscapeImmersive(!state.landscapeImmersive));
+  $('landscapeExitBtn')?.addEventListener('click', () => setLandscapeImmersive(false));
+
+  // Tap anywhere on empty stage in landscape immersive mode to toggle/reveal HUD cleanly
+  window.addEventListener('pointerdown', (e) => {
+    if (!state.landscapeImmersive) return;
+    if (e.target.closest('button, input, select, a, .library-drawer, .fx-rail, .modal-backdrop')) {
+      scheduleLandscapeHudHide();
+      return;
+    }
+    if (document.body.classList.contains('ls-hud-hidden')) {
+      scheduleLandscapeHudHide();
+    } else {
+      clearTimeout(state.lsHudTimer);
+      document.body.classList.add('ls-hud-hidden');
+    }
+  });
+
+  // Auto-adapt when user physically rotates phone into landscape!
+  const onOrientationAdapt = () => {
+    const isPhoneLandscape = window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+    if (isPhoneLandscape && !state.landscapeImmersive) {
+      document.body.classList.add('landscape-immersive');
+      state.landscapeImmersive = true;
+      if ($('btnLandscapeMode')) $('btnLandscapeMode').textContent = '⛶ 竖屏';
+      scheduleLandscapeHudHide();
+    } else if (!isPhoneLandscape && state.landscapeImmersive && !window.AetherNative?.setLandscapeImmersive) {
+      document.body.classList.remove('landscape-immersive', 'ls-hud-hidden');
+      state.landscapeImmersive = false;
+      if ($('btnLandscapeMode')) $('btnLandscapeMode').textContent = '⛶ 横屏';
+    }
+    particles.resize();
+    vfx.resize();
+    updateHaloAnchorFromCover();
+  };
+  window.addEventListener('orientationchange', () => setTimeout(onOrientationAdapt, 180));
+
+  // Android Native Home-Screen Widget Playback Bridge
+  window.__aetherWidgetCommand = (cmd) => {
+    if (cmd === 'toggle') togglePlay();
+    else if (cmd === 'next') playNext(false);
+    else if (cmd === 'prev') playPrev();
+  };
+
+  // Android / HarmonyOS hardware back gesture hook (close overlays / exit landscape before backgrounding)
   window.__aetherHandleBack = () => {
     if (inAppUpdater?.isOpen()) {
       inAppUpdater.closeModal();
+      return true;
+    }
+    if (state.landscapeImmersive) {
+      setLandscapeImmersive(false, { silent: true });
       return true;
     }
     if ($('accountModal')?.classList.contains('open')) {
@@ -2430,13 +2571,13 @@ function frame(now) {
 
 async function boot() {
   const isMobile = window.innerWidth <= 940;
-  const initDensity = isMobile ? 0.45 : 0.85; // ~47K smooth 60FPS on iPhone GPU, ~89K on Desktop GPU
+  const initDensity = isMobile ? 0.72 : 0.85; // ~75K crisp 60FPS starlight particles on mobile OLED, ~89K on Desktop GPU
   particles.setDensity(initDensity);
   if (isMobile && $('densitySlider')) {
-    $('densitySlider').value = '45';
-    $('densityVal').textContent = '45%';
+    $('densitySlider').value = '72';
+    $('densityVal').textContent = '72%';
   }
-  audio.setBeatGain(1.1);
+  audio.setBeatGain(isMobile ? 1.25 : 1.1);
   bindEvents();
   inAppUpdater = initInAppUpdater({ showToast });
   await fetchInitialState();

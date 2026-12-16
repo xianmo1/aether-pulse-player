@@ -50,10 +50,10 @@
           <div class="cover-meta-artist" id="trackArtist">Aether Pulse Studio</div>
           <div class="cover-meta-album" id="trackAlbum" title="查看专辑">Nebula Resonance</div>
           <div class="cover-meta-actions">
-            <button class="cover-ghost-btn" id="btnCrossMatch" title="切换其他平台音源">⇄ 跨平台换源</button>
-            <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放整张专辑" hidden>💿 整张专辑</button>
+            <button class="cover-ghost-btn" id="btnCrossMatch" title="跨平台 / 免VIP换源">⇄ 换源</button>
+            <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放整张专辑" hidden>💿 专辑</button>
             <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="加入自定义歌单">＋ 收藏</button>
-            <button class="cover-ghost-btn accent" id="btnBurstNow" title="律动脉冲">✦ 律动</button>
+            <button class="cover-ghost-btn accent" id="btnBurstNow" title="触发律动脉冲">✦ 律动</button>
           </div>
         </div>
       </div>
@@ -92,6 +92,7 @@
 
     <div class="header-actions">
       <button class="pill-btn mobile-only-btn" id="btnMobileFx" title="画面与材质">✦ 视觉</button>
+      <button class="pill-btn landscape-toggle-btn" id="btnLandscapeMode" title="横屏沉浸剧场模式">⛶ 横屏</button>
       <button class="pill-btn" id="btnDrawerToggle" title="音乐库与歌单">
         <span class="dot-cyan"></span>音乐库
       </button>
@@ -106,7 +107,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.3.0</span>
+        <span id="updateBtnLabel">v1.3.1</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -575,7 +576,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.3.0</strong>
+          <strong id="updCurrentVer">v1.3.1</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -619,6 +620,9 @@
 
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
+
+  <!-- Landscape Immersive Exit Pill (shown smoothly when tapping canvas in landscape) -->
+  <button id="landscapeExitBtn" class="landscape-exit-btn glass-panel">✕ 退出横屏沉浸</button>
 
   <script type="module" src="/js/app.js"></script>
 </body>
