@@ -15,6 +15,7 @@ import {
   shouldUseMobileDirectMode,
 } from './runtime-config.js';
 import { createMobileDirectEngine } from './mobile-direct-engine.js';
+import { initInAppUpdater } from './updater-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -335,6 +336,7 @@ const lyrics = new FloatingLyricsEngine(lyricsStage, {
 
 // Toast Helper
 let toastTimer = null;
+let inAppUpdater = null;
 function showToast(msg) {
   const el = $('toast');
   el.textContent = msg;
@@ -2057,6 +2059,7 @@ function bindEvents() {
       if (cmd === 'togglePlay') togglePlay();
       else if (cmd === 'next') playNext(false);
       else if (cmd === 'prev') playPrev();
+      else if (cmd === 'checkUpdate') inAppUpdater?.checkNow();
     });
   }
 
@@ -2260,6 +2263,10 @@ function bindEvents() {
 
   // Android / HarmonyOS hardware back gesture hook (close overlays before backgrounding)
   window.__aetherHandleBack = () => {
+    if (inAppUpdater?.isOpen()) {
+      inAppUpdater.closeModal();
+      return true;
+    }
     if ($('accountModal')?.classList.contains('open')) {
       closeModal();
       return true;
@@ -2431,6 +2438,7 @@ async function boot() {
   }
   audio.setBeatGain(1.1);
   bindEvents();
+  inAppUpdater = initInAppUpdater({ showToast });
   await fetchInitialState();
   const first = state.queue[0];
   state.currentLyricPayload = first.lyric || null;

@@ -1,0 +1,60 @@
+{
+  "version": "1.3.0",
+  "tag": "v1.3.0",
+  "name": "Aether Pulse v1.3.0 — 免登录免费无损音频库 + VIP自动解锁",
+  "publishedAt": "2026-12-16T02:58:00Z",
+  "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v1.3.0",
+  "notes": [
+    "全新接入双免登录免费音频库：免 VIP 无损曲库（最高 2000k FLAC / 320k MP3、同步歌词、榜单、专辑与歌单）+ Audius 全球开源免版权库",
+    "VIP / 30 秒试听歌曲自动免费无损解锁：在网易云 / QQ / 酷狗遇到 VIP 限制时自动补全完整无损音频，保留原曲封面与精准歌词",
+    "Android / iOS / 鸿蒙手机零服务器直连引擎同步接入免费无损曲库与 VIP 自动解锁",
+    "新增软件内新版本自动检测提示与国内高速加速线路软件内一键下载更新"
+  ],
+  "assets": {
+    "win-setup": {
+      "name": "Aether-Pulse-Setup-1.3.0.exe",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-Setup-1.3.0.exe",
+      "size": 128733000
+    },
+    "win-portable": {
+      "name": "Aether-Pulse-Portable-1.3.0.exe",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-Portable-1.3.0.exe",
+      "size": 116686000
+    },
+    "mac-arm64-zip": {
+      "name": "Aether-Pulse-1.3.0-mac-arm64.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-1.3.0-mac-arm64.zip",
+      "size": 126940000
+    },
+    "mac-arm64-dmg": {
+      "name": "Aether-Pulse-1.3.0-mac-arm64.dmg",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-1.3.0-mac-arm64.dmg",
+      "size": 132560000
+    },
+    "mac-x64-zip": {
+      "name": "Aether-Pulse-1.3.0-mac-x64.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-1.3.0-mac-x64.zip",
+      "size": 131080000
+    },
+    "mac-x64-dmg": {
+      "name": "Aether-Pulse-1.3.0-mac-x64.dmg",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-1.3.0-mac-x64.dmg",
+      "size": 136650000
+    },
+    "android-apk": {
+      "name": "Aether-Pulse-Android-HarmonyOS-1.3.0.apk",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-Android-HarmonyOS-1.3.0.apk",
+      "size": 5253000
+    },
+    "ios-ipa": {
+      "name": "Aether-Pulse-iOS-1.3.0-unsigned.ipa",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-iOS-1.3.0-unsigned.ipa",
+      "size": 3754000
+    },
+    "harmony-zip": {
+      "name": "Aether-Pulse-HarmonyOS-NEXT-Project-1.3.0.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v1.3.0/Aether-Pulse-HarmonyOS-NEXT-Project-1.3.0.zip",
+      "size": 4027000
+    }
+  }
+}

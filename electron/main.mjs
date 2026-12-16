@@ -11,6 +11,7 @@ import {
   globalShortcut,
   shell,
 } from 'electron';
+import { createDesktopUpdater } from './updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.join(__dirname, '..');
@@ -29,6 +30,7 @@ let mainWindow = null;
 let lyricsWindow = null;
 let tray = null;
 let gateway = null;
+let desktopUpdater = null;
 let isQuitting = false;
 let lyricsLocked = false;
 let lastLyricState = {
@@ -167,6 +169,17 @@ function refreshTrayMenu() {
     },
     { type: 'separator' },
     {
+      label: '检查新版本更新...',
+      click: () => {
+        if (mainWindow) {
+          mainWindow.show();
+          mainWindow.focus();
+        }
+        sendMainCommand('checkUpdate');
+      },
+    },
+    { type: 'separator' },
+    {
       label: '退出 Aether Pulse',
       click: () => {
         isQuitting = true;
@@ -184,6 +197,16 @@ function setupMacApplicationMenu() {
       label: app.name,
       submenu: [
         { role: 'about', label: '关于 Aether Pulse' },
+        {
+          label: '检查更新...',
+          click: () => {
+            if (mainWindow) {
+              mainWindow.show();
+              mainWindow.focus();
+            }
+            sendMainCommand('checkUpdate');
+          },
+        },
         { type: 'separator' },
         { role: 'services', label: '服务' },
         { type: 'separator' },
@@ -351,6 +374,35 @@ ipcMain.on('lyrics:command', (_e, cmd) => {
   } else {
     sendMainCommand(cmd);
   }
+});
+
+// In-App Auto-Updater IPC Handlers (China-Accelerated Mirrors + Self-Install)
+function ensureDesktopUpdater() {
+  if (!desktopUpdater) {
+    desktopUpdater = createDesktopUpdater({
+      onStateChange: (nextState) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('updater:state', nextState);
+        }
+      },
+      onBeforeInstallQuit: () => {
+        isQuitting = true;
+      },
+    });
+  }
+  return desktopUpdater;
+}
+
+ipcMain.handle('updater:getState', () => ensureDesktopUpdater().getState());
+ipcMain.handle('updater:check', (_e, opts) => ensureDesktopUpdater().checkForUpdates(opts || {}));
+ipcMain.handle('updater:download', (_e, opts) => ensureDesktopUpdater().downloadUpdate(opts || {}));
+ipcMain.handle('updater:cancel', () => ensureDesktopUpdater().cancelDownload());
+ipcMain.handle('updater:install', () => ensureDesktopUpdater().installUpdateNow());
+ipcMain.handle('shell:openExternal', (_e, url) => {
+  if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
+    return shell.openExternal(url);
+  }
+  return false;
 });
 
 app.whenReady().then(async () => {

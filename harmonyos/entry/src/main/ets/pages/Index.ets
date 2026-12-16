@@ -15,6 +15,8 @@ const ALLOWED_SUFFIXES = [
   '163.com', '126.net', 'qq.com', 'gtimg.cn', 'qlogo.cn',
   'kugou.com', 'kugou.net', 'kgimg.com',
   'kuwo.cn', 'audius.co',
+  'github.com', 'githubusercontent.com', 'github.io',
+  'gh-proxy.com', 'ghfast.top', 'gh.ddlc.top',
 ];
 
 function isAllowedHost(rawUrl: string): boolean {

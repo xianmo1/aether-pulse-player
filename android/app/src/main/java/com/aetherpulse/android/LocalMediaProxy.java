@@ -43,7 +43,13 @@ public final class LocalMediaProxy {
         "kugou.net",
         "kgimg.com",
         "kuwo.cn",
-        "audius.co"
+        "audius.co",
+        "github.com",
+        "githubusercontent.com",
+        "github.io",
+        "gh-proxy.com",
+        "ghfast.top",
+        "gh.ddlc.top"
     };
 
     private ServerSocket serverSocket;

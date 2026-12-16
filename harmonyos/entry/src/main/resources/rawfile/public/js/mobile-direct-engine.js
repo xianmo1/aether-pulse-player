@@ -17,6 +17,15 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
+const MOBILE_APP_VERSION = '1.3.0';
+const MOBILE_UPDATE_MIRRORS = [
+  { id: 'gh-proxy', label: '国内首选 (gh-proxy)', prefix: 'https://gh-proxy.com/' },
+  { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.com/' },
+  { id: 'hk-proxy', label: '香港高速节点', prefix: 'https://hk.gh-proxy.com/' },
+  { id: 'ghfast', label: '国内备用 A (ghfast)', prefix: 'https://ghfast.top/' },
+  { id: 'ddlc', label: '国内备用 B (ddlc)', prefix: 'https://gh.ddlc.top/' },
+  { id: 'direct', label: 'GitHub 官方直连', prefix: '' },
+];
 
 export const NETEASE_CHARTS = [
   { id: '3778678', name: '网易云热歌榜', platform: 'netease' },
@@ -1911,7 +1920,105 @@ export function createMobileDirectEngine({
 
     try {
       if (pathname === '/api/health') {
-        return jsonResponse({ ok: true, name: 'Aether Pulse Direct Mobile Engine', version: '1.3.0', directMobile: true });
+        return jsonResponse({ ok: true, name: 'Aether Pulse Direct Mobile Engine', version: MOBILE_APP_VERSION, directMobile: true });
+      }
+      if (pathname === '/api/update/check' && method === 'GET') {
+        const curRaw = urlObj.searchParams.get('current') || MOBILE_APP_VERSION;
+        const pf = (urlObj.searchParams.get('platform') || 'android').toLowerCase();
+        const normV = (s) => {
+          const m = String(s || '').match(/(\d+)\.(\d+)\.(\d+)/);
+          return m ? `${m[1]}.${m[2]}.${m[3]}` : '0.0.0';
+        };
+        const cmpV = (a, b) => {
+          const pa = normV(a).split('.').map(Number);
+          const pb = normV(b).split('.').map(Number);
+          for (let i = 0; i < 3; i++) {
+            if (pa[i] > pb[i]) return 1;
+            if (pa[i] < pb[i]) return -1;
+          }
+          return 0;
+        };
+        const parseNotes = (raw) => {
+          if (Array.isArray(raw)) return raw.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 6);
+          return String(raw || '')
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter((l) => /^[-*•]\s+/.test(l))
+            .map((l) => l.replace(/^[-*•]\s+/, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').trim())
+            .filter((l) => l.length > 4 && !/下载\s+Aether-Pulse/i.test(l))
+            .slice(0, 6);
+        };
+        const mapGh = (gh) => {
+          if (!gh?.tag_name) return null;
+          const assets = {};
+          for (const a of gh.assets || []) {
+            const n = String(a.name || '');
+            const l = n.toLowerCase();
+            const item = { name: n, url: a.browser_download_url || '', size: Number(a.size || 0) };
+            if (!item.url) continue;
+            if (l.endsWith('.apk')) assets['android-apk'] = item;
+            else if (l.endsWith('.ipa')) assets['ios-ipa'] = item;
+            else if (l.includes('harmonyos-next') && l.endsWith('.zip')) assets['harmony-zip'] = item;
+          }
+          return {
+            source: 'github-api',
+            version: normV(gh.tag_name),
+            tag: gh.tag_name,
+            name: gh.name || `Aether Pulse ${gh.tag_name}`,
+            publishedAt: gh.published_at || '',
+            releaseUrl: gh.html_url || `https://github.com/xianmo1/aether-pulse-player/releases/tag/${gh.tag_name}`,
+            notes: parseNotes(gh.body),
+            assets,
+          };
+        };
+        const mapMf = (mf, src) =>
+          mf?.version
+            ? {
+                source: src,
+                version: normV(mf.version),
+                tag: mf.tag || `v${normV(mf.version)}`,
+                name: mf.name || `Aether Pulse v${normV(mf.version)}`,
+                publishedAt: mf.publishedAt || '',
+                releaseUrl: mf.releaseUrl || `https://github.com/xianmo1/aether-pulse-player/releases/tag/v${normV(mf.version)}`,
+                notes: parseNotes(mf.notes),
+                assets: mf.assets || {},
+              }
+            : null;
+        const results = (
+          await Promise.all([
+            nativeJson({ url: `https://xianmo1.github.io/aether-pulse-player/version.json?t=${Date.now()}`, headers: { 'User-Agent': DEFAULT_UA }, timeoutMs: 6500 })
+              .then(({ data }) => mapMf(data, 'pages-manifest'))
+              .catch(() => null),
+            nativeJson({ url: `https://gh-proxy.com/https://raw.githubusercontent.com/xianmo1/aether-pulse-player/main/website/version.json?t=${Date.now()}`, headers: { 'User-Agent': DEFAULT_UA }, timeoutMs: 7000 })
+              .then(({ data }) => mapMf(data, 'china-mirror-manifest'))
+              .catch(() => null),
+            nativeJson({ url: 'https://api.github.com/repos/xianmo1/aether-pulse-player/releases/latest', headers: { 'User-Agent': DEFAULT_UA, Accept: 'application/json' }, timeoutMs: 6500 })
+              .then(({ data }) => mapGh(data))
+              .catch(() => null),
+          ])
+        ).filter(Boolean);
+        if (!results.length) throw new Error('暂时无法连接更新服务器，请检查手机网络后重试');
+        results.sort((a, b) => cmpV(b.version, a.version));
+        const best = results[0];
+        const curNorm = normV(curRaw);
+        const assetKey = pf === 'ios' ? 'ios-ipa' : pf === 'harmony' || pf === 'harmonyos' ? 'harmony-zip' : 'android-apk';
+        const recommendedAsset = best.assets?.[assetKey] ? { key: assetKey, ...best.assets[assetKey] } : null;
+        return jsonResponse({
+          ok: true,
+          checkedAt: new Date().toISOString(),
+          source: best.source,
+          currentVersion: curNorm,
+          latestVersion: best.version,
+          tag: best.tag,
+          hasUpdate: cmpV(best.version, curNorm) > 0,
+          releaseName: best.name,
+          publishedAt: best.publishedAt,
+          releaseUrl: best.releaseUrl,
+          notes: best.notes.length ? best.notes : ['性能优化与体验提升'],
+          assets: best.assets,
+          recommendedAsset,
+          mirrors: MOBILE_UPDATE_MIRRORS,
+        });
       }
       if (pathname === '/api/state' && method === 'GET') {
         return jsonResponse(safeStateView(loadStore()));

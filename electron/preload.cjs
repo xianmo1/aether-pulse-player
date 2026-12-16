@@ -18,7 +18,24 @@ contextBridge.exposeInMainWorld('aetherDesktop', {
   },
   onLyricsToggled: (callback) => {
     const handler = (_event, isOpen) => callback(isOpen);
+    ipcRenderer.on('lyrics:toggled', handler);
     ipcRenderer.on('desktop:lyricsToggled', handler);
-    return () => ipcRenderer.removeListener('desktop:lyricsToggled', handler);
+    return () => {
+      ipcRenderer.removeListener('lyrics:toggled', handler);
+      ipcRenderer.removeListener('desktop:lyricsToggled', handler);
+    };
+  },
+  openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  updater: {
+    getState: () => ipcRenderer.invoke('updater:getState'),
+    check: (opts) => ipcRenderer.invoke('updater:check', opts || {}),
+    download: (opts) => ipcRenderer.invoke('updater:download', opts || {}),
+    cancel: () => ipcRenderer.invoke('updater:cancel'),
+    install: () => ipcRenderer.invoke('updater:install'),
+    onState: (callback) => {
+      const handler = (_event, st) => callback(st);
+      ipcRenderer.on('updater:state', handler);
+      return () => ipcRenderer.removeListener('updater:state', handler);
+    },
   },
 });

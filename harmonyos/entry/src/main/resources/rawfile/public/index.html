@@ -104,6 +104,10 @@
       <button class="pill-btn" id="btnPipLyrics" title="开启桌面置顶悬浮歌词窗">
         桌面悬浮词
       </button>
+      <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
+        <span class="upd-dot" aria-hidden="true"></span>
+        <span id="updateBtnLabel">v1.3.0</span>
+      </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
         <button class="win-btn" id="btnWinMin" title="最小化">─</button>
@@ -515,9 +519,12 @@
       <div class="modal-foot">
         <label class="mini-check">
           <input type="checkbox" id="chkAutoCrossMatch" checked />
-          <span>三平台智能音源补全（单平台无版权/VIP试听受限时自动尝试另两个平台）</span>
+          <span>全平台智能音源补全（VIP / 试听受限时自动从免VIP免费无损库解锁完整版）</span>
         </label>
-        <button class="mini-btn accent" id="btnSyncAllPlaylists">立即同步三平台歌单</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="mini-btn" id="btnModalCheckUpdate">检查软件更新</button>
+          <button class="mini-btn accent" id="btnSyncAllPlaylists">立即同步三平台歌单</button>
+        </div>
       </div>
     </div>
   </div>
@@ -537,6 +544,73 @@
         <button type="submit" class="mini-btn accent">新建并加入</button>
       </form>
       <div class="picker-list" id="pickerPlaylistsList"></div>
+    </div>
+  </div>
+
+  <!-- Floating Liquid Glass New-Version Update Banner (Non-blocking) -->
+  <div class="update-banner glass-panel" id="updateBanner" role="status" aria-live="polite">
+    <div class="upd-banner-head">
+      <span class="upd-banner-badge">✦ UPDATE</span>
+      <strong id="updBannerTitle">发现新版本</strong>
+    </div>
+    <p class="upd-banner-desc" id="updBannerDesc">支持国内高速节点软件内直接下载并升级</p>
+    <div class="upd-banner-actions">
+      <button type="button" class="mini-btn accent" id="btnUpdBannerOpen">立即更新</button>
+      <button type="button" class="mini-btn" id="btnUpdBannerLater">稍后</button>
+      <button type="button" class="mini-btn ghost-link" id="btnUpdBannerSkip">忽略此版</button>
+    </div>
+  </div>
+
+  <!-- Apple Liquid Glass In-App Update Center Modal -->
+  <div class="modal-backdrop" id="updateModal" aria-hidden="true">
+    <div class="update-shell glass-panel">
+      <div class="modal-head">
+        <div>
+          <h2>软件更新中心</h2>
+          <p id="updEnvBadge">检测运行环境与国内高速加速节点...</p>
+        </div>
+        <button class="close-btn" id="btnCloseUpdateModal" title="关闭">✕</button>
+      </div>
+
+      <div class="upd-version-strip">
+        <div class="upd-ver-card">
+          <span class="upd-ver-lbl">当前版本</span>
+          <strong id="updCurrentVer">v1.3.0</strong>
+        </div>
+        <div class="upd-ver-arrow" aria-hidden="true">→</div>
+        <div class="upd-ver-card highlight">
+          <span class="upd-ver-lbl">最新版本</span>
+          <strong id="updLatestVer">检测中...</strong>
+        </div>
+      </div>
+
+      <div class="upd-status-box">
+        <div class="upd-status-title" id="updStatusText">正在检测最新版本...</div>
+        <div class="upd-asset-meta" id="updAssetMeta"></div>
+        <ul class="upd-notes-list" id="updNotesList"></ul>
+      </div>
+
+      <div class="upd-mirror-row">
+        <label for="updMirrorSelect">下载加速线路</label>
+        <select id="updMirrorSelect" class="upd-select"></select>
+      </div>
+
+      <div class="upd-progress-box" id="updProgressBox" hidden>
+        <div class="upd-progress-head">
+          <span id="updProgressDetail">准备下载...</span>
+          <strong id="updProgressPct">0%</strong>
+        </div>
+        <div class="upd-progress-track">
+          <div class="upd-progress-fill" id="updProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="upd-actions">
+        <button type="button" class="mini-btn accent upd-primary-btn" id="btnUpdPrimary" hidden>立即软件内更新</button>
+        <button type="button" class="mini-btn danger" id="btnUpdCancel" hidden>取消下载</button>
+        <button type="button" class="mini-btn" id="btnUpdRecheck">重新检查更新</button>
+        <a class="mini-btn upd-ext-link" id="lnkUpdRelease" href="https://github.com/xianmo1/aether-pulse-player/releases" target="_blank" rel="noopener">GitHub 发布页 ↗</a>
+      </div>
     </div>
   </div>
 

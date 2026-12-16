@@ -80,8 +80,17 @@ import {
   getAudiusPlaylistDetail,
   AUDIUS_CHARTS,
 } from './providers/audius.mjs';
+import { fetchLatestReleaseInfo } from './updater-core.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const APP_PKG_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    return String(pkg.version || '1.3.0');
+  } catch {
+    return '1.3.0';
+  }
+})();
 const DEFAULT_PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const DEFAULT_PORT = Number(process.env.PORT || 3920);
 const DEFAULT_HOST = process.env.HOST || '127.0.0.1';
@@ -494,9 +503,18 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, {
         ok: true,
         name: 'Aether Pulse Gateway',
-        version: '1.3.0',
+        version: APP_PKG_VERSION,
         multiUser,
       });
+    }
+
+    if (pathname === '/api/update/check' && req.method === 'GET') {
+      const currentVersion = urlObj.searchParams.get('current') || APP_PKG_VERSION;
+      const platform = urlObj.searchParams.get('platform') || process.platform;
+      const arch = urlObj.searchParams.get('arch') || process.arch;
+      const isPortable = urlObj.searchParams.get('portable') === '1';
+      const info = await fetchLatestReleaseInfo({ currentVersion, platform, arch, isPortable });
+      return sendJson(res, 200, info);
     }
 
     if (pathname === '/api/state' && req.method === 'GET') {
