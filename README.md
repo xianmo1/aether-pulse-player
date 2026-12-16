@@ -1,6 +1,8 @@
 # AETHER PULSE（星云律动）
 
-> **Apple 风格液态玻璃（Liquid Glass） · 89K+ 通透星芒粒子 · 嵌入式动态专辑封面 · 3D 空间浮动歌词 · 网易云音乐 & QQ音乐 & 酷狗音乐三平台桌面播放器**
+> **Apple 风格液态玻璃（Liquid Glass） · 89K+ 通透星芒粒子 · 嵌入式动态专辑封面 · 3D 空间浮动歌词 · 网易云音乐 & QQ音乐 & 酷狗音乐全平台音乐播放器**
+>
+> 🌐 **产品官网（在线粒子/液态玻璃体验 & 全平台下载）**：https://xianmo1.github.io/aether-pulse-player/
 
 ![Aether Pulse Live Preview](docs/preview.png)
 
