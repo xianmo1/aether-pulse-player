@@ -1,6 +1,6 @@
 // Aether Pulse Official Website — 4-Act Scroll-Scrubbed Cinema Choreography, Typewriter Cues,
 // Apple Liquid Glass Playground, China Download Acceleration & Live GitHub Release Sync
-import { CinemaEngine } from './cinema-engine.js?v=1.2.2';
+import { CinemaEngine } from './cinema-engine.js?v=1.2.3';
 
 const REPO = 'xianmo1/aether-pulse-player';
 const FALLBACK_VERSION = 'v1.2.0';
@@ -29,17 +29,8 @@ const tw2El = document.getElementById('typewriterAct2');
 const tw3El = document.getElementById('typewriterAct3');
 const tw4El = document.getElementById('typewriterAct4');
 const hudEl = document.getElementById('cinemaHud');
-const hudTimecode = document.getElementById('hudTimecode');
-const hudActLabel = document.getElementById('hudActLabel');
 const hudFill = document.getElementById('hudFill');
 const hudKnob = document.getElementById('hudKnob');
-const fpsEl = document.getElementById('fpsCounter');
-const pgFpsEl = document.getElementById('pgFpsLabel');
-
-cinema.onFps = (fps) => {
-  if (fpsEl) fpsEl.textContent = `${fps} FPS`;
-  if (pgFpsEl) pgFpsEl.textContent = `${fps} FPS · CINEMA ENGINE`;
-};
 
 function clamp01(v) {
   return Math.max(0, Math.min(1, v));
@@ -83,44 +74,7 @@ function scrollToCinemaProgress(p) {
   window.scrollTo({ top, behavior: 'smooth' });
 }
 
-let autoPlayRaf = null;
-const autoPlayBtn = document.getElementById('btnAutoPlayCinema');
-function stopAutoPlay() {
-  if (autoPlayRaf) {
-    cancelAnimationFrame(autoPlayRaf);
-    autoPlayRaf = null;
-    if (autoPlayBtn) autoPlayBtn.textContent = '▶ 自动播放四幕演示';
-  }
-}
-
-autoPlayBtn?.addEventListener('click', () => {
-  if (autoPlayRaf) {
-    stopAutoPlay();
-    return;
-  }
-  if (autoPlayBtn) autoPlayBtn.textContent = '⏸ 停止自动巡游';
-  const scrollable = Math.max(1, stageEl.offsetHeight - window.innerHeight);
-  let pStart = computeStageScrollProgress();
-  if (pStart > 0.94) pStart = 0;
-  const t0 = performance.now();
-  const durationMs = 11500;
-  const tick = (now) => {
-    const dt = (now - t0) / durationMs;
-    const p = Math.min(1, pStart + dt * (1 - pStart));
-    window.scrollTo({ top: stageEl.offsetTop + p * scrollable, behavior: 'instant' });
-    if (p < 1) {
-      autoPlayRaf = requestAnimationFrame(tick);
-    } else {
-      stopAutoPlay();
-    }
-  };
-  autoPlayRaf = requestAnimationFrame(tick);
-});
-
-window.addEventListener('wheel', stopAutoPlay, { passive: true });
-window.addEventListener('touchstart', stopAutoPlay, { passive: true });
-
-// Draggable Cinema Timeline Scrubber HUD
+// Silent interactive chapter progress scrubber (users discover drag/click naturally)
 const hudScrubber = document.getElementById('hudScrubber');
 let scrubbingHud = false;
 function scrubFromPointer(e) {
@@ -133,7 +87,6 @@ function scrubFromPointer(e) {
 }
 hudScrubber?.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.hud-step')) return;
-  stopAutoPlay();
   scrubbingHud = true;
   scrubFromPointer(e);
 });
@@ -145,7 +98,6 @@ window.addEventListener('pointerup', () => { scrubbingHud = false; });
 
 document.querySelectorAll('.hud-step').forEach((btn) => {
   btn.addEventListener('click', () => {
-    stopAutoPlay();
     scrollToCinemaProgress(Number(btn.dataset.jumpP || 0));
   });
 });
@@ -192,25 +144,12 @@ function frame(now) {
   applyActChoreography(act4El, a4, 0, 26);
   setTypewriterProgress(tw4El, (p - 0.81) / 0.12);
 
-  // Cinema HUD Timecode (00:00.00 -> 00:12.00) & Scrubber Position
-  const sec = p * 12;
-  const whole = Math.floor(sec);
-  const centi = Math.floor((sec - whole) * 100);
-  if (hudTimecode) {
-    hudTimecode.textContent = `00:${String(whole).padStart(2, '0')}.${String(centi).padStart(2, '0')} / 00:12.00`;
-  }
+  // Minimal Chapter Progress Bar
   const pct = (p * 100).toFixed(2) + '%';
   if (hudFill) hudFill.style.width = pct;
   if (hudKnob) hudKnob.style.left = pct;
 
   const actIdx = p < 0.23 ? 0 : p < 0.50 ? 1 : p < 0.77 ? 2 : 3;
-  const actNames = [
-    'ACT 01 · 星海初醒',
-    'ACT 02 · 液态成镜',
-    'ACT 03 · 手机直连',
-    'ACT 04 · 光圈绽放',
-  ];
-  if (hudActLabel) hudActLabel.textContent = actNames[actIdx];
   document.querySelectorAll('.hud-step').forEach((s, idx) => s.classList.toggle('active', idx === actIdx));
 
   // Fade out bottom Cinema HUD cleanly once scrolling past the 4-Act stage so it never peeks behind top navbar
@@ -261,7 +200,7 @@ document.getElementById('universePills')?.addEventListener('click', (e) => {
   const u = btn.dataset.universe;
   cinema.setManualUniverse(u === 'auto' ? null : u);
   document.querySelectorAll('#universePills .ctrl-pill').forEach((b) => b.classList.toggle('active', b === btn));
-  showToast(`粒子宇宙已切换：${btn.textContent.trim()}`);
+  showToast(`已切换：${btn.textContent.trim()}`);
 });
 
 document.getElementById('btnTriggerBeat')?.addEventListener('click', () => {
@@ -314,7 +253,7 @@ document.getElementById('glassPresets')?.addEventListener('click', (e) => {
   const cfg = map[btn.dataset.mode];
   if (cfg) {
     applyLiquidGlass(cfg.s, cfg.o, btn.dataset.mode);
-    showToast(`液态玻璃风格已切换：${cfg.name}`);
+    showToast(`玻璃材质：${cfg.name}`);
   }
 });
 strengthRange?.addEventListener('input', () => applyLiquidGlass(strengthRange.value, opacityRange.value, 'custom'));

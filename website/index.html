@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#040610" />
   <meta name="description" content="Aether Pulse（星云律动）— Apple 液态玻璃、89K+ 通透星芒粒子与 3D 空间浮动歌词全平台音乐播放器，支持网易云音乐、QQ音乐与酷狗音乐，Windows / macOS / iOS / Android / 鸿蒙开箱直连。" />
-  <title>Aether Pulse · 星云律动 — 电影级液态玻璃星芒粒子全平台音乐播放器</title>
+  <title>Aether Pulse · 星云律动 — 全平台音乐播放器</title>
   <link rel="icon" type="image/png" href="./assets/app-icon.png" />
   <link rel="apple-touch-icon" href="./assets/app-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.2.2" />
+  <link rel="stylesheet" href="./styles.css?v=1.2.3" />
 </head>
 <body>
   <!-- Fixed Live 3D Scroll-Scrubbed Starlight + 12-Blade Optical Shutter Iris Canvas -->
@@ -28,11 +28,11 @@
       </a>
 
       <div class="nav-links">
-        <a href="#cinemaStage">电影序幕</a>
-        <a href="#marquee">实机画廊</a>
-        <a href="#playground">实时调校</a>
-        <a href="#features">核心特性</a>
-        <a href="#download">全平台下载</a>
+        <a href="#cinemaStage">概览</a>
+        <a href="#marquee">界面</a>
+        <a href="#playground">体验</a>
+        <a href="#features">特性</a>
+        <a href="#download">下载</a>
       </div>
 
       <div class="nav-actions">
@@ -49,29 +49,22 @@
     <!-- ================================================================
          4-ACT PINNED SCROLL-SCRUBBED CINEMA STAGE (440vh Sticky Viewport)
          ================================================================ -->
-    <section class="cinema-stage" id="cinemaStage" aria-label="电影感四幕滚动交互剧场">
+    <section class="cinema-stage" id="cinemaStage" aria-label="Aether Pulse 产品概览">
       <div class="cinema-sticky">
-        <!-- Depth-Layered Monumental Watermark Behind the 3D Optical Iris -->
         <div class="cinema-backdrop-word" id="cinemaBgWord" aria-hidden="true">AETHER PULSE</div>
 
-        <!-- Cinematic Corner Viewfinder Framing Accents -->
-        <div class="cinema-frame-corners" aria-hidden="true">
-          <span class="cf-tl"></span><span class="cf-tr"></span>
-          <span class="cf-bl"></span><span class="cf-br"></span>
-        </div>
-
-        <!-- ACT 01 (0.00 -> 0.25): Centered Opening Manifesto -->
+        <!-- Stage 01 -->
         <div class="cinema-act act-center" id="act1">
           <a class="release-pill glass-card" href="#download">
             <span class="pulse-dot"></span>
-            <span id="heroReleaseBadge">v1.2.0 全平台发布 · 自定义播放列表 + 整专播放 + 手机免网关直连</span>
+            <span id="heroReleaseBadge">v1.2.0 全平台发布 · 自定义播放列表 + 整专播放 + 手机直连</span>
             <span class="pill-arrow">→</span>
           </a>
           <h1 class="cinema-title">
             星海入耳，<span class="text-prism nowrap-phrase">液态成镜。</span>
           </h1>
           <p class="cinema-lead">
-            Apple 液态玻璃 · 89K+ 通透星芒粒子 · 3D 空间浮动歌词 · 网易云 / QQ / 酷狗三平台合一。
+            液态玻璃质感 · 星芒声场 · 空间浮动歌词 · 网易云 / QQ / 酷狗三平台合一。
           </p>
           <div class="hero-cta-row">
             <a id="smartDownloadBtn" class="btn-primary btn-lg" href="#download">
@@ -79,31 +72,30 @@
               <span id="smartDownloadLabel">免费下载 Windows x64 安装版 (v1.2.0 · 国内加速)</span>
             </a>
             <a class="btn-glass btn-lg" href="#download">查看全 5 端版本</a>
-            <button type="button" class="btn-glass btn-lg" id="btnAutoPlayCinema">▶ 自动播放四幕演示</button>
           </div>
           <div class="scroll-cue">
             <span class="scroll-mouse"><i></i></span>
-            <span>向下滚动滚轮 / 拖动底部时间轴，逐帧推进 3D 光圈与四幕剧场</span>
+            <span>向下探索</span>
           </div>
         </div>
 
-        <!-- ACT 02 (0.25 -> 0.52): Subject Glides LEFT, Desktop Showcase + Right Kinetic Typewriter -->
+        <!-- Stage 02 -->
         <div class="cinema-act act-split-right" id="act2">
           <div class="act-visual-left">
             <div class="cinema-device mac-cinema glass-card">
               <div class="mac-topbar">
                 <span class="tl tl-r"></span><span class="tl tl-y"></span><span class="tl tl-g"></span>
-                <span class="mac-title">Aether Pulse v1.2.0 · Desktop Liquid Glass</span>
+                <span class="mac-title">Aether Pulse v1.2.0</span>
               </div>
               <div class="mac-screen">
-                <img src="./assets/preview-desktop.png" alt="Aether Pulse 桌面端实机液态玻璃界面" loading="eager" />
+                <img src="./assets/preview-desktop.png" alt="Aether Pulse 桌面端界面" loading="eager" />
               </div>
             </div>
           </div>
           <div class="act-copy-block">
-            <span class="act-kicker">ACT 02 / 04 · ONLY LIQUID GLASS</span>
+            <span class="act-kicker">DESKTOP · 桌面体验</span>
             <h2 class="act-headline">光学折射，<br /><span class="text-prism">每一帧皆成液态</span>。</h2>
-            <p class="act-typewriter" id="typewriterAct2" data-full="参考 iOS 26 / macOS Tahoe 液态玻璃语言，提供清透 / 标准 / 雾面预设与强度透明度滑杆；全出血嵌入式动态封面伴随焦散流光、鼓点水波与实时 EQ，桌面版更自带原生透明穿透悬浮歌词。"></p>
+            <p class="act-typewriter" id="typewriterAct2" data-full="参考 iOS 26 / macOS Tahoe 液态玻璃语言，提供清透 / 标准 / 雾面预设与强度透明度滑杆；全出血嵌入式动态封面伴随流光与实时频谱，桌面版更自带透明穿透悬浮歌词。"></p>
             <div class="act-chips">
               <span class="q-chip cyan">清透 / 标准 / 雾面</span>
               <span class="q-chip violet">全出血动态专辑封面</span>
@@ -112,12 +104,12 @@
           </div>
         </div>
 
-        <!-- ACT 03 (0.52 -> 0.78): Subject Glides RIGHT, iPhone Showcase + Left Kinetic Typewriter -->
+        <!-- Stage 03 -->
         <div class="cinema-act act-split-left" id="act3">
           <div class="act-copy-block">
-            <span class="act-kicker">ACT 03 / 04 · ZERO-SERVER DIRECT</span>
+            <span class="act-kicker">MOBILE · 移动直连</span>
             <h2 class="act-headline">手机直连，<br /><span class="text-prism">无需电脑与服务器</span>。</h2>
-            <p class="act-typewriter" id="typewriterAct3" data-full="v1.2.0 移动端内置纯 JS 三平台直连引擎与本机回环流媒体代理：Android、iOS 与鸿蒙装完直接用 4G/5G/Wi-Fi 搜歌、听无损、整张专辑连播、管理自定义播放列表，完整保留实时鼓点星芒粒子与灵动岛播控。"></p>
+            <p class="act-typewriter" id="typewriterAct3" data-full="v1.2.0 移动端内置三平台直连引擎与本机流媒体代理：Android、iOS 与鸿蒙装完直接用 4G/5G/Wi-Fi 搜歌、听无损、整张专辑连播、管理自定义播放列表，原生支持灵动岛与锁屏播控。"></p>
             <div class="act-chips">
               <span class="q-chip green">网易云 · QQ · 酷狗合一</span>
               <span class="q-chip gold">整专播放 + 自建列表</span>
@@ -128,59 +120,51 @@
             <div class="cinema-device iphone-cinema glass-card">
               <div class="iphone-island"></div>
               <div class="iphone-screen">
-                <img src="./assets/preview-mobile.png" alt="Aether Pulse iPhone 竖屏全出血封面与浮动歌词" loading="eager" />
+                <img src="./assets/preview-mobile.png" alt="Aether Pulse 移动端界面" loading="eager" />
               </div>
             </div>
           </div>
         </div>
 
-        <!-- ACT 04 (0.78 -> 1.00): The 12-Blade Mechanical Shutter Opens Wide -->
+        <!-- Stage 04 -->
         <div class="cinema-act act-center" id="act4">
-          <span class="act-kicker">ACT 04 / 04 · SHUTTER WIDE OPEN</span>
+          <span class="act-kicker">ALL PLATFORMS · 全端合一</span>
           <h2 class="act-climax-title">
             五端合一，<span class="text-prism nowrap-phrase">开箱即听。</span>
           </h2>
-          <p class="act-typewriter act-typewriter-center" id="typewriterAct4" data-full="Windows · macOS · iOS · Android · 鸿蒙全平台开源发布。账号仅存本机，内置中国大陆 5 节点高速加速下载。"></p>
+          <p class="act-typewriter act-typewriter-center" id="typewriterAct4" data-full="Windows · macOS · iOS · Android · 鸿蒙全平台开源发布。账号仅存本机，内置中国大陆多节点加速下载。"></p>
           <div class="hero-cta-row">
-            <a id="act4DownloadBtn" class="btn-primary btn-lg" href="#download">⬇ 立即前往全平台下载中心</a>
-            <a class="btn-glass btn-lg" href="#playground">✦ 在线调校粒子与液态玻璃</a>
+            <a id="act4DownloadBtn" class="btn-primary btn-lg" href="#download">⬇ 前往全平台下载中心</a>
+            <a class="btn-glass btn-lg" href="#playground">在线自由体验</a>
           </div>
         </div>
 
-        <!-- Bottom Interactive Cinema Timeline Scrubber HUD -->
+        <!-- Minimal Chapter Progress Pill (Zero Meta Jargon) -->
         <div class="cinema-hud glass-card" id="cinemaHud">
-          <div class="hud-left">
-            <span class="rec-dot"></span>
-            <span class="hud-timecode" id="hudTimecode">00:00.00 / 00:12.00</span>
-            <span class="hud-act-label" id="hudActLabel">ACT 01 · 星海初醒</span>
-          </div>
-          <div class="hud-track-wrap" id="hudScrubber" title="拖动或点击快速定位电影时间轴">
+          <div class="hud-track-wrap" id="hudScrubber">
             <div class="hud-track-bg">
               <div class="hud-track-fill" id="hudFill"></div>
               <div class="hud-track-knob" id="hudKnob"></div>
             </div>
             <div class="hud-markers">
-              <button type="button" class="hud-step active" data-act-jump="0" data-jump-p="0">01 序幕</button>
-              <button type="button" class="hud-step" data-act-jump="1" data-jump-p="0.41">02 液态玻璃</button>
-              <button type="button" class="hud-step" data-act-jump="2" data-jump-p="0.69">03 手机直连</button>
-              <button type="button" class="hud-step" data-act-jump="3" data-jump-p="0.94">04 光圈绽放</button>
+              <button type="button" class="hud-step active" data-act-jump="0" data-jump-p="0">星云律动</button>
+              <button type="button" class="hud-step" data-act-jump="1" data-jump-p="0.41">桌面体验</button>
+              <button type="button" class="hud-step" data-act-jump="2" data-jump-p="0.69">移动直连</button>
+              <button type="button" class="hud-step" data-act-jump="3" data-jump-p="0.94">五端合一</button>
             </div>
-          </div>
-          <div class="hud-right">
-            <span class="hud-fps" id="fpsCounter">60 FPS</span>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ================================================================
-         INFINITE HORIZONTAL SHOWCASE MARQUEE ("TESTED INTERFACES" Homage)
+         INTERFACE SHOWCASE GALLERY
          ================================================================ -->
     <section class="marquee-section" id="marquee">
       <div class="container section-head" data-reveal>
-        <span class="eyebrow">TESTED INTERFACES · 实机画廊与能力矩阵</span>
-        <h2>全端实机界面，一镜到底横向巡游</h2>
-        <p>悬停任意卡片暂停细赏，所有视觉与曲库能力均已在真实桌面端与手机端编译验证。</p>
+        <span class="eyebrow">INTERFACE GALLERY</span>
+        <h2>每一端，皆为原声而生</h2>
+        <p>桌面与移动全平台原生适配，所见即所得。</p>
       </div>
 
       <div class="marquee-viewport">
@@ -325,34 +309,34 @@
          ================================================================ -->
     <section class="section container" id="playground">
       <div class="section-head" data-reveal>
-        <span class="eyebrow">LIVE INTERACTIVE PLAYGROUND</span>
-        <h2>不用下载，现在就在网页里实时调校星云与液态玻璃</h2>
-        <p>切换下方任意 3D 宇宙形态立即变形背景星场；拖动玻璃滑杆实时改变全站所有 Apple 液态玻璃卡片的折射与透明度。</p>
+        <span class="eyebrow">INTERACTIVE PREVIEW</span>
+        <h2>先在这里，感受它的呼吸</h2>
+        <p>轻触下方选项，实时预览星云形态与液态玻璃质感。</p>
       </div>
 
       <div class="playground-grid" data-reveal>
         <div class="glass-card pg-panel">
           <div class="pg-block">
             <div class="pg-label-row">
-              <span class="pg-title">✦ 8 种 3D 宇宙粒子形态（即时驱动背景 3D 粒子引擎）</span>
-              <button type="button" class="mini-pill accent" id="btnTriggerBeat">释放鼓点涟漪</button>
+              <span class="pg-title">星云形态</span>
+              <button type="button" class="mini-pill accent" id="btnTriggerBeat">律动脉冲</button>
             </div>
             <div class="pill-wrap" id="universePills">
-              <button type="button" class="ctrl-pill active" data-universe="auto">0 跟随电影时间轴</button>
-              <button type="button" class="ctrl-pill" data-universe="ring">1 液态环</button>
-              <button type="button" class="ctrl-pill" data-universe="galaxy">2 丝绸系</button>
-              <button type="button" class="ctrl-pill" data-universe="helix">3 流体双螺旋</button>
-              <button type="button" class="ctrl-pill" data-universe="aurora">4 极光声海</button>
-              <button type="button" class="ctrl-pill" data-universe="warp">5 光影折跃</button>
-              <button type="button" class="ctrl-pill" data-universe="lens">6 引力透镜</button>
-              <button type="button" class="ctrl-pill" data-universe="wings">7 流光星翼</button>
-              <button type="button" class="ctrl-pill" data-universe="bloom">8 琉璃花雨</button>
+              <button type="button" class="ctrl-pill active" data-universe="auto">自动</button>
+              <button type="button" class="ctrl-pill" data-universe="ring">液态环</button>
+              <button type="button" class="ctrl-pill" data-universe="galaxy">丝绸系</button>
+              <button type="button" class="ctrl-pill" data-universe="helix">双螺旋</button>
+              <button type="button" class="ctrl-pill" data-universe="aurora">极光声海</button>
+              <button type="button" class="ctrl-pill" data-universe="warp">光影折跃</button>
+              <button type="button" class="ctrl-pill" data-universe="lens">引力透镜</button>
+              <button type="button" class="ctrl-pill" data-universe="wings">流光星翼</button>
+              <button type="button" class="ctrl-pill" data-universe="bloom">琉璃花雨</button>
             </div>
           </div>
 
           <div class="pg-block">
             <div class="pg-label-row">
-              <span class="pg-title">◈ Apple 液态玻璃材质实时调节（作用于全站玻璃卡片）</span>
+              <span class="pg-title">液态玻璃材质</span>
             </div>
             <div class="pill-wrap" id="glassPresets">
               <button type="button" class="ctrl-pill" data-mode="clear">清透 Clear</button>
@@ -361,11 +345,11 @@
             </div>
             <div class="slider-grid">
               <label class="slider-row">
-                <div class="slider-meta"><span>玻璃强度（折射与磨砂）</span><strong id="strengthOut">58%</strong></div>
+                <div class="slider-meta"><span>玻璃强度</span><strong id="strengthOut">58%</strong></div>
                 <input id="strengthRange" type="range" min="15" max="100" value="58" />
               </label>
               <label class="slider-row">
-                <div class="slider-meta"><span>玻璃透明度</span><strong id="opacityOut">38%</strong></div>
+                <div class="slider-meta"><span>透明度</span><strong id="opacityOut">38%</strong></div>
                 <input id="opacityRange" type="range" min="10" max="85" value="38" />
               </label>
             </div>
@@ -382,15 +366,15 @@
           <div class="lyric-demo" id="lyricDemo">
             <p class="lyric-line dim">星尘在暗夜中缓慢舒展</p>
             <p class="lyric-line active" id="lyricActive">每一记鼓点都化作漫天通透星芒</p>
-            <p class="lyric-line sub" id="lyricSub">Every beat blooms into 89,000 luminous starlight particles</p>
+            <p class="lyric-line sub" id="lyricSub">Every beat blooms into luminous starlight</p>
             <p class="lyric-line dim">液态玻璃折射流动的专辑色彩</p>
           </div>
           <div class="pg-eq" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
           </div>
           <div class="pg-caption">
-            <span>移动鼠标体验 3D 视差引力 · 点击空白处释放同心声波涟漪</span>
-            <span id="pgFpsLabel">60 FPS · CINEMA ENGINE</span>
+            <span>Aether Pulse · 星云律动</span>
+            <span>Real-Time Preview</span>
           </div>
         </div>
       </div>
@@ -402,7 +386,7 @@
     <section class="section container" id="features">
       <div class="section-head" data-reveal>
         <span class="eyebrow">CRAFTED FOR EVERY DEVICE</span>
-        <h2>把电影感视觉与三平台音乐引擎打磨到极致</h2>
+        <h2>为每一段旋律，重塑听觉与视觉边界</h2>
         <p>从桌面端原生透明穿透悬浮词，到手机端零配置直连引擎，每一处细节都围绕听歌体验重新设计。</p>
       </div>
 
@@ -430,13 +414,13 @@
         <article class="glass-card bento-card">
           <div class="bento-tag pink">APPLE LIQUID GLASS</div>
           <h3>液态玻璃 & 全出血动态封面</h3>
-          <p>参考 iOS 26 / macOS Tahoe 光学折射材质，支持清透/标准/雾面与强度透明度调节；专辑封面采用底部渐融毛玻璃嵌入设计，伴随 Ken-Burns 呼吸、流光焦散与实时 EQ。</p>
+          <p>参考 iOS 26 / macOS Tahoe 光学折射材质，支持清透 / 标准 / 雾面与强度透明度调节；专辑封面采用底部渐融毛玻璃嵌入设计，伴随柔和呼吸动效、流光反射与实时频谱。</p>
         </article>
 
         <article class="glass-card bento-card">
-          <div class="bento-tag violet">WEBGL2 89K+ PARTICLES</div>
+          <div class="bento-tag violet">89K+ STARLIGHT ENGINE</div>
           <h3>通透星芒粒子 & 柔滑鼓点律动</h3>
-          <p>双 Pass GLSL 300 es 渲染，呈现高锐度暗夜星芒质感（告别刺眼频闪），8 种 3D 宇宙形态平滑变形；双频段频谱通量精准捕捉底鼓与军鼓，驱动星云膨胀与底部流体声波。</p>
+          <p>高锐度暗夜星芒粒子勾勒出深邃通透的空间纵深，8 种星云形态随乐声自然流转，精准捕捉底鼓与节奏变化，驱动星海呼吸与底部流体声波。</p>
         </article>
 
         <article class="glass-card bento-card">
@@ -689,7 +673,7 @@
         <img src="./assets/app-icon.png" alt="" />
         <div>
           <strong>Aether Pulse · 星云律动</strong>
-          <span>Cinematic Apple Liquid Glass × 89K+ Starlight Particle Music Player</span>
+          <span>Apple Liquid Glass × Multi-Platform Music Player</span>
         </div>
       </div>
       <div class="footer-links">
@@ -703,6 +687,6 @@
 
   <div id="siteToast" class="site-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./main.js?v=1.2.2"></script>
+  <script type="module" src="./main.js?v=1.2.3"></script>
 </body>
 </html>
