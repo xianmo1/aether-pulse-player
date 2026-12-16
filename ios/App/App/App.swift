@@ -4,11 +4,19 @@ import Capacitor
 @main
 struct CapacitorApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @State private var isImmersiveLandscape = false
 
     var body: some Scene {
         WindowGroup {
             CapacitorView()
                 .ignoresSafeArea()
+                .preferredColorScheme(.dark)
+                .statusBarHidden(isImmersiveLandscape)
+                .onReceive(NotificationCenter.default.publisher(for: AetherIOSController.immersiveDidChangeNotification)) { note in
+                    if let active = note.object as? Bool {
+                        isImmersiveLandscape = active
+                    }
+                }
                 .onOpenURL { url in
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }

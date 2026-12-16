@@ -186,8 +186,18 @@ const state = {
   lsHudTimer: null,
 };
 
+function triggerNativeHaptic(style = 'light') {
+  try {
+    window.AetherIOS?.haptic?.(style);
+  } catch {
+    // ignore
+  }
+}
+
 function syncAndroidHomeWidget(force = false, lyricOverride = null) {
-  if (!window.AetherNative?.syncWidgetState) return;
+  const hasAndroid = Boolean(window.AetherNative?.syncWidgetState);
+  const hasIOS = Boolean(window.AetherIOS?.syncNowPlaying);
+  if (!hasAndroid && !hasIOS) return;
   const now = performance.now();
   const track = state.queue[state.currentIndex];
   if (!track) return;
@@ -198,19 +208,38 @@ function syncAndroidHomeWidget(force = false, lyricOverride = null) {
   if (!force && activeLyric === state.lastWidgetLyric && now - state.lastWidgetPushAt < 1800) return;
   state.lastWidgetPushAt = now;
   state.lastWidgetLyric = activeLyric;
-  try {
-    window.AetherNative.syncWidgetState(
-      JSON.stringify({
+  const playing = audio.isPlaying();
+  const coverUrl = track.cover && track.cover.startsWith('http') ? track.cover : '';
+  if (hasAndroid) {
+    try {
+      window.AetherNative.syncWidgetState(
+        JSON.stringify({
+          title: track.title || 'Aether Pulse',
+          artist: track.artist || 'Aether Pulse Studio',
+          lyric: activeLyric || track.album || '',
+          badge: state.currentQualityBadge || platformLabel(track.platform, true) || '无损',
+          playing,
+          cover: coverUrl,
+        })
+      );
+    } catch {
+      // ignore android widget bridge errors
+    }
+  }
+  if (hasIOS) {
+    try {
+      window.AetherIOS.syncNowPlaying({
         title: track.title || 'Aether Pulse',
         artist: track.artist || 'Aether Pulse Studio',
-        lyric: activeLyric || track.album || '',
-        badge: state.currentQualityBadge || platformLabel(track.platform, true) || '无损',
-        playing: audio.isPlaying(),
-        cover: track.cover && track.cover.startsWith('http') ? track.cover : '',
-      })
-    );
-  } catch {
-    // ignore widget bridge errors
+        album: track.album || 'Aether Pulse',
+        duration: Number(audio.getDuration(track.duration || 0) || 0),
+        elapsed: Number(audio.getCurrentTime() || 0),
+        playing,
+        cover: coverUrl,
+      });
+    } catch {
+      // ignore iOS NowPlaying bridge errors
+    }
   }
 }
 
@@ -1780,6 +1809,7 @@ function setPresetUI(presetId, silent = false) {
 }
 
 function togglePlay() {
+  triggerNativeHaptic('light');
   if (audio.isPlaying()) {
     audio.pause();
   } else {
@@ -2325,11 +2355,14 @@ function bindEvents() {
       $('btnLandscapeMode').textContent = state.landscapeImmersive ? '⛶ 竖屏' : '⛶ 横屏';
     }
     if (state.landscapeImmersive) {
+      triggerNativeHaptic('medium');
       closeDrawer();
       fxRail?.classList.remove('sheet-open');
       $('btnMobileFx')?.classList.remove('active');
       if (window.AetherNative?.setLandscapeImmersive) {
         window.AetherNative.setLandscapeImmersive(true);
+      } else if (window.AetherIOS?.setLandscapeImmersive) {
+        window.AetherIOS.setLandscapeImmersive(true);
       } else {
         try { await document.documentElement.requestFullscreen?.(); } catch { /* ignore */ }
         try { await screen.orientation?.lock?.('landscape'); } catch { /* ignore */ }
@@ -2337,10 +2370,13 @@ function bindEvents() {
       scheduleLandscapeHudHide();
       if (!silent) showToast('已进入横屏沉浸剧场 · 轻触画面可呼出/隐藏控制栏');
     } else {
+      triggerNativeHaptic('light');
       clearTimeout(state.lsHudTimer);
       document.body.classList.remove('ls-hud-hidden');
       if (window.AetherNative?.setLandscapeImmersive) {
         window.AetherNative.setLandscapeImmersive(false);
+      } else if (window.AetherIOS?.setLandscapeImmersive) {
+        window.AetherIOS.setLandscapeImmersive(false);
       } else {
         try { screen.orientation?.unlock?.(); } catch { /* ignore */ }
         try { if (document.fullscreenElement) await document.exitFullscreen?.(); } catch { /* ignore */ }
@@ -2375,12 +2411,13 @@ function bindEvents() {
   // Auto-adapt when user physically rotates phone into landscape!
   const onOrientationAdapt = () => {
     const isPhoneLandscape = window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+    const hasNativeRot = Boolean(window.AetherNative?.setLandscapeImmersive || window.AetherIOS?.setLandscapeImmersive);
     if (isPhoneLandscape && !state.landscapeImmersive) {
       document.body.classList.add('landscape-immersive');
       state.landscapeImmersive = true;
       if ($('btnLandscapeMode')) $('btnLandscapeMode').textContent = '⛶ 竖屏';
       scheduleLandscapeHudHide();
-    } else if (!isPhoneLandscape && state.landscapeImmersive && !window.AetherNative?.setLandscapeImmersive) {
+    } else if (!isPhoneLandscape && state.landscapeImmersive && !hasNativeRot) {
       document.body.classList.remove('landscape-immersive', 'ls-hud-hidden');
       state.landscapeImmersive = false;
       if ($('btnLandscapeMode')) $('btnLandscapeMode').textContent = '⛶ 横屏';
@@ -2391,11 +2428,19 @@ function bindEvents() {
   };
   window.addEventListener('orientationchange', () => setTimeout(onOrientationAdapt, 180));
 
-  // Android Native Home-Screen Widget Playback Bridge
+  // Android Widget + iOS Lock-Screen / Dynamic Island / AirPods Native Playback Bridge
   window.__aetherWidgetCommand = (cmd) => {
     if (cmd === 'toggle') togglePlay();
+    else if (cmd === 'play') audio.play().catch(() => {});
+    else if (cmd === 'pause') audio.pause();
     else if (cmd === 'next') playNext(false);
     else if (cmd === 'prev') playPrev();
+  };
+  window.__aetherSeekTo = (sec) => {
+    if (typeof sec === 'number' && !Number.isNaN(sec)) {
+      audio.seek(Math.max(0, sec));
+      syncAndroidHomeWidget(true);
+    }
   };
 
   // Android / HarmonyOS hardware back gesture hook (close overlays / exit landscape before backgrounding)

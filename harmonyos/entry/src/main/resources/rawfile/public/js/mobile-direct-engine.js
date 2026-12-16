@@ -17,7 +17,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '1.3.1';
+const MOBILE_APP_VERSION = '1.3.2';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy', label: '国内首选 (gh-proxy)', prefix: 'https://gh-proxy.com/' },
   { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.com/' },

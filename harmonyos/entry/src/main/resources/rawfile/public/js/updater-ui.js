@@ -25,6 +25,7 @@ function detectClientPlatform() {
     return window.aetherDesktop.platform === 'darwin' ? 'darwin' : 'win32';
   }
   if (window.__AETHER_HARMONY__) return 'harmony';
+  if (window.__AETHER_IOS_NATIVE__ || window.AetherIOS) return 'ios';
   if (window.AetherNative?.canInAppUpdate?.()) return 'android';
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
@@ -107,7 +108,9 @@ export function initInAppUpdater({ showToast } = {}) {
     if (isAndroidNative) {
       return 'Android / 鸿蒙原生版 · 支持软件内下载覆装';
     }
-    if (uState.platform === 'ios') return 'iOS 侧载版 · 支持国内加速下载最新 IPA';
+    if (uState.platform === 'ios') {
+      return 'iPhone / iPad 原生版 · 国内高速下载最新 IPA，分享至 SideStore / AltStore / TrollStore 原地覆盖升级（保留歌单数据）';
+    }
     if (uState.platform === 'harmony') return '纯血鸿蒙版 · 支持国内加速下载最新工程';
     return '网页 / 网关模式 · 支持国内加速一键下载新版安装包';
   }
@@ -310,6 +313,8 @@ export function initInAppUpdater({ showToast } = {}) {
         if (!testCurrentOverride) {
           if (isAndroidNative && window.AetherNative?.getAppVersion) {
             curVer = window.AetherNative.getAppVersion() || curVer;
+          } else if (window.AetherIOS?.getAppVersion) {
+            curVer = window.AetherIOS.getAppVersion() || curVer;
           } else {
             const h = await fetch('/api/health').then((r) => r.json()).catch(() => null);
             if (h?.version) curVer = h.version;
@@ -396,6 +401,11 @@ export function initInAppUpdater({ showToast } = {}) {
 
     // iOS / HarmonyOS NEXT / Browser Web -> trigger direct accelerated download via chosen China mirror
     const finalUrl = getDownloadHref(rawUrl, uState.mirrorId);
+    if (window.AetherIOS?.openExternal) {
+      showToast?.('正在 Safari 打开国内高速下载最新 IPA���下载后可直接在 SideStore / AltStore 覆盖安装');
+      window.AetherIOS.openExternal(finalUrl);
+      return;
+    }
     showToast?.(`已通过国内高速线路开始下载 ${asset?.name || '最新版本'}`);
     const a = document.createElement('a');
     a.href = finalUrl;
@@ -499,6 +509,8 @@ export function initInAppUpdater({ showToast } = {}) {
       if (st?.currentVersion) uState.currentVersion = st.currentVersion;
     } else if (isAndroidNative && window.AetherNative?.getAppVersion) {
       uState.currentVersion = window.AetherNative.getAppVersion() || uState.currentVersion;
+    } else if (window.AetherIOS?.getAppVersion) {
+      uState.currentVersion = window.AetherIOS.getAppVersion() || uState.currentVersion;
     } else {
       const h = await fetch('/api/health').then((r) => r.json()).catch(() => null);
       if (h?.version) uState.currentVersion = h.version;
