@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#060914" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <title>AETHER PULSE · 液态玻璃流体粒子与空间浮动歌词播放器</title>
+  <title>Aether Pulse · 星云律动</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body class="show-cover-stage">
@@ -35,9 +35,9 @@
 
         <!-- Minimal floating micro-status pill in top-left (leaves 95% artwork pure) -->
         <div class="cover-top-pill">
-          <span class="source-badge demo" id="trackPlatformBadge">DEMO</span>
+          <span class="source-badge demo" id="trackPlatformBadge">原声</span>
           <span class="cover-top-sep">·</span>
-          <span class="quality-micro" id="trackQualityBadge">122 BPM</span>
+          <span class="quality-micro" id="trackQualityBadge">无损</span>
           <div class="live-eq" id="coverLiveEq" aria-hidden="true">
             <span></span><span></span><span></span><span></span>
           </div>
@@ -48,12 +48,12 @@
         <div class="cover-meta">
           <div class="cover-meta-title" id="trackTitle">星海脉动 (Supernova Pulse)</div>
           <div class="cover-meta-artist" id="trackArtist">Aether Pulse Studio</div>
-          <div class="cover-meta-album" id="trackAlbum" title="点击打开并播放整张专辑">Nebula Resonance · 内置实时合成演示</div>
+          <div class="cover-meta-album" id="trackAlbum" title="查看专辑">Nebula Resonance</div>
           <div class="cover-meta-actions">
-            <button class="cover-ghost-btn" id="btnCrossMatch" title="当前曲目在另一平台智能匹配音源">⇄ 跨平台换源</button>
-            <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放当前歌曲所属专辑" hidden>💿 整张专辑</button>
-            <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="将当前曲目加入自定义播放列表">＋ 收藏</button>
-            <button class="cover-ghost-btn accent" id="btnBurstNow" title="释放声波涟漪">✦ 涟漪</button>
+            <button class="cover-ghost-btn" id="btnCrossMatch" title="切换其他平台音源">⇄ 跨平台换源</button>
+            <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放整张专辑" hidden>💿 整张专辑</button>
+            <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="加入自定义歌单">＋ 收藏</button>
+            <button class="cover-ghost-btn accent" id="btnBurstNow" title="律动脉冲">✦ 律动</button>
           </div>
         </div>
       </div>
@@ -69,7 +69,7 @@
       <div class="brand-orb"></div>
       <div class="brand-text">
         <span class="brand-title">AETHER PULSE</span>
-        <span class="brand-sub" id="telemetryPill">120K FLUID · 60 FPS</span>
+        <span class="brand-sub" id="telemetryPill">星云律动</span>
       </div>
     </div>
 
@@ -90,7 +90,7 @@
     </form>
 
     <div class="header-actions">
-      <button class="pill-btn mobile-only-btn" id="btnMobileFx" title="视觉与液态玻璃调节">✦ 视觉</button>
+      <button class="pill-btn mobile-only-btn" id="btnMobileFx" title="画面与材质">✦ 视觉</button>
       <button class="pill-btn" id="btnDrawerToggle" title="音乐库与歌单">
         <span class="dot-cyan"></span>音乐库
       </button>
@@ -117,36 +117,36 @@
     <div class="mobile-sheet-head">
       <div class="sheet-grabber"></div>
       <div class="sheet-head-row">
-        <span>粒子宇宙与液态玻璃调节</span>
+        <span>视觉与材质</span>
         <button class="close-btn" id="btnCloseFxSheet" title="关闭">✕</button>
       </div>
     </div>
     <div class="rail-section">
       <div class="rail-label">
-        <span>流体宇宙 (1-8)</span>
-        <label class="inline-mini-check" title="每20秒自动平滑变形切换粒子宇宙">
+        <span>星云形态</span>
+        <label class="inline-mini-check" title="自动切换形态">
           <input type="checkbox" id="chkAutoCruise" />
-          <span>巡游</span>
+          <span>自动</span>
         </label>
       </div>
       <div class="preset-grid" id="presetPills">
-        <button class="fx-pill active" data-preset="supernova">1 液态环</button>
-        <button class="fx-pill" data-preset="galaxy">2 丝绸系</button>
-        <button class="fx-pill" data-preset="dna">3 双螺旋</button>
-        <button class="fx-pill" data-preset="quantum">4 极光海</button>
-        <button class="fx-pill" data-preset="portal">5 折跃流</button>
-        <button class="fx-pill" data-preset="blackhole">6 引力镜</button>
-        <button class="fx-pill" data-preset="phoenix">7 流光翼</button>
-        <button class="fx-pill" data-preset="sakura">8 琉璃雨</button>
+        <button class="fx-pill active" data-preset="supernova">液态环</button>
+        <button class="fx-pill" data-preset="galaxy">丝绸系</button>
+        <button class="fx-pill" data-preset="dna">双螺旋</button>
+        <button class="fx-pill" data-preset="quantum">极光海</button>
+        <button class="fx-pill" data-preset="portal">折跃流</button>
+        <button class="fx-pill" data-preset="blackhole">引力镜</button>
+        <button class="fx-pill" data-preset="phoenix">流光翼</button>
+        <button class="fx-pill" data-preset="sakura">琉璃雨</button>
       </div>
     </div>
 
     <div class="rail-divider"></div>
 
     <div class="rail-section">
-      <div class="rail-label">琉璃色域</div>
+      <div class="rail-label">主题色</div>
       <div class="theme-dots" id="themeSwatches">
-        <button class="theme-dot active" data-theme="auto" title="封面动态取色">封面</button>
+        <button class="theme-dot active" data-theme="auto" title="跟随封面">封面</button>
         <button class="theme-dot" data-theme="cyber" title="冰晶极光" style="--swatch:linear-gradient(135deg,#52dbff,#f28fe0)"></button>
         <button class="theme-dot" data-theme="solaris" title="琥珀琉璃" style="--swatch:linear-gradient(135deg,#ffb866,#f56ba3)"></button>
         <button class="theme-dot" data-theme="aurora" title="翡翠雾光" style="--swatch:linear-gradient(135deg,#3df0d1,#52a8ff)"></button>
@@ -157,43 +157,42 @@
     <div class="rail-divider"></div>
 
     <div class="rail-section">
-      <div class="rail-label">浮动歌词 & 玻璃层</div>
+      <div class="rail-label">歌词与画面</div>
       <div class="lyric-mode-row" id="lyricModePills">
-        <button class="fx-pill active" data-lyric-mode="spatial">3D浮空</button>
+        <button class="fx-pill active" data-lyric-mode="spatial">空间</button>
         <button class="fx-pill" data-lyric-mode="orbit">环绕</button>
         <button class="fx-pill" data-lyric-mode="floatbox">极简</button>
       </div>
       <div class="rail-toggles">
-        <label class="mini-check"><input type="checkbox" id="chkCoverStage" checked /><span>嵌入封面</span></label>
-        <label class="mini-check"><input type="checkbox" id="chkTranslation" checked /><span>双语译文</span></label>
-        <label class="mini-check"><input type="checkbox" id="chkHalo" /><span>流体光环</span></label>
-        <label class="mini-check"><input type="checkbox" id="chkMeteors" /><span>琉璃浮珠</span></label>
-        <label class="mini-check"><input type="checkbox" id="chkHorizon" checked /><span>流体波浪</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkCoverStage" checked /><span>封面</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkTranslation" checked /><span>译文</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkHalo" /><span>光环</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkMeteors" /><span>微光</span></label>
+        <label class="mini-check"><input type="checkbox" id="chkHorizon" checked /><span>声波</span></label>
       </div>
     </div>
 
     <div class="rail-divider"></div>
 
-    <!-- Apple iOS 26 / macOS Tahoe Style Liquid Glass Controls -->
     <div class="rail-section">
-      <div class="rail-label">液态玻璃材质</div>
+      <div class="rail-label">质感</div>
       <div class="lyric-mode-row" id="glassModePills">
-        <button class="fx-pill" data-glass-mode="clear" title="Apple Clear 清透光学玻璃">清透</button>
-        <button class="fx-pill active" data-glass-mode="balanced" title="Apple Standard 标准液态玻璃">标准</button>
-        <button class="fx-pill" data-glass-mode="tinted" title="Apple Tinted 高对比雾面玻璃">雾面</button>
+        <button class="fx-pill" data-glass-mode="clear" title="清透">清透</button>
+        <button class="fx-pill active" data-glass-mode="balanced" title="标准">标准</button>
+        <button class="fx-pill" data-glass-mode="tinted" title="雾面">雾面</button>
       </div>
-      <div class="rail-label" style="margin-top:8px;"><span>玻璃强度</span><span id="glassStrengthVal">58%</span></div>
+      <div class="rail-label" style="margin-top:8px;"><span>磨砂</span><span id="glassStrengthVal">58%</span></div>
       <input type="range" id="glassStrengthSlider" min="15" max="100" value="58" class="cyber-range" />
-      <div class="rail-label" style="margin-top:7px;"><span>玻璃透明度</span><span id="glassOpacityVal">38%</span></div>
+      <div class="rail-label" style="margin-top:7px;"><span>透度</span><span id="glassOpacityVal">38%</span></div>
       <input type="range" id="glassOpacitySlider" min="8" max="82" value="38" class="cyber-range" />
     </div>
 
     <div class="rail-divider"></div>
 
     <div class="rail-section">
-      <div class="rail-label"><span>粒子浓度</span><span id="densityVal">85%</span></div>
+      <div class="rail-label"><span>密度</span><span id="densityVal">85%</span></div>
       <input type="range" id="densitySlider" min="30" max="100" value="85" class="cyber-range" />
-      <div class="rail-label" style="margin-top:7px;"><span>鼓点律动感</span><span id="beatGainVal">110%</span></div>
+      <div class="rail-label" style="margin-top:7px;"><span>律动</span><span id="beatGainVal">110%</span></div>
       <input type="range" id="beatGainSlider" min="40" max="170" value="110" class="cyber-range" />
     </div>
   </aside>
@@ -304,14 +303,14 @@
     <div class="dock-controls-row">
       <!-- Dock Left: Recessed Mini Dynamic Album Cover + Track Info -->
       <div class="dock-left">
-        <button class="dock-cover-btn" id="btnToggleCoverStage" title="展开 / 收起 嵌入式动态专辑封面">
+        <button class="dock-cover-btn" id="btnToggleCoverStage" title="展开 / 收起专辑封面">
           <img id="dockCoverImg" alt="封面" />
           <span class="dock-cover-sheen"></span>
         </button>
         <div class="dock-track-meta">
           <div class="dock-track-title" id="dockTrackTitle">星海脉动 (Supernova Pulse)</div>
           <div class="dock-track-sub">
-            <span class="source-badge demo" id="dockPlatformBadge">DEMO</span>
+            <span class="source-badge demo" id="dockPlatformBadge">原声</span>
             <span id="dockTrackArtist">Aether Pulse Studio</span>
           </div>
         </div>
@@ -405,10 +404,10 @@
             </div>
           </div>
           <details class="advanced-auth">
-            <summary>Cookie 快捷绑定 / 外部 API 代理（可选）</summary>
+            <summary>Cookie 快捷绑定 / 自定义接口（可选）</summary>
             <label>Cookie（含 MUSIC_U）</label>
             <textarea id="ncmCookieInput" rows="2" placeholder="MUSIC_U=xxxx; __csrf=xxxx"></textarea>
-            <label>自定义 NeteaseCloudMusicApi 地址（留空使用内置引擎）</label>
+            <label>自定义接口地址（可选，留空自动直连）</label>
             <input id="ncmApiBaseInput" type="text" placeholder="例如 http://localhost:3000" />
             <button class="mini-btn accent" id="btnNcmSaveConfig">保存网易云配置</button>
           </details>
@@ -448,7 +447,7 @@
             <input id="qqUinInput" type="text" placeholder="例如 123456789" />
             <label>QQ音乐 Cookie（含 qm_keyst / qqmusic_key 解锁无损/VIP）</label>
             <textarea id="qqCookieInput" rows="2" placeholder="uin=o123456; qm_keyst=Q_H_L_..."></textarea>
-            <label>自定义 QQMusicApi 地址（留空使用内置引擎）</label>
+            <label>自定义接口地址（可选，留空自动直连）</label>
             <input id="qqApiBaseInput" type="text" placeholder="例如 http://localhost:3300" />
             <button class="mini-btn qq-accent" id="btnQqSaveConfig">保存 QQ 音乐配置</button>
           </details>
@@ -490,7 +489,7 @@
             <input id="kgUserIdInput" type="text" placeholder="例如 123456789" />
             <label>酷狗 Token 或完整 Cookie</label>
             <textarea id="kgCookieInput" rows="2" placeholder="token=... 或 kg_mid=...; KugooID=...; t=..."></textarea>
-            <label>自定义 KuGouMusicApi 地址（留空使用内置引擎）</label>
+            <label>自定义接口地址（可选，留空自动直连）</label>
             <input id="kgApiBaseInput" type="text" placeholder="例如 http://localhost:3001" />
             <button class="mini-btn kg-accent" id="btnKgSaveConfig">保存酷狗音乐配置</button>
           </details>
@@ -499,7 +498,7 @@
 
       <div class="modal-gateway-row">
         <div class="gateway-head">
-          <label for="gatewayBaseInput">可选：自定义远程音乐网关地址（手机 App 现已内置直连引擎，留空即可用手机自身网络直接搜歌听歌）</label>
+          <label for="gatewayBaseInput">自定义音乐服务地址（可选，留空即自动直连）</label>
           <span class="gateway-status-badge" id="gatewayStatusBadge">正在检测运行模式...</span>
         </div>
         <div class="gateway-input-group">

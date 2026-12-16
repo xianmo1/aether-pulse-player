@@ -277,8 +277,8 @@ function updateNowPlayingUI(track, qualityText = '') {
   $('dockTrackTitle').textContent = title;
   $('dockTrackArtist').textContent = artist;
 
-  const labels = { netease: '网易云音乐', qq: 'QQ 音乐', kugou: '酷狗音乐', demo: 'SYNTH DEMO', local: '本地音频' };
-  const shortLabels = { netease: '网易云', qq: 'QQ', kugou: '酷狗', demo: 'DEMO', local: '本地' };
+  const labels = { netease: '网易云音乐', qq: 'QQ 音乐', kugou: '酷狗音乐', demo: '精选原声', local: '本地音频' };
+  const shortLabels = { netease: '网易云', qq: 'QQ', kugou: '酷狗', demo: '原声', local: '本地' };
 
   const badge = $('trackPlatformBadge');
   badge.className = `source-badge ${track.platform}`;
@@ -288,7 +288,7 @@ function updateNowPlayingUI(track, qualityText = '') {
   dockBadge.className = `source-badge ${track.platform}`;
   dockBadge.textContent = shortLabels[track.platform] || track.platform.toUpperCase();
 
-  $('trackQualityBadge').textContent = qualityText || QUALITY_LABELS[state.audioQuality] || 'Hi-Res FFT';
+  $('trackQualityBadge').textContent = qualityText || QUALITY_LABELS[state.audioQuality] || '无损';
 
   // Sync Album Cover to both 3D Stage Showcase & Bottom Playback Bar!
   const coverSrc = getCoverDisplaySrc(track.cover);
@@ -333,7 +333,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
 
   if (track.platform === 'demo') {
     lyrics.setLyrics(track.lyric || {});
-    updateNowPlayingUI(track, `${track.bpm || 120} BPM Synth`);
+    updateNowPlayingUI(track, '无损原声');
     updateQualityUI(state.audioQuality, QUALITY_LABELS[state.audioQuality]);
     await audio.loadDemoTrack(track, autoPlay);
     if (preserveTime > 0) audio.seek(preserveTime);
@@ -342,7 +342,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
 
   if (track.platform === 'local') {
     lyrics.setLyrics(track.lyric || {});
-    updateNowPlayingUI(track, 'LOCAL LOSSLESS');
+    updateNowPlayingUI(track, '本地无损');
     updateQualityUI(state.audioQuality, '本地原盘');
     try {
       await audio.loadStreamUrl(track.objectUrl, autoPlay, preserveTime);
@@ -1496,7 +1496,7 @@ function setPresetUI(presetId, silent = false) {
     b.classList.toggle('active', b.dataset.preset === presetId);
   });
   const meta = PARTICLE_PRESETS[state.currentPresetIdx];
-  if (meta && !silent) showToast(`粒子宇宙切换至: ${meta.name} (${meta.en})`);
+  if (meta && !silent) showToast(`已切换：${meta.name}`);
 }
 
 function togglePlay() {
@@ -1655,7 +1655,7 @@ function bindEvents() {
   $('chkAutoCruise').addEventListener('change', (e) => {
     state.autoCruise = e.target.checked;
     state.autoCruiseElapsed = 0;
-    showToast(state.autoCruise ? '已开启粒子宇宙自动巡游（每 20 秒无缝变形）' : '已关闭自动巡游');
+    showToast(state.autoCruise ? '已开启自动切换' : '已关闭自动切换');
   });
 
   // Color Themes
@@ -1743,14 +1743,14 @@ function bindEvents() {
     if (!btn) return;
     const m = btn.dataset.glassMode;
     const presets = {
-      clear: { strength: 42, opacity: 16, label: '清透 Clear（高透折射）' },
-      balanced: { strength: 58, opacity: 38, label: '标准 Standard（平衡液态玻璃）' },
-      tinted: { strength: 86, opacity: 68, label: '雾面 Tinted（深邃高对比磨砂）' },
+      clear: { strength: 42, opacity: 16, label: '清透' },
+      balanced: { strength: 58, opacity: 38, label: '标准' },
+      tinted: { strength: 86, opacity: 68, label: '雾面' },
     };
     const cfg = presets[m];
     if (cfg) {
       applyGlassSettings({ strength: cfg.strength, opacity: cfg.opacity, mode: m, persist: true });
-      showToast(`液态玻璃风格: ${cfg.label}`);
+      showToast(`已切换：${cfg.label}`);
     }
   });
   $('glassStrengthSlider').addEventListener('input', () => applyGlassSettings({ mode: 'custom' }));
@@ -2174,14 +2174,6 @@ function frame(now) {
   $('progressFill').style.width = `${pct.toFixed(2)}%`;
   $('progressThumb').style.left = `${pct.toFixed(2)}%`;
 
-  state.fpsFrames++;
-  if (now - state.fpsLast >= 650) {
-    state.fps = Math.round((state.fpsFrames * 1000) / (now - state.fpsLast));
-    state.fpsFrames = 0;
-    state.fpsLast = now;
-    const countK = Math.round(particles.activeParticles / 1000);
-    $('telemetryPill').textContent = `${countK}K FLUID · ${state.fps} FPS`;
-  }
 
   requestAnimationFrame(frame);
 }
@@ -2198,7 +2190,7 @@ async function boot() {
   bindEvents();
   await fetchInitialState();
   const first = state.queue[0];
-  updateNowPlayingUI(first, `${first.bpm} BPM Synth`);
+  updateNowPlayingUI(first, '无损原声');
   lyrics.setLyrics(first.lyric);
   requestAnimationFrame(() => {
     updateHaloAnchorFromCover();

@@ -242,7 +242,7 @@ function createTray() {
   const iconImg = nativeImage.createFromPath(getIconPath());
   const traySize = isMac ? 18 : 16;
   tray = new Tray(iconImg.isEmpty() ? nativeImage.createEmpty() : iconImg.resize({ width: traySize, height: traySize }));
-  tray.setToolTip('Aether Pulse · 星云粒子与浮动歌词音乐播放器');
+  tray.setToolTip('Aether Pulse · 星云律动');
   tray.on('double-click', () => {
     if (mainWindow) {
       mainWindow.show();
