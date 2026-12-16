@@ -86,17 +86,10 @@ final class AetherIOSController: NSObject {
                 vc.setNeedsStatusBarAppearanceUpdate()
                 vc.setNeedsUpdateOfHomeIndicatorAutoHidden()
 
-                if #available(iOS 16.0, *),
-                   let scene = vc.view.window?.windowScene {
+                if let scene = vc.view.window?.windowScene {
                     let mask: UIInterfaceOrientationMask = enabled ? .landscapeRight : .portrait
                     let prefs = UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: mask)
                     scene.requestGeometryUpdate(prefs) { _ in }
-                } else {
-                    let orientValue = enabled
-                        ? UIInterfaceOrientation.landscapeRight.rawValue
-                        : UIInterfaceOrientation.portrait.rawValue
-                    UIDevice.current.setValue(orientValue, forKey: "orientation")
-                    UIViewController.attemptRotationToDeviceOrientation()
                 }
             }
         }
@@ -139,9 +132,6 @@ final class AetherIOSController: NSObject {
             info[MPMediaItemPropertyArtwork] = art
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-        if #available(iOS 13.0, *) {
-            MPNowPlayingInfoCenter.default().playbackState = playing ? .playing : .paused
-        }
 
         if coverUrl.hasPrefix("http"), coverUrl != lastArtworkUrl, let url = URL(string: coverUrl) {
             lastArtworkUrl = coverUrl

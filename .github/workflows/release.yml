@@ -182,23 +182,22 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 移动端深度焕新 + 横屏沉浸剧场 + 安卓桌面小组件 + 软件内自动更新
+          name: Aether Pulse ${{ github.ref_name }} — iPhone 原生沉浸深度升级 + 横屏剧场 + 安卓桌面小组件 + 软件内更新
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} 全平台正式发布：移动端全面重塑 + 横屏沉浸 + 安卓桌面小组件 + 软件内更新
+            ### Aether Pulse ${{ github.ref_name }} 全平台正式发布：iPhone 原生体验全面对齐 + 安卓桌面小组件 + 横屏沉浸
 
-            - **彻底消除 Android 顶部白色标题栏**：切换纯黑无标题 `Theme.AppCompat.NoActionBar` + `shortEdges` 刘海屏全屏透明状态栏，并通过 `WindowInsetsCompat` 动态注入系统安全区高度；移动端 Toast 移至底部播控栏上方，不再遮挡顶栏。
-            - **移动端竖屏布局与高能星芒粒子焕新**：
-              - 升级 WebGL2 竖屏自适应 3D 透视投影，解决窄屏下粒子被甩出左右边界的问题，手机端默认粒子密度提升至 72%（~75K 星芒粒子），并加入封面取色高亮保底，暗色调专辑封面也能绽放通透极光粒子。
-              - 重构手机顶栏与动态专辑封面排版，封面底部 4 枚按钮（换源 / 专辑 / 收藏 / 律动）单行等宽排列彻底消除竖排挤压。
-            - **全新横屏沉浸剧场模式**：支持点击顶栏「⛶ 横屏」一键切换（安卓原生横屏锁定 + 自动隐藏系统状态栏/导航栏）或横拿手机自动触发；4.2 秒无操作自动淡出顶底栏，呈现「左大封面 + 右宽屏 3D 浮动歌词 + 全屏星芒粒子」，轻触画面呼出控制栏。
-            - **全新 Android / 鸿蒙原生桌面小组件（`Aether Pulse 星云播控`）**：长按手机桌面即可添加 `4×2` 液态玻璃播控小组件，实时同步圆角专辑封面、歌名/歌手、当前实时歌词行，并支持直接在手机桌面上一首 / 播放暂停 / 下一首。
-            - **软件内新版本提示与软件内自动更新**：三源抗限流检查更新 + 5 条实测国内加速镜像自动容灾下��；Windows 安装版/便携版、macOS（arm64/x64）及 Android 原生版均可直接在软件内下载并升级安装。
+            - **iPhone / iPad 原生 Swift 深度升级**：
+              - **原生锁屏 / 灵动岛 / AirPods / CarPlay 播控中心**：接入 Apple 原生 `MPNowPlayingInfoCenter` 与 `MPRemoteCommandCenter`，同步高清专辑封面、实时进度条拖拽、锁屏切歌与后台音频防断流。
+              - **iPhone 硬件横屏沉浸剧场（iOS 16+）**：顶栏一键「⛶ 横屏」原生强制旋转横屏（即使开启系统竖屏锁定也生效），自动隐藏状态栏与底部小白条并保持 OLED 屏幕常亮。
+              - **2000k FLAC 无损秒播代理**：iOS 本机 `LocalMediaProxy` 升级为 1.5 MB 分片 `HTTP 206` 流式拉取，大幅降低大体积无损 FLAC 内存占用并实现毫秒级起播。
+              - **Apple Taptic Engine 原生触感反馈 & Safari 一键加速下载更新**：切歌/横屏切换带来线性马达震感，更新中心自动读取真实 IPA 版本号并直达国内加速下载。
+            - **同步包含 v1.3.1 全部升级**：Android 彻底移除顶部白色标题栏、WebGL2 竖屏 75K 高能星芒粒子、Android / 鸿蒙 `4×2` 液态玻璃原生桌面播控小组件、免登录免费无损曲库 + VIP 自动解锁与软件内更新。
 
             ### 各平台下载说明
-            - **Windows x64**：下载 `Aether-Pulse-Setup-1.3.1.exe`（安装版）或 `Aether-Pulse-Portable-1.3.1.exe`（绿色便携版，开箱即用）。
-            - **macOS**：M1–M4 芯片下载 `Aether-Pulse-1.3.1-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.3.1-mac-x64.dmg`（首次打开若拦截执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
-            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：下载 `Aether-Pulse-Android-HarmonyOS-1.3.1.apk` 一步直装（已签名、免网关直连、含原生桌面小组件与软件内更新）。
-            - **iOS / iPadOS**：下载 `Aether-Pulse-iOS-1.3.1-unsigned.ipa` 通过 Sideloadly / AltStore / SideStore / TrollStore 侧载安装。
-            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：下载 `Aether-Pulse-HarmonyOS-NEXT-Project-1.3.1.zip` 用 DevEco Studio 打开运行或打包 `.hap`。
+            - **iOS / iPadOS（本次重点升级）**：下载 `Aether-Pulse-iOS-1.3.2-unsigned.ipa`，通过 Sideloadly / AltStore / SideStore / TrollStore 侧载或原地覆盖更新（歌单数据全保留）。
+            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：下载 `Aether-Pulse-Android-HarmonyOS-1.3.2.apk` 一步直装（或在 v1.3.1 软件内直接一键更新）。
+            - **Windows x64**：下载 `Aether-Pulse-Setup-1.3.2.exe`（安装版）或 `Aether-Pulse-Portable-1.3.2.exe`（便携版）。
+            - **macOS**：M1–M4 下载 `Aether-Pulse-1.3.2-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.3.2-mac-x64.dmg`。
+            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：下载 `Aether-Pulse-HarmonyOS-NEXT-Project-1.3.2.zip`。
           files: release-assets/*

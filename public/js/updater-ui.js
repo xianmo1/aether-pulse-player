@@ -85,7 +85,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   const uState = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
-    currentVersion: '1.3.1',
+    currentVersion: '1.3.2',
     latestVersion: '',
     hasUpdate: false,
     releaseInfo: null,
@@ -402,7 +402,7 @@ export function initInAppUpdater({ showToast } = {}) {
     // iOS / HarmonyOS NEXT / Browser Web -> trigger direct accelerated download via chosen China mirror
     const finalUrl = getDownloadHref(rawUrl, uState.mirrorId);
     if (window.AetherIOS?.openExternal) {
-      showToast?.('正在 Safari 打开国内高速下载最新 IPA���下载后可直接在 SideStore / AltStore 覆盖安装');
+      showToast?.('正在 Safari 打开国内高速下载最新 IPA，下载后可直接在 SideStore / AltStore 覆盖安装');
       window.AetherIOS.openExternal(finalUrl);
       return;
     }
