@@ -1,0 +1,412 @@
+package com.aetherpulse.android;
+
+import android.util.Base64;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URI;
+import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Lightweight in-app loopback proxy (127.0.0.1) for standalone direct-internet Android / HarmonyOS playback.
+ * Provides zero-CORS native HTTP transport + streaming Range audio & album-cover proxying for Web Audio FFT.
+ */
+public final class LocalMediaProxy {
+    private static final String DEFAULT_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    private static final String[] ALLOWED_HOST_SUFFIXES = new String[] {
+        "163.com",
+        "126.net",
+        "qq.com",
+        "gtimg.cn",
+        "qlogo.cn",
+        "kugou.com",
+        "kugou.net",
+        "kgimg.com"
+    };
+
+    private ServerSocket serverSocket;
+    private ExecutorService pool;
+    private volatile boolean running = false;
+    private int boundPort = 0;
+
+    public synchronized void start() {
+        if (running) return;
+        for (int p = 3921; p <= 3930; p++) {
+            try {
+                serverSocket = new ServerSocket(p, 32, InetAddress.getByName("127.0.0.1"));
+                boundPort = serverSocket.getLocalPort();
+                break;
+            } catch (IOException ignored) {
+                serverSocket = null;
+            }
+        }
+        if (serverSocket == null) {
+            try {
+                serverSocket = new ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"));
+                boundPort = serverSocket.getLocalPort();
+            } catch (IOException e) {
+                return;
+            }
+        }
+        running = true;
+        pool = Executors.newCachedThreadPool();
+        Thread acceptThread = new Thread(() -> {
+            while (running && serverSocket != null && !serverSocket.isClosed()) {
+                try {
+                    Socket client = serverSocket.accept();
+                    pool.execute(() -> handleClient(client));
+                } catch (IOException ignored) {
+                    if (!running) break;
+                }
+            }
+        }, "AetherLocalProxy-Accept");
+        acceptThread.setDaemon(true);
+        acceptThread.start();
+    }
+
+    public synchronized void stop() {
+        running = false;
+        try {
+            if (serverSocket != null) serverSocket.close();
+        } catch (IOException ignored) {}
+        if (pool != null) pool.shutdownNow();
+    }
+
+    public String getBaseUrl() {
+        return boundPort > 0 ? "http://127.0.0.1:" + boundPort : "";
+    }
+
+    private static boolean isAllowedUrl(String rawUrl) {
+        try {
+            URI uri = URI.create(rawUrl);
+            String scheme = uri.getScheme();
+            if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) return false;
+            String host = uri.getHost();
+            if (host == null) return false;
+            String lower = host.toLowerCase(Locale.ROOT);
+            for (String suffix : ALLOWED_HOST_SUFFIXES) {
+                if (lower.equals(suffix) || lower.endsWith("." + suffix)) return true;
+            }
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static Map<String, String> parseQuery(String query) {
+        Map<String, String> out = new HashMap<>();
+        if (query == null || query.isEmpty()) return out;
+        for (String pair : query.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0) {
+                try {
+                    String k = URLDecoder.decode(pair.substring(0, eq), "UTF-8");
+                    String v = URLDecoder.decode(pair.substring(eq + 1), "UTF-8");
+                    out.put(k, v);
+                } catch (Exception ignored) {}
+            }
+        }
+        return out;
+    }
+
+    private static String readLine(InputStream in) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        int b;
+        while ((b = in.read()) != -1) {
+            if (b == '\n') break;
+            if (b != '\r') buf.write(b);
+        }
+        if (b == -1 && buf.size() == 0) return null;
+        return buf.toString("UTF-8");
+    }
+
+    private static byte[] readExact(InputStream in, int length) throws IOException {
+        byte[] data = new byte[length];
+        int offset = 0;
+        while (offset < length) {
+            int n = in.read(data, offset, length - offset);
+            if (n < 0) break;
+            offset += n;
+        }
+        if (offset == length) return data;
+        byte[] trimmed = new byte[offset];
+        System.arraycopy(data, 0, trimmed, 0, offset);
+        return trimmed;
+    }
+
+    private void handleClient(Socket socket) {
+        try (Socket s = socket) {
+            s.setSoTimeout(20000);
+            InputStream in = new BufferedInputStream(s.getInputStream());
+            OutputStream out = s.getOutputStream();
+
+            String reqLine = readLine(in);
+            if (reqLine == null || reqLine.isEmpty()) return;
+            String[] parts = reqLine.split(" ");
+            if (parts.length < 2) return;
+            String method = parts[0].toUpperCase(Locale.ROOT);
+            String fullTarget = parts[1];
+
+            Map<String, String> headers = new HashMap<>();
+            String line;
+            while ((line = readLine(in)) != null && !line.isEmpty()) {
+                int colon = line.indexOf(':');
+                if (colon > 0) {
+                    headers.put(
+                        line.substring(0, colon).trim().toLowerCase(Locale.ROOT),
+                        line.substring(colon + 1).trim()
+                    );
+                }
+            }
+
+            if ("OPTIONS".equals(method)) {
+                writeHeaders(out, 204, "No Content", null, 0, null);
+                out.flush();
+                return;
+            }
+
+            int qIdx = fullTarget.indexOf('?');
+            String path = qIdx >= 0 ? fullTarget.substring(0, qIdx) : fullTarget;
+            Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
+
+            if ("/api/health".equals(path)) {
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.1.0\"}");
+                return;
+            }
+
+            if ("/native/http".equals(path) && "POST".equals(method)) {
+                int len = 0;
+                try { len = Integer.parseInt(headers.getOrDefault("content-length", "0")); } catch (Exception ignored) {}
+                if (len <= 0 || len > 4 * 1024 * 1024) {
+                    sendJson(out, 400, "{\"error\":\"Invalid request body size\"}");
+                    return;
+                }
+                byte[] bodyBytes = readExact(in, len);
+                handleNativeHttp(out, new String(bodyBytes, StandardCharsets.UTF_8));
+                return;
+            }
+
+            if ("/api/proxy/audio".equals(path) && "GET".equals(method)) {
+                handleStreamProxy(out, query.get("url"), query.get("platform"), headers.get("range"), true);
+                return;
+            }
+
+            if ("/api/proxy/image".equals(path) && "GET".equals(method)) {
+                handleStreamProxy(out, query.get("url"), "", null, false);
+                return;
+            }
+
+            sendJson(out, 404, "{\"error\":\"Not found\"}");
+        } catch (Exception ignored) {
+            // client closed socket
+        }
+    }
+
+    private void handleNativeHttp(OutputStream out, String jsonStr) throws IOException {
+        HttpURLConnection conn = null;
+        try {
+            JSONObject req = new JSONObject(jsonStr);
+            String targetUrl = req.optString("url", "");
+            if (!isAllowedUrl(targetUrl)) {
+                sendJson(out, 403, "{\"error\":\"Disallowed upstream host\"}");
+                return;
+            }
+            String method = req.optString("method", "GET").toUpperCase(Locale.ROOT);
+            boolean binary = req.optBoolean("binary", false);
+            boolean followRedirects = req.optBoolean("followRedirects", true);
+            int timeoutMs = Math.max(3000, Math.min(25000, req.optInt("timeoutMs", 12000)));
+
+            conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+            conn.setRequestMethod(method);
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs);
+            conn.setInstanceFollowRedirects(followRedirects);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Accept-Encoding", "identity");
+
+            JSONObject hdrs = req.optJSONObject("headers");
+            if (hdrs != null) {
+                Iterator<String> keys = hdrs.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    String v = hdrs.optString(k, "");
+                    if (!k.isEmpty() && !v.isEmpty()) {
+                        conn.setRequestProperty(k, v);
+                    }
+                }
+            }
+
+            if (!req.isNull("body")) {
+                String body = req.optString("body", "");
+                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                conn.setDoOutput(true);
+                conn.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(bytes);
+                }
+            }
+
+            int status = conn.getResponseCode();
+            InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            if (stream != null) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = stream.read(buf)) != -1) {
+                    baos.write(buf, 0, n);
+                }
+                stream.close();
+            }
+            byte[] respBytes = baos.toByteArray();
+
+            JSONObject respHeaders = new JSONObject();
+            JSONArray setCookies = new JSONArray();
+            Map<String, List<String>> rawHeaders = conn.getHeaderFields();
+            if (rawHeaders != null) {
+                for (Map.Entry<String, List<String>> e : rawHeaders.entrySet()) {
+                    if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) continue;
+                    String lk = e.getKey().toLowerCase(Locale.ROOT);
+                    if ("set-cookie".equals(lk)) {
+                        for (String sc : e.getValue()) setCookies.put(sc);
+                    } else {
+                        respHeaders.put(lk, e.getValue().get(0));
+                    }
+                }
+            }
+
+            JSONObject result = new JSONObject();
+            result.put("status", status);
+            result.put("headers", respHeaders);
+            result.put("setCookies", setCookies);
+            if (binary) {
+                result.put("text", "");
+                result.put("base64", Base64.encodeToString(respBytes, Base64.NO_WRAP));
+            } else {
+                result.put("text", new String(respBytes, StandardCharsets.UTF_8));
+                result.put("base64", "");
+            }
+            sendJson(out, 200, result.toString());
+        } catch (Exception err) {
+            try {
+                JSONObject eObj = new JSONObject();
+                eObj.put("error", err.getMessage() != null ? err.getMessage() : err.toString());
+                sendJson(out, 200, eObj.toString());
+            } catch (Exception ignored) {}
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void handleStreamProxy(OutputStream out, String targetUrl, String platform, String range, boolean isAudio)
+        throws IOException {
+        if (targetUrl == null || !isAllowedUrl(targetUrl)) {
+            sendJson(out, 400, "{\"error\":\"Invalid or disallowed proxy URL\"}");
+            return;
+        }
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(25000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", DEFAULT_UA);
+            String referer = "https://music.163.com/";
+            if ("qq".equals(platform) || targetUrl.contains("gtimg") || targetUrl.contains("qq.com")) {
+                referer = "https://y.qq.com/";
+            } else if ("kugou".equals(platform) || targetUrl.contains("kgimg") || targetUrl.contains("kugou")) {
+                referer = "https://www.kugou.com/";
+            }
+            conn.setRequestProperty("Referer", referer);
+            if (isAudio && range != null && !range.isEmpty()) {
+                conn.setRequestProperty("Range", range);
+            }
+
+            int status = conn.getResponseCode();
+            String contentType = conn.getContentType();
+            if (contentType == null || contentType.isEmpty()) {
+                contentType = isAudio ? "audio/mpeg" : "image/jpeg";
+            }
+            long contentLength = conn.getContentLengthLong();
+            Map<String, String> extra = new HashMap<>();
+            if (isAudio) {
+                String cr = conn.getHeaderField("Content-Range");
+                String ar = conn.getHeaderField("Accept-Ranges");
+                if (cr != null) extra.put("Content-Range", cr);
+                extra.put("Accept-Ranges", ar != null ? ar : "bytes");
+            } else {
+                extra.put("Cache-Control", "public, max-age=86400");
+            }
+
+            writeHeaders(out, status, status == 206 ? "Partial Content" : "OK", contentType, contentLength, extra);
+            InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            if (in != null) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) {
+                    out.write(buf, 0, n);
+                }
+                in.close();
+            }
+            out.flush();
+        } catch (Exception err) {
+            try {
+                sendJson(out, 502, "{\"error\":\"Upstream media stream failed\"}");
+            } catch (Exception ignored) {}
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static void sendJson(OutputStream out, int status, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        writeHeaders(out, status, status == 200 ? "OK" : "Error", "application/json; charset=utf-8", bytes.length, null);
+        out.write(bytes);
+        out.flush();
+    }
+
+    private static void writeHeaders(
+        OutputStream out,
+        int status,
+        String reason,
+        String contentType,
+        long contentLength,
+        Map<String, String> extra
+    ) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        sb.append("HTTP/1.1 ").append(status).append(' ').append(reason).append("\r\n");
+        sb.append("Access-Control-Allow-Origin: *\r\n");
+        sb.append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n");
+        sb.append("Access-Control-Allow-Headers: Content-Type, Range, X-Aether-Session\r\n");
+        sb.append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\n");
+        if (contentType != null) sb.append("Content-Type: ").append(contentType).append("\r\n");
+        if (contentLength >= 0) sb.append("Content-Length: ").append(contentLength).append("\r\n");
+        if (extra != null) {
+            for (Map.Entry<String, String> e : extra.entrySet()) {
+                sb.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
+            }
+        }
+        sb.append("Connection: close\r\n\r\n");
+        out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+    }
+}

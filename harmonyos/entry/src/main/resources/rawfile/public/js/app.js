@@ -6,10 +6,15 @@ import { renderQrToCanvas } from './qrcode-mini.js';
 import {
   DEFAULT_PUBLIC_GATEWAY,
   GATEWAY_STORAGE_KEY,
+  ensureLocalProxyReady,
+  getNativeLocalProxyBase,
   isNativeCapacitorApp,
   normalizeGatewayUrl,
   resolveGatewayBase,
+  resolveMediaBase,
+  shouldUseMobileDirectMode,
 } from './runtime-config.js';
+import { createMobileDirectEngine } from './mobile-direct-engine.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -55,20 +60,43 @@ function getGatewayBase() {
 }
 
 function apiUrl(path) {
+  const raw = String(path || '');
+  if (!raw.startsWith('/api/')) return path;
+  if (raw.startsWith('/api/proxy/')) {
+    const mediaBase = resolveMediaBase();
+    if (mediaBase) return `${mediaBase}${raw}`;
+    if (shouldUseMobileDirectMode()) {
+      // HarmonyOS ArkWeb without loopback proxy: load direct HTTPS cover/audio URL cleanly
+      try {
+        const u = new URL(raw, 'https://aether.local');
+        const direct = u.searchParams.get('url');
+        if (direct) return direct;
+      } catch {
+        // fallback
+      }
+    }
+    return raw;
+  }
   const base = getGatewayBase();
-  if (!base || !String(path).startsWith('/api/')) return path;
-  return `${base}${path}`;
+  if (!base) return raw;
+  return `${base}${raw}`;
 }
 
-// Seamlessly route relative /api/* fetches to configured remote gateway & attach isolated session token
+// Seamlessly route relative /api/* fetches:
+// 1. Native Mobile (Android/iOS/HarmonyOS) without custom gateway -> Built-in Standalone Direct Engine (zero server!)
+// 2. Desktop Electron / Cloud Web / Custom Remote Gateway -> HTTP Gateway with isolated session token
 const _origFetch = window.fetch.bind(window);
-window.fetch = (input, init) => {
+const _mobileProxyReady = ensureLocalProxyReady(_origFetch).catch(() => '');
+const _mobileDirectEngine = createMobileDirectEngine({
+  rawFetch: _origFetch,
+  getLocalProxyBase: getNativeLocalProxyBase,
+});
+
+window.fetch = async (input, init) => {
   if (typeof input === 'string' && input.startsWith('/api/')) {
-    const base = getGatewayBase();
-    if (!base && isNativeCapacitorApp()) {
-      return Promise.reject(
-        new Error('请先点右上角「三平台账号」→ 滑到底部填入音乐网关地址（如 http://10.6.41.32:3920 或你的公网 HTTPS 网址）')
-      );
+    if (shouldUseMobileDirectMode()) {
+      await _mobileProxyReady;
+      return _mobileDirectEngine.handleApiRequest(input, init);
     }
     const nextInit = { ...(init || {}) };
     const headers = new Headers(nextInit.headers || {});
@@ -1178,7 +1206,10 @@ function applyServerState(srv) {
   if (badge) {
     const mode = srv.serverMode || {};
     const gwLabel = getGatewayBase() || window.location.origin;
-    if (mode.multiUser) {
+    if (mode.directMobile) {
+      badge.classList.add('isolated');
+      badge.textContent = '📱 手机直连互联网模式 · 免电脑/免服务器，登录态仅存本机';
+    } else if (mode.multiUser) {
       badge.classList.add('isolated');
       badge.textContent = `🛡 云端多用户隔离模式 · 账号仅当前设备可见，互不串号 (${gwLabel})`;
     } else {
@@ -1949,7 +1980,9 @@ function bindEvents() {
       const targetLabel = val || DEFAULT_PUBLIC_GATEWAY || window.location.origin;
       try {
         const health = await fetch('/api/health').then((r) => r.json());
-        if (health?.ok) {
+        if (health?.directMobile) {
+          showToast('📱 已切换回手机直连互联网模式（免电脑/免服务器）');
+        } else if (health?.ok) {
           showToast(`✅ 网关连通成功: ${targetLabel}`);
         } else {
           showToast(`已保存网关: ${targetLabel}`);

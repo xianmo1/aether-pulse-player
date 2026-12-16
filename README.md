@@ -34,30 +34,28 @@
 ## 下载桌面安装版与 iOS 适配版
 
 ### Windows x64 桌面安装版
-前往 **[Releases](../../releases)** 下载最新安装包：
-- **`Aether-Pulse-Setup-1.0.0.exe`**：Windows 安装向导版（支持自定义安装目录、桌面与开始菜单快捷方式、系统托盘与全局媒体键）
-- **`Aether-Pulse-Portable-1.0.0.exe`**：Windows 免安装绿色便携版
+前往 **[Releases](../../releases)** 下载最新 `v1.1.0` 安装包（内置本地三平台引擎，打开即用）：
+- **`Aether-Pulse-Setup-1.1.0.exe`**：Windows 安装向导版（支持自定义安装目录、桌面与开始菜单快捷方式、系统托盘与全局媒体键）
+- **`Aether-Pulse-Portable-1.1.0.exe`**：Windows 免安装绿色便携版
 
 ### macOS 原生桌面版（Apple Silicon M1–M4 & Intel）
 前往 **[Releases](../../releases)** 下载 macOS 安装包（原生红黄绿交通灯融入液态玻璃顶栏、`under-window` 磨砂透底、菜单栏托盘、Dock 唤起、全屏悬浮歌词与本地独立三平台音乐网关）：
-- **Apple Silicon（M1 / M2 / M3 / M4）**：`Aether-Pulse-1.0.0-mac-arm64.dmg`（或 `.zip`）
-- **Intel Mac**：`Aether-Pulse-1.0.0-mac-x64.dmg`（或 `.zip`）
+- **Apple Silicon（M1 / M2 / M3 / M4）**：`Aether-Pulse-1.1.0-mac-arm64.dmg`（或 `.zip`）
+- **Intel Mac**：`Aether-Pulse-1.1.0-mac-x64.dmg`（或 `.zip`）
 - 首次打开若 macOS 提示“无法验证开发者”，将应用拖入「应用程序」后在终端执行 `xattr -cr "/Applications/Aether Pulse.app"` 即可正常启动。
 
-### Android & 鸿蒙（HarmonyOS）适配版
-前往 **[Releases](../../releases)** 下载安装包：
-- **Android 8+ & 鸿蒙 HarmonyOS 2 / 3 / 4（一步直装）**：下载 **`Aether-Pulse-Android-HarmonyOS-1.0.0.apk`** 直接安装到手机（已签名、沉浸式全面屏、自适应桌面图标、锁屏/通知栏播控、返回键退后台不中断音乐、自动补全网关 `http://`）。
-- **纯血鸿蒙 HarmonyOS NEXT（鸿蒙 5.0+ / API 12+）**：仓库内置完整 Stage Model ArkTS 原生工程 [`harmonyos/`](harmonyos/)（支持 `ArkWeb`、`audioPlayback` 后台播放与 `AvoidArea` 沉浸安全区），运行 `npm run harmony:sync` 同步前端资源后用 **DevEco Studio** 打开即可一键真机运行或打包 `.hap`（也可下载 Release 中的 `Aether-Pulse-HarmonyOS-NEXT-Project-1.0.0.zip`）。
+### Android & 鸿蒙（HarmonyOS）手机直连版（v1.1.0 免电脑/免服务器！）
+前往 **[Releases](../../releases)** 下载安装包（**内置纯 JS 三平台直连引擎 + 本机回环流媒体代理，装完直接用手机 4G/5G/Wi-Fi 搜歌听歌、出鼓点粒子，无需配置网关**）：
+- **Android 8+ & 鸿蒙 HarmonyOS 2 / 3 / 4（一步直装）**：下载 **`Aether-Pulse-Android-HarmonyOS-1.1.0.apk`** 直接安装到手机（已签名、沉浸式全面屏、自适应桌面图标、锁屏/通知栏播控、返回键退后台不中断音乐）。
+- **纯血鸿蒙 HarmonyOS NEXT（鸿蒙 5.0+ / API 12+）**：仓库内置完整 Stage Model ArkTS 原生工程 [`harmonyos/`](harmonyos/)（内置 `@kit.NetworkKit` 原生直连桥接、`audioPlayback` 后台播放与 `AvoidArea` 沉浸安全区），运行 `npm run harmony:sync` 后用 **DevEco Studio** 打开即可一键真机运行或打包 `.hap`（也可下载 Release 中的 `Aether-Pulse-HarmonyOS-NEXT-Project-1.1.0.zip`）。
 
-### iOS / iPadOS 适配版（原生 Capacitor Xcode 工程 + iOS PWA）
-本仓库已完整适配 iOS 端（灵动岛 / 底部安全区、纵向全出血动态专辑封面 + 3D 浮动歌词、触控滑动切歌、滑出式 Apple 液态玻璃底栏、锁屏与灵动岛 `MediaSession`、`AVAudioSession` 后台锁屏播放、远程/局域网网关配置）：
+### iOS / iPadOS 手机直连版（v1.1.0 免网关 + TestFlight CI + PWA）
+本仓库已完整适配 iOS 端（**v1.1.0 起内置原生 Swift 回环代理 + 三平台直连引擎，装完直接用手机流量/Wi-Fi 搜歌听歌，无需连接电脑或填写网关**；灵动岛/底部安全区、纵向全出血动态专辑封面 + 3D 浮动歌词、触控滑动切歌、滑出式液态玻璃底栏、锁屏/灵动岛 `MediaSession`、`AVAudioSession` 后台锁屏播放）：
 
-1. **零门槛即刻在 iPhone 上使用（无需开发者账号，推荐）**：
-   - 在电脑执行 `npm run start:lan` 启动局域网网关（监听 `0.0.0.0:3920`）；
-   - iPhone 与电脑连接同一 Wi-Fi，用 Safari 打开 `http://<你的电脑局域网IP>:3920`，点击底部 **分享 → 添加到主屏幕**，即可获得全屏无地址栏的液态玻璃 iOS 客户端体验。
-2. **原生 iOS `.ipa` 侧载安装（AltStore / SideStore / TrollStore）**：
-   - 推送 `ios-v*` 标签或在 GitHub Actions 运行 `Build iOS IPA & TestFlight`，自动在 `macos-latest` 编译出原生 `Aether-Pulse-iOS-unsigned.ipa`（内置 `ios/App/App.xcodeproj` 与 `1024px` App Store 合规图标），下载后可通过 AltStore / SideStore / Sideloadly 安装到 iPhone。
-   - 在 iOS 原生 App 内打开顶部 **「三平台账号」→「iOS / 远程音乐网关地址」** 填入局域网电脑或云端网关地址即可畅听网易云 / QQ / 酷狗（不填网关也可离线畅玩内置实时合成器演示曲与 iOS 文件 App 导入的本地音频/歌词）。
+1. **原生 iOS `.ipa` 侧载安装（推荐，手机直接联网使用）**：
+   - 前往 **[Releases](../../releases)** 下载 `Aether-Pulse-iOS-1.1.0-unsigned.ipa`，通过 Sideloadly / AltStore / SideStore / TrollStore 装到 iPhone 后直接打开搜歌播放（账号登录态独立存在手机本地，也保留了可选远程网关入口）。
+2. **Safari PWA 零安装体验**：
+   - 部署公网云端版或电脑运行 `npm run start:lan`，用 iPhone Safari 打开后点击「**分享 → 添加到主屏幕**」即可全屏使用。
 3. **自动发布到你自己的 Apple TestFlight（需 Apple Developer Program 账号）**：
    - 在本 GitHub 仓库的 **Settings → Secrets and variables → Actions** 中添加以下 7 个签名与 App Store Connect 密钥后，推送 `ios-v*` 标签或手动运行 `Build iOS IPA & TestFlight` 即可自动签名并上传至你的 TestFlight：
      - `APPLE_TEAM_ID`（Apple 开发者 Team ID）

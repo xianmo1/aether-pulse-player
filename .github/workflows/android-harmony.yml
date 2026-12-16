@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - 'android-v*'
-      - 'v*'
   workflow_dispatch:
     inputs:
       public_gateway_url:
@@ -101,10 +100,11 @@ jobs:
           AETHER_KEY_PASS="$KEY_PASS" \
           ./gradlew assembleRelease --no-daemon
 
+          VER=$(node -p "require('./package.json').version")
           cd ..
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/Aether-Pulse-Android-HarmonyOS-1.0.0.apk
-          zip -r -q dist/Aether-Pulse-HarmonyOS-NEXT-Project-1.0.0.zip harmonyos
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Aether-Pulse-Android-HarmonyOS-${VER}.apk"
+          zip -r -q "dist/Aether-Pulse-HarmonyOS-NEXT-Project-${VER}.zip" harmonyos
           ls -lh dist/
 
       - name: Upload Android & HarmonyOS Artifacts

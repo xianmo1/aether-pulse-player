@@ -1,4 +1,4 @@
-name: Build Desktop Release
+name: Build Full-Platform Release
 
 on:
   push:
@@ -28,16 +28,8 @@ jobs:
       - name: Upload Windows Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Aether-Pulse-Windows-x64
+          name: release-windows
           path: |
-            dist/Aether-Pulse-Setup-*.exe
-            dist/Aether-Pulse-Portable-*.exe
-      - name: Publish Windows Assets to GitHub Release
-        uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
-        with:
-          name: Aether Pulse ${{ github.ref_name }} — Apple 液态玻璃星云粒子桌面音乐播放器
-          files: |
             dist/Aether-Pulse-Setup-*.exe
             dist/Aether-Pulse-Portable-*.exe
 
@@ -59,33 +51,150 @@ jobs:
       - name: Upload macOS Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Aether-Pulse-macOS-arm64-x64
+          name: release-macos
           path: |
             dist/Aether-Pulse-*-mac-*.dmg
             dist/Aether-Pulse-*-mac-*.zip
-      - name: Publish macOS Assets to GitHub Release
-        uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
+
+  build-ios:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-latest
+    env:
+      BUNDLE_ID: com.aetherpulse.ios
+      SCHEME: App
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: Aether Pulse ${{ github.ref_name }} — macOS 原生液态玻璃桌面版 (Apple Silicon & Intel)
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate App Icon & Sync Capacitor iOS
+        run: |
+          npm run icon
+          npx cap sync ios
+      - name: Build Unsigned Sideloadable iOS IPA (Standalone Direct-Internet Edition)
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/derived \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          mkdir -p build/Payload
+          cp -R build/derived/Build/Products/Release-iphoneos/App.app build/Payload/App.app
+          cd build
+          zip -r -q "Aether-Pulse-iOS-${VER}-unsigned.ipa" Payload
+          ls -lh "Aether-Pulse-iOS-${VER}-unsigned.ipa"
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: ios/App/build/Aether-Pulse-iOS-*-unsigned.ipa
+
+  build-android-harmony:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Accept Android SDK Licenses
+        run: |
+          SDK_MGR="$(command -v sdkmanager || echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager")"
+          if [ ! -x "$SDK_MGR" ]; then
+            SDK_MGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          yes | "$SDK_MGR" --licenses > /dev/null || true
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Icons & Sync Android + HarmonyOS NEXT Assets
+        run: |
+          npm run android:sync
+          npm run harmony:sync
+      - name: Build Signed Android / HarmonyOS APK & HarmonyOS NEXT Project
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          KEYSTORE_PATH="$RUNNER_TEMP/aether-release.jks"
+          KS_PASS="${ANDROID_KEYSTORE_PASS:-aetherpulse2026}"
+          KEY_ALIAS="${ANDROID_KEY_ALIAS:-aetherpulse}"
+          KEY_PASS="${ANDROID_KEY_PASS:-aetherpulse2026}"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=Aether Pulse, OU=Music, O=Aether Pulse, L=Shanghai, C=CN"
+          fi
+          cd android
+          chmod +x gradlew
+          AETHER_KEYSTORE_PATH="$KEYSTORE_PATH" \
+          AETHER_KEYSTORE_PASS="$KS_PASS" \
+          AETHER_KEY_ALIAS="$KEY_ALIAS" \
+          AETHER_KEY_PASS="$KEY_PASS" \
+          ./gradlew assembleRelease --no-daemon
+          cd ..
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Aether-Pulse-Android-HarmonyOS-${VER}.apk"
+          zip -r -q "dist/Aether-Pulse-HarmonyOS-NEXT-Project-${VER}.zip" harmonyos
+          ls -lh dist/
+      - name: Upload Android & HarmonyOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android-harmony
+          path: |
+            dist/Aether-Pulse-Android-HarmonyOS-*.apk
+            dist/Aether-Pulse-HarmonyOS-NEXT-Project-*.zip
+
+  publish-release:
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    needs: [build-windows, build-macos, build-ios, build-android-harmony]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: List Release Assets
+        run: ls -lh release-assets/
+      - name: Publish Unified Full-Platform GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Aether Pulse ${{ github.ref_name }} — 全平台发布（移动端独立直连免网关！）
+          make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} macOS 原生液态玻璃桌面版
+            ### Aether Pulse ${{ github.ref_name }} 全平台重大更新：手机端独立直连互联网！
 
-            - **Apple Silicon（M1/M2/M3/M4）与 Intel 双架构原生打包**：同时提供 `.dmg` 拖拽安装镜像与 `.zip` 免挂载压缩包。
-            - **macOS 原生窗口与系统体验**：原生红黄绿交通灯融入液态玻璃顶栏、原生 `under-window` 磨砂透底、`Cmd+C / Cmd+V / Cmd+Q` 标准菜单栏、菜单栏托盘快捷切歌、Dock 隐藏/唤起生命周期与全屏桌面悬浮歌词。
-            - **全功能三平台音乐引擎**：内置本地网关独立保存你的网易云音乐 / QQ音乐 / 酷狗音乐登录态，支持 89K+ 星芒粒子宇宙、嵌入式动态封面、Apple 液态玻璃调节、5 档音质无缝切换与三平台智能换源。
+            - **Android / iOS / 鸿蒙手机端免配置开箱即用**：内置纯 JS 零依赖三平台直连引擎（网易云 WEAPI/EAPI、QQ `musicu.fcg`、酷狗签名与 KRC 逐字歌词解密）+ 手机内置本机回环流媒体代理（Android `LocalMediaProxy.java` / iOS `LocalMediaProxy` / 鸿蒙 NEXT `ArkTS NetworkKit` 桥接），**装上 App 直接用手机 4G/5G/Wi-Fi 搜歌、看动态封面、听无损、出实时鼓点星芒粒子，无需连接电脑、无需部署云服务器**！
+            - **完整三平台曲库与歌单体验**：支持网易云音乐、QQ音乐、酷狗音乐三平台聚合搜索、榜单、专辑搜索与整张专辑播放、热门歌单发现、个人自建播放列表增删改查、5 档音质无缝切换与三平台智能换源。
+            - **Apple 液态玻璃材质 & 89K+ 通透星芒粒子**：支持「清透 / 标准 / 雾面」与玻璃强度/透明度滑杆调节、全出血嵌入式动态专辑封面、8 种 3D 粒子宇宙实时变形与 3D 空间浮动歌词。
 
-            ### 下载说明（macOS）
-            - **M1 / M2 / M3 / M4 芯片 Mac（推荐）**：下载 `Aether-Pulse-1.0.0-mac-arm64.dmg`（或 `.zip`）
-            - **Intel 芯片 Mac**：下载 `Aether-Pulse-1.0.0-mac-x64.dmg`（或 `.zip`）
-
-            ### 首次打开提示（未公证开源构建）
-            由于本开源版暂未使用付费 Apple Developer ID 公证，首次将 `Aether Pulse.app` 拖入「应用程序」后若 macOS 提示“无法验证开发者”或“已损坏”，请任选其一即可正常打开：
-            1. 终端执行一次解除隔离属性：
-               ```bash
-               xattr -cr "/Applications/Aether Pulse.app"
-               ```
-            2. 或前往 **系统设置 → 隐私与安全性** 底部点击「**仍要打开**」。
-          files: |
-            dist/Aether-Pulse-*-mac-*.dmg
-            dist/Aether-Pulse-*-mac-*.zip
+            ### 各平台下载说明
+            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：下载 `Aether-Pulse-Android-HarmonyOS-1.1.0.apk` 一步直装（已签名、免网关直连）。
+            - **iOS / iPadOS**：下载 `Aether-Pulse-iOS-1.1.0-unsigned.ipa` 通过 Sideloadly / AltStore / SideStore / TrollStore 侧载安装（装完直接用手机网络搜歌听歌，无需填网关）。
+            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：下载 `Aether-Pulse-HarmonyOS-NEXT-Project-1.1.0.zip` 用 DevEco Studio 打开运行或打包 `.hap`（内置 `@kit.NetworkKit` 原生直连桥接）。
+            - **Windows x64**：下载 `Aether-Pulse-Setup-1.1.0.exe`（安装版）或 `Aether-Pulse-Portable-1.1.0.exe`（绿色便携版）。
+            - **macOS**：M1–M4 芯片下载 `Aether-Pulse-1.1.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.1.0-mac-x64.dmg`（首次打开若拦截执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
+          files: release-assets/*
