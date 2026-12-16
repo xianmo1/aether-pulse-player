@@ -1387,7 +1387,7 @@ export function createMobileDirectEngine({
 
     try {
       if (pathname === '/api/health') {
-        return jsonResponse({ ok: true, name: 'Aether Pulse Direct Mobile Engine', version: '1.1.0', directMobile: true });
+        return jsonResponse({ ok: true, name: 'Aether Pulse Direct Mobile Engine', version: '1.2.0', directMobile: true });
       }
       if (pathname === '/api/state' && method === 'GET') {
         return jsonResponse(safeStateView(loadStore()));

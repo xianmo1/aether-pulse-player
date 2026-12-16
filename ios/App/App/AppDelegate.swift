@@ -161,7 +161,7 @@ final class LocalMediaProxy {
             sendJSON(connection: connection, status: 200, object: [
                 "ok": true,
                 "mode": "ios-local-proxy",
-                "version": "1.1.0"
+                "version": "1.2.0"
             ])
             return
         }

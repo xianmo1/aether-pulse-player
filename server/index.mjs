@@ -404,7 +404,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, {
         ok: true,
         name: 'Aether Pulse Gateway',
-        version: '1.1.0',
+        version: '1.2.0',
         multiUser,
       });
     }

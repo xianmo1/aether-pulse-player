@@ -24,7 +24,7 @@
 - **Windows 桌面版专属**：原生透明无边框置顶悬浮歌词窗，支持自由拖动、字号调节、切歌控制与一键**鼠标穿透锁定**（托盘菜单随时解锁）。
 
 ### 5. 网易云音乐 & QQ音乐 & 酷狗音乐三平台关联 + 播放栏 5 档音质切换
-- **三平台聚合搜索 & 热门榜单**：一键检索网易云、QQ音乐、酷狗音乐曲库，内置三平台榜单（含酷狗 TOP500 / 飙升榜），支持粘贴任意歌单链接/ID 导入。
+- **三平台聚合搜索、整专播放、热门歌单与自建播放列表（v1.2.0）**：一键检索网易云、QQ音乐、酷狗音乐曲库与专辑，支持整张专辑一键播放、三平台歌单发现/搜索/链接导入，以及跨平台个人自定义播放列表增删改查与排序。
 - **三平台账号关联中心**：支持网易云 App 扫码 / Cookie、QQ 扫码 / QQ 号 & Cookie、酷狗 App 扫码 / UserID & Token 绑定，并均支持接入外部自建 API 服务。
 - **播放栏实时音质切换**：支持 `超清母带 / 环绕` · `Hi-Res` · `SQ 无损 FLAC` · `HQ 极高 320k` · `标准 128k` 五档切换，自动向下兼容并在原播放进度无缝续播。
 - **三平台智能音源互补 + 本地拖拽**：单平台版权/VIP 受限时自动尝试另两个平台音源无缝续播；支持直接拖拽本地 `.mp3 / .flac / .wav` 与 `.lrc` 文件播放。
@@ -34,26 +34,26 @@
 ## 下载桌面安装版与 iOS 适配版
 
 ### Windows x64 桌面安装版
-前往 **[Releases](../../releases)** 下载最新 `v1.1.0` 安装包（内置本地三平台引擎，打开即用）：
-- **`Aether-Pulse-Setup-1.1.0.exe`**：Windows 安装向导版（支持自定义安装目录、桌面与开始菜单快捷方式、系统托盘与全局媒体键）
-- **`Aether-Pulse-Portable-1.1.0.exe`**：Windows 免安装绿色便携版
+前往 **[Releases](../../releases)** 下载最新 `v1.2.0` 安装包（内置本地三平台引擎，打开即用）：
+- **`Aether-Pulse-Setup-1.2.0.exe`**：Windows 安装向导版（支持自定义安装目录、桌面与开始菜单快捷方式、系统托盘与全局媒体键）
+- **`Aether-Pulse-Portable-1.2.0.exe`**：Windows 免安装绿色便携版
 
 ### macOS 原生桌面版（Apple Silicon M1–M4 & Intel）
 前往 **[Releases](../../releases)** 下载 macOS 安装包（原生红黄绿交通灯融入液态玻璃顶栏、`under-window` 磨砂透底、菜单栏托盘、Dock 唤起、全屏悬浮歌词与本地独立三平台音乐网关）：
-- **Apple Silicon（M1 / M2 / M3 / M4）**：`Aether-Pulse-1.1.0-mac-arm64.dmg`（或 `.zip`）
-- **Intel Mac**：`Aether-Pulse-1.1.0-mac-x64.dmg`（或 `.zip`）
+- **Apple Silicon（M1 / M2 / M3 / M4）**：`Aether-Pulse-1.2.0-mac-arm64.dmg`（或 `.zip`）
+- **Intel Mac**：`Aether-Pulse-1.2.0-mac-x64.dmg`（或 `.zip`）
 - 首次打开若 macOS 提示“无法验证开发者”，将应用拖入「应用程序」后在终端执行 `xattr -cr "/Applications/Aether Pulse.app"` 即可正常启动。
 
-### Android & 鸿蒙（HarmonyOS）手机直连版（v1.1.0 免电脑/免服务器！）
-前往 **[Releases](../../releases)** 下载安装包（**内置纯 JS 三平台直连引擎 + 本机回环流媒体代理，装完直接用手机 4G/5G/Wi-Fi 搜歌听歌、出鼓点粒子，无需配置网关**）：
-- **Android 8+ & 鸿蒙 HarmonyOS 2 / 3 / 4（一步直装）**：下载 **`Aether-Pulse-Android-HarmonyOS-1.1.0.apk`** 直接安装到手机（已签名、沉浸式全面屏、自适应桌面图标、锁屏/通知栏播控、返回键退后台不中断音乐）。
-- **纯血鸿蒙 HarmonyOS NEXT（鸿蒙 5.0+ / API 12+）**：仓库内置完整 Stage Model ArkTS 原生工程 [`harmonyos/`](harmonyos/)（内置 `@kit.NetworkKit` 原生直连桥接、`audioPlayback` 后台播放与 `AvoidArea` 沉浸安全区），运行 `npm run harmony:sync` 后用 **DevEco Studio** 打开即可一键真机运行或打包 `.hap`（也可下载 Release 中的 `Aether-Pulse-HarmonyOS-NEXT-Project-1.1.0.zip`）。
+### Android & 鸿蒙（HarmonyOS）手机直连版（v1.2.0 免电脑/免服务器！）
+前往 **[Releases](../../releases)** 下载安装包（**内置纯 JS 三平台直连引擎 + 本机回环流媒体代理，装完直接用手机 4G/5G/Wi-Fi 搜歌、听整专、逛三平台歌单、管理自定义播放列表，无需配置网关**）：
+- **Android 8+ & 鸿蒙 HarmonyOS 2 / 3 / 4（一步直装）**：下载 **`Aether-Pulse-Android-HarmonyOS-1.2.0.apk`** 直接安装到手机（已签名、沉浸式全面屏、自适应桌面图标、锁屏/通知栏播控、返回键退后台不中断音乐）。
+- **纯血鸿蒙 HarmonyOS NEXT（鸿蒙 5.0+ / API 12+）**：仓库内置完整 Stage Model ArkTS 原生工程 [`harmonyos/`](harmonyos/)（内置 `@kit.NetworkKit` 原生直连桥接、`audioPlayback` 后台播放与 `AvoidArea` 沉浸安全区），运行 `npm run harmony:sync` 后用 **DevEco Studio** 打开即可一键真机运行或打包 `.hap`（也可下载 Release 中的 `Aether-Pulse-HarmonyOS-NEXT-Project-1.2.0.zip`）。
 
-### iOS / iPadOS 手机直连版（v1.1.0 免网关 + TestFlight CI + PWA）
-本仓库已完整适配 iOS 端（**v1.1.0 起内置原生 Swift 回环代理 + 三平台直连引擎，装完直接用手机流量/Wi-Fi 搜歌听歌，无需连接电脑或填写网关**；灵动岛/底部安全区、纵向全出血动态专辑封面 + 3D 浮动歌词、触控滑动切歌、滑出式液态玻璃底栏、锁屏/灵动岛 `MediaSession`、`AVAudioSession` 后台锁屏播放）：
+### iOS / iPadOS 手机直连版（v1.2.0 免网关 + TestFlight CI + PWA）
+本仓库已完整适配 iOS 端（**内置原生 Swift 回环代理 + 三平台直连引擎，装完直接用手机流量/Wi-Fi 搜歌听歌、整专播放与管理歌单，无需连接电脑或填写网关**；灵动岛/底部安全区、纵向全出血动态专辑封面 + 3D 浮动歌词、触控滑动切歌、滑出式液态玻璃底栏、锁屏/灵动岛 `MediaSession`、`AVAudioSession` 后台锁屏播放）：
 
 1. **原生 iOS `.ipa` 侧载安装（推荐，手机直接联网使用）**：
-   - 前往 **[Releases](../../releases)** 下载 `Aether-Pulse-iOS-1.1.0-unsigned.ipa`，通过 Sideloadly / AltStore / SideStore / TrollStore 装到 iPhone 后直接打开搜歌播放（账号登录态独立存在手机本地，也保留了可选远程网关入口）。
+   - 前往 **[Releases](../../releases)** 下载 `Aether-Pulse-iOS-1.2.0-unsigned.ipa`，通过 Sideloadly / AltStore / SideStore / TrollStore 装到 iPhone 后直接打开搜歌播放（账号与自建歌单独立存在手机本地，也保留了可选远程网关入口）。
 2. **Safari PWA 零安装体验**：
    - 部署公网云端版或电脑运行 `npm run start:lan`，用 iPhone Safari 打开后点击「**分享 → 添加到主屏幕**」即可全屏使用。
 3. **自动发布到你自己的 Apple TestFlight（需 Apple Developer Program 账号）**：
