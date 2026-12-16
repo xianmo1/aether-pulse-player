@@ -255,7 +255,27 @@
       <div class="section-head">
         <span class="eyebrow">FREE & OPEN SOURCE · <span id="dlVersionTag">v1.2.0</span></span>
         <h2>选择你的设备，立即体验星云律动</h2>
-        <p id="osDetectHint">全部版本均免费开源、开箱直连互联网，点击即可从 GitHub Releases 高速下载。</p>
+        <p id="osDetectHint">全部版本均免费开源、开箱直连互联网，已内置中国大陆直连加速线路与 GitHub 原源一键切换。</p>
+      </div>
+
+      <!-- China Accelerated Mirror & Direct Route Switcher -->
+      <div class="glass-card route-switcher" id="routeSwitcher">
+        <div class="route-head">
+          <div class="route-title-wrap">
+            <span class="route-badge">⚡ 下载线路</span>
+            <span class="route-status" id="routeStatusText">当前已自动优选：🇨🇳 国内直连加速（gh-proxy）</span>
+          </div>
+          <button type="button" class="mini-pill" id="btnPingRoutes">测速优选节点</button>
+        </div>
+        <div class="route-pills" id="routePills">
+          <button type="button" class="ctrl-pill active" data-route="ghproxy">🇨🇳 国内加速 1（gh-proxy）</button>
+          <button type="button" class="ctrl-pill" data-route="edgeone">🇨🇳 腾讯 EdgeOne 节点</button>
+          <button type="button" class="ctrl-pill" data-route="hk">🇭🇰 香港高速节点</button>
+          <button type="button" class="ctrl-pill" data-route="ghfast">⚡ 备用加速（ghfast）</button>
+          <button type="button" class="ctrl-pill" data-route="ddlc">⚡ 备用加速 2（ddlc）</button>
+          <button type="button" class="ctrl-pill" data-route="direct">🌐 GitHub 官方原源</button>
+        </div>
+        <p class="route-tip">提示：中国大陆用户无需代理即可使用「国内加速」满速下载全部安装包；如某条公益节点偶发限流，点击上方任意其他节点即可瞬间切换所有下载按钮。</p>
       </div>
 
       <div class="download-grid">

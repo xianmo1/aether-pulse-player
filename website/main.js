@@ -328,7 +328,45 @@
   strengthRange?.addEventListener('input', () => applyLiquidGlass(strengthRange.value, opacityRange.value, 'custom'));
   opacityRange?.addEventListener('input', () => applyLiquidGlass(strengthRange.value, opacityRange.value, 'custom'));
 
-  // ==================== 3. SMART OS DETECTION & GUIDE TABS ====================
+  // ==================== 3. DOWNLOAD ACCELERATION MIRRORS & SMART OS DETECTION ====================
+  const DOWNLOAD_ROUTES = {
+    ghproxy: { label: '🇨🇳 国内加速 1（gh-proxy）', prefix: 'https://gh-proxy.com/' },
+    edgeone: { label: '🇨🇳 腾讯 EdgeOne 节点', prefix: 'https://edgeone.gh-proxy.com/' },
+    hk: { label: '🇭🇰 香港高速节点', prefix: 'https://hk.gh-proxy.com/' },
+    ghfast: { label: '⚡ 备用加速（ghfast）', prefix: 'https://ghfast.top/' },
+    ddlc: { label: '⚡ 备用加速 2（ddlc）', prefix: 'https://gh.ddlc.top/' },
+    direct: { label: '🌐 GitHub 官方原源', prefix: '' },
+  };
+
+  function isLikelyMainlandChina() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      const lang = (navigator.language || '').toLowerCase();
+      return /shanghai|chongqing|harbin|urumqi|beijing/i.test(tz) || lang === 'zh-cn';
+    } catch {
+      return true;
+    }
+  }
+
+  let activeRouteKey = (() => {
+    try {
+      const saved = localStorage.getItem('aether_site_dl_route');
+      if (saved && DOWNLOAD_ROUTES[saved]) return saved;
+    } catch {}
+    return isLikelyMainlandChina() ? 'ghproxy' : 'direct';
+  })();
+  let currentVersionTag = FALLBACK_VERSION;
+
+  // Store canonical raw GitHub URLs on all asset buttons once
+  document.querySelectorAll('[data-asset]').forEach((el) => {
+    if (!el.dataset.rawUrl) el.dataset.rawUrl = el.getAttribute('href') || '';
+  });
+
+  function buildRouteUrl(rawUrl, routeKey = activeRouteKey) {
+    const cfg = DOWNLOAD_ROUTES[routeKey] || DOWNLOAD_ROUTES.direct;
+    return cfg.prefix ? `${cfg.prefix}${rawUrl}` : rawUrl;
+  }
+
   function detectOS() {
     const ua = navigator.userAgent || '';
     const plat = navigator.platform || '';
@@ -356,13 +394,85 @@
     android: { sel: '[data-asset="android-apk"]', label: '下载 Android & 鸿蒙直装 APK' },
     ios: { sel: '[data-asset="ios-ipa"]', label: '下载 iOS 原生直连 IPA' },
   };
-  function syncSmartCta(verTag) {
+
+  function syncSmartCta(verTag = currentVersionTag) {
+    currentVersionTag = verTag;
     const info = osPrimaryAsset[userOS] || osPrimaryAsset.windows;
     const linkEl = document.querySelector(info.sel);
     if (smartBtn && linkEl) smartBtn.href = linkEl.href;
-    if (smartLabel) smartLabel.textContent = `${info.label} (${verTag})`;
+    const suffix = activeRouteKey === 'direct' ? verTag : `${verTag} · 国内加速`;
+    if (smartLabel) smartLabel.textContent = `${info.label} (${suffix})`;
   }
-  syncSmartCta(FALLBACK_VERSION);
+
+  function applyDownloadRoute(routeKey, { announce = false } = {}) {
+    if (!DOWNLOAD_ROUTES[routeKey]) return;
+    activeRouteKey = routeKey;
+    try { localStorage.setItem('aether_site_dl_route', routeKey); } catch {}
+    document.querySelectorAll('[data-asset]').forEach((el) => {
+      if (el.dataset.rawUrl) el.href = buildRouteUrl(el.dataset.rawUrl, routeKey);
+    });
+    document.querySelectorAll('#routePills .ctrl-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.route === routeKey);
+    });
+    const stEl = document.getElementById('routeStatusText');
+    if (stEl) stEl.textContent = `当前下载线路：${DOWNLOAD_ROUTES[routeKey].label}`;
+    syncSmartCta(currentVersionTag);
+    if (announce) showToast(`已切换至：${DOWNLOAD_ROUTES[routeKey].label}`);
+  }
+
+  document.getElementById('routePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.ctrl-pill');
+    if (btn?.dataset.route) applyDownloadRoute(btn.dataset.route, { announce: true });
+  });
+
+  // Real-time browser latency probe across all mirror routes
+  document.getElementById('btnPingRoutes')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnPingRoutes');
+    if (btn) btn.textContent = '测速中...';
+    const probeTarget = 'https://raw.githubusercontent.com/xianmo1/aether-pulse-player/main/package.json';
+    const results = [];
+    await Promise.all(
+      Object.entries(DOWNLOAD_ROUTES).map(async ([key, cfg]) => {
+        const pill = document.querySelector(`#routePills .ctrl-pill[data-route="${key}"]`);
+        const t0 = performance.now();
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        try {
+          await fetch(`${cfg.prefix}${probeTarget}?_t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(timer);
+          const ms = Math.round(performance.now() - t0);
+          results.push({ key, ms });
+          if (pill) {
+            pill.querySelector('.ms-tag')?.remove();
+            const sp = document.createElement('span');
+            sp.className = 'ms-tag';
+            sp.textContent = `${ms}ms`;
+            pill.appendChild(sp);
+          }
+        } catch {
+          clearTimeout(timer);
+          if (pill) {
+            pill.querySelector('.ms-tag')?.remove();
+            const sp = document.createElement('span');
+            sp.className = 'ms-tag';
+            sp.style.color = '#fda4af';
+            sp.textContent = '超时';
+            pill.appendChild(sp);
+          }
+        }
+      })
+    );
+    if (btn) btn.textContent = '重新测速';
+    results.sort((a, b) => a.ms - b.ms);
+    if (results.length > 0) {
+      applyDownloadRoute(results[0].key);
+      showToast(`✅ 已自动切换至最快节点：${DOWNLOAD_ROUTES[results[0].key].label} (${results[0].ms}ms)`);
+    } else {
+      showToast('测速未收到响应，请手动切换线路或检查网络');
+    }
+  });
+
+  applyDownloadRoute(activeRouteKey);
 
   function switchGuide(key) {
     document.querySelectorAll('#guideTabs .guide-tab').forEach((t) => t.classList.toggle('active', t.dataset.guide === key));
@@ -416,7 +526,8 @@
         const asset = findAsset(re);
         const el = document.querySelector(`[data-asset="${key}"]`);
         if (asset?.browser_download_url && el) {
-          el.href = asset.browser_download_url;
+          el.dataset.rawUrl = asset.browser_download_url;
+          el.href = buildRouteUrl(asset.browser_download_url, activeRouteKey);
         }
       }
       syncSmartCta(tag);
