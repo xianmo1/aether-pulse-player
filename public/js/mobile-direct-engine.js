@@ -38,6 +38,20 @@ export const KUGOU_CHARTS = [
   { id: '31308', name: '酷狗华语新歌榜', platform: 'kugou' },
 ];
 
+export const KUWO_CHARTS = [
+  { id: '16', name: '免费热歌榜', platform: 'kuwo' },
+  { id: '93', name: '免费飙升榜', platform: 'kuwo' },
+  { id: '17', name: '免费新歌榜', platform: 'kuwo' },
+  { id: '158', name: '短视频热歌榜', platform: 'kuwo' },
+];
+
+export const AUDIUS_CHARTS = [
+  { id: 'all', name: 'Audius 全球免费热榜', platform: 'audius' },
+  { id: 'Electronic', name: 'Audius 电音律动', platform: 'audius' },
+  { id: 'Lo-Fi', name: 'Audius Lo-Fi 专注', platform: 'audius' },
+  { id: 'Ambient', name: 'Audius 氛围纯音', platform: 'audius' },
+];
+
 const DEFAULT_STORE = {
   netease: { cookie: '', apiBase: '', profile: null, updatedAt: null },
   qq: { cookie: '', uin: '', apiBase: '', profile: null, updatedAt: null },
@@ -147,7 +161,10 @@ export function createMobileDirectEngine({
         netease: NETEASE_CHARTS,
         qq: QQ_CHARTS,
         kugou: KUGOU_CHARTS,
+        kuwo: KUWO_CHARTS,
+        audius: AUDIUS_CHARTS,
       },
+      freeLibraries: ['kuwo', 'audius'],
     };
   }
 
@@ -279,7 +296,7 @@ export function createMobileDirectEngine({
     if (!raw || typeof raw !== 'object') return null;
     const platform = String(raw.platform || '').trim();
     const id = String(raw.id || '').trim();
-    if (!['netease', 'qq', 'kugou'].includes(platform) || !id || !raw.title) return null;
+    if (!['netease', 'qq', 'kugou', 'kuwo', 'audius'].includes(platform) || !id || !raw.title) return null;
     const uid = String(raw.uid || `${platform}:${id}`).slice(0, 160);
     return {
       uid,
@@ -1364,6 +1381,513 @@ export function createMobileDirectEngine({
     }));
   }
 
+  // ==================== FREE LIBRARY 1: KUWO DIRECT (NO LOGIN / NO VIP) ====================
+  function kwDecode(str = '') {
+    return String(str || '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/\\u0026/gi, '&')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function kwDecodeArtist(str = '') {
+    return String(str || '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/\\u0026/gi, ' / ')
+      .replace(/&amp;/gi, ' / ')
+      .replace(/&/g, ' / ')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&quot;/gi, '"')
+      .replace(/\s*\/\s*/g, ' / ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function kwParseLooseJson(rawText = '') {
+    const text = String(rawText || '').trim();
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch {
+      let out = '';
+      let inSingle = false;
+      let inDouble = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const prev = i > 0 ? text[i - 1] : '';
+        if (inSingle) {
+          if (ch === "'" && prev !== '\\') {
+            let j = i + 1;
+            while (j < text.length && /\s/.test(text[j])) j++;
+            const next = text[j] || '';
+            if (next === ':' || next === ',' || next === '}' || next === ']' || next === '') {
+              inSingle = false;
+              out += '"';
+            } else {
+              out += "'";
+            }
+          } else if (ch === '"') {
+            out += '\\"';
+          } else if (ch === '\\' && text[i + 1] === "'") {
+            out += "'";
+            i++;
+          } else {
+            out += ch;
+          }
+        } else if (inDouble) {
+          out += ch;
+          if (ch === '"' && prev !== '\\') inDouble = false;
+        } else if (ch === "'") {
+          inSingle = true;
+          out += '"';
+        } else {
+          if (ch === '"') inDouble = true;
+          out += ch;
+        }
+      }
+      try { return JSON.parse(out); } catch { return {}; }
+    }
+  }
+
+  function kwNormalizeImgHost(urlStr = '') {
+    return String(urlStr || '')
+      .trim()
+      .replace(/^http:/, 'https:')
+      .replace(/^https:\/\/img\d*\.(?:kwcdn|sycdn)\.kuwo\.cn\//i, 'https://img4.kuwo.cn/')
+      .replace(/\/star\/albumcover\/(?:120|240|300)\//, '/star/albumcover/500/');
+  }
+
+  function kwBuildCover(raw = '', artistFallback = '') {
+    const s = String(raw || '').trim();
+    if (s) {
+      if (s.startsWith('http://') || s.startsWith('https://')) {
+        return kwNormalizeImgHost(s);
+      }
+      const clean = s.replace(/^\/+/, '');
+      if (clean.startsWith('120/') || clean.startsWith('240/') || clean.startsWith('300/')) {
+        return `https://img4.kuwo.cn/star/albumcover/500/${clean.slice(4)}`;
+      }
+      if (clean.includes('/')) return `https://img4.kuwo.cn/star/albumcover/500/${clean}`;
+    }
+    const af = String(artistFallback || '').trim();
+    if (af) {
+      if (af.startsWith('http://') || af.startsWith('https://')) return kwNormalizeImgHost(af);
+      return `https://img4.kuwo.cn/star/starheads/500/${af.replace(/^(?:120|240|300)\//, '')}`;
+    }
+    return '';
+  }
+
+  function kwHeaders(extra = {}) {
+    return { 'User-Agent': DEFAULT_UA, Referer: 'https://www.kuwo.cn/', ...extra };
+  }
+
+  async function searchKuwo(keyword, { limit = 15 } = {}) {
+    const q = String(keyword || '').trim();
+    if (!q) return [];
+    const url =
+      `http://search.kuwo.cn/r.s?client=kt&all=${encodeURIComponent(q)}&pn=0&rn=${Math.min(40, limit)}` +
+      '&uid=794762570&ver=kwplayer_ar_9.2.2.1&vipver=1&show_copyright_off=1&newver=1&ft=music' +
+      '&cluster=0&strategy=2012&encoding=utf8&rformat=json&vermerge=1&mobi=1&issubtitle=1';
+    const r = await nativeHttp({ url, headers: kwHeaders() });
+    const data = kwParseLooseJson(r.text);
+    return (data?.abslist || [])
+      .map((s) => {
+        const id = String(s.MUSICRID || s.DC_TARGETID || s.id || '').replace(/^MUSIC_/i, '');
+        if (!id) return null;
+        return {
+          uid: `kuwo:${id}`,
+          platform: 'kuwo',
+          id,
+          albumId: String(s.ALBUMID || s.albumid || ''),
+          title: kwDecode(s.SONGNAME || s.NAME || '未知曲目'),
+          artist: kwDecodeArtist(s.ARTIST || '未知歌手'),
+          album: kwDecode(s.ALBUM || ''),
+          cover: kwBuildCover(s.web_albumpic_short || s.hts_MVPIC || s.pic, s.web_artistpic_short),
+          duration: Number(s.DURATION || 0),
+          vip: false,
+          freeSource: true,
+          fee: 0,
+        };
+      })
+      .filter(Boolean);
+  }
+
+  async function getKuwoCoverByRid(rid) {
+    const cleanId = String(rid || '').replace(/^MUSIC_/i, '').trim();
+    if (!cleanId) return '';
+    try {
+      const r = await nativeHttp({
+        url: `http://artistpicserver.kuwo.cn/pic.web?corp=kuwo&type=rid_pic&pictype=500&size=500&rid=${encodeURIComponent(cleanId)}`,
+        headers: kwHeaders(),
+        timeoutMs: 3500,
+      });
+      const txt = (r.text || '').trim();
+      if (txt.startsWith('http://') || txt.startsWith('https://')) return kwNormalizeImgHost(txt);
+    } catch { /* ignore */ }
+    return '';
+  }
+
+  async function getKuwoSongUrl(id, { quality = 'exhigh', needCover = false } = {}) {
+    const rid = String(id || '').replace(/^MUSIC_/i, '').trim();
+    if (!rid) return { url: '', br: 0, type: '', level: quality, isTrial: false };
+    const coverPromise = needCover ? getKuwoCoverByRid(rid) : Promise.resolve('');
+    const ladders = {
+      jymaster: ['2000kflac', '320kmp3', '192kmp3', '128kmp3'],
+      sky: ['2000kflac', '320kmp3', '192kmp3', '128kmp3'],
+      hires: ['2000kflac', '320kmp3', '192kmp3', '128kmp3'],
+      lossless: ['2000kflac', '320kmp3', '192kmp3', '128kmp3'],
+      exhigh: ['320kmp3', '2000kflac', '192kmp3', '128kmp3'],
+      higher: ['192kmp3', '320kmp3', '128kmp3'],
+      standard: ['128kmp3', '320kmp3'],
+    };
+    const ladder = ladders[quality] || ladders.exhigh;
+    for (const br of ladder) {
+      try {
+        const endpoint =
+          `https://nmobi.kuwo.cn/mobi.s?f=web&user=0&source=kwplayer_ar_5.1.0.0_B_jiakong_vh.apk` +
+          `&type=convert_url_with_sign&rid=${encodeURIComponent(rid)}&br=${encodeURIComponent(br)}`;
+        const { data } = await nativeJson({ url: endpoint, headers: kwHeaders(), timeoutMs: 9000 });
+        const d = data?.data;
+        if (d?.url && Number(d.bitrate || 0) >= 64 && Number(d.duration || 0) > 15) {
+          const kbps = Number(d.bitrate || 128);
+          const fmt = String(d.format || 'mp3').toLowerCase();
+          return {
+            url: String(d.url).replace(/^http:/, 'https:'),
+            br: kbps * 1000,
+            type: fmt,
+            level: fmt === 'flac' || kbps >= 900 ? 'lossless' : kbps >= 300 ? 'exhigh' : kbps >= 180 ? 'higher' : 'standard',
+            isTrial: false,
+            freeSource: true,
+            cover: await coverPromise,
+          };
+        }
+      } catch { /* next bitrate */ }
+    }
+    try {
+      const r = await nativeHttp({
+        url: `http://antiserver.kuwo.cn/anti.s?type=convert_url&rid=MUSIC_${encodeURIComponent(rid)}&format=mp3&response=url`,
+        headers: kwHeaders(),
+        timeoutMs: 8000,
+      });
+      const playUrl = (r.text || '').trim();
+      if (playUrl.startsWith('http://') || playUrl.startsWith('https://')) {
+        return { url: playUrl.replace(/^http:/, 'https:'), br: 128000, type: 'mp3', level: 'standard', isTrial: false, freeSource: true, cover: await coverPromise };
+      }
+    } catch { /* ignore */ }
+    return { url: '', br: 0, type: '', level: quality, isTrial: false, cover: await coverPromise };
+  }
+
+  async function getKuwoLyric(id) {
+    const rid = String(id || '').replace(/^MUSIC_/i, '').trim();
+    if (!rid) return { lrc: '', tlyric: '', yrc: '' };
+    const eps = [
+      `https://kuwo.cn/openapi/v1/www/lyric/getlyric?musicId=${encodeURIComponent(rid)}`,
+      `http://m.kuwo.cn/newh5/singles/songinfoandlrc?musicId=${encodeURIComponent(rid)}`,
+    ];
+    for (const url of eps) {
+      try {
+        const { data } = await nativeJson({ url, headers: kwHeaders({ Referer: 'https://m.kuwo.cn/' }), timeoutMs: 8000 });
+        const list = data?.data?.lrclist;
+        if (Array.isArray(list) && list.length > 0) {
+          const lrc = list
+            .map((row) => {
+              const sec = Math.max(0, Number(row.time || 0));
+              const m = Math.floor(sec / 60);
+              const s = (sec % 60).toFixed(2).padStart(5, '0');
+              return `[${String(m).padStart(2, '0')}:${s}]${String(row.lineLyric || '').trim()}`;
+            })
+            .join('\n');
+          return { lrc, tlyric: '', yrc: '' };
+        }
+      } catch { /* next */ }
+    }
+    return { lrc: '', tlyric: '', yrc: '' };
+  }
+
+  async function getKuwoChartTracks(bangId = '16', { limit = 40 } = {}) {
+    const { data } = await nativeJson({
+      url: `http://kbangserver.kuwo.cn/ksong.s?from=pc&fmt=json&pn=0&rn=${Math.min(60, limit)}&type=bang&data=content&id=${encodeURIComponent(bangId)}`,
+      headers: kwHeaders(),
+    });
+    const tracks = (data?.musiclist || [])
+      .map((s) => {
+        const id = String(s.id || s.musicrid || '').replace(/^MUSIC_/i, '');
+        if (!id) return null;
+        return {
+          uid: `kuwo:${id}`,
+          platform: 'kuwo',
+          id,
+          albumId: String(s.albumid || ''),
+          title: kwDecode(s.name || '未知曲目'),
+          artist: kwDecodeArtist(s.artist || '未知歌手'),
+          album: kwDecode(s.album || ''),
+          cover: kwBuildCover(s.pic || s.albumpic || ''),
+          duration: Number(s.duration || 0),
+          vip: false,
+          freeSource: true,
+          fee: 0,
+        };
+      })
+      .filter(Boolean);
+    const missing = tracks.filter((t) => !t.cover).slice(0, 12);
+    if (missing.length) {
+      await Promise.all(missing.map(async (t) => { const c = await getKuwoCoverByRid(t.id); if (c) t.cover = c; }));
+    }
+    return tracks;
+  }
+
+  async function searchKuwoAlbums(keyword, { limit = 10 } = {}) {
+    const r = await nativeHttp({
+      url: `http://search.kuwo.cn/r.s?all=${encodeURIComponent(keyword)}&ft=album&itemset=web_2013&client=kt&pn=0&rn=${Math.min(24, limit)}&rformat=json&encoding=utf8`,
+      headers: kwHeaders(),
+    });
+    const data = kwParseLooseJson(r.text);
+    return (data?.albumlist || [])
+      .map((alb) => {
+        const id = String(alb.albumid || alb.DC_TARGETID || '');
+        if (!id) return null;
+        return {
+          uid: `kuwo:alb:${id}`,
+          platform: 'kuwo',
+          id,
+          name: kwDecode(alb.name || '未知专辑'),
+          artist: kwDecodeArtist(alb.artist || alb.aartist || '未知歌手'),
+          cover: kwBuildCover(alb.pic || ''),
+          trackCount: Number(alb.songnum || alb.musiccnt || 0),
+          publishTime: String(alb.pub || ''),
+          description: kwDecode(alb.info || ''),
+        };
+      })
+      .filter(Boolean);
+  }
+
+  async function getKuwoAlbumDetail(albumId, { limit = 80 } = {}) {
+    const r = await nativeHttp({
+      url: `http://search.kuwo.cn/r.s?stype=albuminfo&albumid=${encodeURIComponent(albumId)}&show_copyright_off=1&alflac=1&pcmp4=1&encoding=utf8&plat=pc&vipver=MUSIC_9.1.1.2_BCS2`,
+      headers: kwHeaders(),
+    });
+    const data = kwParseLooseJson(r.text);
+    const albumCover = kwBuildCover(data?.img || data?.pic || '');
+    const album = {
+      uid: `kuwo:alb:${albumId}`,
+      platform: 'kuwo',
+      id: String(albumId),
+      name: kwDecode(data?.name || '免费专辑'),
+      artist: kwDecodeArtist(data?.artist || ''),
+      cover: albumCover,
+      trackCount: Number(data?.songnum || data?.musiclist?.length || 0),
+      publishTime: String(data?.pub || ''),
+      description: kwDecode(data?.info || ''),
+    };
+    const tracks = (data?.musiclist || [])
+      .slice(0, limit)
+      .map((s) => {
+        const sid = String(s.id || s.musicrid || '').replace(/^MUSIC_/i, '');
+        if (!sid) return null;
+        return {
+          uid: `kuwo:${sid}`,
+          platform: 'kuwo',
+          id: sid,
+          albumId: String(albumId),
+          title: kwDecode(s.name || '未知曲目'),
+          artist: kwDecodeArtist(s.artist || album.artist || '未知歌手'),
+          album: album.name,
+          cover: kwBuildCover(s.pic || '') || albumCover,
+          duration: Number(s.duration || 0),
+          vip: false,
+          freeSource: true,
+          fee: 0,
+        };
+      })
+      .filter(Boolean);
+    return { album, tracks };
+  }
+
+  async function getKuwoFeaturedPlaylists({ limit = 10 } = {}) {
+    const { data } = await nativeJson({
+      url: `http://wapi.kuwo.cn/api/pc/classify/playlist/getRcmPlayList?loginUid=0&loginSid=0&appUid=76039576&pn=1&rn=${Math.min(24, limit)}&order=hot`,
+      headers: kwHeaders(),
+    });
+    return (data?.data?.data || [])
+      .map((pl) => ({
+        uid: `kuwo:pl:${pl.id}`,
+        platform: 'kuwo',
+        id: String(pl.id),
+        name: kwDecode(pl.name || '免费精选歌单'),
+        cover: String(pl.img || '').replace(/^http:/, 'https:'),
+        trackCount: Number(pl.total || 0),
+        playCount: Number(pl.listencnt || 0),
+        creator: kwDecode(pl.uname || '免VIP曲库'),
+      }))
+      .filter((p) => p.id);
+  }
+
+  async function searchKuwoPlaylists(keyword, { limit = 10 } = {}) {
+    const r = await nativeHttp({
+      url: `http://search.kuwo.cn/r.s?all=${encodeURIComponent(keyword)}&ft=playlist&itemset=web_2013&client=kt&pn=0&rn=${Math.min(24, limit)}&rformat=json&encoding=utf8`,
+      headers: kwHeaders(),
+    });
+    const data = kwParseLooseJson(r.text);
+    return (data?.abslist || [])
+      .map((pl) => {
+        const id = String(pl.playlistid || pl.DC_TARGETID || '');
+        if (!id) return null;
+        return {
+          uid: `kuwo:pl:${id}`,
+          platform: 'kuwo',
+          id,
+          name: kwDecode(pl.name || '免费歌单'),
+          cover: String(pl.pic || '').replace(/^http:/, 'https:'),
+          trackCount: Number(pl.songnum || 0),
+          playCount: Number(pl.playcnt || 0),
+          creator: kwDecode(pl.nickname || '免VIP曲库'),
+        };
+      })
+      .filter(Boolean);
+  }
+
+  async function getKuwoPlaylistDetail(playlistId, { limit = 80 } = {}) {
+    const { data } = await nativeJson({
+      url: `http://nplserver.kuwo.cn/pl.svc?op=getlistinfo&pid=${encodeURIComponent(playlistId)}&pn=0&rn=${Math.min(100, limit)}&encode=utf8&keyset=pl2012&identity=kuwo&pcmp4=1&vipver=MUSIC_9.0.5.0_W1&newver=1`,
+      headers: kwHeaders(),
+    });
+    const cover = String(data?.pic || data?.pic200 || '').replace(/^http:/, 'https:');
+    const playlist = {
+      uid: `kuwo:pl:${playlistId}`,
+      platform: 'kuwo',
+      id: String(playlistId),
+      name: kwDecode(data?.title || '免费精选歌单'),
+      cover,
+      trackCount: Number(data?.total || data?.musiclist?.length || 0),
+      creator: kwDecode(data?.uname || '免VIP曲库'),
+    };
+    const tracks = (data?.musiclist || [])
+      .slice(0, limit)
+      .map((s) => {
+        const sid = String(s.id || '').replace(/^MUSIC_/i, '');
+        if (!sid) return null;
+        return {
+          uid: `kuwo:${sid}`,
+          platform: 'kuwo',
+          id: sid,
+          albumId: String(s.albumid || ''),
+          title: kwDecode(s.name || '未知曲目'),
+          artist: kwDecodeArtist(s.artist || '未知歌手'),
+          album: kwDecode(s.album || ''),
+          cover: kwBuildCover(s.pic || '') || cover,
+          duration: Number(s.duration || 0),
+          vip: false,
+          freeSource: true,
+          fee: 0,
+        };
+      })
+      .filter(Boolean);
+    return { playlist, tracks };
+  }
+
+  // ==================== FREE LIBRARY 2: AUDIUS OPEN GLOBAL LIBRARY ====================
+  const AUDIUS_BASE = 'https://api.audius.co/v1';
+  const AUDIUS_APP = 'AetherPulse';
+
+  function audPickArt(art) {
+    if (!art || typeof art !== 'object') return '';
+    return String(art['480x480'] || art['1000x1000'] || art['150x150'] || '').replace(/^http:/, 'https:');
+  }
+
+  function audNormTrack(t) {
+    if (!t?.id) return null;
+    return {
+      uid: `audius:${t.id}`,
+      platform: 'audius',
+      id: String(t.id),
+      albumId: '',
+      title: String(t.title || 'Untitled Track').trim(),
+      artist: String(t.user?.name || t.user?.handle || 'Independent Artist').trim(),
+      album: String(t.genre || 'Audius Free Library').trim(),
+      cover: audPickArt(t.artwork),
+      duration: Number(t.duration || 0),
+      vip: false,
+      freeSource: true,
+      fee: 0,
+    };
+  }
+
+  function audNormPlaylist(pl) {
+    if (!pl?.id) return null;
+    return {
+      uid: `audius:pl:${pl.id}`,
+      platform: 'audius',
+      id: String(pl.id),
+      name: String(pl.playlist_name || 'Audius Free Playlist').trim(),
+      cover: audPickArt(pl.artwork),
+      trackCount: Number(pl.track_count || pl.playlist_contents?.length || 0),
+      playCount: Number(pl.total_play_count || 0),
+      creator: String(pl.user?.name || pl.user?.handle || 'Audius'),
+    };
+  }
+
+  async function audiusGet(path, params = {}) {
+    const qs = new URLSearchParams({ ...params, app_name: AUDIUS_APP });
+    const { data } = await nativeJson({
+      url: `${AUDIUS_BASE}${path}?${qs.toString()}`,
+      headers: { 'User-Agent': DEFAULT_UA, Accept: 'application/json' },
+    });
+    return data;
+  }
+
+  async function searchAudius(keyword, { limit = 15 } = {}) {
+    const data = await audiusGet('/tracks/search', { query: keyword, limit: String(Math.min(30, limit)) });
+    return (data?.data || []).filter((t) => t && !t.is_stream_gated).map(audNormTrack).filter(Boolean);
+  }
+
+  async function getAudiusSongUrl(id) {
+    const tid = String(id || '').trim();
+    if (!tid) return { url: '', br: 0, type: '', level: 'exhigh', isTrial: false };
+    return {
+      url: `${AUDIUS_BASE}/tracks/${encodeURIComponent(tid)}/stream?app_name=${AUDIUS_APP}`,
+      br: 320000,
+      type: 'mp3',
+      level: 'exhigh',
+      isTrial: false,
+      freeSource: true,
+    };
+  }
+
+  async function getAudiusChartTracks(genre = 'all', { limit = 40 } = {}) {
+    const params = { limit: String(Math.min(50, limit)) };
+    if (genre && genre !== 'all') params.genre = genre;
+    const data = await audiusGet('/tracks/trending', params);
+    return (data?.data || []).filter((t) => t && !t.is_stream_gated).map(audNormTrack).filter(Boolean);
+  }
+
+  async function getAudiusFeaturedPlaylists({ limit = 10 } = {}) {
+    const data = await audiusGet('/playlists/trending', { limit: String(Math.min(20, limit)) });
+    return (data?.data || []).map(audNormPlaylist).filter(Boolean);
+  }
+
+  async function searchAudiusPlaylists(keyword, { limit = 10 } = {}) {
+    const data = await audiusGet('/playlists/search', { query: keyword, limit: String(Math.min(20, limit)) });
+    return (data?.data || []).map(audNormPlaylist).filter(Boolean);
+  }
+
+  async function getAudiusPlaylistDetail(playlistId, { limit = 80 } = {}) {
+    const [metaRes, tracksRes] = await Promise.all([
+      audiusGet(`/playlists/${encodeURIComponent(playlistId)}`).catch(() => ({ data: [] })),
+      audiusGet(`/playlists/${encodeURIComponent(playlistId)}/tracks`).catch(() => ({ data: [] })),
+    ]);
+    const plRaw = Array.isArray(metaRes?.data) ? metaRes.data[0] : metaRes?.data;
+    const tracks = (tracksRes?.data || []).filter((t) => t && !t.is_stream_gated).slice(0, limit).map(audNormTrack).filter(Boolean);
+    const playlist = plRaw
+      ? audNormPlaylist(plRaw)
+      : { uid: `audius:pl:${playlistId}`, platform: 'audius', id: String(playlistId), name: 'Audius 免费精选歌单', cover: tracks[0]?.cover || '', trackCount: tracks.length, creator: 'Audius' };
+    return { playlist, tracks };
+  }
+
   // ==================== FULL /api/* LOCAL ROUTER ====================
   function jsonResponse(payload, status = 200) {
     return new Response(JSON.stringify(payload), {
@@ -1387,7 +1911,7 @@ export function createMobileDirectEngine({
 
     try {
       if (pathname === '/api/health') {
-        return jsonResponse({ ok: true, name: 'Aether Pulse Direct Mobile Engine', version: '1.2.0', directMobile: true });
+        return jsonResponse({ ok: true, name: 'Aether Pulse Direct Mobile Engine', version: '1.3.0', directMobile: true });
       }
       if (pathname === '/api/state' && method === 'GET') {
         return jsonResponse(safeStateView(loadStore()));
@@ -1403,7 +1927,7 @@ export function createMobileDirectEngine({
         return jsonResponse({ ok: true, preferences: next.preferences });
       }
 
-      // Unified Search
+      // Unified Search (All + Free Libraries)
       if (pathname === '/api/search' && method === 'GET') {
         const q = (urlObj.searchParams.get('q') || '').trim();
         const platform = urlObj.searchParams.get('platform') || 'all';
@@ -1411,7 +1935,11 @@ export function createMobileDirectEngine({
         if (!q) return jsonResponse({ tracks: [], errors: {} });
         const store = loadStore();
         const errors = {};
-        const [ncm, qq, kg] = await Promise.all([
+        const wantFree = platform === 'all' || platform === 'free';
+        const [kw, ncm, qq, kg, aud] = await Promise.all([
+          wantFree || platform === 'kuwo'
+            ? searchKuwo(q, { limit }).catch((e) => { errors.kuwo = e.message; return []; })
+            : Promise.resolve([]),
           platform === 'all' || platform === 'netease'
             ? searchNetease(q, { limit, cookie: store.netease.cookie }).catch((e) => { errors.netease = e.message; return []; })
             : Promise.resolve([]),
@@ -1421,25 +1949,33 @@ export function createMobileDirectEngine({
           platform === 'all' || platform === 'kugou'
             ? searchKugou(q, { limit, cookie: store.kugou.cookie }).catch((e) => { errors.kugou = e.message; return []; })
             : Promise.resolve([]),
+          wantFree || platform === 'audius'
+            ? searchAudius(q, { limit: platform === 'all' ? Math.min(6, limit) : limit }).catch((e) => { errors.audius = e.message; return []; })
+            : Promise.resolve([]),
         ]);
         return jsonResponse({
-          tracks: interleaveLists(ncm, qq, kg),
-          counts: { netease: ncm.length, qq: qq.length, kugou: kg.length },
+          tracks: platform === 'free' ? interleaveLists(kw, aud) : interleaveLists(kw, ncm, qq, kg, aud),
+          counts: { netease: ncm.length, qq: qq.length, kugou: kg.length, kuwo: kw.length, audius: aud.length, free: kw.length + aud.length },
           errors,
         });
       }
 
       // Charts
-      const chartMatch = pathname.match(/^\/api\/charts\/(netease|qq|kugou)\/([^/]+)$/);
+      const chartMatch = pathname.match(/^\/api\/charts\/(netease|qq|kugou|kuwo|audius)\/([^/]+)$/);
       if (chartMatch && method === 'GET') {
-        const [, platform, id] = chartMatch;
+        const [, platform, rawId] = chartMatch;
+        const id = decodeURIComponent(rawId);
         const store = loadStore();
         const tracks =
           platform === 'netease'
             ? (await getNeteasePlaylistDetail(id, { cookie: store.netease.cookie, limit: 40 })).tracks
             : platform === 'qq'
               ? await getQQChartTracks(id, { cookie: store.qq.cookie, limit: 40 })
-              : await getKugouChartTracks(id, { cookie: store.kugou.cookie, limit: 40 });
+              : platform === 'kugou'
+                ? await getKugouChartTracks(id, { cookie: store.kugou.cookie, limit: 40 })
+                : platform === 'kuwo'
+                  ? await getKuwoChartTracks(id, { limit: 40 })
+                  : await getAudiusChartTracks(id, { limit: 40 });
         return jsonResponse({ platform, id, tracks });
       }
 
@@ -1460,7 +1996,7 @@ export function createMobileDirectEngine({
       }
 
       // Playlist Detail
-      const plMatch = pathname.match(/^\/api\/playlist\/(netease|qq|kugou)\/([^/]+)$/);
+      const plMatch = pathname.match(/^\/api\/playlist\/(netease|qq|kugou|kuwo|audius)\/([^/]+)$/);
       if (plMatch && method === 'GET') {
         const [, platform, rawId] = plMatch;
         const id = decodeURIComponent(rawId);
@@ -1470,7 +2006,11 @@ export function createMobileDirectEngine({
             ? await getNeteasePlaylistDetail(id, { cookie: store.netease.cookie, limit: 80 })
             : platform === 'qq'
               ? await getQQPlaylistDetail(id, { cookie: store.qq.cookie, limit: 80 })
-              : await getKugouPlaylistDetail(id, { cookie: store.kugou.cookie, limit: 80 });
+              : platform === 'kugou'
+                ? await getKugouPlaylistDetail(id, { cookie: store.kugou.cookie, limit: 80 })
+                : platform === 'kuwo'
+                  ? await getKuwoPlaylistDetail(id, { limit: 80 })
+                  : await getAudiusPlaylistDetail(id, { limit: 80 });
         return jsonResponse({ platform, id, playlist: detail.playlist, tracks: detail.tracks });
       }
 
@@ -1481,7 +2021,11 @@ export function createMobileDirectEngine({
         const limit = Math.min(24, Math.max(4, Number(urlObj.searchParams.get('limit') || 10)));
         const store = loadStore();
         const errors = {};
-        const [ncm, qq, kg] = await Promise.all([
+        const wantFree = platform === 'all' || platform === 'free';
+        const [kw, ncm, qq, kg, aud] = await Promise.all([
+          wantFree || platform === 'kuwo'
+            ? (q ? searchKuwoPlaylists(q, { limit }) : getKuwoFeaturedPlaylists({ limit })).catch((e) => { errors.kuwo = e.message; return []; })
+            : Promise.resolve([]),
           platform === 'all' || platform === 'netease'
             ? (q ? searchNeteasePlaylists(q, { limit, cookie: store.netease.cookie }) : getNeteaseFeaturedPlaylists({ limit, cookie: store.netease.cookie }))
                 .catch((e) => { errors.netease = e.message; return []; })
@@ -1494,8 +2038,16 @@ export function createMobileDirectEngine({
             ? (q ? searchKugouPlaylists(q, { limit, cookie: store.kugou.cookie }) : getKugouFeaturedPlaylists({ limit, cookie: store.kugou.cookie }))
                 .catch((e) => { errors.kugou = e.message; return []; })
             : Promise.resolve([]),
+          wantFree || platform === 'audius'
+            ? (q ? searchAudiusPlaylists(q, { limit: Math.min(6, limit) }) : getAudiusFeaturedPlaylists({ limit: Math.min(6, limit) }))
+                .catch((e) => { errors.audius = e.message; return []; })
+            : Promise.resolve([]),
         ]);
-        return jsonResponse({ playlists: interleaveLists(ncm, qq, kg), counts: { netease: ncm.length, qq: qq.length, kugou: kg.length }, errors });
+        return jsonResponse({
+          playlists: platform === 'free' ? interleaveLists(kw, aud) : interleaveLists(kw, ncm, qq, kg, aud),
+          counts: { netease: ncm.length, qq: qq.length, kugou: kg.length, kuwo: kw.length, audius: aud.length },
+          errors,
+        });
       }
 
       // Search Albums
@@ -1503,10 +2055,13 @@ export function createMobileDirectEngine({
         const q = (urlObj.searchParams.get('q') || '').trim();
         const platform = urlObj.searchParams.get('platform') || 'all';
         const limit = Math.min(24, Math.max(4, Number(urlObj.searchParams.get('limit') || 10)));
-        if (!q) return jsonResponse({ albums: [], counts: { netease: 0, qq: 0, kugou: 0 }, errors: {} });
+        if (!q) return jsonResponse({ albums: [], counts: { netease: 0, qq: 0, kugou: 0, kuwo: 0 }, errors: {} });
         const store = loadStore();
         const errors = {};
-        const [ncm, qq, kg] = await Promise.all([
+        const [kw, ncm, qq, kg] = await Promise.all([
+          platform === 'all' || platform === 'free' || platform === 'kuwo'
+            ? searchKuwoAlbums(q, { limit }).catch((e) => { errors.kuwo = e.message; return []; })
+            : Promise.resolve([]),
           platform === 'all' || platform === 'netease'
             ? searchNeteaseAlbums(q, { limit, cookie: store.netease.cookie }).catch((e) => { errors.netease = e.message; return []; })
             : Promise.resolve([]),
@@ -1517,11 +2072,11 @@ export function createMobileDirectEngine({
             ? searchKugouAlbums(q, { limit, cookie: store.kugou.cookie }).catch((e) => { errors.kugou = e.message; return []; })
             : Promise.resolve([]),
         ]);
-        return jsonResponse({ albums: interleaveLists(ncm, qq, kg), counts: { netease: ncm.length, qq: qq.length, kugou: kg.length }, errors });
+        return jsonResponse({ albums: interleaveLists(kw, ncm, qq, kg), counts: { netease: ncm.length, qq: qq.length, kugou: kg.length, kuwo: kw.length }, errors });
       }
 
       // Album Detail
-      const albumMatch = pathname.match(/^\/api\/album\/(netease|qq|kugou)\/([^/]+)$/);
+      const albumMatch = pathname.match(/^\/api\/album\/(netease|qq|kugou|kuwo)\/([^/]+)$/);
       if (albumMatch && method === 'GET') {
         const [, platform, rawId] = albumMatch;
         const id = decodeURIComponent(rawId);
@@ -1531,7 +2086,9 @@ export function createMobileDirectEngine({
             ? await getNeteaseAlbumDetail(id, { cookie: store.netease.cookie })
             : platform === 'qq'
               ? await getQQAlbumDetail(id, { cookie: store.qq.cookie, limit: 80 })
-              : await getKugouAlbumDetail(id, { cookie: store.kugou.cookie, limit: 80 });
+              : platform === 'kugou'
+                ? await getKugouAlbumDetail(id, { cookie: store.kugou.cookie, limit: 80 })
+                : await getKuwoAlbumDetail(id, { limit: 80 });
         return jsonResponse({ platform, id, album: detail.album, tracks: detail.tracks });
       }
 
@@ -1664,47 +2221,67 @@ export function createMobileDirectEngine({
           });
           return jsonResponse({ ...result, proxyUrl: makeAudioPlayUrl('kugou', result.url) });
         }
+        if (platform === 'kuwo') {
+          const result = await getKuwoSongUrl(id, { quality, needCover: urlObj.searchParams.get('needCover') === '1' });
+          return jsonResponse({ ...result, proxyUrl: makeAudioPlayUrl('kuwo', result.url) });
+        }
+        if (platform === 'audius') {
+          const result = await getAudiusSongUrl(id);
+          return jsonResponse({ ...result, proxyUrl: makeAudioPlayUrl('audius', result.url) });
+        }
         return jsonResponse({ error: 'Unsupported platform' }, 400);
       }
 
-      // 3-Platform Cross-Match
+      // Smart Cross-Platform + Free Lossless Library Match (Unlocks VIP & 30s Trial tracks!)
       if (pathname === '/api/track/match' && method === 'POST') {
         const body = await parseBody(init);
-        const { title = '', artist = '', excludePlatform = '' } = body;
-        const targets = ['netease', 'qq', 'kugou'].filter((p) => p !== excludePlatform);
+        const { title = '', artist = '', excludePlatform = '', requireFull = false } = body;
+        const targets = ['kuwo', 'netease', 'qq', 'kugou', 'audius'].filter((p) => p !== excludePlatform);
         const query = `${title} ${artist}`.trim();
         const store = loadStore();
-        const quality = store.preferences.audioQuality || 'exhigh';
+        const quality = body.quality || store.preferences.audioQuality || 'exhigh';
         for (const tp of targets) {
           try {
             const cands =
-              tp === 'netease'
-                ? await searchNetease(query, { limit: 6, cookie: store.netease.cookie })
-                : tp === 'qq'
-                  ? await searchQQ(query, { limit: 6, cookie: store.qq.cookie })
-                  : await searchKugou(query, { limit: 6, cookie: store.kugou.cookie });
-            const ranked = cands.map((c) => ({ track: c, score: similarityScore(title, artist, c) })).sort((a, b) => b.score - a.score);
-            for (const item of ranked.slice(0, 2)) {
+              tp === 'kuwo'
+                ? await searchKuwo(query, { limit: 6 })
+                : tp === 'audius'
+                  ? await searchAudius(query, { limit: 5 })
+                  : tp === 'netease'
+                    ? await searchNetease(query, { limit: 6, cookie: store.netease.cookie })
+                    : tp === 'qq'
+                      ? await searchQQ(query, { limit: 6, cookie: store.qq.cookie })
+                      : await searchKugou(query, { limit: 6, cookie: store.kugou.cookie });
+            const ranked = cands
+              .map((c) => ({ track: c, score: similarityScore(title, artist, c) }))
+              .filter((x) => x.score >= 30)
+              .sort((a, b) => b.score - a.score);
+            for (const item of ranked.slice(0, 3)) {
               const urlRes =
-                tp === 'netease'
-                  ? await getNeteaseSongUrl(item.track.id, { quality, cookie: store.netease.cookie })
-                  : tp === 'qq'
-                    ? await getQQSongUrl(item.track.id, { mediaMid: item.track.mediaMid, quality, cookie: store.qq.cookie, uin: store.qq.uin })
-                    : await getKugouSongUrl(item.track.id, {
-                        albumId: item.track.albumId,
-                        emixsongid: item.track.emixsongid,
-                        hash320: item.track.hash320,
-                        sqHash: item.track.sqHash,
-                        hiresHash: item.track.hiresHash,
-                        quality,
-                        cookie: store.kugou.cookie,
-                        userid: store.kugou.userid,
-                        token: store.kugou.token,
-                      });
-              if (urlRes.url) {
+                tp === 'kuwo'
+                  ? await getKuwoSongUrl(item.track.id, { quality })
+                  : tp === 'audius'
+                    ? await getAudiusSongUrl(item.track.id)
+                    : tp === 'netease'
+                      ? await getNeteaseSongUrl(item.track.id, { quality, cookie: store.netease.cookie })
+                      : tp === 'qq'
+                        ? await getQQSongUrl(item.track.id, { mediaMid: item.track.mediaMid, quality, cookie: store.qq.cookie, uin: store.qq.uin })
+                        : await getKugouSongUrl(item.track.id, {
+                            albumId: item.track.albumId,
+                            emixsongid: item.track.emixsongid,
+                            hash320: item.track.hash320,
+                            sqHash: item.track.sqHash,
+                            hiresHash: item.track.hiresHash,
+                            quality,
+                            cookie: store.kugou.cookie,
+                            userid: store.kugou.userid,
+                            token: store.kugou.token,
+                          });
+              if (urlRes.url && (!requireFull || !urlRes.isTrial)) {
                 return jsonResponse({
                   matched: true,
                   sourcePlatform: tp,
+                  freeSource: Boolean(urlRes.freeSource || tp === 'kuwo' || tp === 'audius'),
                   track: item.track,
                   stream: { ...urlRes, proxyUrl: makeAudioPlayUrl(tp, urlRes.url) },
                 });
@@ -1734,6 +2311,8 @@ export function createMobileDirectEngine({
             })
           );
         }
+        if (platform === 'kuwo') return jsonResponse(await getKuwoLyric(id));
+        if (platform === 'audius') return jsonResponse({ lrc: '', tlyric: '', yrc: '' });
         return jsonResponse({ error: 'Unsupported platform' }, 400);
       }
 

@@ -175,7 +175,136 @@ const state = {
   fps: 60,
   lastPointer: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 },
   pointerNorm: { x: 0.5, y: 0.5 },
+  currentLyricPayload: null,
+  currentQualityBadge: '',
+  wpCmdSeq: 0,
+  lastWpPushAt: 0,
 };
+
+function isLocalWallpaperBridgeHost() {
+  const h = (window.location?.hostname || '').toLowerCase();
+  return h === '127.0.0.1' || h === 'localhost';
+}
+
+function pushWallpaperNowPlaying(force = false) {
+  if (!isLocalWallpaperBridgeHost()) return;
+  const now = performance.now();
+  if (!force && now - state.lastWpPushAt < 1400) return;
+  state.lastWpPushAt = now;
+  const track = state.queue[state.currentIndex];
+  if (!track) return;
+  fetch('/api/wallpaper/now-playing', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      uid: track.uid || '',
+      title: track.title || '',
+      artist: track.artist || '',
+      album: track.album || '',
+      albumId: track.albumId || '',
+      cover: track.cover || '',
+      platform: track.platform || 'demo',
+      qualityText: state.currentQualityBadge || QUALITY_LABELS[state.audioQuality] || '',
+      playing: audio.isPlaying(),
+      currentTime: audio.getCurrentTime(),
+      duration: audio.getDuration(track.duration || 0),
+      lyric: state.currentLyricPayload || null,
+    }),
+  }).catch(() => {});
+}
+
+function startWallpaperCommandSync() {
+  if (!isLocalWallpaperBridgeHost()) return;
+  setInterval(async () => {
+    try {
+      const res = await fetch(`/api/wallpaper/command?since=${state.wpCmdSeq}`).then((r) => r.json());
+      if (res?.seq > state.wpCmdSeq && res.command) {
+        state.wpCmdSeq = res.seq;
+        const { cmd, value } = res.command;
+        if (cmd === 'toggle') togglePlay();
+        else if (cmd === 'play') audio.play().catch(() => {});
+        else if (cmd === 'pause') audio.pause();
+        else if (cmd === 'next') playNext(false);
+        else if (cmd === 'prev') playPrev();
+        else if (cmd === 'seek' && typeof value === 'number') {
+          audio.seek(value);
+          pushWallpaperNowPlaying(true);
+        } else if (cmd === 'volume' && typeof value === 'number') {
+          const v = Math.max(0, Math.min(1, value));
+          audio.setVolume(v);
+          if ($('volumeSlider')) $('volumeSlider').value = String(Math.round(v * 100));
+        } else if (cmd === 'quality' && typeof value === 'string') {
+          switchAudioQuality(value);
+        } else if (cmd === 'cross-match') {
+          tryCrossPlatformMatch();
+        }
+      }
+    } catch {
+      // ignore transient poll errors
+    }
+  }, 600);
+}
+
+function openWallpaperOrbitTextDialog() {
+  let modal = document.getElementById('wpRemoteOrbitModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'wpRemoteOrbitModal';
+    modal.className = 'modal-backdrop';
+    modal.innerHTML = `
+      <div class="account-shell glass-panel" style="width:min(500px,94vw);padding:20px;gap:12px;">
+        <div class="account-header">
+          <div>
+            <h2>编辑桌面壁纸 3D 环绕文字</h2>
+            <p>保存后将实时同步到 Wallpaper Engine 桌面壁纸（未用播放器时环绕中心大时钟展示）</p>
+          </div>
+          <button type="button" class="close-btn" id="btnCloseRemoteOrbit">✕</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="fx-pill" data-ro="focus">专注格言</button>
+          <button type="button" class="fx-pill" data-ro="zen">极简禅意</button>
+          <button type="button" class="fx-pill" data-ro="cyber">星海指令</button>
+          <button type="button" class="fx-pill" data-ro="default">清空恢复默认</button>
+        </div>
+        <textarea id="remoteOrbitTextarea" rows="5" placeholder="每行一句（可选 :: 英文/副行），例如：&#10;保持热爱 · 奔赴山海::Stay Passionate · Keep Moving&#10;此刻专注 · 静待花开" style="width:100%;background:rgba(0,0,0,0.36);border:1px solid rgba(255,255,255,0.22);border-radius:14px;padding:10px 12px;color:#fff;font-family:inherit;font-size:13px;line-height:1.55;outline:none;"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="mini-btn" id="btnResetRemoteOrbit">恢复默认</button>
+          <button type="button" class="mini-btn accent" id="btnSaveRemoteOrbit">同步到桌面壁纸</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    const presets = {
+      focus: '保持热爱 · 奔赴山海::Stay Passionate · Keep Moving\n道阻且长 · 行则将至::Every Step Counts\n此刻专注 · 静待花开::Deep Focus Mode\n星辰不问赶路人::Stars Guide Every Step',
+      zen: '浮生若梦 · 静听星河\n心如止水 · 万象澄明\n一念花开 · 岁岁安澜\n风起云涌 · 自在从容',
+      cyber: 'SYNCHRONIZING NEBULA::星云频率实时同步\n89K STARLIGHT ONLINE::八万九千星芒在线\nBEYOND THE HORIZON::越过视界边界\nWELCOME BACK, PILOT::欢迎回到星海桌面',
+      default: '',
+    };
+    const closeM = () => modal.classList.remove('open');
+    modal.querySelector('#btnCloseRemoteOrbit').addEventListener('click', closeM);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeM(); });
+    modal.querySelectorAll('[data-ro]').forEach((b) => b.addEventListener('click', () => {
+      modal.querySelector('#remoteOrbitTextarea').value = presets[b.dataset.ro] || '';
+    }));
+    const saveOrbit = async (text) => {
+      await fetch('/api/wallpaper/orbit-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      }).catch(() => {});
+      showToast(text.trim() ? '✨ 已同步到 Wallpaper Engine 桌面壁纸！' : '已恢复壁纸默认星海环绕词');
+      closeM();
+    };
+    modal.querySelector('#btnResetRemoteOrbit').addEventListener('click', () => saveOrbit(''));
+    modal.querySelector('#btnSaveRemoteOrbit').addEventListener('click', () => {
+      saveOrbit(modal.querySelector('#remoteOrbitTextarea').value || '');
+    });
+  }
+  fetch('/api/wallpaper/now-playing').then((r) => r.json()).then((d) => {
+    if (typeof d?.orbitText === 'string') modal.querySelector('#remoteOrbitTextarea').value = d.orbitText;
+  }).catch(() => {});
+  modal.classList.add('open');
+  setTimeout(() => modal.querySelector('#remoteOrbitTextarea')?.focus(), 80);
+}
 
 const audio = new AudioEngine({
   onEnded: () => playNext(true),
@@ -189,6 +318,7 @@ const audio = new AudioEngine({
     $('btnPlay').textContent = playing ? '⏸' : '▶';
     $('coverMotionLayer')?.classList.toggle('paused', !playing);
     lyrics.setDesktopVisualState({ playing });
+    pushWallpaperNowPlaying(true);
   },
 });
 
@@ -254,12 +384,44 @@ function updateQualityUI(qualityKey, negotiatedLabel = '') {
   });
 }
 
+const PROXY_IMG_SUFFIXES = ['126.net', '163.com', 'qq.com', 'gtimg.cn', 'qlogo.cn', 'kugou.com', 'kugou.net', 'kgimg.com', 'kuwo.cn'];
+
 function getCoverDisplaySrc(cover) {
   if (!cover) return DEMO_TRACKS[0].cover;
   if (cover.startsWith('http://') || cover.startsWith('https://')) {
-    return apiUrl(`/api/proxy/image?url=${encodeURIComponent(cover)}`);
+    try {
+      const h = new URL(cover).hostname.toLowerCase();
+      if (PROXY_IMG_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`))) {
+        return apiUrl(`/api/proxy/image?url=${encodeURIComponent(cover)}`);
+      }
+    } catch {
+      // direct
+    }
+    return cover;
   }
   return cover;
+}
+
+function platformLabel(pf, short = false) {
+  const full = {
+    netease: '网易云音乐',
+    qq: 'QQ 音乐',
+    kugou: '酷狗音乐',
+    kuwo: '免VIP无损',
+    audius: 'Audius 免费',
+    demo: '精选原声',
+    local: '本地音频',
+  };
+  const brief = {
+    netease: '网易云',
+    qq: 'QQ',
+    kugou: '酷狗',
+    kuwo: '免VIP',
+    audius: 'Audius',
+    demo: '原声',
+    local: '本地',
+  };
+  return (short ? brief[pf] : full[pf]) || String(pf || '').toUpperCase();
 }
 
 function updateNowPlayingUI(track, qualityText = '') {
@@ -271,29 +433,35 @@ function updateNowPlayingUI(track, qualityText = '') {
   $('trackArtist').textContent = artist;
   const albEl = $('trackAlbum');
   albEl.textContent = album;
-  const hasAlbum = Boolean(track.albumId && ['netease', 'qq', 'kugou'].includes(track.platform));
+  const hasAlbum = Boolean(track.albumId && ['netease', 'qq', 'kugou', 'kuwo'].includes(track.platform));
   albEl.classList.toggle('clickable', hasAlbum);
   if ($('btnOpenCurrentAlbum')) $('btnOpenCurrentAlbum').hidden = !hasAlbum;
   $('dockTrackTitle').textContent = title;
   $('dockTrackArtist').textContent = artist;
 
-  const labels = { netease: '网易云音乐', qq: 'QQ 音乐', kugou: '酷狗音乐', demo: '精选原声', local: '本地音频' };
-  const shortLabels = { netease: '网易云', qq: 'QQ', kugou: '酷狗', demo: '原声', local: '本地' };
-
   const badge = $('trackPlatformBadge');
   badge.className = `source-badge ${track.platform}`;
-  badge.textContent = labels[track.platform] || track.platform.toUpperCase();
+  badge.textContent = platformLabel(track.platform, false);
 
   const dockBadge = $('dockPlatformBadge');
   dockBadge.className = `source-badge ${track.platform}`;
-  dockBadge.textContent = shortLabels[track.platform] || track.platform.toUpperCase();
+  dockBadge.textContent = platformLabel(track.platform, true);
 
   $('trackQualityBadge').textContent = qualityText || QUALITY_LABELS[state.audioQuality] || '无损';
+  state.currentQualityBadge = qualityText || QUALITY_LABELS[state.audioQuality] || '无损';
 
-  // Sync Album Cover to both 3D Stage Showcase & Bottom Playback Bar!
+  // Sync Album Cover to both 3D Stage Showcase & Bottom Playback Bar (with seamless fallback)
   const coverSrc = getCoverDisplaySrc(track.cover);
-  $('stageCoverImg').src = coverSrc;
-  $('dockCoverImg').src = coverSrc;
+  const stageImg = $('stageCoverImg');
+  const dockImg = $('dockCoverImg');
+  if (stageImg) {
+    stageImg.onerror = () => { stageImg.onerror = null; stageImg.src = DEMO_TRACKS[0].cover; };
+    stageImg.src = coverSrc;
+  }
+  if (dockImg) {
+    dockImg.onerror = () => { dockImg.onerror = null; dockImg.src = DEMO_TRACKS[0].cover; };
+    dockImg.src = coverSrc;
+  }
 
   if (track.palette) {
     state.coverPalette = track.palette;
@@ -332,27 +500,31 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
   vfx.onBeat(1.25);
 
   if (track.platform === 'demo') {
+    state.currentLyricPayload = track.lyric || null;
     lyrics.setLyrics(track.lyric || {});
     updateNowPlayingUI(track, '无损原声');
     updateQualityUI(state.audioQuality, QUALITY_LABELS[state.audioQuality]);
     await audio.loadDemoTrack(track, autoPlay);
     if (preserveTime > 0) audio.seek(preserveTime);
+    pushWallpaperNowPlaying(true);
     return;
   }
 
   if (track.platform === 'local') {
+    state.currentLyricPayload = track.lyric || null;
     lyrics.setLyrics(track.lyric || {});
     updateNowPlayingUI(track, '本地无损');
     updateQualityUI(state.audioQuality, '本地原盘');
     try {
       await audio.loadStreamUrl(track.objectUrl, autoPlay, preserveTime);
+      pushWallpaperNowPlaying(true);
     } catch (err) {
       showToast(`本地音频无法播放: ${err.message}`);
     }
     return;
   }
 
-  // NetEase / QQ / KuGou Stream + Lyrics with active audioQuality!
+  // Multi-Platform & Free Libraries Stream + Lyrics with active audioQuality!
   const lyricParams = new URLSearchParams({
     platform: track.platform,
     id: track.id,
@@ -376,6 +548,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     hash320: track.hash320 || '',
     sqHash: track.sqHash || '',
     hiresHash: track.hiresHash || '',
+    needCover: track.cover ? '0' : '1',
     quality: state.audioQuality,
   });
   const streamRes = await fetch(`/api/track/url?${urlParams}`).then((r) => r.json()).catch(() => ({}));
@@ -383,7 +556,26 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
   if (streamRes.cover && !track.cover) {
     track.cover = streamRes.cover;
   }
-  if (lyricData) lyrics.setLyrics(lyricData);
+  const hasOriginalLyrics = Boolean(lyricData && (lyricData.lrc || lyricData.yrc));
+  if (lyricData) {
+    state.currentLyricPayload = lyricData;
+    lyrics.setLyrics(lyricData);
+  }
+
+  const autoMatchEnabled = state.serverState?.preferences?.autoCrossMatch !== false;
+
+  // If the official platform returned only a 30s VIP trial snippet, automatically unlock full lossless audio via Free Libraries first!
+  if (streamRes.proxyUrl && streamRes.isTrial && autoMatchEnabled) {
+    updateNowPlayingUI(track, '免VIP解锁中...');
+    const unlocked = await tryCrossPlatformMatch(track, {
+      requireFull: true,
+      silent: true,
+      preserveTime,
+      autoPlay,
+      needLyricFallback: !hasOriginalLyrics,
+    });
+    if (unlocked) return;
+  }
 
   if (streamRes.proxyUrl) {
     const brKbps = streamRes.br ? `${Math.round(streamRes.br / 1000)}k` : '';
@@ -395,24 +587,29 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     updateQualityUI(state.audioQuality, shortQ);
     try {
       await audio.loadStreamUrl(apiUrl(streamRes.proxyUrl), autoPlay, preserveTime);
+      pushWallpaperNowPlaying(true);
       if (streamRes.isTrial) {
-        showToast('当前为 VIP 试听片段，可点击「跨平台换源」或关联 VIP 账号');
+        showToast('当前为 VIP 试听片段（免费库暂无同名匹配），可点「跨平台换源」或关联 VIP');
       }
       return;
     } catch {
-      // Fall through to cross-platform match
+      // Fall through to cross-platform / free library match
     }
   }
 
-  if (state.serverState?.preferences?.autoCrossMatch !== false) {
-    const pfLabel = track.platform === 'netease' ? '网易云' : track.platform === 'qq' ? 'QQ音乐' : '酷狗音乐';
-    showToast(`${pfLabel}音源受限，正在跨平台匹配...`);
-    const ok = await tryCrossPlatformMatch(track);
+  if (autoMatchEnabled) {
+    showToast(`${platformLabel(track.platform)}音源受限，正在从免VIP免费库自动补全...`);
+    const ok = await tryCrossPlatformMatch(track, {
+      requireFull: false,
+      preserveTime,
+      autoPlay,
+      needLyricFallback: !hasOriginalLyrics,
+    });
     if (ok) return;
   }
 
   updateNowPlayingUI(track, '无可用音源');
-  showToast('该曲目需要 VIP Cookie 或暂时无版权，请关联账号或手动换源');
+  showToast('该曲目暂无可用免费或直连音源，可尝试搜索「免VIP」曲库或关联账号');
 }
 
 async function switchAudioQuality(newQuality) {
@@ -427,7 +624,7 @@ async function switchAudioQuality(newQuality) {
   }).catch(() => {});
 
   const track = state.queue[state.currentIndex];
-  if (track && ['netease', 'qq', 'kugou'].includes(track.platform)) {
+  if (track && ['netease', 'qq', 'kugou', 'kuwo'].includes(track.platform)) {
     const curTime = audio.getCurrentTime();
     const wasPlaying = audio.isPlaying();
     showToast(`正在无缝切换至 ${QUALITY_LABELS[newQuality]}...`);
@@ -437,10 +634,13 @@ async function switchAudioQuality(newQuality) {
   }
 }
 
-async function tryCrossPlatformMatch(targetTrack = null) {
+async function tryCrossPlatformMatch(
+  targetTrack = null,
+  { requireFull = false, silent = false, preserveTime = 0, autoPlay = true, needLyricFallback = false } = {}
+) {
   const track = targetTrack || state.queue[state.currentIndex];
   if (!track || track.platform === 'demo' || track.platform === 'local') {
-    showToast('仅网易云 / QQ / 酷狗曲目支持跨平台换源');
+    if (!silent) showToast('仅在线曲目支持跨平台 / 免VIP换源');
     return false;
   }
   try {
@@ -451,21 +651,44 @@ async function tryCrossPlatformMatch(targetTrack = null) {
         title: track.title,
         artist: track.artist,
         excludePlatform: track.platform,
+        requireFull,
+        quality: state.audioQuality,
       }),
     }).then((r) => r.json());
 
     if (res.matched && res.stream?.proxyUrl) {
-      const targetName =
-        res.sourcePlatform === 'qq' ? 'QQ音乐' : res.sourcePlatform === 'kugou' ? '酷狗音乐' : '网易云';
-      updateNowPlayingUI(track, `跨平台音源 · ${targetName}`);
-      await audio.loadStreamUrl(apiUrl(res.stream.proxyUrl), true);
-      showToast(`已成功从 ${targetName} 补全音源: ${res.track.title}`);
+      const targetName = platformLabel(res.sourcePlatform, false);
+      const brKbps = res.stream.br ? `${Math.round(res.stream.br / 1000)}k` : '';
+      const extTag = (res.stream.type || '').toUpperCase();
+      const shortQ = brKbps ? `${extTag || '无损'} ${brKbps}` : targetName;
+      const badgeText = res.freeSource ? `免VIP补全 · ${shortQ}` : `跨平台 · ${targetName}`;
+      if (!track.cover && res.track?.cover) track.cover = res.track.cover;
+      if (needLyricFallback && res.track?.id && ['kuwo', 'netease', 'qq', 'kugou'].includes(res.sourcePlatform)) {
+        fetch(`/api/lyric?platform=${res.sourcePlatform}&id=${encodeURIComponent(res.track.id)}`)
+          .then((r) => r.json())
+          .then((ld) => {
+            if (ld && (ld.lrc || ld.yrc)) {
+              state.currentLyricPayload = ld;
+              lyrics.setLyrics(ld);
+            }
+          })
+          .catch(() => {});
+      }
+      updateNowPlayingUI(track, badgeText);
+      updateQualityUI(state.audioQuality, shortQ);
+      await audio.loadStreamUrl(apiUrl(res.stream.proxyUrl), autoPlay, preserveTime);
+      pushWallpaperNowPlaying(true);
+      showToast(
+        res.freeSource
+          ? `✨ 已自动通过${targetName}解锁完整版：${track.title}（${shortQ}）`
+          : `已成功从 ${targetName} 补全音源：${res.track.title}`
+      );
       return true;
     }
-    showToast('其他平台暂未找到可直连播放的音源');
+    if (!silent) showToast('免VIP库与其他平台暂未找到同名完整音源');
     return false;
   } catch (err) {
-    showToast(`跨平台匹配失败: ${err.message}`);
+    if (!silent) showToast(`跨平台匹配失败: ${err.message}`);
     return false;
   }
 }
@@ -520,25 +743,17 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
 
     const thumbSrc = getCoverDisplaySrc(t.cover);
     const thumbHtml = `<img class="track-thumb" src="${thumbSrc}" loading="lazy" alt="" />`;
-    const pfName =
-      t.platform === 'netease'
-        ? '网易云'
-        : t.platform === 'qq'
-          ? 'QQ'
-          : t.platform === 'kugou'
-            ? '酷狗'
-            : t.platform === 'local'
-              ? '本地'
-              : 'DEMO';
-    const hasAlbum = Boolean(t.albumId && ['netease', 'qq', 'kugou'].includes(t.platform));
+    const pfName = platformLabel(t.platform, true);
+    const hasAlbum = Boolean(t.albumId && ['netease', 'qq', 'kugou', 'kuwo'].includes(t.platform));
+    const isFreeTag = t.platform === 'kuwo' || t.platform === 'audius' || t.freeSource;
 
     row.innerHTML = `
       ${thumbHtml}
       <div class="track-main">
         <div class="track-name">
           <span class="source-badge ${t.platform}">${pfName}</span>
-          <span>${escapeHtml(t.title)}</span>
-          ${t.vip ? '<span class="vip-tag">VIP</span>' : ''}
+          <span class="track-title-text">${escapeHtml(t.title)}</span>
+          ${t.vip ? '<span class="vip-tag" title="VIP曲目，播放时将自动从免VIP免费库解锁完整版">VIP·免</span>' : isFreeTag ? '<span class="free-tag">免费</span>' : ''}
         </div>
         <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</div>
       </div>
@@ -553,6 +768,14 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
       <div class="track-dur">${formatTime(t.duration)}</div>
     `;
 
+    const imgEl = row.querySelector('.track-thumb');
+    if (imgEl) {
+      imgEl.addEventListener('error', () => {
+        if (imgEl.dataset.fallbackApplied) return;
+        imgEl.dataset.fallbackApplied = '1';
+        imgEl.src = DEMO_TRACKS[0].cover;
+      });
+    }
     row.querySelector('.act-album')?.addEventListener('click', (e) => {
       e.stopPropagation();
       openAlbumDetail(t.platform, t.albumId);
@@ -627,10 +850,18 @@ async function runSearch(query) {
     const res = await fetch(
       `/api/search?q=${encodeURIComponent(q)}&platform=${state.searchPlatform}&limit=15`
     ).then((r) => r.json());
+    const kwC = res.counts?.kuwo || 0;
+    const audC = res.counts?.audius || 0;
     const ncmC = res.counts?.netease || 0;
     const qqC = res.counts?.qq || 0;
     const kgC = res.counts?.kugou || 0;
-    $('searchMeta').textContent = `共找到 ${res.tracks.length} 首（网易云 ${ncmC} · QQ音乐 ${qqC} · 酷狗 ${kgC}）· 点 💿 看整张专辑，点 ＋ 收藏到歌单`;
+    const parts = [];
+    if (kwC) parts.push(`免VIP无损 ${kwC}`);
+    if (audC) parts.push(`Audius ${audC}`);
+    if (ncmC) parts.push(`网易云 ${ncmC}`);
+    if (qqC) parts.push(`QQ ${qqC}`);
+    if (kgC) parts.push(`酷狗 ${kgC}`);
+    $('searchMeta').textContent = `共找到 ${res.tracks.length} 首（${parts.join(' · ') || '全平台'}）· 免登录直接播完整版`;
     renderTrackRows($('searchResultsList'), res.tracks, { replaceQueue: false });
   } catch (err) {
     $('searchMeta').textContent = `检索异常: ${err.message}`;
@@ -654,6 +885,8 @@ async function loadChart(platform, id, btnEl = null) {
 function loadInitialChart() {
   state.chartsLoaded = true;
   const charts = [
+    ...(state.serverState?.charts?.kuwo || []),
+    ...(state.serverState?.charts?.audius || []),
     ...(state.serverState?.charts?.netease || []),
     ...(state.serverState?.charts?.qq || []),
     ...(state.serverState?.charts?.kugou || []),
@@ -695,7 +928,7 @@ async function searchAlbums(keyword, platform = null) {
     for (const alb of albums) {
       const card = document.createElement('div');
       card.className = `album-card${state.activeAlbumUid === alb.uid ? ' active' : ''}`;
-      const pfName = alb.platform === 'netease' ? '网易云' : alb.platform === 'qq' ? 'QQ' : '酷狗';
+      const pfName = platformLabel(alb.platform, true);
       const coverSrc = getCoverDisplaySrc(alb.cover);
       card.innerHTML = `
         <img src="${coverSrc}" loading="lazy" alt="" />
@@ -708,6 +941,8 @@ async function searchAlbums(keyword, platform = null) {
           </div>
         </div>
       `;
+      const albImg = card.querySelector('img');
+      if (albImg) albImg.addEventListener('error', () => { albImg.src = DEMO_TRACKS[0].cover; }, { once: true });
       card.addEventListener('click', () => openAlbumDetail(alb.platform, alb.id, { fallbackMeta: alb }));
       grid.appendChild(card);
     }
@@ -730,7 +965,7 @@ async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMe
     const res = await fetch(`/api/album/${platform}/${encodeURIComponent(albumId)}`).then((r) => r.json());
     const alb = res.album || fallbackMeta || { platform, id: albumId, name: '专辑详情', artist: '', cover: '' };
     const tracks = res.tracks || [];
-    const pfName = platform === 'netease' ? '网易云' : platform === 'qq' ? 'QQ音乐' : '酷狗音乐';
+    const pfName = platformLabel(platform, false);
     const coverSrc = getCoverDisplaySrc(alb.cover || tracks[0]?.cover || '');
     if (banner) {
       banner.hidden = false;
@@ -775,13 +1010,16 @@ function detectPlatformAndId(raw, explicitPlatform = 'auto') {
   if (lower.includes('163.com') || lower.includes('163cn')) detected = 'netease';
   else if (lower.includes('qq.com')) detected = 'qq';
   else if (lower.includes('kugou.com')) detected = 'kugou';
+  else if (lower.includes('kuwo.cn')) detected = 'kuwo';
+  else if (lower.includes('audius.co')) detected = 'audius';
 
-  const urlMatch = s.match(/(?:id=|playlist\/|details\/|special\/single\/|specialid=)(\d+)/i);
+  const importPf = (p) => (p === 'free' ? 'kuwo' : p);
+  const urlMatch = s.match(/(?:id=|playlist\/|details\/|special\/single\/|specialid=|playlist_detail\/)(\d+)/i);
   if (urlMatch) {
-    return { kind: 'import', platform: detected || 'netease', id: urlMatch[1] };
+    return { kind: 'import', platform: importPf(detected || 'netease'), id: urlMatch[1] };
   }
   if (/^\d{5,}$/.test(s)) {
-    return { kind: 'import', platform: detected || (state.plPlatform !== 'all' ? state.plPlatform : 'netease'), id: s };
+    return { kind: 'import', platform: importPf(detected || (state.plPlatform !== 'all' ? state.plPlatform : 'netease')), id: s };
   }
   return { kind: 'search', query: s, platform: detected || state.plPlatform || 'all' };
 }
@@ -805,7 +1043,7 @@ function renderPlaylistCardsGrid(playlists, emptyMsg) {
     const card = document.createElement('div');
     card.className = `pl-card${state.activePlaylistUid === pl.uid ? ' active' : ''}`;
     const coverSrc = getCoverDisplaySrc(pl.cover);
-    const pfName = pl.platform === 'netease' ? '网易云' : pl.platform === 'qq' ? 'QQ' : '酷狗';
+    const pfName = platformLabel(pl.platform, true);
     card.innerHTML = `
       <img src="${coverSrc}" loading="lazy" alt="" />
       <div class="pl-card-meta">
@@ -816,6 +1054,8 @@ function renderPlaylistCardsGrid(playlists, emptyMsg) {
         </div>
       </div>
     `;
+    const plImg = card.querySelector('img');
+    if (plImg) plImg.addEventListener('error', () => { plImg.src = DEMO_TRACKS[0].cover; }, { once: true });
     card.addEventListener('click', () => loadPlaylistTracks(pl.platform, pl.id, pl.name, pl));
     grid.appendChild(card);
   }
@@ -825,7 +1065,7 @@ async function loadDiscoverPlaylists(query = '') {
   const grid = $('userPlaylistsGrid');
   const pf = state.plPlatform || 'all';
   grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">${
-    query ? `正在检索三平台「${escapeHtml(query)}」歌单...` : '正在加载网易云 / QQ / 酷狗精选热门歌单...'
+    query ? `正在检索全平台及免VIP库「${escapeHtml(query)}」歌单...` : '正在加载免VIP免费库 / Audius / 网易云 / QQ / 酷狗精选歌单...'
   }</div>`;
   try {
     const params = new URLSearchParams({ platform: pf, limit: pf === 'all' ? '6' : '12' });
@@ -868,7 +1108,7 @@ async function loadPlaylistTracks(platform, id, name = '', fallbackMeta = null) 
     const res = await fetch(`/api/playlist/${platform}/${encodeURIComponent(id)}`).then((r) => r.json());
     const tracks = res.tracks || [];
     const pl = res.playlist || fallbackMeta || { platform, id, name: name || `歌单 #${id}`, cover: '' };
-    const pfName = platform === 'netease' ? '网易云' : platform === 'qq' ? 'QQ音乐' : '酷狗音乐';
+    const pfName = platformLabel(platform, false);
     const coverSrc = getCoverDisplaySrc(pl.cover || tracks[0]?.cover || '');
     if (banner) {
       banner.hidden = false;
@@ -1544,6 +1784,8 @@ function bindEvents() {
     if (!btn) return;
     state.searchPlatform = btn.dataset.platform;
     document.querySelectorAll('#searchPlatformSwitch .pf-chip').forEach((b) => b.classList.toggle('active', b === btn));
+    const q = $('searchInput')?.value.trim();
+    if (q && $('libraryDrawer')?.classList.contains('open')) runSearch(q);
   });
   $('searchForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1572,7 +1814,7 @@ function bindEvents() {
   });
   const openCurrentTrackAlbum = () => {
     const cur = state.queue[state.currentIndex];
-    if (cur?.albumId && ['netease', 'qq', 'kugou'].includes(cur.platform)) {
+    if (cur?.albumId && ['netease', 'qq', 'kugou', 'kuwo'].includes(cur.platform)) {
       openAlbumDetail(cur.platform, cur.albumId);
     }
   };
@@ -2174,6 +2416,7 @@ function frame(now) {
   $('progressFill').style.width = `${pct.toFixed(2)}%`;
   $('progressThumb').style.left = `${pct.toFixed(2)}%`;
 
+  if (audio.isPlaying()) pushWallpaperNowPlaying(false);
 
   requestAnimationFrame(frame);
 }
@@ -2190,8 +2433,44 @@ async function boot() {
   bindEvents();
   await fetchInitialState();
   const first = state.queue[0];
+  state.currentLyricPayload = first.lyric || null;
   updateNowPlayingUI(first, '无损原声');
   lyrics.setLyrics(first.lyric);
+  startWallpaperCommandSync();
+
+  // Handle pop-out launches from Wallpaper Engine (?from=wallpaper&tab=search|albums|playlists|custom|charts|queue|accounts|orbit)
+  try {
+    const qp = new URLSearchParams(window.location.search);
+    const reqTab = qp.get('tab');
+    const reqPf = qp.get('platform');
+    const reqAlbumId = qp.get('albumId');
+    if (reqTab === 'orbit') {
+      setTimeout(() => openWallpaperOrbitTextDialog(), 150);
+    } else if (reqTab === 'accounts') {
+      setTimeout(() => $('btnAccountModal')?.click(), 150);
+    } else if (reqTab && ['search', 'albums', 'playlists', 'custom', 'charts', 'queue'].includes(reqTab)) {
+      setTimeout(() => {
+        openDrawer(reqTab);
+        if (reqTab === 'albums' && reqPf && reqAlbumId && typeof openAlbumDetail === 'function') {
+          openAlbumDetail(reqPf, reqAlbumId);
+        } else if (reqTab === 'search') {
+          $('searchInput')?.focus();
+        } else if (reqTab === 'albums') {
+          $('albumSearchInput')?.focus();
+        } else if (reqTab === 'playlists') {
+          $('importPlInput')?.focus();
+        } else if (reqTab === 'custom') {
+          $('newCustomPlName')?.focus();
+        }
+      }, 150);
+    }
+    if (qp.get('from') === 'wallpaper') {
+      showToast('✦ 已从桌面壁纸唤起完整网页播放器：在此搜歌播放将自动同步回壁纸！');
+    }
+  } catch {
+    // ignore URL param issues
+  }
+
   requestAnimationFrame(() => {
     updateHaloAnchorFromCover();
     requestAnimationFrame(frame);

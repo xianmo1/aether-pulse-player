@@ -754,15 +754,27 @@ export class AudioEngine {
   }
 }
 
-// Extract vibrant harmonious 3-color palette from album cover URL via local CORS proxy
+const PROXY_IMAGE_SUFFIXES = ['126.net', '163.com', 'qq.com', 'gtimg.cn', 'qlogo.cn', 'kugou.com', 'kugou.net', 'kgimg.com', 'kuwo.cn'];
+
+function needsImageProxy(rawUrl) {
+  try {
+    const h = new URL(rawUrl).hostname.toLowerCase();
+    return PROXY_IMAGE_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`));
+  } catch {
+    return false;
+  }
+}
+
+// Extract vibrant harmonious 3-color palette from album cover URL via local CORS proxy (or direct CORS-enabled CDN)
 export async function extractPaletteFromCover(coverUrl) {
   if (!coverUrl) return null;
   const mediaBase = resolveMediaBase();
-  const src = coverUrl.startsWith('http')
-    ? (!mediaBase && shouldUseMobileDirectMode()
+  const src =
+    coverUrl.startsWith('http') && needsImageProxy(coverUrl)
+      ? !mediaBase && shouldUseMobileDirectMode()
         ? coverUrl
-        : `${mediaBase}/api/proxy/image?url=${encodeURIComponent(coverUrl)}`)
-    : coverUrl;
+        : `${mediaBase}/api/proxy/image?url=${encodeURIComponent(coverUrl)}`
+      : coverUrl;
 
   return new Promise((resolve) => {
     const img = new Image();

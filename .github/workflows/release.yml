@@ -182,21 +182,22 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 自定义播放列表 + 整专播放 + 三平台歌单（全平台直连版）
+          name: Aether Pulse ${{ github.ref_name }} — 免登录免费无损音频库 + VIP自动解锁（全平台直连版）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} 全平台正式发布：自定义播放列表 + 整专播放 + 三平台歌单
+            ### Aether Pulse ${{ github.ref_name }} 全平台正式发布：免登录免费无损音频库 + VIP / 试听自动解锁
 
-            - **自定义播放列表（全端本地持久 + 云端多用户隔离）**：支持新建、重命名、编辑简介、跨平台批量收藏单曲/整张专辑/整张歌单、曲目排序上移、移除曲目与一键队列播完（桌面端、手机直连端与公网多用户端全面同步支持）。
-            - **三平台专辑检索与整专播放**：支持网易云音乐、QQ音乐、酷狗音乐三平台专辑搜索、专辑详情页（封面 / 歌手 / 发行时间 / 曲目数）展示、点击任意歌曲的 `💿` 图标直达所属专辑并一键整张播放或整专收藏。
-            - **三平台热门歌单发现 / 搜索 / 导入播放**：内置网易云、QQ、酷狗精选歌单广场与三平台歌单关键词搜索，同时支持粘贴任意平台歌单链接/ID 直接载入播放与收藏，并与已关联账号歌单无缝切换。
-            - **Android / iOS / 鸿蒙手机端独立直连互联网**：内置纯 JS 三平台直连引擎 + 本机回环流媒体代理，**装完直接用手机 4G/5G/Wi-Fi 搜歌、听无损、出 89K/47K 实时鼓点星芒粒子，无需连接电脑、无需部署云服务器**。
-            - **Apple 液态玻璃材质 & 3D 空间浮动歌词**：清透/标准/雾面三档预设与玻璃强度/透明度滑杆、全出血嵌入式动态封面、8 种 3D 粒子宇宙、5 档音质无缝切换与三平台智能换源。
+            - **全新接入双免费音频库（零登录 / 零 VIP 畅听完整版）**：
+              - **免 VIP 无损曲库（酷我直连引擎）**：无需登录或开通 VIP，直接检索播放最高 **2000k FLAC 无损 / 320k MP3 完整歌曲**、精准同步歌词、免费热歌/飙升/新歌/短视频热歌榜、完整专辑与精选歌单。
+              - **Audius 全球开源免版权曲库**：零 API Key、国内直连，覆盖全球热门、电音律动、Lo-Fi 专注、氛围纯音与独立音乐精选歌单。
+            - **VIP / 30 秒试听歌曲自动免费无损解锁**：在网易云 / QQ / 酷狗点击未登录受限或仅提供 30 秒 VIP 试听的歌曲时，自动匹配免 VIP 无损库完整版无缝播放，同时完整保留原曲高清专辑封面与精准逐字/滚动歌词。
+            - **全平台原生同步支持**：桌面端（Windows / macOS）、公网多用户云端以及 Android / iOS / 鸿蒙手机零服务器直连版（内置本地回环代理）全面同步接入免费无损曲库与 VIP 自动解锁。
+            - **继承 v1.2.0 全部核心能力**：自定义播放列表、全平台整专播放、热门歌单广场/搜索/导入、Apple 液态玻璃材质调节与 89K+ 鼓点星芒粒子及 3D 空间浮动歌词。
 
             ### 各平台下载说明
-            - **Windows x64**：下载 `Aether-Pulse-Setup-1.2.0.exe`（安装版）或 `Aether-Pulse-Portable-1.2.0.exe`（绿色便携版，开箱即用）。
-            - **macOS**：M1–M4 芯片下载 `Aether-Pulse-1.2.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.2.0-mac-x64.dmg`（首次打开若拦截执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
-            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：下载 `Aether-Pulse-Android-HarmonyOS-1.2.0.apk` 一步直装（已签名、免网关直连）。
-            - **iOS / iPadOS**：下载 `Aether-Pulse-iOS-1.2.0-unsigned.ipa` 通过 Sideloadly / AltStore / SideStore / TrollStore 侧载安装（装完直接用手机网络搜歌听歌，无需填网关）。
-            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：下载 `Aether-Pulse-HarmonyOS-NEXT-Project-1.2.0.zip` 用 DevEco Studio 打开运行或打包 `.hap`（内置 `@kit.NetworkKit` 原生直连桥接）。
+            - **Windows x64**：下载 `Aether-Pulse-Setup-1.3.0.exe`（安装版）或 `Aether-Pulse-Portable-1.3.0.exe`（绿色便携版，开箱即用）。
+            - **macOS**：M1–M4 芯片下载 `Aether-Pulse-1.3.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.3.0-mac-x64.dmg`（首次打开若拦截执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
+            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：下载 `Aether-Pulse-Android-HarmonyOS-1.3.0.apk` 一步直装（已签名、免网关直连）。
+            - **iOS / iPadOS**：下载 `Aether-Pulse-iOS-1.3.0-unsigned.ipa` 通过 Sideloadly / AltStore / SideStore / TrollStore 侧载安装（装完直接用手机网络免登录免费听歌）。
+            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：下载 `Aether-Pulse-HarmonyOS-NEXT-Project-1.3.0.zip` 用 DevEco Studio 打开运行或打包 `.hap`（内置 `@kit.NetworkKit` 原生直连桥接）。
           files: release-assets/*

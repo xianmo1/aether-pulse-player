@@ -105,7 +105,7 @@ export const DEMO_TRACKS = [
     id: 'supernova-pulse',
     title: '星海脉动 (Supernova Pulse)',
     artist: 'Aether Pulse Studio',
-    album: 'Nebula Resonance · 内置实时合成演示',
+    album: 'Nebula Resonance',
     cover: makeEditorialCoverSvg('supernova'),
     duration: 96,
     bpm: 122,
@@ -126,46 +126,46 @@ export const DEMO_TRACKS = [
       style: 'synthwave',
     },
     lyric: {
-      lrc: `[00:00.00]星海脉动 · Aether Pulse
-[00:03.90]十二万颗光子在暗夜里苏醒
-[00:07.80]重低音鼓点如超新星震荡星云
-[00:11.80]每一帧跃迁都追随你的呼吸
-[00:15.70]悬浮的词句在三维宇宙里轻盈漂移
-[00:19.60]当鼓点落下 黑洞视界与星翼瞬间绽放
-[00:23.60]流动的音符编织成光年的极光
-[00:27.50]网易云与QQ音乐 在同一片声场汇聚
-[00:31.50]无损音质随心切换 任旋律自由回响
-[00:35.40]移动鼠标 掀起引力漩涡
-[00:39.30]点击屏幕 释放超新星冲击波
-[00:43.30]八大宇宙粒子形态 随鼓点剧烈脉动
-[00:47.20]开启桌面悬浮词窗 让歌词浮于万千窗口之上
-[00:51.20]在这片没有重力的赛博星海里
+      lrc: `[00:00.00]星海脉动 · Supernova Pulse
+[00:03.90]微光在静谧的夜色里缓缓苏醒
+[00:07.80]每一次心跳都化作远方的潮汐
+[00:11.80]星尘穿过寂静 落在你的耳畔
+[00:15.70]词句在无垠夜空里轻盈漂移
+[00:19.60]当旋律响起 深空与极光悄然绽放
+[00:23.60]流动的音符编织成光年的回声
+[00:27.50]越过群山与海面 在同一片夜色汇聚
+[00:31.50]闭上眼睛 任清澈声线自由回响
+[00:35.40]风从星河彼端吹来 拂过玻璃窗沿
+[00:39.30]时间在此刻慢下来 只余光影摇曳
+[00:43.30]每一段低吟浅唱 都有星光回应
+[00:47.20]让思绪沿着旋律 漂向更远的黎明
+[00:51.20]在这片没有重力的静谧星海里
 [00:55.10]音乐不再只是被听见 而是被看见
-[00:59.00]跟随节拍 跃入下一场光影风暴
+[00:59.00]跟随节拍 跃入下一段光影旅途
 [01:03.00]此刻 宇宙与你同频共振
 [01:07.00]光尘散落之处 皆是回声
-[01:12.00]搜索你喜爱的歌曲 或关联你的双平台歌单
-[01:18.00]Aether Pulse · 120K GPU 粒子声场全速运转中`,
-      tlyric: `[00:00.00]Supernova Pulse · Real-Time WebGL2 Audio Engine
-[00:03.90]120,000 luminous photons awaken in the obsidian dark
-[00:07.80]Punchy drum kicks detonate shockwaves through the nebula
-[00:11.80]Every warp frame breathes with the rhythm of sound
-[00:15.70]Floating lyrics drift weightlessly across 3D perspective space
-[00:19.60]When the kick drops, Gargantua & Phoenix Wings erupt in light
-[00:23.60]Flowing frequencies weave auroras across light-years
-[00:27.50]NetEase Cloud Music & QQ Music unite on one stage
-[00:31.50]Switch lossless & Hi-Res tiers seamlessly inside the dock
-[00:35.40]Move your cursor to bend the 3D particle vortex
-[00:39.30]Click anywhere to unleash a radial supernova shockwave
-[00:43.30]8 cosmic formations pulsing violently with every beat
-[00:47.20]Launch Desktop Floating Lyrics above every OS window
-[00:51.20]Inside this zero-gravity cosmic soundscape
+[01:12.00]在静谧深空里 遇见下一首心动旋律
+[01:18.00]Aether Pulse · 星云律动`,
+      tlyric: `[00:00.00]Supernova Pulse · Nebula Resonance
+[00:03.90]Soft starlight awakens across the quiet night
+[00:07.80]Every heartbeat turns into a distant tide
+[00:11.80]Stardust drifts through silence to meet your ears
+[00:15.70]Lyrics float weightlessly across the endless sky
+[00:19.60]As the melody rises, distant auroras quietly bloom
+[00:23.60]Flowing notes weave echoes across light-years
+[00:27.50]Beyond hills and oceans, meeting under one horizon
+[00:31.50]Close your eyes and let clear harmonies resonate
+[00:35.40]A breeze from the milky way brushes the glass
+[00:39.30]Time slows down until only light and shadow sway
+[00:43.30]Every quiet refrain finds an answer in the stars
+[00:47.20]Let your thoughts drift along the melody toward dawn
+[00:51.20]Inside this weightless, serene sea of stars
 [00:55.10]Music is no longer just heard — it becomes visible
-[00:59.00]Follow the beat into the next storm of stardust
+[00:59.00]Follow the rhythm into the next voyage of light
 [01:03.00]At this moment, the cosmos resonates in phase with you
 [01:07.00]Wherever stardust settles, melodies echo back
-[01:12.00]Search any song or link your NetEase & QQ accounts above
-[01:18.00]Aether Pulse · 120K GPU Particle Engine Online`,
+[01:12.00]Find your next favorite song in the quiet cosmos
+[01:18.00]Aether Pulse · Nebula Resonance`,
     },
   },
   {
@@ -174,7 +174,7 @@ export const DEMO_TRACKS = [
     id: 'cyber-aurora',
     title: '赛博极光 (Cyber Aurora)',
     artist: 'Neon Horizon',
-    album: 'Quantum Drift · 内置实时合成演示',
+    album: 'Quantum Drift',
     cover: makeEditorialCoverSvg('aurora'),
     duration: 88,
     bpm: 128,
@@ -197,26 +197,26 @@ export const DEMO_TRACKS = [
     lyric: {
       lrc: `[00:00.00]赛博极光 · Cyber Aurora
 [00:03.75]穿过霓虹雨幕 驶向午夜频率
-[00:07.50]量子波峰随合成器琶音剧烈涌动
-[00:11.25]翡翠与电光紫在天穹交织折射
-[00:15.00]每段副歌都是一次跃迁加速
-[00:18.75]像素化作流星 从歌词边缘剥落升空
-[00:22.50]在128BPM的心跳中失重漂浮
-[00:26.25]按下数字键 1 到 8 瞬间切换八大宇宙形态
-[00:30.00]凤凰星翼与黑洞视界随鼓点撕裂夜空
-[00:33.75]即使在离线时刻 声场依然永不熄灭
-[00:37.50]拖入本地 MP3 或 FLAC 立即点亮专属星云`,
-      tlyric: `[00:00.00]Cyber Aurora · 128 BPM Progressive Synth
+[00:07.50]晚风与电光在海平线上缓缓交织
+[00:11.25]翡翠与微紫在天穹折射出清澈倒影
+[00:15.00]每段副歌都是一次向星空的奔赴
+[00:18.75]星火化作流星 掠过安静的夜幕
+[00:22.50]在午夜的心跳里失重漂浮
+[00:26.25]穿过无尽霓虹 抵达云层之上的微光
+[00:30.00]极光与星潮在天际悄然舒展
+[00:33.75]即使在静默时刻 旋律依然永不熄灭
+[00:37.50]让夜色里的每一束光 都为你停留`,
+      tlyric: `[00:00.00]Cyber Aurora · Quantum Drift
 [00:03.75]Drifting through neon rain into midnight frequencies
-[00:07.50]Quantum ridges surge with arpeggiated synths
-[00:11.25]Emerald and electric violet refract across the sky
-[00:15.00]Every chorus ignites another hyperdrive surge
-[00:18.75]Stardust peels off the floating lyrics into orbit
-[00:22.50]Weightless inside a 128 BPM cosmic heartbeat
-[00:26.25]Press keys 1 to 8 to morph across 8 cosmic worlds
-[00:30.00]Phoenix Wings & Gargantua erupt on every drum hit
-[00:33.75]Even offline, the resonant soundscape never fades
-[00:37.50]Drop local MP3/FLAC & LRC files to ignite your nebula`,
+[00:07.50]Evening breeze and starlight weave along the horizon
+[00:11.25]Emerald and soft violet refract across the night sky
+[00:15.00]Every chorus lifts us closer to the stars
+[00:18.75]Sparks turn into meteors gliding across the dark
+[00:22.50]Weightless inside a midnight cosmic heartbeat
+[00:26.25]Through endless neon toward the glow above the clouds
+[00:30.00]Auroras and starlight tides unfold along the sky
+[00:33.75]Even in quiet hours, the melody never fades
+[00:37.50]Let every beam of midnight light linger for you`,
     },
   },
   {
@@ -225,7 +225,7 @@ export const DEMO_TRACKS = [
     id: 'midnight-solaris',
     title: '午夜索拉里斯 (Midnight Solaris)',
     artist: 'Velvet Cosmos',
-    album: 'Orbital Lullaby · 内置实时合成演示',
+    album: 'Orbital Lullaby',
     cover: makeEditorialCoverSvg('solaris'),
     duration: 92,
     bpm: 96,
@@ -247,18 +247,18 @@ export const DEMO_TRACKS = [
     },
     lyric: {
       lrc: `[00:00.00]午夜索拉里斯 · Midnight Solaris
-[00:05.00]琥珀色的星尘缓缓坠入引力之海
-[00:10.00]慢板鼓点像遥远行星的潮汐呼吸
+[00:05.00]琥珀色的星尘缓缓坠入沉静之海
+[00:10.00]柔和的节拍像遥远行星的潮汐呼吸
 [00:15.00]暖金与玫瑰星云在视野深处铺展
-[00:20.00]点击左下角专辑封面 展开全息唱片展示台
-[00:25.00]切换引力环绕模式 感受电影字幕般的纵深
+[00:20.00]月光漫过云端 照亮沉睡的海岸
+[00:25.00]群星在深蓝天幕下安静流转
 [00:30.00]让夜晚安静下来 只剩旋律与微光`,
-      tlyric: `[00:00.00]Midnight Solaris · 96 BPM Dreamy Chillwave
-[00:05.00]Amber stardust slowly descends into the sea of gravity
-[00:10.00]Downtempo pulses breathe like distant planetary tides
+      tlyric: `[00:00.00]Midnight Solaris · Orbital Lullaby
+[00:05.00]Amber stardust slowly descends into the tranquil sea
+[00:10.00]Gentle pulses breathe like distant planetary tides
 [00:15.00]Warm gold and rose nebulas unfold across deep space
-[00:20.00]Click the album cover to open the 3D holographic showcase
-[00:25.00]Switch to Orbit mode for cinematic depth-of-field motion
+[00:20.00]Moonlight spills across the clouds over a sleeping shore
+[00:25.00]Stars drift quietly beneath the midnight horizon
 [00:30.00]Let the night quiet down until only melody and glow remain`,
     },
   },
@@ -754,15 +754,27 @@ export class AudioEngine {
   }
 }
 
-// Extract vibrant harmonious 3-color palette from album cover URL via local CORS proxy
+const PROXY_IMAGE_SUFFIXES = ['126.net', '163.com', 'qq.com', 'gtimg.cn', 'qlogo.cn', 'kugou.com', 'kugou.net', 'kgimg.com', 'kuwo.cn'];
+
+function needsImageProxy(rawUrl) {
+  try {
+    const h = new URL(rawUrl).hostname.toLowerCase();
+    return PROXY_IMAGE_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`));
+  } catch {
+    return false;
+  }
+}
+
+// Extract vibrant harmonious 3-color palette from album cover URL via local CORS proxy (or direct CORS-enabled CDN)
 export async function extractPaletteFromCover(coverUrl) {
   if (!coverUrl) return null;
   const mediaBase = resolveMediaBase();
-  const src = coverUrl.startsWith('http')
-    ? (!mediaBase && shouldUseMobileDirectMode()
+  const src =
+    coverUrl.startsWith('http') && needsImageProxy(coverUrl)
+      ? !mediaBase && shouldUseMobileDirectMode()
         ? coverUrl
-        : `${mediaBase}/api/proxy/image?url=${encodeURIComponent(coverUrl)}`)
-    : coverUrl;
+        : `${mediaBase}/api/proxy/image?url=${encodeURIComponent(coverUrl)}`
+      : coverUrl;
 
   return new Promise((resolve) => {
     const img = new Image();

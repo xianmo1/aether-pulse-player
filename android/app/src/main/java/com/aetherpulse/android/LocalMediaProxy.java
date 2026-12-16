@@ -41,7 +41,9 @@ public final class LocalMediaProxy {
         "qlogo.cn",
         "kugou.com",
         "kugou.net",
-        "kgimg.com"
+        "kgimg.com",
+        "kuwo.cn",
+        "audius.co"
     };
 
     private ServerSocket serverSocket;
@@ -190,7 +192,7 @@ public final class LocalMediaProxy {
             Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
 
             if ("/api/health".equals(path)) {
-                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.2.0\"}");
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.3.0\"}");
                 return;
             }
 
@@ -336,8 +338,14 @@ public final class LocalMediaProxy {
                 referer = "https://y.qq.com/";
             } else if ("kugou".equals(platform) || targetUrl.contains("kgimg") || targetUrl.contains("kugou")) {
                 referer = "https://www.kugou.com/";
+            } else if ("kuwo".equals(platform) || targetUrl.contains("kuwo.cn")) {
+                referer = "https://www.kuwo.cn/";
+            } else if ("audius".equals(platform) || targetUrl.contains("audius.co")) {
+                referer = "";
             }
-            conn.setRequestProperty("Referer", referer);
+            if (!referer.isEmpty()) {
+                conn.setRequestProperty("Referer", referer);
+            }
             if (isAudio && range != null && !range.isEmpty()) {
                 conn.setRequestProperty("Range", range);
             }

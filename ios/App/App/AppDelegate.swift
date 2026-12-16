@@ -15,7 +15,8 @@ final class LocalMediaProxy {
     private let defaultUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     private let allowedSuffixes = [
         "163.com", "126.net", "qq.com", "gtimg.cn", "qlogo.cn",
-        "kugou.com", "kugou.net", "kgimg.com"
+        "kugou.com", "kugou.net", "kgimg.com",
+        "kuwo.cn", "audius.co"
     ]
 
     private final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate {
@@ -161,7 +162,7 @@ final class LocalMediaProxy {
             sendJSON(connection: connection, status: 200, object: [
                 "ok": true,
                 "mode": "ios-local-proxy",
-                "version": "1.2.0"
+                "version": "1.3.0"
             ])
             return
         }
@@ -299,13 +300,19 @@ final class LocalMediaProxy {
         var req = URLRequest(url: url, timeoutInterval: 25)
         req.httpMethod = "GET"
         req.setValue(defaultUA, forHTTPHeaderField: "User-Agent")
-        var referer = "https://music.163.com/"
+        var referer: String? = "https://music.163.com/"
         if platform == "qq" || targetUrl.contains("gtimg") || targetUrl.contains("qq.com") {
             referer = "https://y.qq.com/"
         } else if platform == "kugou" || targetUrl.contains("kgimg") || targetUrl.contains("kugou") {
             referer = "https://www.kugou.com/"
+        } else if platform == "kuwo" || targetUrl.contains("kuwo.cn") {
+            referer = "https://www.kuwo.cn/"
+        } else if platform == "audius" || targetUrl.contains("audius.co") {
+            referer = nil
         }
-        req.setValue(referer, forHTTPHeaderField: "Referer")
+        if let ref = referer {
+            req.setValue(ref, forHTTPHeaderField: "Referer")
+        }
         if isAudio, let r = rangeHeader, !r.isEmpty {
             req.setValue(r, forHTTPHeaderField: "Range")
         }

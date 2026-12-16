@@ -75,7 +75,8 @@
 
     <form class="search-box" id="searchForm">
       <div class="platform-switch" id="searchPlatformSwitch">
-        <button type="button" class="pf-chip active" data-platform="all">三平台</button>
+        <button type="button" class="pf-chip active" data-platform="all">全网</button>
+        <button type="button" class="pf-chip free" data-platform="free" title="免登录免VIP免费曲库（酷我无损 + Audius 全球开源库）">免VIP</button>
         <button type="button" class="pf-chip ncm" data-platform="netease">网易云</button>
         <button type="button" class="pf-chip qq" data-platform="qq">QQ</button>
         <button type="button" class="pf-chip kugou" data-platform="kugou">酷狗</button>
@@ -83,7 +84,7 @@
       <input
         id="searchInput"
         type="text"
-        placeholder="搜索 网易云 / QQ / 酷狗 歌曲、歌手，回车聚合检索..."
+        placeholder="搜索全网 / 免VIP曲库 / 网易云 / QQ / 酷狗..."
         autocomplete="off"
       />
       <button type="submit" class="icon-btn primary-glow" title="搜索">搜索</button>
@@ -212,20 +213,21 @@
     </div>
 
     <div class="drawer-pane active" id="pane-search">
-      <div class="pane-hint" id="searchMeta">在顶部输入关键词，即可同时检索网易云、QQ音乐与酷狗音乐（歌曲与专辑）</div>
+      <div class="pane-hint" id="searchMeta">在顶部输入关键词，即可聚合检索「免VIP无损免费库 + Audius 全球开源库 + 网易云 / QQ / 酷狗」，未登录或无 VIP 也能直接完整听歌！</div>
       <div class="track-list" id="searchResultsList"></div>
     </div>
 
-    <!-- Tri-Platform Album Browser & Full-Album Playback -->
+    <!-- Multi-Platform Album Browser & Full-Album Playback -->
     <div class="drawer-pane" id="pane-albums">
       <form class="import-pl-box" id="albumSearchForm">
         <select id="albumPlatformSelect">
-          <option value="all">三平台</option>
+          <option value="all">全平台</option>
+          <option value="free">免VIP无损</option>
           <option value="netease">网易云</option>
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑播放..." />
+        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑免费播放..." />
         <button type="submit" class="mini-btn accent">搜专辑</button>
       </form>
       <div class="collection-banner" id="albumDetailBanner" hidden></div>
@@ -233,7 +235,7 @@
       <div class="track-list" id="albumTracksList"></div>
     </div>
 
-    <!-- Tri-Platform Playlists (Featured Hot + Search + URL Import + Linked User Playlists) -->
+    <!-- Multi-Platform & Free Playlists -->
     <div class="drawer-pane" id="pane-playlists">
       <div class="sub-filter-bar">
         <div class="pill-segment" id="plModeSwitch">
@@ -242,6 +244,7 @@
         </div>
         <div class="pill-segment compact" id="plPlatformSwitch">
           <button type="button" class="seg-btn active" data-pl-platform="all">全部</button>
+          <button type="button" class="seg-btn" data-pl-platform="free">免VIP</button>
           <button type="button" class="seg-btn" data-pl-platform="netease">网易云</button>
           <button type="button" class="seg-btn" data-pl-platform="qq">QQ</button>
           <button type="button" class="seg-btn" data-pl-platform="kugou">酷狗</button>
@@ -250,11 +253,12 @@
       <form class="import-pl-box" id="plSearchOrImportForm">
         <select id="importPlPlatform">
           <option value="auto">自动识别</option>
+          <option value="free">免VIP曲库</option>
           <option value="netease">网易云</option>
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="importPlInput" type="text" placeholder="搜三平台歌单关键词，或粘贴歌单链接 / ID..." />
+        <input id="importPlInput" type="text" placeholder="搜全平台 / 免VIP歌单关键词，或粘贴歌单链接 / ID..." />
         <button type="submit" id="btnImportPl" class="mini-btn accent">搜索/导入</button>
       </form>
       <div class="collection-banner" id="playlistDetailBanner" hidden></div>
@@ -368,7 +372,7 @@
       <div class="modal-head">
         <div>
           <h2>三平台账号关联中心</h2>
-          <p>关联网易云音乐、QQ音乐与酷狗音乐账号，解锁个人歌单同步、无损/Hi-Res音质与三平台无缝音源互补</p>
+          <p>无需登录也可通过「免VIP无损免费库 + Audius 全球开源库」畅听完整歌曲；关联账号可进一步同步个人私藏歌单与 VIP 母带音质</p>
         </div>
         <button class="close-btn" id="btnCloseModal">✕</button>
       </div>

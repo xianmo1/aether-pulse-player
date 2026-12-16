@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import {
@@ -58,6 +59,27 @@ import {
   checkKugouQr,
   KUGOU_CHARTS,
 } from './providers/kugou.mjs';
+import {
+  searchKuwo,
+  getKuwoSongUrl,
+  getKuwoLyric,
+  getKuwoChartTracks,
+  searchKuwoAlbums,
+  getKuwoAlbumDetail,
+  getKuwoFeaturedPlaylists,
+  searchKuwoPlaylists,
+  getKuwoPlaylistDetail,
+  KUWO_CHARTS,
+} from './providers/kuwo.mjs';
+import {
+  searchAudius,
+  getAudiusSongUrl,
+  getAudiusChartTracks,
+  getAudiusFeaturedPlaylists,
+  searchAudiusPlaylists,
+  getAudiusPlaylistDetail,
+  AUDIUS_CHARTS,
+} from './providers/audius.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -92,6 +114,8 @@ const ALLOWED_PROXY_HOSTS = [
   'kugou.com',
   'kgimg.com',
   'kugou.net',
+  'kuwo.cn',
+  'audius.co',
 ];
 
 function isAllowedProxyUrl(rawUrl) {
@@ -102,6 +126,40 @@ function isAllowedProxyUrl(rawUrl) {
     return ALLOWED_PROXY_HOSTS.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
   } catch {
     return false;
+  }
+}
+
+const wallpaperBridge = {
+  nowPlaying: null,
+  cmdSeq: 0,
+  lastCmd: null,
+  orbitText: null,
+  orbitTextUpdatedAt: 0,
+};
+
+function isLoopbackRemote(req) {
+  const ip = String(req?.socket?.remoteAddress || '');
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+
+function openExternalBrowserUrl(targetUrl) {
+  try {
+    if (process.platform === 'win32') {
+      const child = spawn('cmd.exe', ['/c', 'start', '', targetUrl], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      child.unref();
+    } else if (process.platform === 'darwin') {
+      const child = spawn('open', [targetUrl], { detached: true, stdio: 'ignore' });
+      child.unref();
+    } else {
+      const child = spawn('xdg-open', [targetUrl], { detached: true, stdio: 'ignore' });
+      child.unref();
+    }
+  } catch (err) {
+    console.warn('[Aether Pulse] Failed to launch browser:', err?.message || err);
   }
 }
 
@@ -192,7 +250,10 @@ function safeStateView(store, { multiUser = isMultiUserMode(), hasSession = fals
       netease: NETEASE_CHARTS,
       qq: QQ_CHARTS,
       kugou: KUGOU_CHARTS,
+      kuwo: KUWO_CHARTS,
+      audius: AUDIUS_CHARTS,
     },
+    freeLibraries: ['kuwo', 'audius'],
   };
 }
 
@@ -241,6 +302,35 @@ function pipeWebBodySafely(webBody, req, res) {
   stream.pipe(res);
 }
 
+async function fetchMediaFollowingPublicRedirects(startUrl, headers = {}, timeoutMs = 18000, maxHops = 5) {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= maxHops; hop++) {
+    const res = await fetchWithConnectTimeout(
+      currentUrl,
+      { headers, redirect: 'manual' },
+      timeoutMs
+    );
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return res;
+      const next = new URL(loc, currentUrl);
+      if ((next.protocol !== 'http:' && next.protocol !== 'https:') || isPrivateOrLocalHost(next.hostname)) {
+        throw new Error('Blocked unsafe redirect host');
+      }
+      // Drop platform-specific Referer when redirected to third-party CDN (e.g. Audius -> R2)
+      const nextHeaders = { ...headers };
+      if (next.hostname !== new URL(currentUrl).hostname) {
+        delete nextHeaders.Referer;
+      }
+      headers = nextHeaders;
+      currentUrl = next.toString();
+      continue;
+    }
+    return res;
+  }
+  throw new Error('Too many redirects');
+}
+
 async function handleProxyAudio(req, res, urlObj) {
   const target = urlObj.searchParams.get('url') || '';
   const platform = urlObj.searchParams.get('platform') || '';
@@ -250,17 +340,16 @@ async function handleProxyAudio(req, res, urlObj) {
   const headers = {
     'User-Agent':
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-    Referer:
-      platform === 'qq'
-        ? 'https://y.qq.com/'
-        : platform === 'kugou'
-          ? 'https://www.kugou.com/'
-          : 'https://music.163.com/',
   };
+  if (platform === 'qq') headers.Referer = 'https://y.qq.com/';
+  else if (platform === 'kugou') headers.Referer = 'https://www.kugou.com/';
+  else if (platform === 'kuwo') headers.Referer = 'https://www.kuwo.cn/';
+  else if (platform !== 'audius') headers.Referer = 'https://music.163.com/';
+
   if (req.headers.range) {
     headers.Range = req.headers.range;
   }
-  const upstream = await fetchWithConnectTimeout(target, { headers }, 18000);
+  const upstream = await fetchMediaFollowingPublicRedirects(target, headers, 18000);
   const outHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges',
@@ -285,25 +374,26 @@ async function handleProxyImage(req, res, urlObj) {
   if (!target || !isAllowedProxyUrl(target)) {
     return sendJson(res, 400, { error: 'Invalid or disallowed image URL' });
   }
-  const upstream = await fetchWithConnectTimeout(
-    target,
-    {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36',
-        Referer:
-          target.includes('gtimg') || target.includes('qq.com')
-            ? 'https://y.qq.com/'
-            : target.includes('kgimg') || target.includes('kugou')
-              ? 'https://www.kugou.com/'
-              : 'https://music.163.com/',
-      },
-    },
-    12000
-  );
+  const imgHeaders = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36',
+  };
+  if (target.includes('gtimg') || target.includes('qq.com')) imgHeaders.Referer = 'https://y.qq.com/';
+  else if (target.includes('kgimg') || target.includes('kugou')) imgHeaders.Referer = 'https://www.kugou.com/';
+  else if (target.includes('kuwo.cn')) imgHeaders.Referer = 'https://www.kuwo.cn/';
+  else if (!target.includes('audius')) imgHeaders.Referer = 'https://music.163.com/';
+
+  let upstream;
+  try {
+    upstream = await fetchMediaFollowingPublicRedirects(target, imgHeaders, 10000);
+  } catch {
+    res.writeHead(404, { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
   res.writeHead(upstream.status, {
     'Content-Type': upstream.headers.get('content-type') || 'image/jpeg',
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': 'public, max-age=86400',
+    'Cache-Control': upstream.ok ? 'public, max-age=86400' : 'no-store',
   });
   if (upstream.body) {
     pipeWebBodySafely(upstream.body, req, res);
@@ -404,7 +494,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, {
         ok: true,
         name: 'Aether Pulse Gateway',
-        version: '1.2.0',
+        version: '1.3.0',
         multiUser,
       });
     }
@@ -428,7 +518,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, { ok: true, preferences: next.preferences });
     }
 
-    // Unified tri-platform search (NetEase + QQ + KuGou)
+    // Unified multi-platform + free library search (NetEase + QQ + KuGou + Kuwo Free + Audius Open)
     if (pathname === '/api/search' && req.method === 'GET') {
       const q = (urlObj.searchParams.get('q') || '').trim();
       const platform = urlObj.searchParams.get('platform') || 'all';
@@ -437,8 +527,15 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
 
       const store = loadStore(sessionId);
       const errors = {};
+      const wantFree = platform === 'all' || platform === 'free';
 
-      const [ncmTracks, qqTracks, kgTracks] = await Promise.all([
+      const [kwTracks, ncmTracks, qqTracks, kgTracks, audTracks] = await Promise.all([
+        wantFree || platform === 'kuwo'
+          ? searchKuwo(q, { limit }).catch((e) => {
+              errors.kuwo = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
         platform === 'all' || platform === 'netease'
           ? searchNetease(q, {
               limit,
@@ -469,26 +566,37 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
               return [];
             })
           : Promise.resolve([]),
+        wantFree || platform === 'audius'
+          ? searchAudius(q, { limit: platform === 'all' ? Math.min(6, limit) : limit }).catch((e) => {
+              errors.audius = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
       ]);
 
-      const merged = [];
-      const maxLen = Math.max(ncmTracks.length, qqTracks.length, kgTracks.length);
-      for (let i = 0; i < maxLen; i++) {
-        if (ncmTracks[i]) merged.push(ncmTracks[i]);
-        if (qqTracks[i]) merged.push(qqTracks[i]);
-        if (kgTracks[i]) merged.push(kgTracks[i]);
-      }
+      const merged =
+        platform === 'free'
+          ? interleaveLists(kwTracks, audTracks)
+          : interleaveLists(kwTracks, ncmTracks, qqTracks, kgTracks, audTracks);
       return sendJson(res, 200, {
         tracks: merged,
-        counts: { netease: ncmTracks.length, qq: qqTracks.length, kugou: kgTracks.length },
+        counts: {
+          netease: ncmTracks.length,
+          qq: qqTracks.length,
+          kugou: kgTracks.length,
+          kuwo: kwTracks.length,
+          audius: audTracks.length,
+          free: kwTracks.length + audTracks.length,
+        },
         errors,
       });
     }
 
-    // Charts (NetEase + QQ + KuGou)
-    const chartMatch = pathname.match(/^\/api\/charts\/(netease|qq|kugou)\/([^/]+)$/);
+    // Charts (NetEase + QQ + KuGou + Kuwo Free + Audius Open)
+    const chartMatch = pathname.match(/^\/api\/charts\/(netease|qq|kugou|kuwo|audius)\/([^/]+)$/);
     if (chartMatch && req.method === 'GET') {
-      const [, platform, id] = chartMatch;
+      const [, platform, rawId] = chartMatch;
+      const id = decodeURIComponent(rawId);
       const store = loadStore(sessionId);
       const tracks =
         platform === 'netease'
@@ -502,10 +610,14 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
                 cookie: store.qq.cookie,
                 limit: 40,
               })
-            : await getKugouChartTracks(id, {
-                cookie: store.kugou?.cookie,
-                limit: 40,
-              });
+            : platform === 'kugou'
+              ? await getKugouChartTracks(id, {
+                  cookie: store.kugou?.cookie,
+                  limit: 40,
+                })
+              : platform === 'kuwo'
+                ? await getKuwoChartTracks(id, { limit: 40 })
+                : await getAudiusChartTracks(id, { limit: 40 });
       return sendJson(res, 200, { platform, id, tracks });
     }
 
@@ -537,8 +649,8 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, { netease: ncm, qq, kugou });
     }
 
-    // Specific playlist tracks + metadata (supports NetEase, QQ, KuGou public playlist ID import!)
-    const plMatch = pathname.match(/^\/api\/playlist\/(netease|qq|kugou)\/([^/]+)$/);
+    // Specific playlist tracks + metadata (supports NetEase, QQ, KuGou, Kuwo Free, Audius Open!)
+    const plMatch = pathname.match(/^\/api\/playlist\/(netease|qq|kugou|kuwo|audius)\/([^/]+)$/);
     if (plMatch && req.method === 'GET') {
       const [, platform, rawId] = plMatch;
       const id = decodeURIComponent(rawId);
@@ -556,22 +668,33 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
                 apiBase: store.qq.apiBase,
                 limit: 80,
               })
-            : await getKugouPlaylistDetail(id, {
-                cookie: store.kugou?.cookie,
-                apiBase: store.kugou?.apiBase,
-                limit: 80,
-              });
+            : platform === 'kugou'
+              ? await getKugouPlaylistDetail(id, {
+                  cookie: store.kugou?.cookie,
+                  apiBase: store.kugou?.apiBase,
+                  limit: 80,
+                })
+              : platform === 'kuwo'
+                ? await getKuwoPlaylistDetail(id, { limit: 80 })
+                : await getAudiusPlaylistDetail(id, { limit: 80 });
       return sendJson(res, 200, { platform, id, playlist: detail.playlist, tracks: detail.tracks });
     }
 
-    // Discover / search public playlists across all 3 platforms (NetEase + QQ + KuGou)
+    // Discover / search public playlists across all platforms + Free Libraries
     if (pathname === '/api/playlists/discover' && req.method === 'GET') {
       const platform = urlObj.searchParams.get('platform') || 'all';
       const q = (urlObj.searchParams.get('q') || '').trim();
       const limit = Math.min(24, Math.max(4, Number(urlObj.searchParams.get('limit') || 10)));
       const store = loadStore(sessionId);
       const errors = {};
-      const [ncm, qq, kg] = await Promise.all([
+      const wantFree = platform === 'all' || platform === 'free';
+      const [kw, ncm, qq, kg, aud] = await Promise.all([
+        wantFree || platform === 'kuwo'
+          ? (q ? searchKuwoPlaylists(q, { limit }) : getKuwoFeaturedPlaylists({ limit })).catch((e) => {
+              errors.kuwo = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
         platform === 'all' || platform === 'netease'
           ? (q
               ? searchNeteasePlaylists(q, { limit, cookie: store.netease.cookie, apiBase: store.netease.apiBase })
@@ -599,23 +722,35 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
               return [];
             })
           : Promise.resolve([]),
+        wantFree || platform === 'audius'
+          ? (q ? searchAudiusPlaylists(q, { limit: Math.min(6, limit) }) : getAudiusFeaturedPlaylists({ limit: Math.min(6, limit) })).catch((e) => {
+              errors.audius = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
       ]);
       return sendJson(res, 200, {
-        playlists: interleaveLists(ncm, qq, kg),
-        counts: { netease: ncm.length, qq: qq.length, kugou: kg.length },
+        playlists: platform === 'free' ? interleaveLists(kw, aud) : interleaveLists(kw, ncm, qq, kg, aud),
+        counts: { netease: ncm.length, qq: qq.length, kugou: kg.length, kuwo: kw.length, audius: aud.length },
         errors,
       });
     }
 
-    // Search albums across all 3 platforms (NetEase + QQ + KuGou)
+    // Search albums across all platforms + Free Lossless Library
     if (pathname === '/api/albums/search' && req.method === 'GET') {
       const q = (urlObj.searchParams.get('q') || '').trim();
       const platform = urlObj.searchParams.get('platform') || 'all';
       const limit = Math.min(24, Math.max(4, Number(urlObj.searchParams.get('limit') || 10)));
-      if (!q) return sendJson(res, 200, { albums: [], counts: { netease: 0, qq: 0, kugou: 0 }, errors: {} });
+      if (!q) return sendJson(res, 200, { albums: [], counts: { netease: 0, qq: 0, kugou: 0, kuwo: 0 }, errors: {} });
       const store = loadStore(sessionId);
       const errors = {};
-      const [ncm, qq, kg] = await Promise.all([
+      const [kw, ncm, qq, kg] = await Promise.all([
+        platform === 'all' || platform === 'free' || platform === 'kuwo'
+          ? searchKuwoAlbums(q, { limit }).catch((e) => {
+              errors.kuwo = e.message;
+              return [];
+            })
+          : Promise.resolve([]),
         platform === 'all' || platform === 'netease'
           ? searchNeteaseAlbums(q, { limit, cookie: store.netease.cookie, apiBase: store.netease.apiBase }).catch((e) => {
               errors.netease = e.message;
@@ -636,14 +771,14 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
           : Promise.resolve([]),
       ]);
       return sendJson(res, 200, {
-        albums: interleaveLists(ncm, qq, kg),
-        counts: { netease: ncm.length, qq: qq.length, kugou: kg.length },
+        albums: interleaveLists(kw, ncm, qq, kg),
+        counts: { netease: ncm.length, qq: qq.length, kugou: kg.length, kuwo: kw.length },
         errors,
       });
     }
 
-    // Album detail + full album tracks (NetEase + QQ + KuGou)
-    const albumMatch = pathname.match(/^\/api\/album\/(netease|qq|kugou)\/([^/]+)$/);
+    // Album detail + full album tracks (NetEase + QQ + KuGou + Kuwo Free)
+    const albumMatch = pathname.match(/^\/api\/album\/(netease|qq|kugou|kuwo)\/([^/]+)$/);
     if (albumMatch && req.method === 'GET') {
       const [, platform, rawId] = albumMatch;
       const id = decodeURIComponent(rawId);
@@ -653,7 +788,9 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
           ? await getNeteaseAlbumDetail(id, { cookie: store.netease.cookie, apiBase: store.netease.apiBase })
           : platform === 'qq'
             ? await getQQAlbumDetail(id, { cookie: store.qq.cookie, limit: 80 })
-            : await getKugouAlbumDetail(id, { cookie: store.kugou?.cookie, limit: 80 });
+            : platform === 'kugou'
+              ? await getKugouAlbumDetail(id, { cookie: store.kugou?.cookie, limit: 80 })
+              : await getKuwoAlbumDetail(id, { limit: 80 });
       return sendJson(res, 200, { platform, id, album: detail.album, tracks: detail.tracks });
     }
 
@@ -856,58 +993,88 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
             : '',
         });
       }
+      if (platform === 'kuwo') {
+        const needCover = urlObj.searchParams.get('needCover') === '1';
+        const result = await getKuwoSongUrl(id, { quality, needCover });
+        return sendJson(res, 200, {
+          ...result,
+          proxyUrl: result.url
+            ? `/api/proxy/audio?platform=kuwo&url=${encodeURIComponent(result.url)}`
+            : '',
+        });
+      }
+      if (platform === 'audius') {
+        const result = await getAudiusSongUrl(id);
+        return sendJson(res, 200, {
+          ...result,
+          proxyUrl: result.url
+            ? `/api/proxy/audio?platform=audius&url=${encodeURIComponent(result.url)}`
+            : '',
+        });
+      }
       return sendJson(res, 400, { error: 'Unsupported platform' });
     }
 
-    // 3-Platform Cross-Match Fallback (NetEase <-> QQ <-> KuGou)
+    // Smart Cross-Platform + Free Lossless Audio Library Fallback (Unlocks VIP & 30s Trial tracks!)
     if (pathname === '/api/track/match' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const { title = '', artist = '', excludePlatform = '' } = body;
-      const targets = ['netease', 'qq', 'kugou'].filter((p) => p !== excludePlatform);
+      const { title = '', artist = '', excludePlatform = '', requireFull = false } = body;
+      // Prioritize free no-VIP lossless library (Kuwo) first, then commercial siblings, then Audius open library
+      const targets = ['kuwo', 'netease', 'qq', 'kugou', 'audius'].filter((p) => p !== excludePlatform);
       const query = `${title} ${artist}`.trim();
       const store = loadStore(sessionId);
-      const quality = store.preferences.audioQuality || 'exhigh';
+      const quality = body.quality || store.preferences.audioQuality || 'exhigh';
 
       for (const targetPlatform of targets) {
         try {
           const candidates =
-            targetPlatform === 'netease'
-              ? await searchNetease(query, { limit: 6, cookie: store.netease.cookie, apiBase: store.netease.apiBase })
-              : targetPlatform === 'qq'
-                ? await searchQQ(query, { limit: 6, cookie: store.qq.cookie, apiBase: store.qq.apiBase })
-                : await searchKugou(query, { limit: 6, cookie: store.kugou?.cookie, apiBase: store.kugou?.apiBase });
+            targetPlatform === 'kuwo'
+              ? await searchKuwo(query, { limit: 6 })
+              : targetPlatform === 'audius'
+                ? await searchAudius(query, { limit: 5 })
+                : targetPlatform === 'netease'
+                  ? await searchNetease(query, { limit: 6, cookie: store.netease.cookie, apiBase: store.netease.apiBase })
+                  : targetPlatform === 'qq'
+                    ? await searchQQ(query, { limit: 6, cookie: store.qq.cookie, apiBase: store.qq.apiBase })
+                    : await searchKugou(query, { limit: 6, cookie: store.kugou?.cookie, apiBase: store.kugou?.apiBase });
           const ranked = candidates
             .map((c) => ({ track: c, score: similarityScore(title, artist, c) }))
+            .filter((x) => x.score >= 30)
             .sort((a, b) => b.score - a.score);
 
-          for (const item of ranked.slice(0, 2)) {
+          for (const item of ranked.slice(0, 3)) {
             const urlRes =
-              targetPlatform === 'netease'
-                ? await getNeteaseSongUrl(item.track.id, { quality, cookie: store.netease.cookie, apiBase: store.netease.apiBase })
-                : targetPlatform === 'qq'
-                  ? await getQQSongUrl(item.track.id, {
-                      mediaMid: item.track.mediaMid,
-                      quality,
-                      cookie: store.qq.cookie,
-                      uin: store.qq.uin,
-                      apiBase: store.qq.apiBase,
-                    })
-                  : await getKugouSongUrl(item.track.id, {
-                      albumId: item.track.albumId,
-                      emixsongid: item.track.emixsongid,
-                      hash320: item.track.hash320,
-                      sqHash: item.track.sqHash,
-                      hiresHash: item.track.hiresHash,
-                      quality,
-                      cookie: store.kugou?.cookie,
-                      userid: store.kugou?.userid,
-                      token: store.kugou?.token,
-                      apiBase: store.kugou?.apiBase,
-                    });
-            if (urlRes.url) {
+              targetPlatform === 'kuwo'
+                ? await getKuwoSongUrl(item.track.id, { quality })
+                : targetPlatform === 'audius'
+                  ? await getAudiusSongUrl(item.track.id)
+                  : targetPlatform === 'netease'
+                    ? await getNeteaseSongUrl(item.track.id, { quality, cookie: store.netease.cookie, apiBase: store.netease.apiBase })
+                    : targetPlatform === 'qq'
+                      ? await getQQSongUrl(item.track.id, {
+                          mediaMid: item.track.mediaMid,
+                          quality,
+                          cookie: store.qq.cookie,
+                          uin: store.qq.uin,
+                          apiBase: store.qq.apiBase,
+                        })
+                      : await getKugouSongUrl(item.track.id, {
+                          albumId: item.track.albumId,
+                          emixsongid: item.track.emixsongid,
+                          hash320: item.track.hash320,
+                          sqHash: item.track.sqHash,
+                          hiresHash: item.track.hiresHash,
+                          quality,
+                          cookie: store.kugou?.cookie,
+                          userid: store.kugou?.userid,
+                          token: store.kugou?.token,
+                          apiBase: store.kugou?.apiBase,
+                        });
+            if (urlRes.url && (!requireFull || !urlRes.isTrial)) {
               return sendJson(res, 200, {
                 matched: true,
                 sourcePlatform: targetPlatform,
+                freeSource: Boolean(urlRes.freeSource || targetPlatform === 'kuwo' || targetPlatform === 'audius'),
                 track: item.track,
                 stream: {
                   ...urlRes,
@@ -923,7 +1090,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, { matched: false, sourcePlatform: targets[0] });
     }
 
-    // Lyrics (NetEase YRC/LRC + QQ LRC + KuGou KRC/LRC)
+    // Lyrics (NetEase YRC/LRC + QQ LRC + KuGou KRC/LRC + Kuwo Free LRC + Audius fallback)
     if (pathname === '/api/lyric' && req.method === 'GET') {
       const platform = urlObj.searchParams.get('platform');
       const id = urlObj.searchParams.get('id') || '';
@@ -951,6 +1118,13 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
           apiBase: store.kugou?.apiBase,
         });
         return sendJson(res, 200, lyric);
+      }
+      if (platform === 'kuwo') {
+        const lyric = await getKuwoLyric(id);
+        return sendJson(res, 200, lyric);
+      }
+      if (platform === 'audius') {
+        return sendJson(res, 200, { lrc: '', tlyric: '', yrc: '' });
       }
       return sendJson(res, 400, { error: 'Unsupported platform' });
     }
@@ -1134,6 +1308,83 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
     }
     if (pathname === '/api/proxy/image' && req.method === 'GET') {
       return await handleProxyImage(req, res, urlObj);
+    }
+
+    // Wallpaper Engine <-> Pop-Out Web Player Local Bridge
+    if (pathname === '/api/wallpaper/open-web' && req.method === 'POST') {
+      if (!isLoopbackRemote(req)) {
+        return sendJson(res, 403, { error: 'Loopback access only' });
+      }
+      const body = await readJsonBody(req);
+      const allowedTabs = new Set(['search', 'albums', 'playlists', 'custom', 'charts', 'queue', 'accounts', 'orbit']);
+      const tab = allowedTabs.has(body.tab) ? body.tab : 'search';
+      const hostPort = (req.headers.host || `127.0.0.1:${DEFAULT_PORT}`).replace(/^0\.0\.0\.0/, '127.0.0.1');
+      const params = new URLSearchParams({ from: 'wallpaper', tab });
+      if (body.platform && ['netease', 'qq', 'kugou'].includes(body.platform)) params.set('platform', body.platform);
+      if (body.albumId) params.set('albumId', String(body.albumId).slice(0, 80));
+      const targetUrl = `http://${hostPort}/?${params.toString()}`;
+      openExternalBrowserUrl(targetUrl);
+      return sendJson(res, 200, { ok: true, url: targetUrl });
+    }
+
+    if (pathname === '/api/wallpaper/now-playing' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      wallpaperBridge.nowPlaying = {
+        uid: String(body.uid || ''),
+        title: String(body.title || '').slice(0, 200),
+        artist: String(body.artist || '').slice(0, 200),
+        album: String(body.album || '').slice(0, 200),
+        albumId: String(body.albumId || '').slice(0, 80),
+        cover: String(body.cover || '').slice(0, 1200),
+        platform: String(body.platform || 'demo').slice(0, 24),
+        qualityText: String(body.qualityText || '').slice(0, 60),
+        playing: Boolean(body.playing),
+        currentTime: Number(body.currentTime) || 0,
+        duration: Number(body.duration) || 0,
+        lyric: body.lyric && typeof body.lyric === 'object' ? body.lyric : null,
+        updatedAt: Date.now(),
+      };
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (pathname === '/api/wallpaper/now-playing' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        nowPlaying: wallpaperBridge.nowPlaying,
+        serverTime: Date.now(),
+        orbitText: wallpaperBridge.orbitText,
+        orbitTextUpdatedAt: wallpaperBridge.orbitTextUpdatedAt,
+      });
+    }
+
+    if (pathname === '/api/wallpaper/command' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const allowedCmds = new Set(['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'quality', 'volume', 'cross-match']);
+      if (!allowedCmds.has(body.cmd)) {
+        return sendJson(res, 400, { error: 'Invalid command' });
+      }
+      wallpaperBridge.cmdSeq += 1;
+      wallpaperBridge.lastCmd = {
+        seq: wallpaperBridge.cmdSeq,
+        cmd: body.cmd,
+        value: body.value ?? null,
+        at: Date.now(),
+      };
+      return sendJson(res, 200, { ok: true, seq: wallpaperBridge.cmdSeq });
+    }
+
+    if (pathname === '/api/wallpaper/command' && req.method === 'GET') {
+      const since = Number(urlObj.searchParams.get('since') || 0);
+      return sendJson(res, 200, {
+        seq: wallpaperBridge.cmdSeq,
+        command: wallpaperBridge.cmdSeq > since ? wallpaperBridge.lastCmd : null,
+      });
+    }
+
+    if (pathname === '/api/wallpaper/orbit-text' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      wallpaperBridge.orbitText = String(body.text || '').slice(0, 1000);
+      wallpaperBridge.orbitTextUpdatedAt = Date.now();
+      return sendJson(res, 200, { ok: true, orbitText: wallpaperBridge.orbitText, updatedAt: wallpaperBridge.orbitTextUpdatedAt });
     }
 
     // Static files

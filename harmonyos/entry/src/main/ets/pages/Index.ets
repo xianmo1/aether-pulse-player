@@ -14,6 +14,7 @@ interface NativeHttpReq {
 const ALLOWED_SUFFIXES = [
   '163.com', '126.net', 'qq.com', 'gtimg.cn', 'qlogo.cn',
   'kugou.com', 'kugou.net', 'kgimg.com',
+  'kuwo.cn', 'audius.co',
 ];
 
 function isAllowedHost(rawUrl: string): boolean {
