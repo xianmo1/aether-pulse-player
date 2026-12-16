@@ -2,7 +2,7 @@
   "version": "1.3.1",
   "tag": "v1.3.1",
   "name": "Aether Pulse v1.3.1 — 移动端全面焕新 + 横屏沉浸剧场 + 安卓桌面小组件 + 软件内更新",
-  "publishedAt": "2026-12-16T11:20:00Z",
+  "publishedAt": "2026-12-16T11:22:00Z",
   "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v1.3.1",
   "notes": [
     "彻底消除 Android 顶部白色系统标题栏，开启纯黑全屏透明状态栏与动态刘海安全区适配，Toast 移至底部不遮挡导航",
