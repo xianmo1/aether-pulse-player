@@ -189,22 +189,25 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — iPhone 原生沉浸深度升级 + 横屏剧场 + 安卓桌面小组件 + 软件内更新
+          name: Aether Pulse ${{ github.ref_name }} — 鸿蒙 / 安卓防闪退深度加固 & 软件内更新下载修复版
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} 全平台正式发布：iPhone 原生体验全面对齐 + 安卓桌面小组件 + 横屏沉浸
+            ### Aether Pulse ${{ github.ref_name }} 紧急专项修复版：彻底解决鸿蒙使用闪退与软件内无法下载更新
 
-            - **iPhone / iPad 原生 Swift 深度升级**：
-              - **原生锁屏 / 灵动岛 / AirPods / CarPlay 播控中心**：接入 Apple 原生 `MPNowPlayingInfoCenter` 与 `MPRemoteCommandCenter`，同步高清专辑封面、实时进度条拖拽、锁屏切歌与后台音频防断流。
-              - **iPhone 硬件横屏沉浸剧场（iOS 16+）**：顶栏一键「⛶ 横屏」原生强制旋转横屏（即使开启系统竖屏锁定也生效），自动隐藏状态栏与底部小白条并保持 OLED 屏幕常亮。
-              - **2000k FLAC 无损秒播代理**：iOS 本机 `LocalMediaProxy` 升级为 1.5 MB 分片 `HTTP 206` 流式拉取，大幅降低大体积无损 FLAC 内存占用并实现毫秒级起播。
-              - **Apple Taptic Engine 原生触感反馈 & Safari 一键加速下载更新**：切歌/横屏切换带来线性马达震感，更新中心自动读取真实 IPA 版本号并直达国内加速下载。
-            - **同步包含 v1.3.1 全部升级**：Android 彻底移除顶部白色标题栏、WebGL2 竖屏 75K 高能星芒粒子、Android / 鸿蒙 `4×2` 液态玻璃原生桌面播控小组件、免登录免费无损曲库 + VIP 自动解锁与软件内更新。
+            - **鸿蒙 / Android 防闪退深度加固（6 项底层修复）**：
+              - **WebView 渲染进程防闪退盾牌**：接入 Capacitor 原生 `WebViewListener.onRenderProcessGone`，即使在华为/鸿蒙系统内存紧张或 GPU 看门狗回收渲染进程时也不再直接闪退，自动无损恢复并启用轻载 GPU 护航模式。
+              - **华为 Mali / Maleoon GPU 负载减半 + 后台自动暂停渲染**：鸿蒙/安卓端 WebGL2 分辨率上限智能适配 `1.5× DPR`、星云流体着色器采用移动端 3 阶快速 FBM、粒子池优化为高亮度 54K 满帧流畅渲染，切后台/熄屏听歌时自动暂停 GPU 绘制防止系统查杀；新增 `webglcontextlost` 断电恢复与旧版华为 WebView `structuredClone` 兼容。
+              - **桌面小组件零 OOM 重构**：未添加桌面小组件时彻底跳过封面拉取与 Binder 通信；添加后采用 `inSampleSize` 降采样解码（内存占用由 16 MB 降至 <150 KB）并移至后台单线程执行，杜绝鸿蒙桌面通信异常闪退。
+              - **本机代理防线程溢出 + 大堆内存声明**：`LocalMediaProxy` 改为有界线程池并限制单次响应内存上限，`AndroidManifest` 开启 `largeHeap="true"`，全量窗口/状态栏/多窗旋转调用加装异常兜底。
+            - **鸿蒙 / Android 软件内升级下载彻底修复**：
+              - **全链路手动重定向跟随 + 浏览器级 UA**：修复 Android/鸿蒙 `HttpURLConnection` 在 `gh-proxy.com → gh-proxy.org → GitHub CDN` 跨域名 302/307/308 跳转与自定义 UA 被国内 WAF 拦截的问题，同时移除已失效的 `ghfast.top`，优先调度实测直连 200 的 `gh-proxy.org / gh-proxy.com / ghproxy.net / edgeone.gh-proxy.org / hk.gh-proxy.org / gh.ddlc.top`。
+              - **完整 APK 包校验 + 鸿蒙安装器多路径兼容**：下载包保存至 `external-cache` / `files` 完整 `FileProvider` 授权目录，增加并发防连点锁与 `PackageArchiveInfo` 校验，进度条不再卡在 0%，并内置 `ACTION_VIEW` / `ACTION_INSTALL_PACKAGE` 双重安装唤起。
+              - **新增「浏览器下载 ↗」一键备用通道**：更新弹窗新增系统浏览器直达下载按钮并接管 WebView `DownloadListener`，同时同步适配纯血鸿蒙 NEXT（`startAbility` 唤起系统浏览器）。
 
             ### 各平台下载说明
-            - **iOS / iPadOS（本次重点升级）**：下载 `Aether-Pulse-iOS-1.3.2-unsigned.ipa`，通过 Sideloadly / AltStore / SideStore / TrollStore 侧载或原地覆盖更新（歌单数据全保留）。
-            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：下载 `Aether-Pulse-Android-HarmonyOS-1.3.2.apk` 一步直装（或在 v1.3.1 软件内直接一键更新）。
-            - **Windows x64**：下载 `Aether-Pulse-Setup-1.3.2.exe`（安装版）或 `Aether-Pulse-Portable-1.3.2.exe`（便携版）。
-            - **macOS**：M1–M4 下载 `Aether-Pulse-1.3.2-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.3.2-mac-x64.dmg`。
-            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：下载 `Aether-Pulse-HarmonyOS-NEXT-Project-1.3.2.zip`。
+            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4（强烈建议升级）**：下载 `Aether-Pulse-Android-HarmonyOS-1.3.3.apk` 覆盖安装（保留所有歌单与账号）。
+            - **iOS / iPadOS**：下载 `Aether-Pulse-iOS-1.3.3-unsigned.ipa`，通过 Sideloadly / AltStore / SideStore / TrollStore 覆盖升级。
+            - **Windows x64**：下载 `Aether-Pulse-Setup-1.3.3.exe`（安装版）或 `Aether-Pulse-Portable-1.3.3.exe`（便携版）。
+            - **macOS**：M1–M4 下载 `Aether-Pulse-1.3.3-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.3.3-mac-x64.dmg`。
+            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：下载 `Aether-Pulse-HarmonyOS-NEXT-Project-1.3.3.zip`。
           files: release-assets/*

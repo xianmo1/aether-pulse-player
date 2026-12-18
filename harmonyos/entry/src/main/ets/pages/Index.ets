@@ -1,6 +1,7 @@
 import { webview } from '@kit.ArkWeb';
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
+import { common } from '@kit.AbilityKit';
 
 interface NativeHttpReq {
   url?: string;
@@ -16,7 +17,7 @@ const ALLOWED_SUFFIXES = [
   'kugou.com', 'kugou.net', 'kgimg.com',
   'kuwo.cn', 'audius.co',
   'github.com', 'githubusercontent.com', 'github.io',
-  'gh-proxy.com', 'ghfast.top', 'gh.ddlc.top',
+  'gh-proxy.org', 'gh-proxy.com', 'ghproxy.net', 'ghfast.top', 'gh.ddlc.top',
 ];
 
 function isAllowedHost(rawUrl: string): boolean {
@@ -27,6 +28,33 @@ function isAllowedHost(rawUrl: string): boolean {
 }
 
 class HarmonyHttpBridge {
+  private ctxProvider: () => common.UIAbilityContext | null;
+
+  constructor(ctxProvider: () => common.UIAbilityContext | null) {
+    this.ctxProvider = ctxProvider;
+  }
+
+  openExternal(rawUrl: string): boolean {
+    try {
+      const clean = String(rawUrl || '').trim();
+      if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
+        return false;
+      }
+      const ctx = this.ctxProvider();
+      if (ctx && ctx.startAbility) {
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: clean,
+        }).catch(() => {});
+        return true;
+      }
+    } catch {
+      // ignore if system browser unavailable
+    }
+    return false;
+  }
+
   async request(reqJson: string): Promise<string> {
     const client = http.createHttp();
     try {
@@ -94,7 +122,13 @@ class HarmonyHttpBridge {
 @Component
 struct Index {
   private webController: webview.WebviewController = new webview.WebviewController();
-  private httpBridge: HarmonyHttpBridge = new HarmonyHttpBridge();
+  private httpBridge: HarmonyHttpBridge = new HarmonyHttpBridge(() => {
+    try {
+      return getContext(this) as common.UIAbilityContext;
+    } catch {
+      return null;
+    }
+  });
   @StorageLink('topSafeInsetPx') topSafeInsetPx: number = 0;
   @StorageLink('bottomSafeInsetPx') bottomSafeInsetPx: number = 0;
 
@@ -128,7 +162,7 @@ struct Index {
         .javaScriptProxy({
           object: this.httpBridge,
           name: '__AetherHarmonyHttp',
-          methodList: ['request'],
+          methodList: ['request', 'openExternal'],
           controller: this.webController,
         })
         .onPageBegin(() => {

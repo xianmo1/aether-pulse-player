@@ -138,13 +138,29 @@ const QUALITY_LABELS = {
   standard: '标准 128k',
 };
 
-// Core Engines (120,000+ GPU Particles!)
+// Core Engines — Adaptive GPU budget (prevents HarmonyOS/Mali GPU watchdog & renderer OOM crashes!)
 const glCanvas = $('glCanvas');
 const vfxCanvas = $('vfxCanvas');
 const lyricsStage = $('lyricsStage');
 
-const particles = new WebGLParticleEngine(glCanvas, { maxParticles: 105000 });
-const vfx = new KineticOverlay(vfxCanvas);
+const IS_ANDROID_OR_HARMONY =
+  Boolean(window.AetherNative || window.__AETHER_HARMONY__) ||
+  /Android|HarmonyOS|HMSCore|HUAWEI|HONOR/i.test(navigator.userAgent || '');
+const IS_HARMONY_DEVICE =
+  Boolean(window.__AETHER_HARMONY__ || window.AetherNative?.isHarmonyDevice?.()) ||
+  /HarmonyOS|HMSCore|HUAWEI|HONOR/i.test(navigator.userAgent || '');
+const IS_LOW_GPU_RECOVERY = Boolean(window.AetherNative?.isLowGpuRecovery?.());
+const MOBILE_GPU_BUDGET = IS_LOW_GPU_RECOVERY
+  ? { maxParticles: 36000, maxDpr: 1.25, mobileFastNebula: true }
+  : IS_ANDROID_OR_HARMONY
+    ? { maxParticles: IS_HARMONY_DEVICE ? 54000 : 64000, maxDpr: 1.5, mobileFastNebula: true }
+    : { maxParticles: 105000, maxDpr: 2, mobileFastNebula: window.innerWidth <= 940 };
+
+const particles = new WebGLParticleEngine(glCanvas, MOBILE_GPU_BUDGET);
+const vfx = new KineticOverlay(vfxCanvas, {
+  maxDpr: MOBILE_GPU_BUDGET.maxDpr,
+  mobileLight: IS_ANDROID_OR_HARMONY,
+});
 
 const state = {
   searchPlatform: 'all',
@@ -2543,75 +2559,102 @@ function bindEvents() {
   });
 }
 
-// Main 60FPS+ Render Loop with Explosive Kick & Snare Beat Feedback
+// Main 60FPS+ Render Loop with Background GPU Auto-Pause (prevents HarmonyOS background kills!)
 let lastTime = performance.now();
+let pageVisible = typeof document === 'undefined' ? true : !document.hidden;
+let rafId = 0;
+
+function scheduleNextFrame() {
+  if (!pageVisible) {
+    rafId = 0;
+    return;
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    pageVisible = !document.hidden;
+    if (pageVisible && !rafId) {
+      lastTime = performance.now();
+      scheduleNextFrame();
+    }
+  });
+}
+
 function frame(now) {
-  const dt = (now - lastTime) / 1000;
+  rafId = 0;
+  if (!pageVisible) return;
+  const dt = Math.min(0.08, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
 
-  const metrics = audio.getMetrics(dt);
+  try {
+    const metrics = audio.getMetrics(dt);
 
-  // Smooth Fluid Drum-Beat Feedback (Zero Harsh Flicker!)
-  if (metrics.beat) {
-    const strength = metrics.beatStrength || 1.0;
-    particles.triggerBurst(0, 0, Math.min(1.55, 0.85 + strength * 0.45));
-    vfx.onBeat(Math.min(1.45, 0.65 + strength * 0.55));
-    spawnCoverRipple(strength);
-  }
-  if (metrics.snare) {
-    vfx.onSnare(metrics.snarePulse);
-  }
-
-  // Optional Auto-Cruise smoothly morphing across all 8 cosmic particle universes
-  if (state.autoCruise && audio.isPlaying()) {
-    state.autoCruiseElapsed += dt;
-    if (state.autoCruiseElapsed >= 20) {
-      state.autoCruiseElapsed = 0;
-      const nextIdx = (state.currentPresetIdx + 1) % PARTICLE_PRESETS.length;
-      setPresetUI(PARTICLE_PRESETS[nextIdx].id, true);
+    // Smooth Fluid Drum-Beat Feedback (Zero Harsh Flicker!)
+    if (metrics.beat) {
+      const strength = metrics.beatStrength || 1.0;
+      particles.triggerBurst(0, 0, Math.min(1.55, 0.85 + strength * 0.45));
+      vfx.onBeat(Math.min(1.45, 0.65 + strength * 0.55));
+      spawnCoverRipple(strength);
     }
-  }
-
-  // Smooth Breathing Tilt & Dynamic Liquid Cover Canvas
-  const showcase = $('coverShowcase');
-  const motionImg = $('stageCoverImg');
-  if (showcase && document.body.classList.contains('show-cover-stage')) {
-    const rotY = (state.pointerNorm.x - 0.5) * 10;
-    const rotX = (state.pointerNorm.y - 0.5) * -8;
-    const smoothSwell = 1 + metrics.beatPulse * 0.028 + metrics.bass * 0.022;
-    showcase.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${smoothSwell.toFixed(4)})`;
-    if (motionImg) {
-      const innerPulse = 1 + metrics.beatPulse * 0.055 + metrics.bass * 0.03;
-      motionImg.style.transform = `scale(${innerPulse.toFixed(4)})`;
+    if (metrics.snare) {
+      vfx.onSnare(metrics.snarePulse);
     }
+
+    // Optional Auto-Cruise smoothly morphing across all 8 cosmic particle universes
+    if (state.autoCruise && audio.isPlaying()) {
+      state.autoCruiseElapsed += dt;
+      if (state.autoCruiseElapsed >= 20) {
+        state.autoCruiseElapsed = 0;
+        const nextIdx = (state.currentPresetIdx + 1) % PARTICLE_PRESETS.length;
+        setPresetUI(PARTICLE_PRESETS[nextIdx].id, true);
+      }
+    }
+
+    // Smooth Breathing Tilt & Dynamic Liquid Cover Canvas
+    const showcase = $('coverShowcase');
+    const motionImg = $('stageCoverImg');
+    if (showcase && document.body.classList.contains('show-cover-stage')) {
+      const rotY = (state.pointerNorm.x - 0.5) * 10;
+      const rotX = (state.pointerNorm.y - 0.5) * -8;
+      const smoothSwell = 1 + metrics.beatPulse * 0.028 + metrics.bass * 0.022;
+      showcase.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${smoothSwell.toFixed(4)})`;
+      if (motionImg) {
+        const innerPulse = 1 + metrics.beatPulse * 0.055 + metrics.bass * 0.03;
+        motionImg.style.transform = `scale(${innerPulse.toFixed(4)})`;
+      }
+    }
+    renderDynamicCoverFx(dt, now * 0.001, metrics);
+
+    const playBtn = $('btnPlay');
+    if (playBtn && audio.isPlaying()) {
+      const pScale = 1 + metrics.beatPulse * 0.075;
+      playBtn.style.transform = `scale(${pScale.toFixed(3)})`;
+    } else if (playBtn) {
+      playBtn.style.transform = '';
+    }
+
+    particles.render(dt, metrics);
+    vfx.render(dt, metrics);
+
+    const cur = audio.getCurrentTime();
+    const track = state.queue[state.currentIndex];
+    const dur = audio.getDuration(track?.duration || 0);
+    lyrics.update(dt, cur, metrics);
+
+    $('timeCurrent').textContent = formatTime(cur);
+    $('timeTotal').textContent = formatTime(dur);
+    const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+    $('progressFill').style.width = `${pct.toFixed(2)}%`;
+    $('progressThumb').style.left = `${pct.toFixed(2)}%`;
+
+    if (audio.isPlaying()) pushWallpaperNowPlaying(false);
+  } catch (err) {
+    console.warn('[Aether Pulse] frame guard caught error:', err?.message || err);
   }
-  renderDynamicCoverFx(dt, now * 0.001, metrics);
 
-  const playBtn = $('btnPlay');
-  if (playBtn && audio.isPlaying()) {
-    const pScale = 1 + metrics.beatPulse * 0.075;
-    playBtn.style.transform = `scale(${pScale.toFixed(3)})`;
-  } else if (playBtn) {
-    playBtn.style.transform = '';
-  }
-
-  particles.render(dt, metrics);
-  vfx.render(dt, metrics);
-
-  const cur = audio.getCurrentTime();
-  const track = state.queue[state.currentIndex];
-  const dur = audio.getDuration(track?.duration || 0);
-  lyrics.update(dt, cur, metrics);
-
-  $('timeCurrent').textContent = formatTime(cur);
-  $('timeTotal').textContent = formatTime(dur);
-  const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
-  $('progressFill').style.width = `${pct.toFixed(2)}%`;
-  $('progressThumb').style.left = `${pct.toFixed(2)}%`;
-
-  if (audio.isPlaying()) pushWallpaperNowPlaying(false);
-
-  requestAnimationFrame(frame);
+  scheduleNextFrame();
 }
 
 async function boot() {
@@ -2667,7 +2710,7 @@ async function boot() {
 
   requestAnimationFrame(() => {
     updateHaloAnchorFromCover();
-    requestAnimationFrame(frame);
+    scheduleNextFrame();
   });
 }
 

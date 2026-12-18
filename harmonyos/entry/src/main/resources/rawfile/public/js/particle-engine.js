@@ -46,6 +46,7 @@ uniform vec2 uMouse;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 uniform vec3 uColorC;
+uniform float uMobileMode;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -66,7 +67,9 @@ float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
   mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+  int octaves = uMobileMode > 0.5 ? 3 : 5;
   for (int i = 0; i < 5; i++) {
+    if (i >= octaves) break;
     v += a * noise(p);
     p = rot * p * 1.96 + vec2(1.7, 9.2);
     a *= 0.5;
@@ -415,6 +418,7 @@ in float vPetal;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 uniform vec3 uColorC;
+uniform float uMobileMode;
 
 out vec4 fragColor;
 
@@ -484,9 +488,11 @@ function createProgram(gl, vertSrc, fragSrc) {
 }
 
 export class WebGLParticleEngine {
-  constructor(canvas, { maxParticles = 105000 } = {}) {
+  constructor(canvas, { maxParticles = 105000, maxDpr = 2, mobileFastNebula = false } = {}) {
     this.canvas = canvas;
     this.maxParticles = maxParticles;
+    this.maxDpr = maxDpr;
+    this.mobileFastNebula = Boolean(mobileFastNebula);
     this.activeParticles = Math.floor(maxParticles * 0.85);
     this.density = 0.85;
 
@@ -503,31 +509,48 @@ export class WebGLParticleEngine {
       b: [0.58, 0.45, 1.0],
       c: [0.95, 0.56, 0.88],
     };
-    this.targetPalette = structuredClone(this.palette);
+    this.targetPalette = {
+      a: [...this.palette.a],
+      b: [...this.palette.b],
+      c: [...this.palette.c],
+    };
 
     this.spectrum64 = new Float32Array(64);
     this.smoothBeat = 0;
     this.smoothSnare = 0;
     this.time = 0;
     this.ready = false;
+    this.contextLost = false;
+
+    if (this.canvas) {
+      this.canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        this.contextLost = true;
+      });
+      this.canvas.addEventListener('webglcontextrestored', () => {
+        this.contextLost = false;
+        this.initGL();
+      });
+    }
 
     this.initGL();
   }
 
   initGL() {
-    const gl = this.canvas.getContext('webgl2', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      powerPreference: 'high-performance',
-      premultipliedAlpha: false,
-    });
-    if (!gl) return;
-    this.gl = gl;
+    try {
+      const gl = this.canvas?.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        powerPreference: this.mobileFastNebula ? 'default' : 'high-performance',
+        premultipliedAlpha: false,
+      });
+      if (!gl) return;
+      this.gl = gl;
 
-    this.nebulaProg = createProgram(gl, NEBULA_VERT, NEBULA_FRAG);
-    this.particleProg = createProgram(gl, PARTICLE_VERT, PARTICLE_FRAG);
-    this.nebulaVao = gl.createVertexArray();
+      this.nebulaProg = createProgram(gl, NEBULA_VERT, NEBULA_FRAG);
+      this.particleProg = createProgram(gl, PARTICLE_VERT, PARTICLE_FRAG);
+      this.nebulaVao = gl.createVertexArray();
 
     const seeds = new Float32Array(this.maxParticles * 4);
     const extras = new Float32Array(this.maxParticles * 2);
@@ -568,6 +591,7 @@ export class WebGLParticleEngine {
       colorA: gl.getUniformLocation(this.nebulaProg, 'uColorA'),
       colorB: gl.getUniformLocation(this.nebulaProg, 'uColorB'),
       colorC: gl.getUniformLocation(this.nebulaProg, 'uColorC'),
+      mobileMode: gl.getUniformLocation(this.nebulaProg, 'uMobileMode'),
     };
 
     this.uParticle = {
@@ -594,13 +618,17 @@ export class WebGLParticleEngine {
 
     this.burstFlat = new Float32Array(24);
     this.ready = true;
-    this.setDensity(1.0);
+    this.setDensity(this.density);
     this.resize();
+    } catch (err) {
+      this.ready = false;
+      console.warn('[Aether Pulse] WebGL2 init degraded gracefully:', err?.message || err);
+    }
   }
 
   resize() {
-    if (!this.ready) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!this.ready || this.contextLost || !this.gl || this.gl.isContextLost()) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr || 2);
     const w = Math.max(1, Math.floor(window.innerWidth * dpr));
     const h = Math.max(1, Math.floor(window.innerHeight * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -642,7 +670,7 @@ export class WebGLParticleEngine {
   }
 
   render(dt, audio) {
-    if (!this.ready) return;
+    if (!this.ready || this.contextLost || !this.gl || this.gl.isContextLost()) return;
     const gl = this.gl;
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     this.time += safeDt * (0.95 + (audio?.energy || 0) * 0.35);
@@ -707,6 +735,9 @@ export class WebGLParticleEngine {
     gl.uniform3fv(this.uNebula.colorA, this.palette.a);
     gl.uniform3fv(this.uNebula.colorB, this.palette.b);
     gl.uniform3fv(this.uNebula.colorC, this.palette.c);
+    if (this.uNebula.mobileMode) {
+      gl.uniform1f(this.uNebula.mobileMode, this.mobileFastNebula ? 1.0 : 0.0);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // Pass 2: 120K Silky Liquid-Bokeh GPU Particles

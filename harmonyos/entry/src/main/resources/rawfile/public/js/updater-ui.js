@@ -5,11 +5,12 @@ const MIRROR_PREF_KEY = 'aether_update_mirror_pref';
 
 const DEFAULT_MIRRORS = [
   { id: 'auto', label: '智能国内加速（自动容灾）', prefix: '' },
-  { id: 'gh-proxy', label: '国内首选 (gh-proxy)', prefix: 'https://gh-proxy.com/' },
-  { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.com/' },
-  { id: 'hk-proxy', label: '香港高速节点', prefix: 'https://hk.gh-proxy.com/' },
-  { id: 'ghfast', label: '国内备用 A (ghfast)', prefix: 'https://ghfast.top/' },
-  { id: 'ddlc', label: '国内备用 B (ddlc)', prefix: 'https://gh.ddlc.top/' },
+  { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
+  { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
+  { id: 'ghproxy-net', label: '国内高速 (ghproxy.net)', prefix: 'https://ghproxy.net/' },
+  { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.org/' },
+  { id: 'hk-proxy', label: '香港高速节点', prefix: 'https://hk.gh-proxy.org/' },
+  { id: 'ddlc', label: '国内备用 (ddlc)', prefix: 'https://gh.ddlc.top/' },
   { id: 'direct', label: 'GitHub 官方直连', prefix: '' },
 ];
 
@@ -85,7 +86,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   const uState = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
-    currentVersion: '1.3.2',
+    currentVersion: '1.3.3',
     latestVersion: '',
     hasUpdate: false,
     releaseInfo: null,
@@ -212,12 +213,20 @@ export function initInAppUpdater({ showToast } = {}) {
 
     // 6. Primary action button state
     const primaryBtn = $('btnUpdPrimary');
+    const browserBtn = $('btnUpdBrowser');
     const cancelBtn = $('btnUpdCancel');
     const recheckBtn = $('btnUpdRecheck');
     const releaseLink = $('lnkUpdRelease');
 
     if (releaseLink && info?.releaseUrl) {
       releaseLink.href = info.releaseUrl;
+    }
+    if (browserBtn) {
+      const showBrowserFallback = Boolean(
+        !isDesktop && uState.hasUpdate && info?.recommendedAsset?.url && uState.status !== 'installing'
+      );
+      browserBtn.hidden = !showBrowserFallback;
+      browserBtn.classList.toggle('accent', uState.status === 'error');
     }
     if (cancelBtn) cancelBtn.hidden = uState.status !== 'downloading';
     if (recheckBtn) recheckBtn.disabled = uState.status === 'checking' || uState.status === 'downloading';
@@ -234,9 +243,12 @@ export function initInAppUpdater({ showToast } = {}) {
         primaryBtn.textContent = '正在安装并重启...';
       } else if (uState.hasUpdate) {
         primaryBtn.hidden = false;
-        primaryBtn.textContent = canInAppInstall
-          ? `立即软件内更新 v${uState.latestVersion}`
-          : `国内加速下载 v${uState.latestVersion}`;
+        primaryBtn.textContent =
+          uState.status === 'error'
+            ? '重试软件内下载'
+            : canInAppInstall
+              ? `立即软件内更新 v${uState.latestVersion}`
+              : `国内加速下载 v${uState.latestVersion}`;
       } else {
         primaryBtn.hidden = true;
       }
@@ -389,26 +401,53 @@ export function initInAppUpdater({ showToast } = {}) {
 
     if (isAndroidNative) {
       const candidates = buildMirrorCandidates(rawUrl, uState.mirrorId);
+      const fileName = asset?.name || `Aether-Pulse-${uState.latestVersion}.apk`;
+      const expectedSize = Number(asset?.size || 0);
       uState.status = 'downloading';
       uState.percent = 0;
       uState.transferred = 0;
-      uState.total = asset?.size || 0;
+      uState.total = expectedSize;
       uState.error = '';
       renderUI();
-      window.AetherNative.startApkUpdate(JSON.stringify(candidates), asset?.name || `Aether-Pulse-${uState.latestVersion}.apk`);
+      if (typeof window.AetherNative.startApkUpdateWithSize === 'function') {
+        window.AetherNative.startApkUpdateWithSize(JSON.stringify(candidates), fileName, expectedSize);
+      } else {
+        window.AetherNative.startApkUpdate(JSON.stringify(candidates), fileName);
+      }
       return;
     }
 
     // iOS / HarmonyOS NEXT / Browser Web -> trigger direct accelerated download via chosen China mirror
     const finalUrl = getDownloadHref(rawUrl, uState.mirrorId);
-    if (window.AetherIOS?.openExternal) {
-      showToast?.('正在 Safari 打开国内高速下载最新 IPA，下载后可直接在 SideStore / AltStore 覆盖安装');
-      window.AetherIOS.openExternal(finalUrl);
-      return;
+    openExternalUrl(
+      finalUrl,
+      window.AetherIOS?.openExternal
+        ? '正在 Safari 打开国内高速下载最新 IPA，下载后可直接在 SideStore / AltStore 覆盖安装'
+        : `正在通过系统浏览器高速下载 ${asset?.name || '最新版本'}`
+    );
+  }
+
+  function openExternalUrl(url, toastMsg = '') {
+    if (!url) return;
+    if (toastMsg) showToast?.(toastMsg);
+    try {
+      if (window.AetherNative?.openExternal) {
+        window.AetherNative.openExternal(url);
+        return;
+      }
+      if (window.AetherIOS?.openExternal) {
+        window.AetherIOS.openExternal(url);
+        return;
+      }
+      if (window.__AetherHarmonyHttp?.openExternal) {
+        window.__AetherHarmonyHttp.openExternal(url);
+        return;
+      }
+    } catch {
+      // fall through to anchor navigation
     }
-    showToast?.(`已通过国内高速线路开始下载 ${asset?.name || '最新版本'}`);
     const a = document.createElement('a');
-    a.href = finalUrl;
+    a.href = url;
     a.target = '_blank';
     a.rel = 'noopener';
     document.body.appendChild(a);
@@ -478,6 +517,18 @@ export function initInAppUpdater({ showToast } = {}) {
   });
   $('btnUpdRecheck')?.addEventListener('click', () => checkForUpdates({ silent: false }));
   $('btnUpdPrimary')?.addEventListener('click', startUpdateAction);
+  $('btnUpdBrowser')?.addEventListener('click', () => {
+    const rawUrl = uState.releaseInfo?.recommendedAsset?.url || uState.releaseInfo?.releaseUrl || '';
+    if (!rawUrl) return;
+    const finalUrl = getDownloadHref(rawUrl, uState.mirrorId);
+    openExternalUrl(finalUrl, '正在唤起系统浏览器通过国内加速线路下载安装包...');
+  });
+  $('lnkUpdRelease')?.addEventListener('click', (e) => {
+    if (window.AetherNative?.openExternal || window.AetherIOS?.openExternal || window.__AetherHarmonyHttp?.openExternal) {
+      e.preventDefault();
+      openExternalUrl($('lnkUpdRelease')?.href || 'https://github.com/xianmo1/aether-pulse-player/releases');
+    }
+  });
   $('btnUpdCancel')?.addEventListener('click', async () => {
     if (isDesktop) await window.aetherDesktop.updater.cancel();
     else if (isAndroidNative) window.AetherNative.cancelApkUpdate();

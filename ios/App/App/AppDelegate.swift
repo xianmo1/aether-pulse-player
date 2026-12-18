@@ -186,7 +186,7 @@ final class LocalMediaProxy {
         "kugou.com", "kugou.net", "kgimg.com",
         "kuwo.cn", "audius.co",
         "github.com", "githubusercontent.com", "github.io",
-        "gh-proxy.com", "ghfast.top", "gh.ddlc.top"
+        "gh-proxy.org", "gh-proxy.com", "ghproxy.net", "ghfast.top", "gh.ddlc.top"
     ]
 
     private final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate {

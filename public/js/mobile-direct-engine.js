@@ -17,15 +17,25 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '1.3.2';
+const MOBILE_APP_VERSION = '1.3.3';
 const MOBILE_UPDATE_MIRRORS = [
-  { id: 'gh-proxy', label: '国内首选 (gh-proxy)', prefix: 'https://gh-proxy.com/' },
-  { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.com/' },
-  { id: 'hk-proxy', label: '香港高速节点', prefix: 'https://hk.gh-proxy.com/' },
-  { id: 'ghfast', label: '国内备用 A (ghfast)', prefix: 'https://ghfast.top/' },
-  { id: 'ddlc', label: '国内备用 B (ddlc)', prefix: 'https://gh.ddlc.top/' },
+  { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
+  { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
+  { id: 'ghproxy-net', label: '国内高速 (ghproxy.net)', prefix: 'https://ghproxy.net/' },
+  { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.org/' },
+  { id: 'hk-proxy', label: '香港高速节点', prefix: 'https://hk.gh-proxy.org/' },
+  { id: 'ddlc', label: '国内备用 (ddlc)', prefix: 'https://gh.ddlc.top/' },
   { id: 'direct', label: 'GitHub 官方直连', prefix: '' },
 ];
+
+function deepClone(obj) {
+  try {
+    if (typeof structuredClone === 'function') return structuredClone(obj);
+  } catch {
+    // fallback for older Huawei/HarmonyOS WebViews (< Chromium 98)
+  }
+  return JSON.parse(JSON.stringify(obj));
+}
 
 export const NETEASE_CHARTS = [
   { id: '3778678', name: '网易云热歌榜', platform: 'netease' },
@@ -105,10 +115,10 @@ export function createMobileDirectEngine({
   function loadStore() {
     try {
       const raw = kv.getItem(STORE_KEY);
-      if (!raw) return structuredClone(DEFAULT_STORE);
+      if (!raw) return deepClone(DEFAULT_STORE);
       const parsed = JSON.parse(raw);
       return {
-        ...structuredClone(DEFAULT_STORE),
+        ...deepClone(DEFAULT_STORE),
         ...parsed,
         netease: { ...DEFAULT_STORE.netease, ...(parsed.netease || {}) },
         qq: { ...DEFAULT_STORE.qq, ...(parsed.qq || {}) },
@@ -117,7 +127,7 @@ export function createMobileDirectEngine({
         customPlaylists: Array.isArray(parsed.customPlaylists) ? parsed.customPlaylists : [],
       };
     } catch {
-      return structuredClone(DEFAULT_STORE);
+      return deepClone(DEFAULT_STORE);
     }
   }
 
@@ -1989,6 +1999,9 @@ export function createMobileDirectEngine({
             nativeJson({ url: `https://xianmo1.github.io/aether-pulse-player/version.json?t=${Date.now()}`, headers: { 'User-Agent': DEFAULT_UA }, timeoutMs: 6500 })
               .then(({ data }) => mapMf(data, 'pages-manifest'))
               .catch(() => null),
+            nativeJson({ url: `https://gh-proxy.org/https://raw.githubusercontent.com/xianmo1/aether-pulse-player/main/website/version.json?t=${Date.now()}`, headers: { 'User-Agent': DEFAULT_UA }, timeoutMs: 7000 })
+              .then(({ data }) => mapMf(data, 'china-mirror-org-manifest'))
+              .catch(() => null),
             nativeJson({ url: `https://gh-proxy.com/https://raw.githubusercontent.com/xianmo1/aether-pulse-player/main/website/version.json?t=${Date.now()}`, headers: { 'User-Agent': DEFAULT_UA }, timeoutMs: 7000 })
               .then(({ data }) => mapMf(data, 'china-mirror-manifest'))
               .catch(() => null),
@@ -2024,7 +2037,7 @@ export function createMobileDirectEngine({
         return jsonResponse(safeStateView(loadStore()));
       }
       if (pathname === '/api/session/reset' && method === 'POST') {
-        const fresh = structuredClone(DEFAULT_STORE);
+        const fresh = deepClone(DEFAULT_STORE);
         saveStore(fresh);
         return jsonResponse({ ok: true, state: safeStateView(fresh) });
       }

@@ -8,11 +8,12 @@ export const RAW_VERSION_URL = `https://raw.githubusercontent.com/${REPO}/main/w
 export const GH_LATEST_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
 export const UPDATE_MIRRORS = [
-  { id: 'gh-proxy', label: '国内首选 (gh-proxy)', prefix: 'https://gh-proxy.com/' },
-  { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.com/' },
-  { id: 'hk-proxy', label: '香港高速节点', prefix: 'https://hk.gh-proxy.com/' },
-  { id: 'ghfast', label: '国内备用 A (ghfast)', prefix: 'https://ghfast.top/' },
-  { id: 'ddlc', label: '国内备用 B (ddlc)', prefix: 'https://gh.ddlc.top/' },
+  { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
+  { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
+  { id: 'ghproxy-net', label: '国内高速 (ghproxy.net)', prefix: 'https://ghproxy.net/' },
+  { id: 'edgeone', label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.org/' },
+  { id: 'hk-proxy', label: '香港高速节点', prefix: 'https://hk.gh-proxy.org/' },
+  { id: 'ddlc', label: '国内备用 (ddlc)', prefix: 'https://gh.ddlc.top/' },
   { id: 'direct', label: 'GitHub 官方直连', prefix: '' },
 ];
 
@@ -198,6 +199,9 @@ export async function fetchLatestReleaseInfo({
     fetchJsonFast(GH_LATEST_API, 6000).then(normalizeGithubRelease).catch(() => null),
     fetchJsonFast(`${PAGES_VERSION_URL}?t=${Date.now()}`, 6000)
       .then((d) => normalizeManifest(d, 'pages-manifest'))
+      .catch(() => null),
+    fetchJsonFast(`https://gh-proxy.org/${RAW_VERSION_URL}?t=${Date.now()}`, 6500)
+      .then((d) => normalizeManifest(d, 'china-mirror-org-manifest'))
       .catch(() => null),
     fetchJsonFast(`https://gh-proxy.com/${RAW_VERSION_URL}?t=${Date.now()}`, 6500)
       .then((d) => normalizeManifest(d, 'china-mirror-manifest'))

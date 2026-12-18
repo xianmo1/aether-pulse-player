@@ -3,7 +3,7 @@
 import { CinemaEngine } from './cinema-engine.js?v=1.2.3';
 
 const REPO = 'xianmo1/aether-pulse-player';
-const FALLBACK_VERSION = 'v1.3.2';
+const FALLBACK_VERSION = 'v1.3.3';
 
 const toastEl = document.getElementById('siteToast');
 let toastTimer = null;
@@ -261,11 +261,11 @@ opacityRange?.addEventListener('input', () => applyLiquidGlass(strengthRange.val
 
 // ==================== 4. CHINA ACCELERATED DOWNLOAD MIRRORS & SMART OS DETECTION ====================
 const DOWNLOAD_ROUTES = {
-  ghproxy: { label: '🇨🇳 国内加速 1（gh-proxy）', prefix: 'https://gh-proxy.com/' },
-  edgeone: { label: '🇨🇳 腾讯 EdgeOne 节点', prefix: 'https://edgeone.gh-proxy.com/' },
-  hk: { label: '🇭🇰 香港高速节点', prefix: 'https://hk.gh-proxy.com/' },
-  ghfast: { label: '⚡ 备用加速（ghfast）', prefix: 'https://ghfast.top/' },
-  ddlc: { label: '⚡ 备用加速 2（ddlc）', prefix: 'https://gh.ddlc.top/' },
+  ghproxy: { label: '🇨🇳 国内加速 1（gh-proxy.org）', prefix: 'https://gh-proxy.org/' },
+  edgeone: { label: '🇨🇳 腾讯 EdgeOne 节点', prefix: 'https://edgeone.gh-proxy.org/' },
+  hk: { label: '🇭🇰 香港高速节点', prefix: 'https://hk.gh-proxy.org/' },
+  ghfast: { label: '⚡ 国内高速 2（ghproxy.net）', prefix: 'https://ghproxy.net/' },
+  ddlc: { label: '⚡ 备用加速（ddlc）', prefix: 'https://gh.ddlc.top/' },
   direct: { label: '🌐 GitHub 官方原源', prefix: '' },
 };
 

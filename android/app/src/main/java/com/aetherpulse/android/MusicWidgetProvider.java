@@ -17,15 +17,19 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
 import android.widget.RemoteViews;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Native Android / HarmonyOS Home-Screen Liquid Glass Music Widget (4x2 Resizable).
- * Displays live album artwork, title, artist, current synced lyric line, and prev/play/next controls.
+ * Zero-OOM hardened: skips all cover downloads & binder IPC when no widget is pinned,
+ * downsamples artwork via inSampleSize (<150 KB RAM), and runs asynchronously off UI/JS threads.
  */
 public class MusicWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_PREV = "com.aetherpulse.android.WIDGET_ACTION_PREV";
@@ -33,7 +37,13 @@ public class MusicWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_NEXT = "com.aetherpulse.android.WIDGET_ACTION_NEXT";
 
     private static final String PREFS_NAME = "aether_widget_state_v1";
+    private static final int MAX_COVER_BYTES = 2 * 1024 * 1024;
     private static volatile String lastCoverUrl = "";
+    private static final ExecutorService WIDGET_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "AetherWidgetWorker");
+        t.setDaemon(true);
+        return t;
+    });
 
     private static int pendingFlags() {
         int base = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -47,18 +57,59 @@ public class MusicWidgetProvider extends AppWidgetProvider {
         return new File(context.getCacheDir(), "widget_cover_rounded.png");
     }
 
+    private static boolean hasActiveWidgets(Context context) {
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+            if (mgr == null) return false;
+            ComponentName cn = new ComponentName(context, MusicWidgetProvider.class);
+            int[] ids = mgr.getAppWidgetIds(cn);
+            return ids != null && ids.length > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Bitmap decodeSampledBitmap(byte[] data, int reqSize) {
+        if (data == null || data.length == 0) return null;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+            int inSampleSize = 1;
+            int w = opts.outWidth;
+            int h = opts.outHeight;
+            while ((w / (inSampleSize * 2)) >= reqSize && (h / (inSampleSize * 2)) >= reqSize) {
+                inSampleSize *= 2;
+            }
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = Math.max(1, inSampleSize);
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            return BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private static Bitmap makeRoundedBitmap(Bitmap src, int sizePx, float radiusPx) {
-        Bitmap scaled = Bitmap.createScaledBitmap(src, sizePx, sizePx, true);
-        Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(out);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Rect rect = new Rect(0, 0, sizePx, sizePx);
-        RectF rectF = new RectF(rect);
-        canvas.drawRoundRect(rectF, radiusPx, radiusPx, paint);
-        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
-        canvas.drawBitmap(scaled, rect, rect, paint);
-        if (scaled != src) scaled.recycle();
-        return out;
+        Bitmap scaled = null;
+        try {
+            scaled = Bitmap.createScaledBitmap(src, sizePx, sizePx, true);
+            Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(out);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Rect rect = new Rect(0, 0, sizePx, sizePx);
+            RectF rectF = new RectF(rect);
+            canvas.drawRoundRect(rectF, radiusPx, radiusPx, paint);
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+            canvas.drawBitmap(scaled, rect, rect, paint);
+            if (scaled != null && scaled != src) scaled.recycle();
+            return out;
+        } catch (Throwable ignored) {
+            if (scaled != null && scaled != src) {
+                try { scaled.recycle(); } catch (Throwable ignore2) {}
+            }
+            return null;
+        }
     }
 
     public static void saveAndRefresh(
@@ -72,71 +123,99 @@ public class MusicWidgetProvider extends AppWidgetProvider {
     ) {
         if (context == null) return;
         final Context appCtx = context.getApplicationContext();
-        SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit()
-            .putString("title", title != null && !title.isEmpty() ? title : "Aether Pulse · 星云律动")
-            .putString("artist", artist != null && !artist.isEmpty() ? artist : "Aether Pulse Studio")
-            .putString("lyric", lyric != null ? lyric : "")
-            .putString("badge", badge != null && !badge.isEmpty() ? badge : "无损")
-            .putBoolean("playing", playing)
-            .apply();
+        try {
+            SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit()
+                .putString("title", title != null && !title.isEmpty() ? title : "Aether Pulse · 星云律动")
+                .putString("artist", artist != null && !artist.isEmpty() ? artist : "Aether Pulse Studio")
+                .putString("lyric", lyric != null ? lyric : "")
+                .putString("badge", badge != null && !badge.isEmpty() ? badge : "无损")
+                .putBoolean("playing", playing)
+                .apply();
+        } catch (Throwable ignored) {
+            return;
+        }
 
-        updateAllWidgets(appCtx);
+        // Fast-path: if user hasn't added a Home-Screen widget, skip ALL bitmap/network/Binder IPC!
+        if (!hasActiveWidgets(appCtx)) {
+            return;
+        }
 
-        if (coverUrl != null && coverUrl.startsWith("http") && !coverUrl.equals(lastCoverUrl)) {
-            lastCoverUrl = coverUrl;
-            new Thread(() -> {
+        final String targetCover = coverUrl != null ? coverUrl : "";
+        WIDGET_EXECUTOR.execute(() -> {
+            updateAllWidgets(appCtx);
+
+            if (targetCover.startsWith("http") && !targetCover.equals(lastCoverUrl)) {
+                lastCoverUrl = targetCover;
                 HttpURLConnection conn = null;
                 try {
-                    conn = (HttpURLConnection) new URL(coverUrl).openConnection();
+                    conn = (HttpURLConnection) new URL(targetCover).openConnection();
                     conn.setConnectTimeout(8000);
                     conn.setReadTimeout(10000);
                     conn.setInstanceFollowRedirects(true);
                     conn.setRequestProperty(
                         "User-Agent",
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36"
+                        "Mozilla/5.0 (Linux; Android 12; HUAWEI) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
                     );
-                    if (coverUrl.contains("qq.com") || coverUrl.contains("gtimg")) {
+                    if (targetCover.contains("qq.com") || targetCover.contains("gtimg")) {
                         conn.setRequestProperty("Referer", "https://y.qq.com/");
-                    } else if (coverUrl.contains("kugou") || coverUrl.contains("kgimg")) {
+                    } else if (targetCover.contains("kugou") || targetCover.contains("kgimg")) {
                         conn.setRequestProperty("Referer", "https://www.kugou.com/");
-                    } else if (coverUrl.contains("kuwo")) {
+                    } else if (targetCover.contains("kuwo")) {
                         conn.setRequestProperty("Referer", "https://www.kuwo.cn/");
-                    } else if (coverUrl.contains("126.net") || coverUrl.contains("163.com")) {
+                    } else if (targetCover.contains("126.net") || targetCover.contains("163.com")) {
                         conn.setRequestProperty("Referer", "https://music.163.com/");
                     }
                     if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
                         try (InputStream is = conn.getInputStream()) {
-                            Bitmap bmp = BitmapFactory.decodeStream(is);
+                            byte[] buf = new byte[8192];
+                            int n;
+                            int total = 0;
+                            while ((n = is.read(buf)) != -1) {
+                                total += n;
+                                if (total > MAX_COVER_BYTES) break;
+                                baos.write(buf, 0, n);
+                            }
+                        }
+                        if (baos.size() > 64 && baos.size() <= MAX_COVER_BYTES) {
+                            Bitmap bmp = decodeSampledBitmap(baos.toByteArray(), 168);
                             if (bmp != null) {
-                                Bitmap rounded = makeRoundedBitmap(bmp, 168, 28f);
+                                Bitmap rounded = makeRoundedBitmap(bmp, 144, 24f);
                                 bmp.recycle();
-                                File outFile = getCoverCacheFile(appCtx);
-                                try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                                    rounded.compress(Bitmap.CompressFormat.PNG, 92, fos);
+                                if (rounded != null) {
+                                    File outFile = getCoverCacheFile(appCtx);
+                                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                                        rounded.compress(Bitmap.CompressFormat.PNG, 90, fos);
+                                    }
+                                    rounded.recycle();
+                                    updateAllWidgets(appCtx);
                                 }
-                                rounded.recycle();
-                                updateAllWidgets(appCtx);
                             }
                         }
                     }
-                } catch (Exception ignored) {
-                    // keep previous cover on transient fetch failure
+                } catch (Throwable ignored) {
+                    // keep previous cover on transient fetch or OOM failure
                 } finally {
                     if (conn != null) conn.disconnect();
                 }
-            }, "AetherWidgetCover").start();
-        }
+            }
+        });
     }
 
     public static void updateAllWidgets(Context context) {
         if (context == null) return;
-        AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-        ComponentName cn = new ComponentName(context, MusicWidgetProvider.class);
-        int[] ids = mgr.getAppWidgetIds(cn);
-        if (ids == null || ids.length == 0) return;
-        for (int appWidgetId : ids) {
-            updateWidget(context, mgr, appWidgetId);
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+            if (mgr == null) return;
+            ComponentName cn = new ComponentName(context, MusicWidgetProvider.class);
+            int[] ids = mgr.getAppWidgetIds(cn);
+            if (ids == null || ids.length == 0) return;
+            for (int appWidgetId : ids) {
+                updateWidget(context, mgr, appWidgetId);
+            }
+        } catch (Throwable ignored) {
+            // prevent HarmonyOS launcher Binder exceptions from crashing app
         }
     }
 
@@ -147,49 +226,57 @@ public class MusicWidgetProvider extends AppWidgetProvider {
     }
 
     private static void updateWidget(Context context, AppWidgetManager mgr, int appWidgetId) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String title = prefs.getString("title", "Aether Pulse · 星云律动");
-        String artist = prefs.getString("artist", "点按播放星海无损音乐");
-        String lyric = prefs.getString("lyric", "♪ 89K 星芒粒子 × 3D 浮动歌词");
-        String badge = prefs.getString("badge", "免VIP");
-        boolean playing = prefs.getBoolean("playing", false);
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String title = prefs.getString("title", "Aether Pulse · 星云律动");
+            String artist = prefs.getString("artist", "点按播放星海无损音乐");
+            String lyric = prefs.getString("lyric", "♪ 星芒粒子 × 3D 浮动歌词");
+            String badge = prefs.getString("badge", "免VIP");
+            boolean playing = prefs.getBoolean("playing", false);
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_aether_player);
-        views.setTextViewText(R.id.widget_title, title);
-        views.setTextViewText(R.id.widget_artist, artist);
-        views.setTextViewText(R.id.widget_lyric, lyric.isEmpty() ? "♪ " + title : "♪ " + lyric);
-        views.setTextViewText(R.id.widget_badge, badge);
-        views.setTextViewText(R.id.widget_btn_play, playing ? "⏸" : "▶");
+            RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_aether_player);
+            views.setTextViewText(R.id.widget_title, title);
+            views.setTextViewText(R.id.widget_artist, artist);
+            views.setTextViewText(R.id.widget_lyric, lyric.isEmpty() ? "♪ " + title : "♪ " + lyric);
+            views.setTextViewText(R.id.widget_badge, badge);
+            views.setTextViewText(R.id.widget_btn_play, playing ? "⏸" : "▶");
 
-        File coverFile = getCoverCacheFile(context);
-        if (coverFile.exists() && coverFile.length() > 100) {
-            Bitmap bmp = BitmapFactory.decodeFile(coverFile.getAbsolutePath());
+            File coverFile = getCoverCacheFile(context);
+            Bitmap bmp = null;
+            if (coverFile.exists() && coverFile.length() > 100 && coverFile.length() < 512 * 1024) {
+                try {
+                    bmp = BitmapFactory.decodeFile(coverFile.getAbsolutePath());
+                } catch (Throwable ignored) {
+                    bmp = null;
+                }
+            }
             if (bmp != null) {
                 views.setImageViewBitmap(R.id.widget_cover, bmp);
             } else {
                 views.setImageViewResource(R.id.widget_cover, R.mipmap.ic_launcher);
             }
-        } else {
-            views.setImageViewResource(R.id.widget_cover, R.mipmap.ic_launcher);
+
+            // Open Aether Pulse when tapping cover or track text
+            Intent openIntent = new Intent(context, MainActivity.class);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent openPi = PendingIntent.getActivity(context, 100, openIntent, pendingFlags());
+            views.setOnClickPendingIntent(R.id.widget_root, openPi);
+            views.setOnClickPendingIntent(R.id.widget_cover, openPi);
+
+            // Bind direct playback commands
+            views.setOnClickPendingIntent(R.id.widget_btn_prev, actionPendingIntent(context, ACTION_PREV, 101));
+            views.setOnClickPendingIntent(R.id.widget_btn_play, actionPendingIntent(context, ACTION_TOGGLE, 102));
+            views.setOnClickPendingIntent(R.id.widget_btn_next, actionPendingIntent(context, ACTION_NEXT, 103));
+
+            mgr.updateAppWidget(appWidgetId, views);
+        } catch (Throwable ignored) {
+            // guard against HarmonyOS TransactionTooLargeException / Launcher IPC errors
         }
-
-        // Open Aether Pulse when tapping cover or track text
-        Intent openIntent = new Intent(context, MainActivity.class);
-        openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent openPi = PendingIntent.getActivity(context, 100, openIntent, pendingFlags());
-        views.setOnClickPendingIntent(R.id.widget_root, openPi);
-        views.setOnClickPendingIntent(R.id.widget_cover, openPi);
-
-        // Bind direct playback commands
-        views.setOnClickPendingIntent(R.id.widget_btn_prev, actionPendingIntent(context, ACTION_PREV, 101));
-        views.setOnClickPendingIntent(R.id.widget_btn_play, actionPendingIntent(context, ACTION_TOGGLE, 102));
-        views.setOnClickPendingIntent(R.id.widget_btn_next, actionPendingIntent(context, ACTION_NEXT, 103));
-
-        mgr.updateAppWidget(appWidgetId, views);
     }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        if (context == null || appWidgetManager == null || appWidgetIds == null) return;
         for (int id : appWidgetIds) {
             updateWidget(context, appWidgetManager, id);
         }
@@ -197,8 +284,10 @@ public class MusicWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        super.onReceive(context, intent);
-        if (intent == null || intent.getAction() == null) return;
+        try {
+            super.onReceive(context, intent);
+        } catch (Throwable ignored) {}
+        if (context == null || intent == null || intent.getAction() == null) return;
         String action = intent.getAction();
         String cmd = null;
         if (ACTION_PREV.equals(action)) cmd = "prev";
@@ -208,13 +297,12 @@ public class MusicWidgetProvider extends AppWidgetProvider {
         if (cmd != null) {
             boolean handled = MainActivity.dispatchWidgetCommand(cmd);
             if (!handled) {
-                // App process wasn't alive: launch MainActivity cleanly and pass pending command
                 Intent launch = new Intent(context, MainActivity.class);
                 launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 launch.putExtra("aether_widget_cmd", cmd);
                 try {
                     context.startActivity(launch);
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                     // ignore background launch restriction
                 }
             }

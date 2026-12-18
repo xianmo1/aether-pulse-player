@@ -3,9 +3,11 @@
 // continuous fluid ribbon wave horizon, and smooth organic orbital harmonic wave
 
 export class KineticOverlay {
-  constructor(canvas) {
+  constructor(canvas, { maxDpr = 2, mobileLight = false } = {}) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas ? canvas.getContext('2d') : null;
+    this.maxDpr = maxDpr;
+    this.mobileLight = Boolean(mobileLight);
     this.pearls = [];
     this.ripples = [];
     this.ribbons = [];
@@ -21,7 +23,8 @@ export class KineticOverlay {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!this.ctx || !this.canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.maxDpr || 2);
     this.dpr = dpr;
     this.width = window.innerWidth;
     this.height = window.innerHeight;
@@ -311,8 +314,10 @@ export class KineticOverlay {
       ctx.strokeStyle = r.color;
       ctx.globalAlpha = alpha;
       ctx.lineWidth = r.lineWidth * (1.0 - r.progress * 0.55);
-      ctx.shadowBlur = 16;
-      ctx.shadowColor = r.color;
+      if (!this.mobileLight) {
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = r.color;
+      }
       ctx.stroke();
       ctx.restore();
     }

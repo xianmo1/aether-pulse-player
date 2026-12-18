@@ -1,8 +1,10 @@
 package com.aetherpulse.android;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -11,6 +13,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
@@ -22,87 +25,145 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
+    private static final String PREFS_RUNTIME = "aether_runtime_guard_v1";
+    private static final String CHROME_MOBILE_UA =
+        "Mozilla/5.0 (Linux; Android 12; HUAWEI) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
     private static volatile WeakReference<MainActivity> activeInstance = new WeakReference<>(null);
+    private static volatile long lastRenderRecoverMs = 0L;
+
     private LocalMediaProxy mediaProxy;
     private volatile boolean landscapeImmersiveActive = false;
+
+    private static boolean detectHarmonyOS() {
+        try {
+            Class<?> buildEx = Class.forName("com.huawei.system.BuildEx");
+            Object brand = buildEx.getMethod("getOsBrand").invoke(null);
+            if (brand != null && "harmony".equalsIgnoreCase(String.valueOf(brand))) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        String mfr = Build.MANUFACTURER != null ? Build.MANUFACTURER.toUpperCase(Locale.ROOT) : "";
+        String brd = Build.BRAND != null ? Build.BRAND.toUpperCase(Locale.ROOT) : "";
+        return mfr.contains("HUAWEI") || mfr.contains("HONOR") || brd.contains("HUAWEI") || brd.contains("HONOR");
+    }
 
     public static boolean dispatchWidgetCommand(String cmd) {
         MainActivity act = activeInstance.get();
         if (act == null || act.isFinishing() || act.isDestroyed()) return false;
         act.runOnUiThread(() -> {
-            WebView wv = act.getBridge() != null ? act.getBridge().getWebView() : null;
-            if (wv != null) {
-                String safe = cmd.replaceAll("[^a-zA-Z0-9_-]", "");
-                wv.evaluateJavascript(
-                    "window.__aetherWidgetCommand && window.__aetherWidgetCommand('" + safe + "');",
-                    null
-                );
-            }
+            try {
+                WebView wv = act.getBridge() != null ? act.getBridge().getWebView() : null;
+                if (wv != null) {
+                    String safe = cmd.replaceAll("[^a-zA-Z0-9_-]", "");
+                    wv.evaluateJavascript(
+                        "window.__aetherWidgetCommand && window.__aetherWidgetCommand('" + safe + "');",
+                        null
+                    );
+                }
+            } catch (Throwable ignored) {}
         });
         return true;
     }
 
+    private void openUrlInSystemBrowser(String rawUrl) {
+        if (rawUrl == null || rawUrl.trim().isEmpty()) return;
+        final String clean = rawUrl.trim();
+        if (!clean.startsWith("http://") && !clean.startsWith("https://")) return;
+        runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(clean));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (Throwable ignored) {}
+        });
+    }
+
     private void applyDarkEdgeToEdgeChrome(boolean hideSystemBars) {
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
-        getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            WindowManager.LayoutParams lp = getWindow().getAttributes();
-            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            getWindow().setAttributes(lp);
-        }
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().hide();
-        }
-        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (controller != null) {
-            controller.setAppearanceLightStatusBars(false);
-            controller.setAppearanceLightNavigationBars(false);
-            if (hideSystemBars) {
-                controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                controller.hide(WindowInsetsCompat.Type.systemBars());
-            } else {
-                controller.show(WindowInsetsCompat.Type.systemBars());
+        try {
+            if (getWindow() == null) return;
+            WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+            getWindow().setStatusBarColor(Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                if (lp != null) {
+                    lp.layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    getWindow().setAttributes(lp);
+                }
             }
+            if (getSupportActionBar() != null) {
+                getSupportActionBar().hide();
+            }
+            View decor = getWindow().getDecorView();
+            if (decor != null) {
+                WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), decor);
+                if (controller != null) {
+                    controller.setAppearanceLightStatusBars(false);
+                    controller.setAppearanceLightNavigationBars(false);
+                    if (hideSystemBars) {
+                        controller.setSystemBarsBehavior(
+                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        );
+                        controller.hide(WindowInsetsCompat.Type.systemBars());
+                    } else {
+                        controller.show(WindowInsetsCompat.Type.systemBars());
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Protect against HarmonyOS floating-window / parallel-vision Window quirks
         }
     }
 
     private void injectSafeAreaInsets(Insets insets) {
-        float density = Math.max(1f, getResources().getDisplayMetrics().density);
-        int topDp = Math.round(insets.top / density);
-        int bottomDp = Math.round(insets.bottom / density);
-        int leftDp = Math.round(insets.left / density);
-        int rightDp = Math.round(insets.right / density);
-        WebView wv = getBridge() != null ? getBridge().getWebView() : null;
-        if (wv != null) {
-            String js =
-                "(function(){var r=document.documentElement.style;" +
-                "r.setProperty('--android-inset-top','" + topDp + "px');" +
-                "r.setProperty('--android-inset-bottom','" + bottomDp + "px');" +
-                "r.setProperty('--android-inset-left','" + leftDp + "px');" +
-                "r.setProperty('--android-inset-right','" + rightDp + "px');" +
-                "window.__AETHER_ANDROID__=true;})();";
-            wv.post(() -> wv.evaluateJavascript(js, null));
-        }
+        try {
+            float density = Math.max(1f, getResources().getDisplayMetrics().density);
+            int topDp = Math.round(insets.top / density);
+            int bottomDp = Math.round(insets.bottom / density);
+            int leftDp = Math.round(insets.left / density);
+            int rightDp = Math.round(insets.right / density);
+            WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+            if (wv != null) {
+                String js =
+                    "(function(){var r=document.documentElement.style;" +
+                    "r.setProperty('--android-inset-top','" + topDp + "px');" +
+                    "r.setProperty('--android-inset-bottom','" + bottomDp + "px');" +
+                    "r.setProperty('--android-inset-left','" + leftDp + "px');" +
+                    "r.setProperty('--android-inset-right','" + rightDp + "px');" +
+                    "window.__AETHER_ANDROID__=true;})();";
+                wv.post(() -> {
+                    try {
+                        wv.evaluateJavascript(js, null);
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
     }
 
     private static final class NativeBridge {
         private final MainActivity activity;
         private final LocalMediaProxy proxy;
         private final AtomicBoolean updateCancelled = new AtomicBoolean(false);
+        private final AtomicBoolean updateRunning = new AtomicBoolean(false);
         private volatile File downloadedApkFile = null;
 
         NativeBridge(MainActivity activity, LocalMediaProxy proxy) {
@@ -113,25 +174,92 @@ public class MainActivity extends BridgeActivity {
         private void emitUpdateEvent(JSONObject payload) {
             final String json = payload.toString();
             activity.runOnUiThread(() -> {
-                WebView wv = activity.getBridge() != null ? activity.getBridge().getWebView() : null;
-                if (wv != null) {
-                    wv.evaluateJavascript(
-                        "window.__aetherAndroidUpdateEvent && window.__aetherAndroidUpdateEvent(" + json + ");",
-                        null
-                    );
-                }
+                try {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    WebView wv = activity.getBridge() != null ? activity.getBridge().getWebView() : null;
+                    if (wv != null) {
+                        wv.evaluateJavascript(
+                            "window.__aetherAndroidUpdateEvent && window.__aetherAndroidUpdateEvent(" + json + ");",
+                            null
+                        );
+                    }
+                } catch (Throwable ignored) {}
             });
         }
 
-        private static boolean isValidApkFile(File file) {
+        private File resolveWritableUpdatesDir() {
+            File[] candidates = new File[] {
+                activity.getExternalCacheDir(),
+                activity.getFilesDir(),
+                activity.getCacheDir()
+            };
+            for (File root : candidates) {
+                if (root == null) continue;
+                try {
+                    File dir = new File(root, "updates");
+                    if (!dir.exists()) dir.mkdirs();
+                    if (dir.exists() && dir.canWrite()) return dir;
+                } catch (Throwable ignored) {}
+            }
+            File fallback = new File(activity.getCacheDir(), "updates");
+            fallback.mkdirs();
+            return fallback;
+        }
+
+        private boolean isValidApkFile(File file) {
             if (file == null || !file.exists() || file.length() < 512 * 1024) return false;
             try (FileInputStream fis = new FileInputStream(file)) {
                 byte[] header = new byte[2];
                 if (fis.read(header) < 2) return false;
-                return header[0] == 0x50 && header[1] == 0x4B; // ZIP/APK 'PK'
-            } catch (Exception e) {
+                if (header[0] != 0x50 || header[1] != 0x4B) return false; // ZIP/APK 'PK'
+            } catch (Throwable e) {
                 return false;
             }
+            try {
+                PackageInfo pkg = activity.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(), 0);
+                if (pkg == null || pkg.packageName == null || pkg.packageName.isEmpty()) {
+                    return false;
+                }
+            } catch (Throwable ignored) {
+                // If OEM PackageParser throws on archive inspection, PK + size validation still holds
+            }
+            return true;
+        }
+
+        /**
+         * Explicitly follow 301/302/303/307/308 redirects across hosts & protocols (fixes HarmonyOS/Android
+         * HttpURLConnection failing on gh-proxy.com -> gh-proxy.org -> release-assets.githubusercontent.com).
+         */
+        private HttpURLConnection openFollowingRedirects(String initialUrl, int maxHops) throws IOException {
+            String currentUrl = initialUrl;
+            for (int hop = 0; hop <= maxHops; hop++) {
+                if (updateCancelled.get()) {
+                    throw new IOException("CANCELLED");
+                }
+                HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(28000);
+                conn.setInstanceFollowRedirects(false);
+                conn.setUseCaches(false);
+                conn.setRequestProperty("User-Agent", CHROME_MOBILE_UA);
+                conn.setRequestProperty("Accept", "*/*");
+                conn.setRequestProperty("Accept-Encoding", "identity");
+
+                int code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    if (loc == null || loc.trim().isEmpty()) {
+                        throw new IOException("Redirect HTTP " + code + " without Location");
+                    }
+                    URL resolved = new URL(new URL(currentUrl), loc.trim());
+                    currentUrl = resolved.toString();
+                    continue;
+                }
+                return conn;
+            }
+            throw new IOException("Too many redirects");
         }
 
         @JavascriptInterface
@@ -143,9 +271,9 @@ public class MainActivity extends BridgeActivity {
         public String getAppVersion() {
             try {
                 PackageInfo info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
-                return info != null && info.versionName != null ? info.versionName : "1.3.0";
-            } catch (Exception e) {
-                return "1.3.0";
+                return info != null && info.versionName != null ? info.versionName : "1.3.3";
+            } catch (Throwable e) {
+                return "1.3.3";
             }
         }
 
@@ -155,17 +283,43 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public boolean isHarmonyDevice() {
+            return detectHarmonyOS();
+        }
+
+        @JavascriptInterface
+        public boolean isLowGpuRecovery() {
+            try {
+                SharedPreferences sp = activity.getSharedPreferences(PREFS_RUNTIME, MODE_PRIVATE);
+                return sp.getBoolean("low_gpu_recovery", false);
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean openExternal(String rawUrl) {
+            if (rawUrl == null || rawUrl.trim().isEmpty()) return false;
+            activity.openUrlInSystemBrowser(rawUrl);
+            return true;
+        }
+
+        @JavascriptInterface
         public void setLandscapeImmersive(boolean enabled) {
             activity.landscapeImmersiveActive = enabled;
             activity.runOnUiThread(() -> {
-                if (enabled) {
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-                    activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    activity.applyDarkEdgeToEdgeChrome(true);
-                } else {
-                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-                    activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    activity.applyDarkEdgeToEdgeChrome(false);
+                try {
+                    if (enabled) {
+                        activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                        activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                        activity.applyDarkEdgeToEdgeChrome(true);
+                    } else {
+                        activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                        activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                        activity.applyDarkEdgeToEdgeChrome(false);
+                    }
+                } catch (Throwable ignored) {
+                    // Protect against HarmonyOS floating window orientation lock exceptions
                 }
             });
         }
@@ -183,7 +337,7 @@ public class MainActivity extends BridgeActivity {
                     obj.optBoolean("playing", false),
                     obj.optString("cover", "")
                 );
-            } catch (Exception ignored) {
+            } catch (Throwable ignored) {
                 // ignore malformed widget sync payload
             }
         }
@@ -195,6 +349,14 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void startApkUpdate(String candidatesJson, String fileName) {
+            startApkUpdateWithSize(candidatesJson, fileName, 0L);
+        }
+
+        @JavascriptInterface
+        public void startApkUpdateWithSize(String candidatesJson, String fileName, long expectedSize) {
+            if (!updateRunning.compareAndSet(false, true)) {
+                return; // Prevent concurrent double-tap corrupting the .part file
+            }
             updateCancelled.set(false);
             downloadedApkFile = null;
             final String safeName = (fileName == null || fileName.trim().isEmpty())
@@ -202,11 +364,10 @@ public class MainActivity extends BridgeActivity {
                 : fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
 
             new Thread(() -> {
-                File updatesDir = new File(activity.getCacheDir(), "updates");
-                if (!updatesDir.exists()) updatesDir.mkdirs();
+                File updatesDir = resolveWritableUpdatesDir();
                 File targetFile = new File(updatesDir, safeName);
                 File partFile = new File(updatesDir, safeName + ".part");
-                String lastErr = "下载失败，请切换加速节点或稍后重试";
+                String lastErr = "下载失败，可点击下方「浏览器下载」直接获取安装包";
 
                 try {
                     JSONArray arr = new JSONArray(candidatesJson);
@@ -224,50 +385,48 @@ public class MainActivity extends BridgeActivity {
                             startEv.put("status", "downloading");
                             startEv.put("percent", 0);
                             startEv.put("transferred", 0);
-                            startEv.put("total", 0);
+                            startEv.put("total", Math.max(0L, expectedSize));
                             startEv.put("speedBps", 0);
                             startEv.put("mirrorId", mirrorId);
                             startEv.put("mirrorLabel", label);
                             emitUpdateEvent(startEv);
 
-                            conn = (HttpURLConnection) new URL(urlStr).openConnection();
-                            conn.setRequestMethod("GET");
-                            conn.setConnectTimeout(15000);
-                            conn.setReadTimeout(25000);
-                            conn.setInstanceFollowRedirects(true);
-                            conn.setRequestProperty("User-Agent", "Aether-Pulse-Android-Updater/1.3");
-
+                            conn = openFollowingRedirects(urlStr, 8);
                             int code = conn.getResponseCode();
                             String ct = conn.getContentType();
-                            if (code < 200 || code >= 300 || (ct != null && ct.toLowerCase().contains("text/html"))) {
-                                throw new Exception("HTTP " + code);
+                            if (code < 200 || code >= 300 || (ct != null && ct.toLowerCase(Locale.ROOT).contains("text/html"))) {
+                                throw new IOException("HTTP " + code + (ct != null ? " (" + ct + ")" : ""));
                             }
 
-                            long total = conn.getContentLengthLong();
-                            long transferred = 0;
+                            long contentLen = conn.getContentLengthLong();
+                            long total = contentLen > 0 ? contentLen : Math.max(0L, expectedSize);
+                            long transferred = 0L;
                             long lastEmit = System.currentTimeMillis();
-                            long lastBytes = 0;
+                            long lastBytes = 0L;
 
+                            if (partFile.exists()) partFile.delete();
                             try (InputStream is = conn.getInputStream();
                                  FileOutputStream fos = new FileOutputStream(partFile)) {
-                                byte[] buf = new byte[16384];
+                                byte[] buf = new byte[32768];
                                 int n;
                                 while ((n = is.read(buf)) != -1) {
                                     if (updateCancelled.get()) {
-                                        throw new Exception("CANCELLED");
+                                        throw new IOException("CANCELLED");
                                     }
                                     fos.write(buf, 0, n);
                                     transferred += n;
                                     long now = System.currentTimeMillis();
-                                    if (now - lastEmit >= 200) {
-                                        long dtMs = Math.max(50, now - lastEmit);
+                                    if (now - lastEmit >= 180) {
+                                        long dtMs = Math.max(50L, now - lastEmit);
                                         long speedBps = ((transferred - lastBytes) * 1000L) / dtMs;
-                                        int pct = total > 0 ? (int) Math.min(99, (transferred * 100L) / total) : 0;
+                                        int pct = total > 0
+                                            ? (int) Math.min(99L, (transferred * 100L) / total)
+                                            : (int) Math.min(95L, (transferred * 100L) / (5_500_000L));
                                         JSONObject prog = new JSONObject();
                                         prog.put("status", "downloading");
-                                        prog.put("percent", pct);
+                                        prog.put("percent", Math.max(1, pct));
                                         prog.put("transferred", transferred);
-                                        prog.put("total", Math.max(0, total));
+                                        prog.put("total", Math.max(total, transferred));
                                         prog.put("speedBps", speedBps);
                                         prog.put("mirrorId", mirrorId);
                                         prog.put("mirrorLabel", label);
@@ -281,11 +440,11 @@ public class MainActivity extends BridgeActivity {
 
                             if (!isValidApkFile(partFile)) {
                                 partFile.delete();
-                                throw new Exception("APK 文件校验失败");
+                                throw new IOException("安装包不完整，自动切换下一个加速节点");
                             }
                             if (targetFile.exists()) targetFile.delete();
                             if (!partFile.renameTo(targetFile)) {
-                                throw new Exception("无法保存更新包");
+                                throw new IOException("无法保存更新包到本机存储");
                             }
                             downloadedApkFile = targetFile;
 
@@ -299,17 +458,19 @@ public class MainActivity extends BridgeActivity {
                             doneEv.put("mirrorLabel", label);
                             emitUpdateEvent(doneEv);
                             return;
-                        } catch (Exception err) {
-                            partFile.delete();
+                        } catch (Throwable err) {
+                            try { partFile.delete(); } catch (Throwable ignored) {}
                             if (updateCancelled.get() || "CANCELLED".equals(err.getMessage())) {
                                 JSONObject cEv = new JSONObject();
                                 cEv.put("status", "cancelled");
                                 emitUpdateEvent(cEv);
                                 return;
                             }
-                            lastErr = label + ": " + (err.getMessage() != null ? err.getMessage() : err.toString());
+                            lastErr = label + " 失败: " + (err.getMessage() != null ? err.getMessage() : err.getClass().getSimpleName());
                         } finally {
-                            if (conn != null) conn.disconnect();
+                            if (conn != null) {
+                                try { conn.disconnect(); } catch (Throwable ignored) {}
+                            }
                         }
                     }
 
@@ -317,13 +478,15 @@ public class MainActivity extends BridgeActivity {
                     errEv.put("status", "error");
                     errEv.put("error", lastErr);
                     emitUpdateEvent(errEv);
-                } catch (Exception fatal) {
+                } catch (Throwable fatal) {
                     try {
                         JSONObject errEv = new JSONObject();
                         errEv.put("status", "error");
                         errEv.put("error", fatal.getMessage() != null ? fatal.getMessage() : "更新任务初始化失败");
                         emitUpdateEvent(errEv);
-                    } catch (Exception ignored) {}
+                    } catch (Throwable ignored) {}
+                } finally {
+                    updateRunning.set(false);
                 }
             }, "AetherApkUpdater").start();
         }
@@ -343,7 +506,7 @@ public class MainActivity extends BridgeActivity {
                             );
                             permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             activity.startActivity(permIntent);
-                        } catch (Exception ignored) {}
+                        } catch (Throwable ignored) {}
                     });
                     return "need_permission";
                 }
@@ -353,13 +516,30 @@ public class MainActivity extends BridgeActivity {
                     apk
                 );
                 activity.runOnUiThread(() -> {
-                    Intent installIntent = new Intent(Intent.ACTION_VIEW);
-                    installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                    installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    activity.startActivity(installIntent);
+                    try {
+                        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                        installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                        installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        activity.startActivity(installIntent);
+                    } catch (Throwable firstErr) {
+                        try {
+                            @SuppressWarnings("deprecation")
+                            Intent fallbackIntent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                            fallbackIntent.setData(apkUri);
+                            fallbackIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            activity.startActivity(fallbackIntent);
+                        } catch (Throwable secondErr) {
+                            try {
+                                JSONObject errEv = new JSONObject();
+                                errEv.put("status", "error");
+                                errEv.put("error", "无法调起系统安装器，请点击下方「浏览器下载」手动安装");
+                                emitUpdateEvent(errEv);
+                            } catch (Throwable ignored) {}
+                        }
+                    }
                 });
                 return "ok";
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 return "error:" + (e.getMessage() != null ? e.getMessage() : e.toString());
             }
         }
@@ -371,50 +551,98 @@ public class MainActivity extends BridgeActivity {
         mediaProxy = new LocalMediaProxy();
         mediaProxy.start();
 
-        EdgeToEdge.enable(
-            this,
-            SystemBarStyle.dark(Color.TRANSPARENT),
-            SystemBarStyle.dark(Color.TRANSPARENT)
-        );
+        try {
+            EdgeToEdge.enable(
+                this,
+                SystemBarStyle.dark(Color.TRANSPARENT),
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            );
+        } catch (Throwable ignored) {
+            // HarmonyOS / OEM older WindowInsets fallback handled below
+        }
         super.onCreate(savedInstanceState);
         applyDarkEdgeToEdgeChrome(false);
 
-        View rootView = getWindow().getDecorView();
-        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
-            Insets sysBars = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-            );
-            injectSafeAreaInsets(sysBars);
-            return windowInsets;
-        });
+        try {
+            View rootView = getWindow().getDecorView();
+            if (rootView != null) {
+                ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+                    try {
+                        Insets sysBars = windowInsets.getInsets(
+                            WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                        );
+                        injectSafeAreaInsets(sysBars);
+                    } catch (Throwable ignored) {}
+                    return windowInsets;
+                });
+            }
+        } catch (Throwable ignored) {}
 
-        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        Bridge bridge = getBridge();
+        if (bridge != null) {
+            // Critical HarmonyOS anti-crash shield: handle WebView renderer OOM/GPU kill gracefully instead of crashing!
+            bridge.addWebViewListener(new WebViewListener() {
+                @Override
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    long now = System.currentTimeMillis();
+                    try {
+                        getSharedPreferences(PREFS_RUNTIME, MODE_PRIVATE)
+                            .edit()
+                            .putBoolean("low_gpu_recovery", true)
+                            .putLong("last_render_crash_ms", now)
+                            .apply();
+                    } catch (Throwable ignored) {}
+                    if (now - lastRenderRecoverMs > 4000L && !isFinishing() && !isDestroyed()) {
+                        lastRenderRecoverMs = now;
+                        runOnUiThread(() -> {
+                            try {
+                                recreate();
+                            } catch (Throwable ignored) {}
+                        });
+                    }
+                    return true;
+                }
+            });
+        }
+
+        WebView webView = bridge != null ? bridge.getWebView() : null;
         if (webView != null) {
-            webView.setBackgroundColor(Color.parseColor("#060914"));
-            webView.addJavascriptInterface(new NativeBridge(this, mediaProxy), "AetherNative");
-            WebSettings settings = webView.getSettings();
-            settings.setMediaPlaybackRequiresUserGesture(false);
-            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-            settings.setDomStorageEnabled(true);
+            try {
+                webView.setBackgroundColor(Color.parseColor("#060914"));
+                webView.addJavascriptInterface(new NativeBridge(this, mediaProxy), "AetherNative");
+                webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) ->
+                    openUrlInSystemBrowser(url)
+                );
+                WebSettings settings = webView.getSettings();
+                settings.setMediaPlaybackRequiresUserGesture(false);
+                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                settings.setDomStorageEnabled(true);
+            } catch (Throwable ignored) {}
         }
 
         // Smart back gesture: exit landscape / close overlays first, then background cleanly while keeping music playing
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                WebView wv = getBridge() != null ? getBridge().getWebView() : null;
-                if (wv == null) {
-                    moveTaskToBack(true);
-                    return;
-                }
-                wv.evaluateJavascript(
-                    "(function(){ return Boolean(window.__aetherHandleBack && window.__aetherHandleBack()); })()",
-                    result -> {
-                        if (!"true".equals(result)) {
-                            moveTaskToBack(true);
-                        }
+                try {
+                    WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                    if (wv == null) {
+                        moveTaskToBack(true);
+                        return;
                     }
-                );
+                    wv.evaluateJavascript(
+                        "(function(){ return Boolean(window.__aetherHandleBack && window.__aetherHandleBack()); })()",
+                        result -> {
+                            if (!"true".equals(result)) {
+                                try {
+                                    moveTaskToBack(true);
+                                } catch (Throwable ignored) {}
+                            }
+                        }
+                    );
+                } catch (Throwable ignored) {
+                    try { moveTaskToBack(true); } catch (Throwable ignore2) {}
+                }
             }
         });
     }
@@ -435,18 +663,23 @@ public class MainActivity extends BridgeActivity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
             applyDarkEdgeToEdgeChrome(landscapeImmersiveActive);
-            ViewCompat.requestApplyInsets(getWindow().getDecorView());
+            try {
+                View decor = getWindow() != null ? getWindow().getDecorView() : null;
+                if (decor != null) ViewCompat.requestApplyInsets(decor);
+            } catch (Throwable ignored) {}
         }
     }
 
     @Override
     public void onDestroy() {
-        if (activeInstance.get() == this) {
-            activeInstance.clear();
-        }
-        if (mediaProxy != null) {
-            mediaProxy.stop();
-        }
+        try {
+            if (activeInstance.get() == this) {
+                activeInstance.clear();
+            }
+            if (mediaProxy != null) {
+                mediaProxy.stop();
+            }
+        } catch (Throwable ignored) {}
         super.onDestroy();
     }
 }

@@ -8,20 +8,22 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -47,10 +49,14 @@ public final class LocalMediaProxy {
         "github.com",
         "githubusercontent.com",
         "github.io",
+        "gh-proxy.org",
         "gh-proxy.com",
+        "ghproxy.net",
         "ghfast.top",
         "gh.ddlc.top"
     };
+
+    private static final int MAX_NATIVE_HTTP_BYTES = 8 * 1024 * 1024;
 
     private ServerSocket serverSocket;
     private ExecutorService pool;
@@ -61,7 +67,10 @@ public final class LocalMediaProxy {
         if (running) return;
         for (int p = 3921; p <= 3930; p++) {
             try {
-                serverSocket = new ServerSocket(p, 32, InetAddress.getByName("127.0.0.1"));
+                ServerSocket ss = new ServerSocket();
+                ss.setReuseAddress(true);
+                ss.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), p), 32);
+                serverSocket = ss;
                 boundPort = serverSocket.getLocalPort();
                 break;
             } catch (IOException ignored) {
@@ -70,20 +79,38 @@ public final class LocalMediaProxy {
         }
         if (serverSocket == null) {
             try {
-                serverSocket = new ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"));
+                ServerSocket ss = new ServerSocket();
+                ss.setReuseAddress(true);
+                ss.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 32);
+                serverSocket = ss;
                 boundPort = serverSocket.getLocalPort();
             } catch (IOException e) {
                 return;
             }
         }
         running = true;
-        pool = Executors.newCachedThreadPool();
+        // Bounded pool prevents HarmonyOS/Android pthread exhaustion OOM crashes under heavy seeking/covers
+        ThreadPoolExecutor tpe = new ThreadPoolExecutor(
+            4,
+            16,
+            30L,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(64),
+            new ThreadPoolExecutor.DiscardOldestPolicy()
+        );
+        tpe.allowCoreThreadTimeOut(true);
+        pool = tpe;
         Thread acceptThread = new Thread(() -> {
             while (running && serverSocket != null && !serverSocket.isClosed()) {
                 try {
                     Socket client = serverSocket.accept();
-                    pool.execute(() -> handleClient(client));
-                } catch (IOException ignored) {
+                    ExecutorService currentPool = pool;
+                    if (currentPool != null && !currentPool.isShutdown()) {
+                        currentPool.execute(() -> handleClient(client));
+                    } else {
+                        try { client.close(); } catch (IOException ignored) {}
+                    }
+                } catch (Throwable ignored) {
                     if (!running) break;
                 }
             }
@@ -198,7 +225,7 @@ public final class LocalMediaProxy {
             Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
 
             if ("/api/health".equals(path)) {
-                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.3.2\"}");
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.3.3\"}");
                 return;
             }
 
@@ -214,19 +241,19 @@ public final class LocalMediaProxy {
                 return;
             }
 
-            if ("/api/proxy/audio".equals(path) && "GET".equals(method)) {
-                handleStreamProxy(out, query.get("url"), query.get("platform"), headers.get("range"), true);
+            if ("/api/proxy/audio".equals(path) && ("GET".equals(method) || "HEAD".equals(method))) {
+                handleStreamProxy(out, method, query.get("url"), query.get("platform"), headers.get("range"), true);
                 return;
             }
 
             if ("/api/proxy/image".equals(path) && "GET".equals(method)) {
-                handleStreamProxy(out, query.get("url"), "", null, false);
+                handleStreamProxy(out, "GET", query.get("url"), "", null, false);
                 return;
             }
 
             sendJson(out, 404, "{\"error\":\"Not found\"}");
-        } catch (Exception ignored) {
-            // client closed socket
+        } catch (Throwable ignored) {
+            // client closed socket or transient stream error
         }
     }
 
@@ -280,8 +307,14 @@ public final class LocalMediaProxy {
             if (stream != null) {
                 byte[] buf = new byte[16384];
                 int n;
+                int totalRead = 0;
                 while ((n = stream.read(buf)) != -1) {
+                    if (totalRead + n > MAX_NATIVE_HTTP_BYTES) {
+                        baos.write(buf, 0, Math.max(0, MAX_NATIVE_HTTP_BYTES - totalRead));
+                        break;
+                    }
                     baos.write(buf, 0, n);
+                    totalRead += n;
                 }
                 stream.close();
             }
@@ -325,7 +358,7 @@ public final class LocalMediaProxy {
         }
     }
 
-    private void handleStreamProxy(OutputStream out, String targetUrl, String platform, String range, boolean isAudio)
+    private void handleStreamProxy(OutputStream out, String method, String targetUrl, String platform, String range, boolean isAudio)
         throws IOException {
         if (targetUrl == null || !isAllowedUrl(targetUrl)) {
             sendJson(out, 400, "{\"error\":\"Invalid or disallowed proxy URL\"}");
@@ -334,7 +367,7 @@ public final class LocalMediaProxy {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(targetUrl).openConnection();
-            conn.setRequestMethod("GET");
+            conn.setRequestMethod(method);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(25000);
             conn.setInstanceFollowRedirects(true);
@@ -352,7 +385,7 @@ public final class LocalMediaProxy {
             if (!referer.isEmpty()) {
                 conn.setRequestProperty("Referer", referer);
             }
-            if (isAudio && range != null && !range.isEmpty()) {
+            if (isAudio && "GET".equals(method) && range != null && !range.isEmpty()) {
                 conn.setRequestProperty("Range", range);
             }
 
@@ -373,17 +406,19 @@ public final class LocalMediaProxy {
             }
 
             writeHeaders(out, status, status == 206 ? "Partial Content" : "OK", contentType, contentLength, extra);
-            InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
-            if (in != null) {
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    out.write(buf, 0, n);
+            if (!"HEAD".equals(method)) {
+                InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                if (in != null) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        out.write(buf, 0, n);
+                    }
+                    in.close();
                 }
-                in.close();
             }
             out.flush();
-        } catch (Exception err) {
+        } catch (Throwable err) {
             try {
                 sendJson(out, 502, "{\"error\":\"Upstream media stream failed\"}");
             } catch (Exception ignored) {}
@@ -410,7 +445,7 @@ public final class LocalMediaProxy {
         StringBuilder sb = new StringBuilder();
         sb.append("HTTP/1.1 ").append(status).append(' ').append(reason).append("\r\n");
         sb.append("Access-Control-Allow-Origin: *\r\n");
-        sb.append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n");
+        sb.append("Access-Control-Allow-Methods: GET, POST, HEAD, OPTIONS\r\n");
         sb.append("Access-Control-Allow-Headers: Content-Type, Range, X-Aether-Session\r\n");
         sb.append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\n");
         if (contentType != null) sb.append("Content-Type: ").append(contentType).append("\r\n");
