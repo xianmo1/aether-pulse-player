@@ -31,10 +31,6 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
         AetherIOSController.shared.landscapeImmersive
     }
 
-    public override var prefersHomeIndicatorAutoHidden: Bool {
-        AetherIOSController.shared.landscapeImmersive
-    }
-
     public override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         AetherIOSController.shared.landscapeImmersive ? .landscape : .allButUpsideDown
     }

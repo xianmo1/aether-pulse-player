@@ -14,6 +14,7 @@ struct CapacitorApp: App {
                 .ignoresSafeArea()
                 .preferredColorScheme(.dark)
                 .statusBarHidden(isImmersiveLandscape)
+                .persistentSystemOverlays(isImmersiveLandscape ? .hidden : .automatic)
                 .onReceive(NotificationCenter.default.publisher(for: AetherIOSController.immersiveDidChangeNotification)) { note in
                     if let active = note.object as? Bool {
                         isImmersiveLandscape = active
