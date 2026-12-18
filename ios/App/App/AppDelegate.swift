@@ -32,32 +32,32 @@ final class AetherIOSController: NSObject {
 
         let cc = MPRemoteCommandCenter.shared()
         cc.playCommand.isEnabled = true
-        cc.playCommand.addTarget { [weak self] _ in
+        _ = cc.playCommand.addTarget { [weak self] _ in
             self?.evalJS("window.__aetherWidgetCommand && window.__aetherWidgetCommand('play');")
             return .success
         }
         cc.pauseCommand.isEnabled = true
-        cc.pauseCommand.addTarget { [weak self] _ in
+        _ = cc.pauseCommand.addTarget { [weak self] _ in
             self?.evalJS("window.__aetherWidgetCommand && window.__aetherWidgetCommand('pause');")
             return .success
         }
         cc.togglePlayPauseCommand.isEnabled = true
-        cc.togglePlayPauseCommand.addTarget { [weak self] _ in
+        _ = cc.togglePlayPauseCommand.addTarget { [weak self] _ in
             self?.evalJS("window.__aetherWidgetCommand && window.__aetherWidgetCommand('toggle');")
             return .success
         }
         cc.nextTrackCommand.isEnabled = true
-        cc.nextTrackCommand.addTarget { [weak self] _ in
+        _ = cc.nextTrackCommand.addTarget { [weak self] _ in
             self?.evalJS("window.__aetherWidgetCommand && window.__aetherWidgetCommand('next');")
             return .success
         }
         cc.previousTrackCommand.isEnabled = true
-        cc.previousTrackCommand.addTarget { [weak self] _ in
+        _ = cc.previousTrackCommand.addTarget { [weak self] _ in
             self?.evalJS("window.__aetherWidgetCommand && window.__aetherWidgetCommand('prev');")
             return .success
         }
         cc.changePlaybackPositionCommand.isEnabled = true
-        cc.changePlaybackPositionCommand.addTarget { [weak self] event in
+        _ = cc.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let posEvent = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
             }
@@ -80,16 +80,16 @@ final class AetherIOSController: NSObject {
             UIApplication.shared.isIdleTimerDisabled = enabled
 
             if let vc = self.bridgeViewController {
-                if #available(iOS 16.0, *) {
-                    vc.setNeedsUpdateOfSupportedInterfaceOrientations()
-                }
                 vc.setNeedsStatusBarAppearanceUpdate()
                 vc.setNeedsUpdateOfHomeIndicatorAutoHidden()
 
-                if let scene = vc.view.window?.windowScene {
-                    let mask: UIInterfaceOrientationMask = enabled ? .landscapeRight : .portrait
-                    let prefs = UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: mask)
-                    scene.requestGeometryUpdate(prefs) { _ in }
+                if #available(iOS 16.0, *) {
+                    vc.setNeedsUpdateOfSupportedInterfaceOrientations()
+                    if let scene = vc.view.window?.windowScene {
+                        let mask: UIInterfaceOrientationMask = enabled ? .landscapeRight : .portrait
+                        let prefs = UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: mask)
+                        scene.requestGeometryUpdate(prefs) { _ in }
+                    }
                 }
             }
         }
@@ -147,7 +147,7 @@ final class AetherIOSController: NSObject {
                 } else if coverUrl.contains("126.net") || coverUrl.contains("163.com") {
                     req.setValue("https://music.163.com/", forHTTPHeaderField: "Referer")
                 }
-                URLSession.shared.dataTask(with: req) { data, _, _ in
+                URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
                     guard let data = data, let image = UIImage(data: data) else { return }
                     let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
                     DispatchQueue.main.async {

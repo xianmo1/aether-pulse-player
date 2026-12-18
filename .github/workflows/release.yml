@@ -75,9 +75,11 @@ jobs:
           npx cap sync ios
       - name: Build Unsigned Sideloadable iOS IPA (Standalone Direct-Internet Edition)
         run: |
+          set -o pipefail
           VER=$(node -p "require('./package.json').version")
           cd ios/App
-          xcodebuild \
+          mkdir -p build
+          if ! xcodebuild \
             -project App.xcodeproj \
             -scheme "$SCHEME" \
             -configuration Release \
@@ -87,7 +89,12 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee build/xcodebuild.log; then
+            grep -E "(error:|fatal error:|BUILD FAILED)" build/xcodebuild.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 65
+          fi
           mkdir -p build/Payload
           cp -R build/derived/Build/Products/Release-iphoneos/App.app build/Payload/App.app
           cd build

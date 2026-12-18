@@ -3,12 +3,25 @@ import UIKit
 import WebKit
 import Capacitor
 
+private final class AetherScriptMessageProxy: NSObject, WKScriptMessageHandler {
+    private let handler: (WKScriptMessage) -> Void
+
+    init(_ handler: @escaping (WKScriptMessage) -> Void) {
+        self.handler = handler
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        handler(message)
+    }
+}
+
 /// Custom Capacitor Bridge ViewController for iPhone / iPad:
 /// - Pure dark cosmic background (zero white launch/overscroll flash)
 /// - Crisp white status bar & auto-hidden status/Home indicator in Landscape Immersive Mode
 /// - Exposes window.AetherIOS JS bridge (native landscape rotation, Lock-Screen NowPlaying, Haptics, App Version)
-public final class AetherBridgeViewController: CAPBridgeViewController, WKScriptMessageHandler {
+public final class AetherBridgeViewController: CAPBridgeViewController {
     private var bridgeRegistered = false
+    private var scriptProxy: AetherScriptMessageProxy?
 
     public override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
@@ -50,8 +63,12 @@ public final class AetherBridgeViewController: CAPBridgeViewController, WKScript
         if !bridgeRegistered {
             bridgeRegistered = true
             let ucc = wv.configuration.userContentController
+            let proxy = AetherScriptMessageProxy { [weak self] message in
+                self?.handleScriptMessage(message)
+            }
+            self.scriptProxy = proxy
             ucc.removeScriptMessageHandler(forName: "aetherIOS")
-            ucc.add(self, name: "aetherIOS")
+            ucc.add(proxy, name: "aetherIOS")
 
             let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.2"
             let bootstrapJS = """
@@ -78,7 +95,7 @@ public final class AetherBridgeViewController: CAPBridgeViewController, WKScript
         }
     }
 
-    public func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+    private func handleScriptMessage(_ message: WKScriptMessage) {
         guard message.name == "aetherIOS",
               let body = message.body as? [String: Any],
               let action = body["action"] as? String else { return }
