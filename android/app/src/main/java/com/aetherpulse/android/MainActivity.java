@@ -1,5 +1,6 @@
 package com.aetherpulse.android;
 
+import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -19,6 +20,8 @@ import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -36,6 +39,7 @@ import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
@@ -51,6 +55,53 @@ public class MainActivity extends BridgeActivity {
 
     private LocalMediaProxy mediaProxy;
     private volatile boolean landscapeImmersiveActive = false;
+    private final AtomicBoolean notifPermissionRequested = new AtomicBoolean(false);
+
+    public static void dispatchSeekCommand(double seconds) {
+        MainActivity act = activeInstance.get();
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        final double safeSec = Math.max(0.0, seconds);
+        act.runOnUiThread(() -> {
+            try {
+                WebView wv = act.getBridge() != null ? act.getBridge().getWebView() : null;
+                if (wv != null) {
+                    wv.evaluateJavascript("window.__aetherSeekTo && window.__aetherSeekTo(" + safeSec + ");", null);
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public static void dispatchAudioDuck(boolean ducked) {
+        MainActivity act = activeInstance.get();
+        if (act == null || act.isFinishing() || act.isDestroyed()) return;
+        act.runOnUiThread(() -> {
+            try {
+                WebView wv = act.getBridge() != null ? act.getBridge().getWebView() : null;
+                if (wv != null) {
+                    wv.evaluateJavascript("window.__aetherAudioDuck && window.__aetherAudioDuck(" + ducked + ");", null);
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private void ensureNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        if (!notifPermissionRequested.compareAndSet(false, true)) return;
+        try {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> {
+                    try {
+                        ActivityCompat.requestPermissions(
+                            this,
+                            new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                            9031
+                        );
+                    } catch (Throwable ignored) {}
+                });
+            }
+        } catch (Throwable ignored) {}
+    }
 
     private static boolean detectHarmonyOS() {
         try {
@@ -271,9 +322,9 @@ public class MainActivity extends BridgeActivity {
         public String getAppVersion() {
             try {
                 PackageInfo info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
-                return info != null && info.versionName != null ? info.versionName : "1.3.3";
+                return info != null && info.versionName != null ? info.versionName : "1.4.0";
             } catch (Throwable e) {
-                return "1.3.3";
+                return "1.4.0";
             }
         }
 
@@ -348,17 +399,58 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void syncMediaSession(String payloadJson) {
+            try {
+                JSONObject obj = new JSONObject(payloadJson);
+                boolean playing = obj.optBoolean("playing", false);
+                if (playing) {
+                    activity.ensureNotificationPermissionIfNeeded();
+                }
+                MediaPlaybackService.sync(
+                    activity.getApplicationContext(),
+                    obj.optString("title", "Aether Pulse"),
+                    obj.optString("artist", "Aether Pulse Studio"),
+                    obj.optString("album", "Aether Pulse"),
+                    obj.optString("cover", ""),
+                    Math.round(obj.optDouble("duration", 0.0) * 1000.0),
+                    Math.round(obj.optDouble("elapsed", 0.0) * 1000.0),
+                    (float) obj.optDouble("speed", 1.0),
+                    playing
+                );
+            } catch (Throwable ignored) {}
+        }
+
+        private static String bytesToHex(byte[] bytes) {
+            StringBuilder sb = new StringBuilder(bytes.length * 2);
+            for (byte b : bytes) {
+                sb.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            }
+            return sb.toString();
+        }
+
+        private static boolean isValidSha256Hex(String val) {
+            return val != null && val.matches("^[0-9a-fA-F]{64}$");
+        }
+
+        @JavascriptInterface
         public void startApkUpdate(String candidatesJson, String fileName) {
-            startApkUpdateWithSize(candidatesJson, fileName, 0L);
+            startApkUpdateSecure(candidatesJson, fileName, 0L, "");
         }
 
         @JavascriptInterface
         public void startApkUpdateWithSize(String candidatesJson, String fileName, long expectedSize) {
+            startApkUpdateSecure(candidatesJson, fileName, expectedSize, "");
+        }
+
+        @JavascriptInterface
+        public void startApkUpdateSecure(String candidatesJson, String fileName, long expectedSize, String expectedSha256) {
             if (!updateRunning.compareAndSet(false, true)) {
                 return; // Prevent concurrent double-tap corrupting the .part file
             }
             updateCancelled.set(false);
             downloadedApkFile = null;
+            final String targetSha = expectedSha256 != null ? expectedSha256.trim().toLowerCase(Locale.ROOT) : "";
+            final boolean verifySha = isValidSha256Hex(targetSha);
             final String safeName = (fileName == null || fileName.trim().isEmpty())
                 ? "Aether-Pulse-Update.apk"
                 : fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -403,6 +495,7 @@ public class MainActivity extends BridgeActivity {
                             long transferred = 0L;
                             long lastEmit = System.currentTimeMillis();
                             long lastBytes = 0L;
+                            MessageDigest sha256Digest = MessageDigest.getInstance("SHA-256");
 
                             if (partFile.exists()) partFile.delete();
                             try (InputStream is = conn.getInputStream();
@@ -414,6 +507,7 @@ public class MainActivity extends BridgeActivity {
                                         throw new IOException("CANCELLED");
                                     }
                                     fos.write(buf, 0, n);
+                                    sha256Digest.update(buf, 0, n);
                                     transferred += n;
                                     long now = System.currentTimeMillis();
                                     if (now - lastEmit >= 180) {
@@ -438,9 +532,14 @@ public class MainActivity extends BridgeActivity {
                                 fos.flush();
                             }
 
+                            String actualSha = bytesToHex(sha256Digest.digest());
                             if (!isValidApkFile(partFile)) {
                                 partFile.delete();
                                 throw new IOException("安装包不完整，自动切换下一个加速节点");
+                            }
+                            if (verifySha && !targetSha.equals(actualSha)) {
+                                partFile.delete();
+                                throw new IOException("SHA-256 完整性校验失败（镜像异常），已拦截并切换下一节点");
                             }
                             if (targetFile.exists()) targetFile.delete();
                             if (!partFile.renameTo(targetFile)) {
@@ -456,6 +555,8 @@ public class MainActivity extends BridgeActivity {
                             doneEv.put("speedBps", 0);
                             doneEv.put("mirrorId", mirrorId);
                             doneEv.put("mirrorLabel", label);
+                            doneEv.put("sha256", actualSha);
+                            doneEv.put("sha256Verified", verifySha);
                             emitUpdateEvent(doneEv);
                             return;
                         } catch (Throwable err) {

@@ -1,4 +1,5 @@
 // Aether Pulse Desktop Native In-App Downloader & Self-Installer (Windows NSIS/Portable + macOS arm64/x64)
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
@@ -7,8 +8,12 @@ import { app, shell } from 'electron';
 import {
   buildCandidateUrls,
   fetchLatestReleaseInfo,
+  isValidSha256Hex,
   normalizeVersion,
 } from '../server/updater-core.mjs';
+
+const CHROME_DESKTOP_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const execFileAsync = promisify(execFile);
 
@@ -51,6 +56,8 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
     mirrorLabel: '',
     filePath: '',
     assetName: '',
+    sha256: '',
+    sha256Verified: false,
     error: '',
     platform: process.platform,
     arch: process.arch,
@@ -112,9 +119,12 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
     });
   }
 
-  async function downloadUpdate({ downloadUrl = '', assetName = '', mirrorId = 'auto' } = {}) {
+  async function downloadUpdate({ downloadUrl = '', assetName = '', mirrorId = 'auto', expectedSha256 = '' } = {}) {
     const rawUrl = downloadUrl || state.releaseInfo?.recommendedAsset?.url || '';
     const fileName = path.basename(assetName || state.releaseInfo?.recommendedAsset?.name || 'Aether-Pulse-Update.exe');
+    const targetSha256 = String(expectedSha256 || state.releaseInfo?.recommendedAsset?.sha256 || '')
+      .trim()
+      .toLowerCase();
     if (!rawUrl) {
       return emit({ status: 'error', error: '当前平台暂无可用的更新安装包链接' });
     }
@@ -147,7 +157,7 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
         });
 
         const res = await fetch(cand.url, {
-          headers: { 'User-Agent': 'Aether-Pulse-Updater/1.3' },
+          headers: { 'User-Agent': CHROME_DESKTOP_UA },
           redirect: 'follow',
           signal: abortCtrl.signal,
         });
@@ -162,6 +172,7 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
 
         const total = Number(res.headers.get('content-length') || state.releaseInfo?.recommendedAsset?.size || 0);
         const writer = fs.createWriteStream(partPath);
+        const hasher = crypto.createHash('sha256');
         const reader = res.body.getReader();
         let transferred = 0;
         let lastEmitAt = Date.now();
@@ -172,8 +183,10 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
             const { done, value } = await reader.read();
             if (done) break;
             if (value) {
-              transferred += value.byteLength;
-              if (!writer.write(Buffer.from(value))) {
+              const chunk = Buffer.from(value);
+              hasher.update(chunk);
+              transferred += chunk.byteLength;
+              if (!writer.write(chunk)) {
                 await new Promise((r) => writer.once('drain', r));
               }
               const now = Date.now();
@@ -198,11 +211,16 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
           throw streamErr;
         }
 
-        // Validate size (> 2MB) and binary header magic
+        // Validate size (> 2MB), binary magic header, and strict SHA-256 integrity against official manifest
         const stat = fs.statSync(partPath);
+        const actualSha256 = hasher.digest('hex');
         if (stat.size < 2 * 1024 * 1024 || !isExpectedBinaryMagic(partPath)) {
           try { fs.unlinkSync(partPath); } catch { /* ignore */ }
-          throw new Error('下载文件校验失败，正在自动切换备用加速节点');
+          throw new Error('下载文件头校验失败，正在自动切换备用加速节点');
+        }
+        if (isValidSha256Hex(targetSha256) && actualSha256 !== targetSha256) {
+          try { fs.unlinkSync(partPath); } catch { /* ignore */ }
+          throw new Error('SHA-256 完整性校验不匹配（疑似镜像异常），已拦截并切换下一节点');
         }
 
         try { fs.unlinkSync(targetPath); } catch { /* ignore */ }
@@ -215,6 +233,8 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
           total: stat.size,
           speedBps: 0,
           filePath: targetPath,
+          sha256: actualSha256,
+          sha256Verified: isValidSha256Hex(targetSha256),
           error: '',
         });
       } catch (err) {

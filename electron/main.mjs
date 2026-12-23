@@ -10,8 +10,10 @@ import {
   screen,
   globalShortcut,
   shell,
+  safeStorage,
 } from 'electron';
 import { createDesktopUpdater } from './updater.mjs';
+import { registerSecretCipher } from '../server/store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.join(__dirname, '..');
@@ -276,6 +278,19 @@ function createTray() {
 }
 
 async function createMainWindow() {
+  // Enable OS-native credential encryption (Windows DPAPI / macOS Keychain) before opening session store
+  try {
+    if (safeStorage?.isEncryptionAvailable?.()) {
+      registerSecretCipher({
+        label: process.platform === 'darwin' ? 'macos-keychain' : 'windows-dpapi',
+        encrypt: (plain) => safeStorage.encryptString(String(plain)).toString('base64'),
+        decrypt: (b64) => safeStorage.decryptString(Buffer.from(String(b64), 'base64')),
+      });
+    }
+  } catch {
+    // Falls back cleanly to 0600 local file permissions if OS keyring is locked/unavailable
+  }
+
   const { startGateway } = await import('../server/index.mjs');
   gateway = await startGateway({
     port: Number(process.env.PORT || 3920),

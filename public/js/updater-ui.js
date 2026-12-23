@@ -86,7 +86,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   const uState = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
-    currentVersion: '1.3.3',
+    currentVersion: '1.4.0',
     latestVersion: '',
     hasUpdate: false,
     releaseInfo: null,
@@ -96,6 +96,7 @@ export function initInAppUpdater({ showToast } = {}) {
     speedBps: 0,
     mirrorId: savedMirror,
     mirrorLabel: '',
+    sha256Verified: false,
     error: '',
     platform: detectClientPlatform(),
   };
@@ -200,7 +201,7 @@ export function initInAppUpdater({ showToast } = {}) {
         const nodeTxt = uState.mirrorLabel ? ` · ${uState.mirrorLabel}` : '';
         $('updProgressDetail').textContent =
           uState.status === 'downloaded'
-            ? `下载完成 (${bytesTxt}) · 文件完整性校验通过`
+            ? `下载完成 (${bytesTxt}) · ${uState.sha256Verified ? 'SHA-256 完整性校验通过' : '安装包头校验通过'}`
             : `${bytesTxt}${speedTxt}${nodeTxt}`;
       }
     }
@@ -304,6 +305,7 @@ export function initInAppUpdater({ showToast } = {}) {
       total: Number(st.total || 0),
       speedBps: Number(st.speedBps || 0),
       mirrorLabel: st.mirrorLabel || uState.mirrorLabel,
+      sha256Verified: Boolean(st.sha256Verified),
       error: st.error || '',
     });
     renderUI();
@@ -392,9 +394,10 @@ export function initInAppUpdater({ showToast } = {}) {
         downloadUrl: rawUrl,
         assetName: asset?.name || '',
         mirrorId: uState.mirrorId,
+        expectedSha256: asset?.sha256 || '',
       });
       if (uState.status === 'downloaded') {
-        showToast?.(`✨ v${uState.latestVersion} 下载完成，点击「立即重启并安装更新」即可升级！`);
+        showToast?.(`v${uState.latestVersion} 下载完成并校验通过，点击「立即重启并安装更新」即可升级`);
       }
       return;
     }
@@ -403,13 +406,17 @@ export function initInAppUpdater({ showToast } = {}) {
       const candidates = buildMirrorCandidates(rawUrl, uState.mirrorId);
       const fileName = asset?.name || `Aether-Pulse-${uState.latestVersion}.apk`;
       const expectedSize = Number(asset?.size || 0);
+      const expectedSha256 = String(asset?.sha256 || '');
       uState.status = 'downloading';
       uState.percent = 0;
       uState.transferred = 0;
       uState.total = expectedSize;
+      uState.sha256Verified = false;
       uState.error = '';
       renderUI();
-      if (typeof window.AetherNative.startApkUpdateWithSize === 'function') {
+      if (typeof window.AetherNative.startApkUpdateSecure === 'function') {
+        window.AetherNative.startApkUpdateSecure(JSON.stringify(candidates), fileName, expectedSize, expectedSha256);
+      } else if (typeof window.AetherNative.startApkUpdateWithSize === 'function') {
         window.AetherNative.startApkUpdateWithSize(JSON.stringify(candidates), fileName, expectedSize);
       } else {
         window.AetherNative.startApkUpdate(JSON.stringify(candidates), fileName);
@@ -476,6 +483,7 @@ export function initInAppUpdater({ showToast } = {}) {
     if (ev.total !== undefined) uState.total = Number(ev.total);
     if (ev.speedBps !== undefined) uState.speedBps = Number(ev.speedBps);
     if (ev.mirrorLabel) uState.mirrorLabel = ev.mirrorLabel;
+    if (ev.sha256Verified !== undefined) uState.sha256Verified = Boolean(ev.sha256Verified);
     if (ev.error) uState.error = ev.error;
     renderUI();
     if (ev.status === 'downloaded') {

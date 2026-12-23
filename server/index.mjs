@@ -8,6 +8,10 @@ import {
   loadStore,
   updateStore,
   clearSession,
+  clearAllAuthCredentials,
+  exportSafeBackup,
+  importSafeBackup,
+  getSecretStorageMode,
   isMultiUserMode,
   normalizeSessionId,
 } from './store.mjs';
@@ -232,6 +236,7 @@ function safeStateView(store, { multiUser = isMultiUserMode(), hasSession = fals
     serverMode: {
       multiUser,
       isolated: multiUser && hasSession,
+      secretStorage: getSecretStorageMode(),
     },
     netease: {
       connected: Boolean(store.netease.cookie || store.netease.profile),
@@ -255,6 +260,8 @@ function safeStateView(store, { multiUser = isMultiUserMode(), hasSession = fals
     },
     preferences: store.preferences,
     customPlaylists: Array.isArray(store.customPlaylists) ? store.customPlaylists : [],
+    favorites: Array.isArray(store.favorites) ? store.favorites : [],
+    history: Array.isArray(store.history) ? store.history : [],
     charts: {
       netease: NETEASE_CHARTS,
       qq: QQ_CHARTS,
@@ -525,6 +532,79 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
     if (pathname === '/api/session/reset' && req.method === 'POST') {
       const fresh = clearSession(sessionId);
       return sendJson(res, 200, { ok: true, state: safeStateView(fresh, stateMeta) });
+    }
+
+    if (pathname === '/api/auth/clear-all' && req.method === 'POST') {
+      const next = clearAllAuthCredentials(sessionId);
+      return sendJson(res, 200, { ok: true, state: safeStateView(next, stateMeta) });
+    }
+
+    if (pathname === '/api/favorites' && req.method === 'GET') {
+      const s = loadStore(sessionId);
+      return sendJson(res, 200, { ok: true, favorites: Array.isArray(s.favorites) ? s.favorites : [] });
+    }
+
+    if (pathname === '/api/favorites/toggle' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const track = body?.track;
+      if (!track || !track.title) return sendJson(res, 400, { error: 'Missing track payload' });
+      const key = `${track.platform || 'local'}:${track.id || track.title}`;
+      let liked = false;
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.favorites) ? s.favorites : [];
+        const idx = list.findIndex((t) => `${t.platform || 'local'}:${t.id || t.title}` === key);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+          liked = false;
+        } else {
+          list.unshift({ ...track, likedAt: Date.now() });
+          liked = true;
+        }
+        s.favorites = list.slice(0, 1000);
+        return s;
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, liked, favorites: next.favorites });
+    }
+
+    if (pathname === '/api/history' && req.method === 'GET') {
+      const s = loadStore(sessionId);
+      return sendJson(res, 200, { ok: true, history: Array.isArray(s.history) ? s.history : [] });
+    }
+
+    if (pathname === '/api/history/add' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const track = body?.track;
+      if (!track || !track.title) return sendJson(res, 400, { error: 'Missing track payload' });
+      const key = `${track.platform || 'local'}:${track.id || track.title}`;
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.history) ? s.history : [];
+        const existingIdx = list.findIndex((t) => `${t.platform || 'local'}:${t.id || t.title}` === key);
+        const prevCount = existingIdx >= 0 ? Number(list[existingIdx].playCount || 1) : 0;
+        if (existingIdx >= 0) list.splice(existingIdx, 1);
+        list.unshift({ ...track, playedAt: Date.now(), playCount: prevCount + 1 });
+        s.history = list.slice(0, 200);
+        return s;
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, history: next.history });
+    }
+
+    if (pathname === '/api/history' && req.method === 'DELETE') {
+      const next = updateStore((s) => {
+        s.history = [];
+        return s;
+      }, sessionId);
+      return sendJson(res, 200, { ok: true, history: next.history });
+    }
+
+    if (pathname === '/api/backup/export' && req.method === 'GET') {
+      return sendJson(res, 200, exportSafeBackup(sessionId));
+    }
+
+    if (pathname === '/api/backup/import' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const summary = importSafeBackup(body, sessionId);
+      const fresh = loadStore(sessionId);
+      return sendJson(res, 200, { ...summary, state: safeStateView(fresh, stateMeta) });
     }
 
     if (pathname === '/api/preferences' && req.method === 'POST') {

@@ -50,7 +50,7 @@
           <div class="cover-meta-artist" id="trackArtist">Aether Pulse Studio</div>
           <div class="cover-meta-album" id="trackAlbum" title="查看专辑">Nebula Resonance</div>
           <div class="cover-meta-actions">
-            <button class="cover-ghost-btn" id="btnCrossMatch" title="跨平台 / 免VIP换源">⇄ 换源</button>
+            <button class="cover-ghost-btn" id="btnCrossMatch" title="跨平台智能匹配音源">⇄ 换源</button>
             <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放整张专辑" hidden>💿 专辑</button>
             <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="加入自定义歌单">＋ 收藏</button>
             <button class="cover-ghost-btn accent" id="btnBurstNow" title="触发律动脉冲">✦ 律动</button>
@@ -76,7 +76,7 @@
     <form class="search-box" id="searchForm">
       <div class="platform-switch" id="searchPlatformSwitch">
         <button type="button" class="pf-chip active" data-platform="all">全网</button>
-        <button type="button" class="pf-chip free" data-platform="free" title="免登录免VIP免费曲库（酷我无损 + Audius 全球开源库）">免VIP</button>
+        <button type="button" class="pf-chip free" data-platform="free" title="开放曲库（酷我公开无损 + Audius 全球开源曲库）">开放源</button>
         <button type="button" class="pf-chip ncm" data-platform="netease">网易云</button>
         <button type="button" class="pf-chip qq" data-platform="qq">QQ</button>
         <button type="button" class="pf-chip kugou" data-platform="kugou">酷狗</button>
@@ -84,7 +84,7 @@
       <input
         id="searchInput"
         type="text"
-        placeholder="搜索全网 / 免VIP曲库 / 网易云 / QQ / 酷狗..."
+        placeholder="搜索全网 / 开放无损源 / 网易云 / QQ / 酷狗..."
         autocomplete="off"
       />
       <button type="submit" class="icon-btn primary-glow" title="搜索">搜索</button>
@@ -107,7 +107,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.3.2</span>
+        <span id="updateBtnLabel">v1.4.0</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -200,6 +200,78 @@
       <input type="range" id="densitySlider" min="30" max="100" value="85" class="cyber-range" />
       <div class="rail-label" style="margin-top:7px;"><span>律动</span><span id="beatGainVal">110%</span></div>
       <input type="range" id="beatGainSlider" min="40" max="170" value="110" class="cyber-range" />
+      <div class="rail-label" style="margin-top:9px;"><span>性能档位</span><span id="perfTierLabel">自动</span></div>
+      <div class="perf-tier-row" id="perfTierPills">
+        <button type="button" class="fx-pill active" data-perf-tier="auto" title="按设备自动匹配最优流畅档位">自动</button>
+        <button type="button" class="fx-pill" data-perf-tier="ultra" title="最高粒子与 5 阶星云画质">奇观</button>
+        <button type="button" class="fx-pill" data-perf-tier="balanced" title="高帧流畅与低发热平衡">均衡</button>
+        <button type="button" class="fx-pill" data-perf-tier="eco" title="低功耗低发热省电模式">省电</button>
+      </div>
+    </div>
+
+    <div class="rail-divider"></div>
+
+    <div class="rail-section">
+      <div class="rail-label">
+        <span>音效 · 5段 EQ</span>
+        <span id="sleepCountdownBadge" class="sleep-badge" hidden></span>
+      </div>
+      <div class="eq-preset-row" id="eqPresetPills">
+        <button type="button" class="fx-pill active" data-eq="flat">原声</button>
+        <button type="button" class="fx-pill" data-eq="pop">流行</button>
+        <button type="button" class="fx-pill" data-eq="bass">低音</button>
+        <button type="button" class="fx-pill" data-eq="vocal">人声</button>
+        <button type="button" class="fx-pill" data-eq="classical">古典</button>
+      </div>
+      <details class="eq-bands-details">
+        <summary>微调 5 段均衡器 (-12 ~ +12 dB)</summary>
+        <div class="eq-bands-grid" id="eqBandsGrid">
+          <label class="eq-band-row"><span>60Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="0" min="-12" max="12" step="0.5" value="0" /><em data-band-val="0">0</em></label>
+          <label class="eq-band-row"><span>230Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="1" min="-12" max="12" step="0.5" value="0" /><em data-band-val="1">0</em></label>
+          <label class="eq-band-row"><span>910Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="2" min="-12" max="12" step="0.5" value="0" /><em data-band-val="2">0</em></label>
+          <label class="eq-band-row"><span>3.6kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="3" min="-12" max="12" step="0.5" value="0" /><em data-band-val="3">0</em></label>
+          <label class="eq-band-row"><span>14kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="4" min="-12" max="12" step="0.5" value="0" /><em data-band-val="4">0</em></label>
+        </div>
+      </details>
+
+      <div class="audio-opts-grid">
+        <label class="audio-opt-item">
+          <span>倍速</span>
+          <select id="speedSelect" class="rail-select" aria-label="播放倍速">
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </label>
+        <label class="audio-opt-item">
+          <span>淡入淡出</span>
+          <select id="fadeSelect" class="rail-select" aria-label="切歌淡入淡出">
+            <option value="0" selected>关闭</option>
+            <option value="1.5">1.5 秒</option>
+            <option value="3">3 秒</option>
+            <option value="5">5 秒</option>
+          </select>
+        </label>
+        <label class="audio-opt-item">
+          <span>睡眠定时</span>
+          <select id="sleepSelect" class="rail-select" aria-label="睡眠定时关闭">
+            <option value="off" selected>关闭</option>
+            <option value="15">15 分钟</option>
+            <option value="30">30 分钟</option>
+            <option value="45">45 分钟</option>
+            <option value="60">60 分钟</option>
+            <option value="track">本曲播完</option>
+          </select>
+        </label>
+      </div>
+      <div class="rail-toggles" style="margin-top:6px;">
+        <label class="mini-check" title="平衡不同音源曲目之间的音量落差">
+          <input type="checkbox" id="chkLoudnessNorm" />
+          <span>响度均衡</span>
+        </label>
+      </div>
     </div>
   </aside>
 
@@ -218,7 +290,7 @@
     </div>
 
     <div class="drawer-pane active" id="pane-search">
-      <div class="pane-hint" id="searchMeta">在顶部输入关键词，即可聚合检索「免VIP无损免费库 + Audius 全球开源库 + 网易云 / QQ / 酷狗」，未登录或无 VIP 也能直接完整听歌！</div>
+      <div class="pane-hint" id="searchMeta">在顶部输入关键词，即可聚合检索「开放无损曲库 + Audius 开源曲库 + 网易云 / QQ / 酷狗」，开箱即听。</div>
       <div class="track-list" id="searchResultsList"></div>
     </div>
 
@@ -227,12 +299,12 @@
       <form class="import-pl-box" id="albumSearchForm">
         <select id="albumPlatformSelect">
           <option value="all">全平台</option>
-          <option value="free">免VIP无损</option>
+          <option value="free">开放无损</option>
           <option value="netease">网易云</option>
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑免费播放..." />
+        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑一键播放..." />
         <button type="submit" class="mini-btn accent">搜专辑</button>
       </form>
       <div class="collection-banner" id="albumDetailBanner" hidden></div>
@@ -240,7 +312,7 @@
       <div class="track-list" id="albumTracksList"></div>
     </div>
 
-    <!-- Multi-Platform & Free Playlists -->
+    <!-- Multi-Platform & Open Playlists -->
     <div class="drawer-pane" id="pane-playlists">
       <div class="sub-filter-bar">
         <div class="pill-segment" id="plModeSwitch">
@@ -249,7 +321,7 @@
         </div>
         <div class="pill-segment compact" id="plPlatformSwitch">
           <button type="button" class="seg-btn active" data-pl-platform="all">全部</button>
-          <button type="button" class="seg-btn" data-pl-platform="free">免VIP</button>
+          <button type="button" class="seg-btn" data-pl-platform="free">开放源</button>
           <button type="button" class="seg-btn" data-pl-platform="netease">网易云</button>
           <button type="button" class="seg-btn" data-pl-platform="qq">QQ</button>
           <button type="button" class="seg-btn" data-pl-platform="kugou">酷狗</button>
@@ -258,12 +330,12 @@
       <form class="import-pl-box" id="plSearchOrImportForm">
         <select id="importPlPlatform">
           <option value="auto">自动识别</option>
-          <option value="free">免VIP曲库</option>
+          <option value="free">开放曲库</option>
           <option value="netease">网易云</option>
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="importPlInput" type="text" placeholder="搜全平台 / 免VIP歌单关键词，或粘贴歌单链接 / ID..." />
+        <input id="importPlInput" type="text" placeholder="搜全平台歌单关键词，或粘贴歌单链接 / ID..." />
         <button type="submit" id="btnImportPl" class="mini-btn accent">搜索/导入</button>
       </form>
       <div class="collection-banner" id="playlistDetailBanner" hidden></div>
@@ -271,16 +343,47 @@
       <div class="track-list" id="playlistTracksList"></div>
     </div>
 
-    <!-- User Custom Playlists (Create / Rename / Delete / Add & Remove Tracks / Play All) -->
+    <!-- User Custom Playlists, Favorites, Play History & Safe JSON Backup -->
     <div class="drawer-pane" id="pane-custom">
-      <form class="import-pl-box" id="createCustomPlForm">
-        <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." />
-        <button type="submit" class="mini-btn accent">＋ 新建</button>
-        <button type="button" class="mini-btn" id="btnSaveQueueAsCustom" title="把当前播放队列一键保存为自定义播放列表">存当前队列</button>
-      </form>
-      <div class="collection-banner" id="customDetailBanner" hidden></div>
-      <div class="playlist-grid" id="customPlaylistsGrid"></div>
-      <div class="track-list" id="customTracksList"></div>
+      <div class="sub-filter-bar my-sub-bar">
+        <div class="pill-segment" id="myLibrarySwitch">
+          <button type="button" class="seg-btn active" data-my-view="playlists">自定义歌单</button>
+          <button type="button" class="seg-btn" data-my-view="favorites">我喜欢 <em id="favCountBadge">0</em></button>
+          <button type="button" class="seg-btn" data-my-view="history">最近播放 <em id="histCountBadge">0</em></button>
+        </div>
+        <div class="backup-btn-group">
+          <button type="button" class="mini-btn" id="btnExportBackup" title="导出歌单、收藏、历史与设置 JSON（不含账号 Cookie/Token）">导出备份</button>
+          <button type="button" class="mini-btn" id="btnImportBackup" title="导入 JSON 备份文件并智能合并">导入备份</button>
+          <input id="backupFileInput" type="file" accept=".json,application/json" hidden />
+        </div>
+      </div>
+
+      <div id="myPlaylistsView">
+        <form class="import-pl-box" id="createCustomPlForm">
+          <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." />
+          <button type="submit" class="mini-btn accent">＋ 新建</button>
+          <button type="button" class="mini-btn" id="btnSaveQueueAsCustom" title="把当前播放队列一键保存为自定义播放列表">存当前队列</button>
+        </form>
+        <div class="collection-banner" id="customDetailBanner" hidden></div>
+        <div class="playlist-grid" id="customPlaylistsGrid"></div>
+        <div class="track-list" id="customTracksList"></div>
+      </div>
+
+      <div id="myFavoritesView" hidden>
+        <div class="local-drop-bar">
+          <button type="button" class="mini-btn accent" id="btnPlayAllFavorites">播放全部喜欢</button>
+          <span class="pane-hint-inline" id="favoritesMeta">点击播放栏红心即可收藏喜爱曲目</span>
+        </div>
+        <div class="track-list" id="favoritesTracksList"></div>
+      </div>
+
+      <div id="myHistoryView" hidden>
+        <div class="local-drop-bar">
+          <button type="button" class="mini-btn accent" id="btnPlayAllHistory">按最近顺序播放</button>
+          <button type="button" class="mini-btn danger" id="btnClearHistory">清空历史</button>
+        </div>
+        <div class="track-list" id="historyTracksList"></div>
+      </div>
     </div>
 
     <div class="drawer-pane" id="pane-charts">
@@ -327,10 +430,11 @@
 
       <!-- Dock Center: Playback Transport -->
       <div class="dock-center">
-        <button class="ctrl-icon" id="btnLoopMode" title="列表循环">⟳</button>
-        <button class="ctrl-btn" id="btnPrev" title="上一首">⏮</button>
-        <button class="ctrl-btn play-main" id="btnPlay" title="播放 / 暂停 (Space)">▶</button>
-        <button class="ctrl-btn" id="btnNext" title="下一首">⏭</button>
+        <button class="ctrl-icon" id="btnLoopMode" title="列表循环" aria-label="切换循环模式">⟳</button>
+        <button class="ctrl-btn" id="btnPrev" title="上一首" aria-label="上一首">⏮</button>
+        <button class="ctrl-btn play-main" id="btnPlay" title="播放 / 暂停 (Space)" aria-label="播放或暂停">▶</button>
+        <button class="ctrl-btn" id="btnNext" title="下一首" aria-label="下一首">⏭</button>
+        <button class="ctrl-icon fav-heart-btn" id="btnFavoriteTrack" title="收藏到「我喜欢的音乐」" aria-label="收藏当前歌曲">♡</button>
       </div>
 
       <!-- Dock Right: Audio Quality Selector + Volume -->
@@ -377,7 +481,7 @@
       <div class="modal-head">
         <div>
           <h2>三平台账号关联中心</h2>
-          <p>无需登录也可通过「免VIP无损免费库 + Audius 全球开源库」畅听完整歌曲；关联账号可进一步同步个人私藏歌单与 VIP 母带音质</p>
+          <p>支持免登录使用公开曲库与本地音频；关联个人账号可进一步同步私藏歌单与高解析音质。<span id="secretStorageBadge" class="secret-storage-badge"></span></p>
         </div>
         <button class="close-btn" id="btnCloseModal">✕</button>
       </div>
@@ -513,14 +617,15 @@
         <div class="gateway-input-group">
           <input id="gatewayBaseInput" type="text" placeholder="留空默认使用内置直连 / 本机服务（可选填公网地址）" />
           <button class="mini-btn accent" id="btnSaveGateway">保存网关</button>
-          <button class="mini-btn danger" id="btnResetSession" title="仅清空当前设备会话与绑定状态">清空本机会话</button>
+          <button class="mini-btn danger" id="btnClearAllAuth" title="仅清除全部平台账号 Cookie 与登录态，保留歌单、收藏和播放历史">清除全部登录态</button>
+          <button class="mini-btn danger" id="btnResetSession" title="清空当前设备所有会话与自定义数据">重置本机数据</button>
         </div>
       </div>
 
       <div class="modal-foot">
         <label class="mini-check">
           <input type="checkbox" id="chkAutoCrossMatch" checked />
-          <span>全平台智能音源补全（VIP / 试听受限时自动从免VIP免费无损库解锁完整版）</span>
+          <span>多平台智能音源匹配（当前平台曲目不可用时自动切换其他可用音源）</span>
         </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="mini-btn" id="btnModalCheckUpdate">检查软件更新</button>
@@ -576,7 +681,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.3.3</strong>
+          <strong id="updCurrentVer">v1.4.0</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">

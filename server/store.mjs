@@ -6,8 +6,81 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MAX_MEM_SESSIONS = 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const ENC_PREFIX = 'enc:v1:';
 const memSessions = new Map();
 let writeCount = 0;
+
+// Optional OS-keychain / DPAPI cipher registered by Electron main process (safeStorage)
+let secretCipher = null;
+
+export function registerSecretCipher(cipher) {
+  if (cipher && typeof cipher.encrypt === 'function' && typeof cipher.decrypt === 'function') {
+    secretCipher = {
+      encrypt: cipher.encrypt,
+      decrypt: cipher.decrypt,
+      label: String(cipher.label || 'os-keychain'),
+    };
+  } else {
+    secretCipher = null;
+  }
+}
+
+export function getSecretStorageMode() {
+  return secretCipher ? secretCipher.label : 'file-0600';
+}
+
+function encryptSecret(plain) {
+  const str = String(plain || '');
+  if (!str) return '';
+  if (str.startsWith(ENC_PREFIX)) return str;
+  if (!secretCipher) return str;
+  try {
+    const out = secretCipher.encrypt(str);
+    return out ? `${ENC_PREFIX}${out}` : str;
+  } catch {
+    return str;
+  }
+}
+
+function decryptSecret(stored) {
+  const str = String(stored || '');
+  if (!str) return '';
+  if (!str.startsWith(ENC_PREFIX)) return str;
+  if (!secretCipher) return '';
+  try {
+    const payload = str.slice(ENC_PREFIX.length);
+    return String(secretCipher.decrypt(payload) || '');
+  } catch {
+    // Keychain/machine mismatch — fail safe to empty token rather than crashing
+    return '';
+  }
+}
+
+function sealStateForDisk(state) {
+  const copy = structuredClone(state);
+  if (copy.netease) copy.netease.cookie = encryptSecret(copy.netease.cookie);
+  if (copy.qq) copy.qq.cookie = encryptSecret(copy.qq.cookie);
+  if (copy.kugou) {
+    copy.kugou.cookie = encryptSecret(copy.kugou.cookie);
+    copy.kugou.token = encryptSecret(copy.kugou.token);
+  }
+  return copy;
+}
+
+function unsealStateFromDisk(parsed) {
+  const state = mergeDefaults(parsed);
+  let hadPlaintextSecrets = false;
+  const checkAndDecrypt = (val) => {
+    const str = String(val || '');
+    if (str && !str.startsWith(ENC_PREFIX)) hadPlaintextSecrets = true;
+    return decryptSecret(str);
+  };
+  state.netease.cookie = checkAndDecrypt(state.netease.cookie);
+  state.qq.cookie = checkAndDecrypt(state.qq.cookie);
+  state.kugou.cookie = checkAndDecrypt(state.kugou.cookie);
+  state.kugou.token = checkAndDecrypt(state.kugou.token);
+  return { state, hadPlaintextSecrets };
+}
 
 export function isMultiUserMode() {
   const raw = String(process.env.AETHER_MULTI_USER || '').trim().toLowerCase();
@@ -40,7 +113,7 @@ function getSessionFilePath(sessionId) {
   return path.join(getSessionsDir(), `${hash}.json`);
 }
 
-const DEFAULT_STATE = {
+export const DEFAULT_STATE = {
   netease: {
     cookie: '',
     apiBase: '',
@@ -63,12 +136,20 @@ const DEFAULT_STATE = {
     updatedAt: null,
   },
   customPlaylists: [],
+  favorites: [],
+  history: [],
   preferences: {
     particlePreset: 'supernova',
     lyricMode: 'spatial',
-    particleDensity: 1.0,
+    particleDensity: 0.85,
     audioQuality: 'exhigh',
     autoCrossMatch: true,
+    performanceTier: 'auto',
+    eqPreset: 'flat',
+    eqGains: [0, 0, 0, 0, 0],
+    playbackRate: 1.0,
+    crossfadeSec: 0,
+    loudnessNorm: false,
   },
 };
 
@@ -80,13 +161,27 @@ function mergeDefaults(parsed) {
     netease: { ...DEFAULT_STATE.netease, ...(parsed.netease || {}) },
     qq: { ...DEFAULT_STATE.qq, ...(parsed.qq || {}) },
     kugou: { ...DEFAULT_STATE.kugou, ...(parsed.kugou || {}) },
+    customPlaylists: Array.isArray(parsed.customPlaylists) ? parsed.customPlaylists : [],
+    favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+    history: Array.isArray(parsed.history) ? parsed.history : [],
     preferences: { ...DEFAULT_STATE.preferences, ...(parsed.preferences || {}) },
   };
 }
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  }
+}
+
+function writeRestrictedJson(filePath, obj) {
+  const tmpPath = `${filePath}.${process.pid}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(obj, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpPath, filePath);
+  try {
+    fs.chmodSync(filePath, 0o600);
+  } catch {
+    // Windows NTFS ignores POSIX chmod bits; safeStorage protects values on Windows
   }
 }
 
@@ -134,9 +229,9 @@ export function loadStore(sessionId = null) {
       const filePath = getSessionFilePath(sid);
       if (fs.existsSync(filePath)) {
         const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-        const merged = mergeDefaults(parsed);
-        setMemCache(sid, merged);
-        return structuredClone(merged);
+        const { state } = unsealStateFromDisk(parsed);
+        setMemCache(sid, state);
+        return structuredClone(state);
       }
     } catch {
       // fall through to default state
@@ -151,13 +246,23 @@ export function loadStore(sessionId = null) {
   }
   try {
     const raw = fs.readFileSync(storePath, 'utf8');
-    return mergeDefaults(JSON.parse(raw));
+    const { state, hadPlaintextSecrets } = unsealStateFromDisk(JSON.parse(raw));
+    // Transparent one-time upgrade: migrate legacy plaintext cookies into OS-keychain encrypted format
+    if (hadPlaintextSecrets && secretCipher) {
+      try {
+        saveStore(state);
+      } catch {
+        // non-fatal if disk is temporarily read-only
+      }
+    }
+    return state;
   } catch {
     return structuredClone(DEFAULT_STATE);
   }
 }
 
 export function saveStore(state, sessionId = null) {
+  const sealed = sealStateForDisk(state);
   if (isMultiUserMode()) {
     const sid = normalizeSessionId(sessionId);
     if (!sid) return;
@@ -166,9 +271,7 @@ export function saveStore(state, sessionId = null) {
       const dir = getSessionsDir();
       ensureDir(dir);
       const filePath = getSessionFilePath(sid);
-      const tmpPath = `${filePath}.${process.pid}.tmp`;
-      fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2), 'utf8');
-      fs.renameSync(tmpPath, filePath);
+      writeRestrictedJson(filePath, sealed);
       writeCount += 1;
       if (writeCount % 100 === 0) pruneExpiredSessionFiles();
     } catch {
@@ -179,9 +282,7 @@ export function saveStore(state, sessionId = null) {
 
   ensureDir(getDataDir());
   const storePath = getStorePath();
-  const tmpPath = `${storePath}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2), 'utf8');
-  fs.renameSync(tmpPath, storePath);
+  writeRestrictedJson(storePath, sealed);
 }
 
 export function updateStore(mutator, sessionId = null) {
@@ -189,6 +290,132 @@ export function updateStore(mutator, sessionId = null) {
   const next = mutator(current) || current;
   saveStore(next, sessionId);
   return next;
+}
+
+/**
+ * Clears ONLY platform credentials (cookies/tokens/profiles) while keeping playlists, favorites, history & preferences.
+ */
+export function clearAllAuthCredentials(sessionId = null) {
+  return updateStore((s) => {
+    s.netease = { ...DEFAULT_STATE.netease, apiBase: s.netease?.apiBase || '' };
+    s.qq = { ...DEFAULT_STATE.qq, apiBase: s.qq?.apiBase || '' };
+    s.kugou = { ...DEFAULT_STATE.kugou, apiBase: s.kugou?.apiBase || '' };
+    return s;
+  }, sessionId);
+}
+
+/**
+ * Exports a strictly sanitized JSON backup (explicitly excludes all platform cookies, tokens, and session keys).
+ */
+export function exportSafeBackup(sessionId = null) {
+  const s = loadStore(sessionId);
+  return {
+    schema: 'aether-pulse-backup-v1',
+    exportedAt: new Date().toISOString(),
+    credentialsIncluded: false,
+    customPlaylists: Array.isArray(s.customPlaylists) ? s.customPlaylists : [],
+    favorites: Array.isArray(s.favorites) ? s.favorites : [],
+    history: Array.isArray(s.history) ? s.history.slice(0, 200) : [],
+    preferences: { ...DEFAULT_STATE.preferences, ...(s.preferences || {}) },
+  };
+}
+
+/**
+ * Merges an imported backup cleanly without wiping existing playlists/favorites or accepting untrusted credentials.
+ */
+export function importSafeBackup(backup, sessionId = null) {
+  if (!backup || typeof backup !== 'object') {
+    throw new Error('备份文件格式无效');
+  }
+  const incomingPlaylists = Array.isArray(backup.customPlaylists) ? backup.customPlaylists : [];
+  const incomingFavs = Array.isArray(backup.favorites) ? backup.favorites : [];
+  const incomingHistory = Array.isArray(backup.history) ? backup.history : [];
+  const incomingPrefs = backup.preferences && typeof backup.preferences === 'object' ? backup.preferences : null;
+
+  let addedPlaylists = 0;
+  let addedFavorites = 0;
+  let addedHistory = 0;
+
+  const updated = updateStore((s) => {
+    // 1. Merge custom playlists by id (or name fallback)
+    const byId = new Map((s.customPlaylists || []).map((p) => [p.id, p]));
+    for (const pl of incomingPlaylists) {
+      if (!pl || typeof pl !== 'object' || !pl.name) continue;
+      const pid = String(pl.id || `cpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+      const tracks = Array.isArray(pl.tracks) ? pl.tracks.filter((t) => t && t.title) : [];
+      if (byId.has(pid)) {
+        const existing = byId.get(pid);
+        const seen = new Set((existing.tracks || []).map((t) => `${t.platform}:${t.id}`));
+        for (const t of tracks) {
+          const k = `${t.platform}:${t.id}`;
+          if (!seen.has(k)) {
+            existing.tracks.push(t);
+            seen.add(k);
+          }
+        }
+        existing.updatedAt = Date.now();
+      } else {
+        byId.set(pid, {
+          id: pid,
+          name: String(pl.name).slice(0, 80),
+          description: String(pl.description || '').slice(0, 200),
+          cover: String(pl.cover || tracks[0]?.cover || ''),
+          createdAt: Number(pl.createdAt) || Date.now(),
+          updatedAt: Date.now(),
+          tracks,
+        });
+        addedPlaylists += 1;
+      }
+    }
+    s.customPlaylists = [...byId.values()].slice(0, 80);
+
+    // 2. Merge favorites by platform:id
+    const favSeen = new Set((s.favorites || []).map((t) => `${t.platform}:${t.id}`));
+    for (const t of incomingFavs) {
+      if (!t || !t.title) continue;
+      const k = `${t.platform}:${t.id}`;
+      if (!favSeen.has(k)) {
+        s.favorites.push(t);
+        favSeen.add(k);
+        addedFavorites += 1;
+      }
+    }
+    s.favorites = s.favorites.slice(0, 1000);
+
+    // 3. Merge history by platform:id
+    const histSeen = new Set((s.history || []).map((t) => `${t.platform}:${t.id}`));
+    for (const t of incomingHistory) {
+      if (!t || !t.title) continue;
+      const k = `${t.platform}:${t.id}`;
+      if (!histSeen.has(k)) {
+        s.history.push(t);
+        histSeen.add(k);
+        addedHistory += 1;
+      }
+    }
+    s.history = s.history.slice(0, 200);
+
+    // 4. Merge safe preferences
+    if (incomingPrefs) {
+      const allowedKeys = Object.keys(DEFAULT_STATE.preferences);
+      for (const k of allowedKeys) {
+        if (incomingPrefs[k] !== undefined) {
+          s.preferences[k] = incomingPrefs[k];
+        }
+      }
+    }
+    return s;
+  }, sessionId);
+
+  return {
+    ok: true,
+    addedPlaylists,
+    addedFavorites,
+    addedHistory,
+    totalPlaylists: updated.customPlaylists.length,
+    totalFavorites: updated.favorites.length,
+    totalHistory: updated.history.length,
+  };
 }
 
 export function clearSession(sessionId = null) {

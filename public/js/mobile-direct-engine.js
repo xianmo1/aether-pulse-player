@@ -17,7 +17,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '1.3.3';
+const MOBILE_APP_VERSION = '1.4.0';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -76,12 +76,20 @@ const DEFAULT_STORE = {
   qq: { cookie: '', uin: '', apiBase: '', profile: null, updatedAt: null },
   kugou: { cookie: '', userid: '', token: '', apiBase: '', profile: null, updatedAt: null },
   customPlaylists: [],
+  favorites: [],
+  history: [],
   preferences: {
     particlePreset: 'supernova',
     lyricMode: 'spatial',
-    particleDensity: 0.45,
+    particleDensity: 0.72,
     audioQuality: 'exhigh',
     autoCrossMatch: true,
+    performanceTier: 'auto',
+    eqPreset: 'flat',
+    eqGains: [0, 0, 0, 0, 0],
+    playbackRate: 1.0,
+    crossfadeSec: 0,
+    loudnessNorm: false,
   },
 };
 
@@ -125,6 +133,8 @@ export function createMobileDirectEngine({
         kugou: { ...DEFAULT_STORE.kugou, ...(parsed.kugou || {}) },
         preferences: { ...DEFAULT_STORE.preferences, ...(parsed.preferences || {}) },
         customPlaylists: Array.isArray(parsed.customPlaylists) ? parsed.customPlaylists : [],
+        favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+        history: Array.isArray(parsed.history) ? parsed.history : [],
       };
     } catch {
       return deepClone(DEFAULT_STORE);
@@ -175,6 +185,8 @@ export function createMobileDirectEngine({
       },
       customPlaylists: Array.isArray(store.customPlaylists) ? store.customPlaylists : [],
       customPlaylistsCount: Array.isArray(store.customPlaylists) ? store.customPlaylists.length : 0,
+      favorites: Array.isArray(store.favorites) ? store.favorites : [],
+      history: Array.isArray(store.history) ? store.history : [],
       preferences: store.preferences,
       charts: {
         netease: NETEASE_CHARTS,
@@ -2013,9 +2025,18 @@ export function createMobileDirectEngine({
         if (!results.length) throw new Error('暂时无法连接更新服务器，请检查手机网络后重试');
         results.sort((a, b) => cmpV(b.version, a.version));
         const best = results[0];
+        const mergedAssets = deepClone(best.assets || {});
+        for (const r of results) {
+          if (r.version !== best.version || !r.assets) continue;
+          for (const [k, item] of Object.entries(r.assets)) {
+            if (mergedAssets[k] && !mergedAssets[k].sha256 && /^[a-f0-9]{64}$/i.test(String(item?.sha256 || ''))) {
+              mergedAssets[k].sha256 = String(item.sha256).toLowerCase();
+            }
+          }
+        }
         const curNorm = normV(curRaw);
         const assetKey = pf === 'ios' ? 'ios-ipa' : pf === 'harmony' || pf === 'harmonyos' ? 'harmony-zip' : 'android-apk';
-        const recommendedAsset = best.assets?.[assetKey] ? { key: assetKey, ...best.assets[assetKey] } : null;
+        const recommendedAsset = mergedAssets?.[assetKey] ? { key: assetKey, ...mergedAssets[assetKey] } : null;
         return jsonResponse({
           ok: true,
           checkedAt: new Date().toISOString(),
@@ -2028,7 +2049,7 @@ export function createMobileDirectEngine({
           publishedAt: best.publishedAt,
           releaseUrl: best.releaseUrl,
           notes: best.notes.length ? best.notes : ['性能优化与体验提升'],
-          assets: best.assets,
+          assets: mergedAssets,
           recommendedAsset,
           mirrors: MOBILE_UPDATE_MIRRORS,
         });
@@ -2040,6 +2061,122 @@ export function createMobileDirectEngine({
         const fresh = deepClone(DEFAULT_STORE);
         saveStore(fresh);
         return jsonResponse({ ok: true, state: safeStateView(fresh) });
+      }
+      if (pathname === '/api/auth/clear-all' && method === 'POST') {
+        const next = updateStore((s) => {
+          s.netease = { ...DEFAULT_STORE.netease, apiBase: s.netease?.apiBase || '' };
+          s.qq = { ...DEFAULT_STORE.qq, apiBase: s.qq?.apiBase || '' };
+          s.kugou = { ...DEFAULT_STORE.kugou, apiBase: s.kugou?.apiBase || '' };
+          return s;
+        });
+        return jsonResponse({ ok: true, state: safeStateView(next) });
+      }
+      if (pathname === '/api/favorites' && method === 'GET') {
+        return jsonResponse({ ok: true, favorites: loadStore().favorites || [] });
+      }
+      if (pathname === '/api/favorites/toggle' && method === 'POST') {
+        const body = await parseBody(init);
+        const track = body?.track;
+        if (!track || !track.title) return jsonResponse({ error: 'Missing track' }, 400);
+        const key = `${track.platform || 'local'}:${track.id || track.title}`;
+        let liked = false;
+        const next = updateStore((s) => {
+          const list = Array.isArray(s.favorites) ? s.favorites : [];
+          const idx = list.findIndex((t) => `${t.platform || 'local'}:${t.id || t.title}` === key);
+          if (idx >= 0) {
+            list.splice(idx, 1);
+            liked = false;
+          } else {
+            list.unshift({ ...track, likedAt: Date.now() });
+            liked = true;
+          }
+          s.favorites = list.slice(0, 1000);
+          return s;
+        });
+        return jsonResponse({ ok: true, liked, favorites: next.favorites });
+      }
+      if (pathname === '/api/history' && method === 'GET') {
+        return jsonResponse({ ok: true, history: loadStore().history || [] });
+      }
+      if (pathname === '/api/history/add' && method === 'POST') {
+        const body = await parseBody(init);
+        const track = body?.track;
+        if (!track || !track.title) return jsonResponse({ error: 'Missing track' }, 400);
+        const key = `${track.platform || 'local'}:${track.id || track.title}`;
+        const next = updateStore((s) => {
+          const list = Array.isArray(s.history) ? s.history : [];
+          const idx = list.findIndex((t) => `${t.platform || 'local'}:${t.id || t.title}` === key);
+          const prevCount = idx >= 0 ? Number(list[idx].playCount || 1) : 0;
+          if (idx >= 0) list.splice(idx, 1);
+          list.unshift({ ...track, playedAt: Date.now(), playCount: prevCount + 1 });
+          s.history = list.slice(0, 200);
+          return s;
+        });
+        return jsonResponse({ ok: true, history: next.history });
+      }
+      if (pathname === '/api/history' && method === 'DELETE') {
+        const next = updateStore((s) => { s.history = []; return s; });
+        return jsonResponse({ ok: true, history: next.history });
+      }
+      if (pathname === '/api/backup/export' && method === 'GET') {
+        const s = loadStore();
+        return jsonResponse({
+          schema: 'aether-pulse-backup-v1',
+          exportedAt: new Date().toISOString(),
+          credentialsIncluded: false,
+          customPlaylists: s.customPlaylists || [],
+          favorites: s.favorites || [],
+          history: (s.history || []).slice(0, 200),
+          preferences: { ...DEFAULT_STORE.preferences, ...(s.preferences || {}) },
+        });
+      }
+      if (pathname === '/api/backup/import' && method === 'POST') {
+        const backup = await parseBody(init);
+        if (!backup || typeof backup !== 'object') return jsonResponse({ error: '备份文件格式无效' }, 400);
+        let addedPlaylists = 0;
+        let addedFavorites = 0;
+        let addedHistory = 0;
+        const next = updateStore((s) => {
+          const byId = new Map((s.customPlaylists || []).map((p) => [p.id, p]));
+          for (const pl of Array.isArray(backup.customPlaylists) ? backup.customPlaylists : []) {
+            if (!pl || !pl.name) continue;
+            const pid = String(pl.id || `cpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+            const tracks = Array.isArray(pl.tracks) ? pl.tracks.filter((t) => t && t.title) : [];
+            if (byId.has(pid)) {
+              const ex = byId.get(pid);
+              const seen = new Set((ex.tracks || []).map((t) => `${t.platform}:${t.id}`));
+              for (const t of tracks) {
+                const k = `${t.platform}:${t.id}`;
+                if (!seen.has(k)) { ex.tracks.push(t); seen.add(k); }
+              }
+            } else {
+              byId.set(pid, { id: pid, name: String(pl.name).slice(0, 80), description: String(pl.description || ''), cover: String(pl.cover || tracks[0]?.cover || ''), createdAt: Number(pl.createdAt) || Date.now(), updatedAt: Date.now(), tracks });
+              addedPlaylists += 1;
+            }
+          }
+          s.customPlaylists = [...byId.values()].slice(0, 80);
+          const favSeen = new Set((s.favorites || []).map((t) => `${t.platform}:${t.id}`));
+          for (const t of Array.isArray(backup.favorites) ? backup.favorites : []) {
+            if (!t || !t.title) continue;
+            const k = `${t.platform}:${t.id}`;
+            if (!favSeen.has(k)) { s.favorites.push(t); favSeen.add(k); addedFavorites += 1; }
+          }
+          s.favorites = s.favorites.slice(0, 1000);
+          const histSeen = new Set((s.history || []).map((t) => `${t.platform}:${t.id}`));
+          for (const t of Array.isArray(backup.history) ? backup.history : []) {
+            if (!t || !t.title) continue;
+            const k = `${t.platform}:${t.id}`;
+            if (!histSeen.has(k)) { s.history.push(t); histSeen.add(k); addedHistory += 1; }
+          }
+          s.history = s.history.slice(0, 200);
+          if (backup.preferences && typeof backup.preferences === 'object') {
+            for (const k of Object.keys(DEFAULT_STORE.preferences)) {
+              if (backup.preferences[k] !== undefined) s.preferences[k] = backup.preferences[k];
+            }
+          }
+          return s;
+        });
+        return jsonResponse({ ok: true, addedPlaylists, addedFavorites, addedHistory, state: safeStateView(next) });
       }
       if (pathname === '/api/preferences' && method === 'POST') {
         const body = await parseBody(init);

@@ -474,6 +474,22 @@ class DemoSynthPlayer {
   }
 }
 
+export const EQ_BANDS = [
+  { freq: 60, label: '60Hz', type: 'lowshelf' },
+  { freq: 230, label: '230Hz', type: 'peaking' },
+  { freq: 910, label: '910Hz', type: 'peaking' },
+  { freq: 3600, label: '3.6kHz', type: 'peaking' },
+  { freq: 14000, label: '14kHz', type: 'highshelf' },
+];
+
+export const EQ_PRESETS = {
+  flat: { name: '原声', gains: [0, 0, 0, 0, 0] },
+  pop: { name: '流行', gains: [2, 1, -1, 2.5, 3] },
+  bass: { name: '低音', gains: [6, 4.5, 0.5, -1, 1] },
+  vocal: { name: '人声', gains: [-1.5, 0.5, 3.5, 4, 1.5] },
+  classical: { name: '古典', gains: [2.5, 1, 0, 2, 4] },
+};
+
 export class AudioEngine {
   constructor({ onEnded, onError, onStateChange } = {}) {
     this.onEnded = onEnded || (() => {});
@@ -483,8 +499,16 @@ export class AudioEngine {
     this.audioEl = new Audio();
     this.audioEl.crossOrigin = 'anonymous';
     this.audioEl.preload = 'auto';
+    if ('preservesPitch' in this.audioEl) {
+      this.audioEl.preservesPitch = true;
+    }
 
     this.ctx = null;
+    this.inputBus = null;
+    this.eqFilters = [];
+    this.compressor = null;
+    this.makeupGain = null;
+    this.fadeGain = null;
     this.masterGain = null;
     this.analyser = null;
     this.mediaSource = null;
@@ -492,6 +516,19 @@ export class AudioEngine {
 
     this.mode = 'demo';
     this.volume = 0.82;
+    this.ducked = false;
+    this.playbackRate = 1.0;
+    this.crossfadeSec = 0;
+    this.loudnessNorm = false;
+    this.eqPreset = 'flat';
+    this.eqGains = [0, 0, 0, 0, 0];
+    this.sleepEndAt = 0;
+    this.sleepStopAfterTrack = false;
+    this.sleepInterval = null;
+    this.sleepFadeStarted = false;
+    this.onSleepTick = null;
+    this.onSleepExpire = null;
+
     this.beatGain = 1.35; // User-adjustable beat impact multiplier (0.5..2.2)
     this.freqData = null;
     this.prevFreq = null;
@@ -528,26 +565,212 @@ export class AudioEngine {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
+
+      this.inputBus = this.ctx.createGain();
+      this.inputBus.gain.value = 1.0;
+
+      // 5-Band Parametric Equalizer chain
+      this.eqFilters = EQ_BANDS.map((band, idx) => {
+        const f = this.ctx.createBiquadFilter();
+        f.type = band.type;
+        f.frequency.value = band.freq;
+        if (band.type === 'peaking') f.Q.value = 1.1;
+        f.gain.value = this.eqGains[idx] || 0;
+        return f;
+      });
+
+      // Loudness Normalization (gentle mastering DynamicsCompressorNode)
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.attack.value = 0.008;
+      this.compressor.release.value = 0.22;
+      this.makeupGain = this.ctx.createGain();
+      this.applyLoudnessParams();
+
+      // Smooth Fade/Crossfade GainNode
+      this.fadeGain = this.ctx.createGain();
+      this.fadeGain.gain.value = 1.0;
+
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.volume;
+      this.masterGain.gain.value = this.effectiveVolume();
 
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 1024;
-      this.analyser.smoothingTimeConstant = 0.62; // Faster attack for razor-sharp drum transients!
+      this.analyser.smoothingTimeConstant = 0.62;
       this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
       this.prevFreq = new Uint8Array(this.analyser.frequencyBinCount);
 
+      let prev = this.inputBus;
+      for (const flt of this.eqFilters) {
+        prev.connect(flt);
+        prev = flt;
+      }
+      prev.connect(this.compressor);
+      this.compressor.connect(this.makeupGain);
+      this.makeupGain.connect(this.fadeGain);
+      this.fadeGain.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
 
       this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
-      this.mediaSource.connect(this.masterGain);
+      this.mediaSource.connect(this.inputBus);
 
-      this.synth = new DemoSynthPlayer(this.ctx, this.masterGain);
+      this.synth = new DemoSynthPlayer(this.ctx, this.inputBus);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+  }
+
+  effectiveVolume() {
+    return this.ducked ? this.volume * 0.28 : this.volume;
+  }
+
+  applyLoudnessParams() {
+    if (!this.compressor || !this.makeupGain) return;
+    const now = this.ctx?.currentTime || 0;
+    if (this.loudnessNorm) {
+      this.compressor.threshold.setTargetAtTime(-22, now, 0.03);
+      this.compressor.knee.setTargetAtTime(18, now, 0.03);
+      this.compressor.ratio.setTargetAtTime(4.0, now, 0.03);
+      this.makeupGain.gain.setTargetAtTime(1.18, now, 0.04);
+    } else {
+      this.compressor.threshold.setTargetAtTime(0, now, 0.03);
+      this.compressor.knee.setTargetAtTime(0, now, 0.03);
+      this.compressor.ratio.setTargetAtTime(1.0, now, 0.03);
+      this.makeupGain.gain.setTargetAtTime(1.0, now, 0.04);
+    }
+  }
+
+  setLoudnessNormalization(enabled) {
+    this.loudnessNorm = Boolean(enabled);
+    this.applyLoudnessParams();
+  }
+
+  setEqPreset(presetId) {
+    const preset = EQ_PRESETS[presetId] || EQ_PRESETS.flat;
+    this.eqPreset = EQ_PRESETS[presetId] ? presetId : 'flat';
+    this.eqGains = [...preset.gains];
+    const now = this.ctx?.currentTime || 0;
+    this.eqFilters.forEach((flt, i) => {
+      flt.gain.setTargetAtTime(this.eqGains[i] || 0, now, 0.025);
+    });
+    return { preset: this.eqPreset, gains: [...this.eqGains] };
+  }
+
+  setEqBand(index, gainDb) {
+    const idx = Number(index);
+    if (idx < 0 || idx >= EQ_BANDS.length) return;
+    const clamped = Math.max(-12, Math.min(12, Number(gainDb) || 0));
+    this.eqGains[idx] = clamped;
+    this.eqPreset = 'custom';
+    if (this.eqFilters[idx] && this.ctx) {
+      this.eqFilters[idx].gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.025);
+    }
+  }
+
+  setEqGains(gains = [], preset = 'custom') {
+    if (!Array.isArray(gains) || gains.length < EQ_BANDS.length) return;
+    this.eqPreset = preset;
+    this.eqGains = gains.slice(0, EQ_BANDS.length).map((g) => Math.max(-12, Math.min(12, Number(g) || 0)));
+    const now = this.ctx?.currentTime || 0;
+    this.eqFilters.forEach((flt, i) => {
+      flt.gain.setTargetAtTime(this.eqGains[i] || 0, now, 0.025);
+    });
+  }
+
+  setPlaybackRate(rate) {
+    const clamped = Math.max(0.5, Math.min(2.0, Number(rate) || 1.0));
+    this.playbackRate = clamped;
+    this.audioEl.playbackRate = clamped;
+    if ('preservesPitch' in this.audioEl) {
+      this.audioEl.preservesPitch = true;
+    }
+  }
+
+  setCrossfadeSeconds(sec) {
+    this.crossfadeSec = Math.max(0, Math.min(6, Number(sec) || 0));
+  }
+
+  triggerSmoothFadeIn(durationSec = null) {
+    if (!this.fadeGain || !this.ctx) return;
+    const dur = durationSec !== null ? durationSec : this.crossfadeSec;
+    const now = this.ctx.currentTime;
+    this.fadeGain.gain.cancelScheduledValues(now);
+    if (dur > 0.1) {
+      this.fadeGain.gain.setValueAtTime(0.008, now);
+      this.fadeGain.gain.linearRampToValueAtTime(1.0, now + Math.min(dur, 4.5));
+    } else {
+      this.fadeGain.gain.setValueAtTime(1.0, now);
+    }
+  }
+
+  setAudioDuck(ducked) {
+    this.ducked = Boolean(ducked);
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.effectiveVolume(), this.ctx.currentTime, 0.08);
+    }
+  }
+
+  clearSleepTimer() {
+    this.sleepEndAt = 0;
+    this.sleepStopAfterTrack = false;
+    this.sleepFadeStarted = false;
+    if (this.sleepInterval) {
+      clearInterval(this.sleepInterval);
+      this.sleepInterval = null;
+    }
+    if (this.fadeGain && this.ctx && this.isPlaying()) {
+      this.fadeGain.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.15);
+    }
+    this.onSleepTick?.({ active: false, remainingSec: 0, mode: 'off' });
+  }
+
+  setSleepTimer(value, { onTick, onExpire } = {}) {
+    if (onTick) this.onSleepTick = onTick;
+    if (onExpire) this.onSleepExpire = onExpire;
+    this.clearSleepTimer();
+    if (!value || value === 'off' || value === 0) return;
+
+    if (value === 'track') {
+      this.sleepStopAfterTrack = true;
+      this.onSleepTick?.({ active: true, remainingSec: 0, mode: 'track' });
+      return;
+    }
+
+    const mins = Math.max(1, Math.min(240, Number(value) || 0));
+    this.sleepEndAt = Date.now() + mins * 60 * 1000;
+    this.onSleepTick?.({ active: true, remainingSec: mins * 60, mode: 'timer' });
+
+    this.sleepInterval = setInterval(() => {
+      const remMs = this.sleepEndAt - Date.now();
+      const remSec = Math.max(0, Math.ceil(remMs / 1000));
+      if (remMs <= 6000 && remMs > 0 && !this.sleepFadeStarted && this.fadeGain && this.ctx && this.isPlaying()) {
+        this.sleepFadeStarted = true;
+        const now = this.ctx.currentTime;
+        this.fadeGain.gain.cancelScheduledValues(now);
+        this.fadeGain.gain.setValueAtTime(this.fadeGain.gain.value || 1.0, now);
+        this.fadeGain.gain.linearRampToValueAtTime(0.01, now + remMs / 1000);
+      }
+      if (remMs <= 0) {
+        this.pause();
+        this.clearSleepTimer();
+        if (this.fadeGain && this.ctx) {
+          this.fadeGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
+        }
+        this.onSleepExpire?.();
+        return;
+      }
+      this.onSleepTick?.({ active: true, remainingSec: remSec, mode: 'timer' });
+    }, 1000);
+  }
+
+  consumeSleepAfterTrack() {
+    if (!this.sleepStopAfterTrack) return false;
+    this.sleepStopAfterTrack = false;
+    this.pause();
+    this.onSleepTick?.({ active: false, remainingSec: 0, mode: 'off' });
+    this.onSleepExpire?.();
+    return true;
   }
 
   async loadDemoTrack(track, autoPlay = true) {
@@ -556,6 +779,7 @@ export class AudioEngine {
     this.mode = 'demo';
     this.synth.load(track);
     if (autoPlay) {
+      this.triggerSmoothFadeIn();
       this.synth.play();
       this.onStateChange(true);
     } else {
@@ -568,6 +792,7 @@ export class AudioEngine {
     if (this.synth) this.synth.stop();
     this.mode = 'stream';
     this.audioEl.src = url;
+    this.audioEl.playbackRate = this.playbackRate;
     this.audioEl.load();
     if (startTime > 0) {
       const seekOnce = () => {
@@ -577,16 +802,20 @@ export class AudioEngine {
       this.audioEl.addEventListener('loadedmetadata', seekOnce);
     }
     if (autoPlay) {
+      this.triggerSmoothFadeIn();
       await this.audioEl.play();
+      this.audioEl.playbackRate = this.playbackRate;
     }
   }
 
   async play() {
     this.ensureContext();
+    this.triggerSmoothFadeIn(Math.min(0.6, this.crossfadeSec));
     if (this.mode === 'demo') {
       this.synth.play();
       this.onStateChange(true);
     } else {
+      this.audioEl.playbackRate = this.playbackRate;
       await this.audioEl.play();
     }
   }
@@ -627,8 +856,8 @@ export class AudioEngine {
 
   setVolume(v) {
     this.volume = Math.max(0, Math.min(1, Number(v)));
-    if (this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.effectiveVolume(), this.ctx.currentTime, 0.02);
     }
   }
 

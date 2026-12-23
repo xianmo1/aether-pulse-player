@@ -1,7 +1,7 @@
 import { WebGLParticleEngine, PARTICLE_PRESETS, COLOR_THEMES } from './particle-engine.js';
 import { KineticOverlay } from './kinetic-overlay.js';
 import { FloatingLyricsEngine } from './lyrics-engine.js';
-import { AudioEngine, DEMO_TRACKS, extractPaletteFromCover } from './audio-engine.js';
+import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, extractPaletteFromCover } from './audio-engine.js';
 import { renderQrToCanvas } from './qrcode-mini.js';
 import {
   DEFAULT_PUBLIC_GATEWAY,
@@ -178,6 +178,10 @@ const state = {
   albumsLoaded: false,
   playlistsLoaded: false,
   customPlaylists: [],
+  favorites: [],
+  history: [],
+  myView: 'playlists',
+  performanceTier: 'auto',
   activeCustomId: null,
   plMode: 'discover',
   plPlatform: 'all',
@@ -240,6 +244,24 @@ function syncAndroidHomeWidget(force = false, lyricOverride = null) {
       );
     } catch {
       // ignore android widget bridge errors
+    }
+    try {
+      if (typeof window.AetherNative.syncMediaSession === 'function') {
+        window.AetherNative.syncMediaSession(
+          JSON.stringify({
+            title: track.title || 'Aether Pulse',
+            artist: track.artist || 'Aether Pulse Studio',
+            album: track.album || 'Aether Pulse',
+            cover: coverUrl,
+            duration: Number(audio.getDuration(track.duration || 0) || 0),
+            elapsed: Number(audio.getCurrentTime() || 0),
+            speed: Number(audio.playbackRate || 1.0),
+            playing,
+          })
+        );
+      }
+    } catch {
+      // ignore android media session bridge errors
     }
   }
   if (hasIOS) {
@@ -385,7 +407,10 @@ function openWallpaperOrbitTextDialog() {
 }
 
 const audio = new AudioEngine({
-  onEnded: () => playNext(true),
+  onEnded: () => {
+    if (audio.consumeSleepAfterTrack()) return;
+    playNext(true);
+  },
   onError: async (err) => {
     showToast(`播放失败: ${err.message}，尝试跨平台补全...`);
     if (state.serverState?.preferences?.autoCrossMatch !== false) {
@@ -522,6 +547,7 @@ function updateNowPlayingUI(track, qualityText = '') {
   if ($('btnOpenCurrentAlbum')) $('btnOpenCurrentAlbum').hidden = !hasAlbum;
   $('dockTrackTitle').textContent = title;
   $('dockTrackArtist').textContent = artist;
+  updateFavoriteButtonUI(track);
 
   const badge = $('trackPlatformBadge');
   badge.className = `source-badge ${track.platform}`;
@@ -581,6 +607,9 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
   }
 
   updateNowPlayingUI(track, '加载中...');
+  if (autoPlay && track.platform !== 'demo') {
+    recordPlayHistory(track);
+  }
   particles.triggerBurst(0, 0, 1.35);
   vfx.onBeat(1.25);
 
@@ -1451,6 +1480,221 @@ function closePlaylistPicker() {
   state.pickerTracks = [];
 }
 
+function savePreferencesPatch(patch) {
+  fetch('/api/preferences', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch || {}),
+  }).catch(() => {});
+}
+
+function syncEqUI(presetId = 'flat', gains = [0, 0, 0, 0, 0]) {
+  document.querySelectorAll('#eqPresetPills [data-eq]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.eq === presetId);
+  });
+  document.querySelectorAll('#eqBandsGrid .eq-band-slider').forEach((slider) => {
+    const idx = Number(slider.dataset.band);
+    const val = Number(gains[idx] ?? 0);
+    slider.value = String(val);
+    const label = document.querySelector(`[data-band-val="${idx}"]`);
+    if (label) label.textContent = val > 0 ? `+${val}` : String(val);
+  });
+}
+
+function applyPerformanceTier(tier = 'auto', { persist = false, announce = false } = {}) {
+  const cleanTier = ['auto', 'ultra', 'balanced', 'eco'].includes(tier) ? tier : 'auto';
+  state.performanceTier = cleanTier;
+
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let resolved = cleanTier;
+  if (cleanTier === 'auto') {
+    if (prefersReduced || IS_LOW_GPU_RECOVERY) resolved = 'eco';
+    else if (IS_ANDROID_OR_HARMONY || window.innerWidth <= 940) resolved = 'balanced';
+    else resolved = 'ultra';
+  }
+
+  const profiles = {
+    ultra: { maxDpr: 2, mobileFastNebula: false, particleCap: 105000, defaultDensity: 0.85, label: '奇观' },
+    balanced: { maxDpr: 1.5, mobileFastNebula: true, particleCap: 54000, defaultDensity: 0.72, label: '均衡' },
+    eco: { maxDpr: 1.2, mobileFastNebula: true, particleCap: 28000, defaultDensity: 0.50, label: '省电' },
+  };
+  const cfg = profiles[resolved] || profiles.balanced;
+
+  particles.setPerformanceProfile({
+    maxDpr: cfg.maxDpr,
+    mobileFastNebula: cfg.mobileFastNebula,
+    particleCap: cfg.particleCap,
+  });
+  vfx.maxDpr = cfg.maxDpr;
+  vfx.mobileLight = resolved !== 'ultra';
+  vfx.resize();
+
+  document.querySelectorAll('#perfTierPills [data-perf-tier]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.perfTier === cleanTier);
+  });
+  if ($('perfTierLabel')) {
+    $('perfTierLabel').textContent = cleanTier === 'auto' ? `自动 (${cfg.label})` : cfg.label;
+  }
+  if (persist) {
+    savePreferencesPatch({ performanceTier: cleanTier });
+  }
+  if (announce) {
+    showToast(`性能档位已切换为「${cleanTier === 'auto' ? `自动 · ${cfg.label}` : cfg.label}」`);
+  }
+}
+
+function trackKey(track) {
+  if (!track) return '';
+  return `${track.platform || 'local'}:${track.id || track.title || ''}`;
+}
+
+function sanitizeTrackForPersist(track) {
+  if (!track) return null;
+  return {
+    uid: track.uid || trackKey(track),
+    id: track.id || track.title || '',
+    platform: track.platform || 'local',
+    title: track.title || '未知曲目',
+    artist: track.artist || '未知歌手',
+    album: track.album || '',
+    albumId: track.albumId || '',
+    cover: track.cover || '',
+    duration: Number(track.duration || 0),
+    mid: track.mid || '',
+    hash: track.hash || '',
+  };
+}
+
+function isTrackFavorited(track) {
+  const key = trackKey(track);
+  if (!key) return false;
+  return (state.favorites || []).some((t) => trackKey(t) === key);
+}
+
+function updateFavoriteButtonUI(track = null) {
+  const btn = $('btnFavoriteTrack');
+  if (!btn) return;
+  const cur = track || state.queue[state.currentIndex];
+  const liked = Boolean(cur && isTrackFavorited(cur));
+  btn.classList.toggle('is-liked', liked);
+  btn.textContent = liked ? '♥' : '♡';
+  btn.title = liked ? '取消喜欢' : '收藏到「我喜欢的音乐」';
+}
+
+async function toggleCurrentFavorite() {
+  const cur = state.queue[state.currentIndex];
+  if (!cur) return;
+  const clean = sanitizeTrackForPersist(cur);
+  try {
+    const res = await fetch('/api/favorites/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track: clean }),
+    }).then((r) => r.json());
+    if (Array.isArray(res.favorites)) {
+      state.favorites = res.favorites;
+    }
+    updateFavoriteButtonUI(cur);
+    renderFavoritesList();
+    triggerNativeHaptic('light');
+    showToast(res.liked ? `已加入「我喜欢的音乐」：${cur.title}` : `已移出「我喜欢的音乐」：${cur.title}`);
+  } catch (err) {
+    showToast(`收藏操作失败: ${err.message}`);
+  }
+}
+
+function recordPlayHistory(track) {
+  const clean = sanitizeTrackForPersist(track);
+  if (!clean || clean.platform === 'demo') return;
+  const key = trackKey(clean);
+  const next = (state.history || []).filter((t) => trackKey(t) !== key);
+  next.unshift({ ...clean, playedAt: Date.now() });
+  state.history = next.slice(0, 200);
+  renderHistoryList();
+  fetch('/api/history/add', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ track: clean }),
+  })
+    .then((r) => r.json())
+    .then((res) => {
+      if (Array.isArray(res?.history)) {
+        state.history = res.history;
+        renderHistoryList();
+      }
+    })
+    .catch(() => {});
+}
+
+function renderFavoritesList() {
+  if ($('favCountBadge')) $('favCountBadge').textContent = String((state.favorites || []).length);
+  const container = $('favoritesTracksList');
+  if (!container) return;
+  renderTrackRows(container, state.favorites || [], { replaceQueue: true });
+}
+
+function renderHistoryList() {
+  if ($('histCountBadge')) $('histCountBadge').textContent = String((state.history || []).length);
+  const container = $('historyTracksList');
+  if (!container) return;
+  renderTrackRows(container, state.history || [], { replaceQueue: true });
+}
+
+function switchMyLibraryView(view = 'playlists') {
+  state.myView = ['playlists', 'favorites', 'history'].includes(view) ? view : 'playlists';
+  document.querySelectorAll('#myLibrarySwitch [data-my-view]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.myView === state.myView);
+  });
+  if ($('myPlaylistsView')) $('myPlaylistsView').hidden = state.myView !== 'playlists';
+  if ($('myFavoritesView')) $('myFavoritesView').hidden = state.myView !== 'favorites';
+  if ($('myHistoryView')) $('myHistoryView').hidden = state.myView !== 'history';
+  if (state.myView === 'favorites') renderFavoritesList();
+  if (state.myView === 'history') renderHistoryList();
+}
+
+async function exportSafeBackupFile() {
+  try {
+    const data = await fetch('/api/backup/export').then((r) => r.json());
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `aether-pulse-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast('已导出安全备份 JSON（含歌单、收藏、历史与设置，不含任何账号凭据）');
+  } catch (err) {
+    showToast(`导出备份失败: ${err.message}`);
+  }
+}
+
+async function importSafeBackupFile(file) {
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const res = await fetch('/api/backup/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(parsed),
+    }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    if (res.state) applyServerState(res.state);
+    else await fetchInitialState();
+    showToast(
+      `导入合并完成：新增 ${res.addedPlaylists || 0} 个歌单、${res.addedFavorites || 0} 首收藏、${res.addedHistory || 0} 条历史`
+    );
+  } catch (err) {
+    showToast(`导入备份失败: ${err.message || '请确认是有效的 Aether Pulse 备份 JSON'}`);
+  }
+}
+
 function applyServerState(srv) {
   state.serverState = srv;
   const ncmOn = Boolean(srv.netease?.connected);
@@ -1526,6 +1770,46 @@ function applyServerState(srv) {
   }
   if (Array.isArray(srv.customPlaylists)) {
     syncCustomPlaylists(srv.customPlaylists);
+  }
+  if (Array.isArray(srv.favorites)) {
+    state.favorites = srv.favorites;
+    renderFavoritesList();
+    updateFavoriteButtonUI();
+  }
+  if (Array.isArray(srv.history)) {
+    state.history = srv.history;
+    renderHistoryList();
+  }
+  if (srv.preferences) {
+    const p = srv.preferences;
+    if (p.performanceTier) applyPerformanceTier(p.performanceTier, { persist: false });
+    if (Array.isArray(p.eqGains) && p.eqGains.length >= 5) {
+      audio.setEqGains(p.eqGains, p.eqPreset || 'custom');
+      syncEqUI(p.eqPreset || 'custom', p.eqGains);
+    } else if (p.eqPreset) {
+      const res = audio.setEqPreset(p.eqPreset);
+      syncEqUI(res.preset, res.gains);
+    }
+    if (Number.isFinite(Number(p.playbackRate))) {
+      audio.setPlaybackRate(Number(p.playbackRate));
+      if ($('speedSelect')) $('speedSelect').value = String(Number(p.playbackRate));
+    }
+    if (Number.isFinite(Number(p.crossfadeSec))) {
+      audio.setCrossfadeSeconds(Number(p.crossfadeSec));
+      if ($('fadeSelect')) $('fadeSelect').value = String(Number(p.crossfadeSec));
+    }
+    if (typeof p.loudnessNorm === 'boolean') {
+      audio.setLoudnessNormalization(p.loudnessNorm);
+      if ($('chkLoudnessNorm')) $('chkLoudnessNorm').checked = p.loudnessNorm;
+    }
+  }
+  const secBadge = $('secretStorageBadge');
+  if (secBadge) {
+    const sm = srv.serverMode?.secretStorage || '';
+    if (sm === 'windows-dpapi') secBadge.textContent = '凭据已由 Windows DPAPI 系统加密存储';
+    else if (sm === 'macos-keychain') secBadge.textContent = '凭据已由 macOS 钥匙串加密存储';
+    else if (srv.serverMode?.directMobile) secBadge.textContent = '凭据仅存本机沙盒';
+    else secBadge.textContent = '凭据受限权限本地保存 (0600)';
   }
   const badge = $('gatewayStatusBadge');
   if (badge) {
@@ -2321,6 +2605,16 @@ function bindEvents() {
       }
       await fetchInitialState();
     });
+    $('btnClearAllAuth')?.addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/auth/clear-all', { method: 'POST' }).then((r) => r.json());
+        if (res.state) applyServerState(res.state);
+        else await fetchInitialState();
+        showToast('已清除全部三平台账号登录态（歌单、收藏与历史完整保留）');
+      } catch (err) {
+        showToast(`清除登录态失败: ${err.message}`);
+      }
+    });
     $('btnResetSession')?.addEventListener('click', async () => {
       try {
         const res = await fetch('/api/session/reset', { method: 'POST' }).then((r) => r.json());
@@ -2533,6 +2827,127 @@ function bindEvents() {
     }
   }
 
+  // Android / HarmonyOS AudioFocus transient ducking bridge
+  window.__aetherAudioDuck = (ducked) => {
+    audio.setAudioDuck(Boolean(ducked));
+  };
+
+  // Performance Tiers (Auto / Ultra / Balanced / Eco)
+  $('perfTierPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-perf-tier]');
+    if (!btn) return;
+    applyPerformanceTier(btn.dataset.perfTier, { persist: true, announce: true });
+  });
+
+  // 5-Band EQ Presets & Manual Sliders
+  $('eqPresetPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-eq]');
+    if (!btn) return;
+    const res = audio.setEqPreset(btn.dataset.eq);
+    syncEqUI(res.preset, res.gains);
+    savePreferencesPatch({ eqPreset: res.preset, eqGains: res.gains });
+    showToast(`均衡器已切换：${EQ_PRESETS[res.preset]?.name || '原声'}`);
+  });
+  $('eqBandsGrid')?.addEventListener('input', (e) => {
+    const slider = e.target.closest('.eq-band-slider');
+    if (!slider) return;
+    const idx = Number(slider.dataset.band);
+    const val = Number(slider.value);
+    audio.setEqBand(idx, val);
+    syncEqUI('custom', audio.eqGains);
+  });
+  $('eqBandsGrid')?.addEventListener('change', () => {
+    savePreferencesPatch({ eqPreset: 'custom', eqGains: [...audio.eqGains] });
+  });
+
+  // Playback Speed, Smooth Fade, Sleep Timer & Loudness Normalization
+  $('speedSelect')?.addEventListener('change', (e) => {
+    const rate = Number(e.target.value) || 1.0;
+    audio.setPlaybackRate(rate);
+    savePreferencesPatch({ playbackRate: rate });
+    syncAndroidHomeWidget(true);
+    showToast(`播放倍速已调整为 ${rate}x`);
+  });
+  $('fadeSelect')?.addEventListener('change', (e) => {
+    const sec = Number(e.target.value) || 0;
+    audio.setCrossfadeSeconds(sec);
+    savePreferencesPatch({ crossfadeSec: sec });
+    showToast(sec > 0 ? `已开启 ${sec} 秒切歌平滑淡入` : '已关闭切歌淡入淡出');
+  });
+  $('sleepSelect')?.addEventListener('change', (e) => {
+    const val = e.target.value;
+    audio.setSleepTimer(val, {
+      onTick: ({ active, remainingSec, mode }) => {
+        const badgeEl = $('sleepCountdownBadge');
+        if (!badgeEl) return;
+        if (!active) {
+          badgeEl.hidden = true;
+          return;
+        }
+        badgeEl.hidden = false;
+        if (mode === 'track') {
+          badgeEl.textContent = '本曲后停';
+        } else {
+          const m = Math.floor(remainingSec / 60);
+          const s = remainingSec % 60;
+          badgeEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+      },
+      onExpire: () => {
+        if ($('sleepSelect')) $('sleepSelect').value = 'off';
+        showToast('睡眠定时已到达，音乐已平滑暂停');
+      },
+    });
+    if (val === 'off') showToast('已关闭睡眠定时');
+    else if (val === 'track') showToast('已设置睡眠定时：当前曲目播完后停止');
+    else showToast(`已设置睡眠定时：${val} 分钟后平滑淡出暂停`);
+  });
+  $('chkLoudnessNorm')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    audio.setLoudnessNormalization(on);
+    savePreferencesPatch({ loudnessNorm: on });
+    showToast(on ? '已开启跨音源响度均衡' : '已关闭响度均衡');
+  });
+
+  // Favorites, Play History & Safe JSON Backup / Restore
+  $('btnFavoriteTrack')?.addEventListener('click', () => toggleCurrentFavorite());
+  $('myLibrarySwitch')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-my-view]');
+    if (!btn) return;
+    switchMyLibraryView(btn.dataset.myView);
+  });
+  $('btnPlayAllFavorites')?.addEventListener('click', () => {
+    if (!state.favorites.length) return showToast('「我喜欢的音乐」还没有收藏曲目');
+    state.queue = state.favorites.map((t) => ({ ...t, uid: t.uid || `${t.platform}:${t.id}` }));
+    renderQueueList();
+    playTrack(state.queue[0], { autoPlay: true });
+    showToast(`开始播放「我喜欢的音乐」(${state.queue.length} 首)`);
+  });
+  $('btnPlayAllHistory')?.addEventListener('click', () => {
+    if (!state.history.length) return showToast('暂无播放历史');
+    state.queue = state.history.map((t) => ({ ...t, uid: t.uid || `${t.platform}:${t.id}` }));
+    renderQueueList();
+    playTrack(state.queue[0], { autoPlay: true });
+    showToast(`开始播放最近听过的 ${state.queue.length} 首曲目`);
+  });
+  $('btnClearHistory')?.addEventListener('click', async () => {
+    try {
+      await fetch('/api/history', { method: 'DELETE' });
+      state.history = [];
+      renderHistoryList();
+      showToast('已清空最近播放历史');
+    } catch {
+      showToast('清空历史失败');
+    }
+  });
+  $('btnExportBackup')?.addEventListener('click', () => exportSafeBackupFile());
+  $('btnImportBackup')?.addEventListener('click', () => $('backupFileInput')?.click());
+  $('backupFileInput')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) importSafeBackupFile(file);
+    e.target.value = '';
+  });
+
   $('localFileInput').addEventListener('change', (e) => ingestLocalFiles(e.target.files));
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => {
@@ -2661,6 +3076,7 @@ async function boot() {
   const isMobile = window.innerWidth <= 940;
   const initDensity = isMobile ? 0.72 : 0.85; // ~75K crisp 60FPS starlight particles on mobile OLED, ~89K on Desktop GPU
   particles.setDensity(initDensity);
+  applyPerformanceTier('auto', { persist: false });
   if (isMobile && $('densitySlider')) {
     $('densitySlider').value = '72';
     $('densityVal').textContent = '72%';

@@ -1,11 +1,15 @@
-// Aether Pulse Shared Update Checker & China-Accelerated Mirror Resolver
+// Aether Pulse Shared Update Checker, SHA-256 Verifier & China-Accelerated Mirror Resolver
 // Used by both Desktop Electron (in-app download & self-install) and HTTP Gateway (/api/update/check).
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 
 export const REPO = 'xianmo1/aether-pulse-player';
 export const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
 export const PAGES_VERSION_URL = 'https://xianmo1.github.io/aether-pulse-player/version.json';
 export const RAW_VERSION_URL = `https://raw.githubusercontent.com/${REPO}/main/website/version.json`;
 export const GH_LATEST_API = `https://api.github.com/repos/${REPO}/releases/latest`;
+const CHROME_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 export const UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
@@ -63,13 +67,51 @@ export function buildCandidateUrls(rawUrl, preferredMirrorId = 'auto') {
   }));
 }
 
+export function isValidSha256Hex(val = '') {
+  return /^[a-f0-9]{64}$/i.test(String(val || '').trim());
+}
+
+export function parseSha256Sums(text = '') {
+  const map = {};
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = line.match(/^([a-f0-9]{64})\s+\*?(.+)$/i);
+    if (m) {
+      const hash = m[1].toLowerCase();
+      const fileName = m[2].trim().split('/').pop();
+      if (fileName) map[fileName] = hash;
+    }
+  }
+  return map;
+}
+
+export async function computeFileSha256(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(filePath);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(hash.digest('hex')));
+    stream.on('error', reject);
+  });
+}
+
+export async function verifyFileSha256(filePath, expectedSha256) {
+  const expected = String(expectedSha256 || '').trim().toLowerCase();
+  const actual = await computeFileSha256(filePath);
+  if (!isValidSha256Hex(expected)) {
+    return { ok: true, skipped: true, actual, expected: '' };
+  }
+  return { ok: actual === expected, skipped: false, actual, expected };
+}
+
 async function fetchJsonFast(url, timeoutMs = 6500) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(new Error('timeout')), timeoutMs);
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'Aether-Pulse-Updater/1.3',
+        'User-Agent': CHROME_UA,
         Accept: 'application/json',
       },
       signal: ctrl.signal,
@@ -104,11 +146,21 @@ function parseReleaseNotes(rawBody = '') {
 
 function mapGithubAssets(assets = []) {
   const out = {};
+  let sha256Url = '';
   for (const a of assets || []) {
     const name = String(a.name || '');
     const lower = name.toLowerCase();
-    const item = { name, url: a.browser_download_url || '', size: Number(a.size || 0) };
-    if (!item.url) continue;
+    const url = a.browser_download_url || '';
+    if (!url) continue;
+    if (lower === 'sha256sums.txt') {
+      sha256Url = url;
+      continue;
+    }
+    const item = { name, url, size: Number(a.size || 0) };
+    if (a.digest && String(a.digest).startsWith('sha256:')) {
+      const hex = String(a.digest).slice(7).trim().toLowerCase();
+      if (isValidSha256Hex(hex)) item.sha256 = hex;
+    }
     if (lower.includes('setup') && lower.endsWith('.exe')) out['win-setup'] = item;
     else if (lower.includes('portable') && lower.endsWith('.exe')) out['win-portable'] = item;
     else if (lower.includes('mac') && lower.includes('arm64') && lower.endsWith('.zip')) out['mac-arm64-zip'] = item;
@@ -119,13 +171,14 @@ function mapGithubAssets(assets = []) {
     else if (lower.endsWith('.ipa')) out['ios-ipa'] = item;
     else if (lower.includes('harmonyos-next') && lower.endsWith('.zip')) out['harmony-zip'] = item;
   }
-  return out;
+  return { assets: out, sha256Url };
 }
 
 function normalizeGithubRelease(gh) {
   if (!gh?.tag_name) return null;
   const version = normalizeVersion(gh.tag_name);
   if (version === '0.0.0') return null;
+  const mapped = mapGithubAssets(gh.assets);
   return {
     source: 'github-api',
     version,
@@ -134,7 +187,8 @@ function normalizeGithubRelease(gh) {
     publishedAt: gh.published_at || '',
     releaseUrl: gh.html_url || `${RELEASES_PAGE}/tag/${gh.tag_name}`,
     notes: parseReleaseNotes(gh.body),
-    assets: mapGithubAssets(gh.assets),
+    assets: mapped.assets,
+    sha256Url: mapped.sha256Url,
   };
 }
 
@@ -223,9 +277,50 @@ export async function fetchLatestReleaseInfo({
   });
 
   const best = settled[0];
+  // Merge SHA-256 digests from any same-version manifest/GitHub source so mirrors are strictly verified
+  const mergedAssets = structuredClone(best.assets || {});
+  for (const s of settled) {
+    if (s.version !== best.version || !s.assets) continue;
+    for (const [k, item] of Object.entries(s.assets)) {
+      if (mergedAssets[k] && !mergedAssets[k].sha256 && isValidSha256Hex(item?.sha256)) {
+        mergedAssets[k].sha256 = String(item.sha256).toLowerCase();
+      }
+    }
+  }
+
+  // If SHA256SUMS.txt exists on the release and any asset lacks sha256, hydrate directly from SHA256SUMS.txt
+  const missingHash = Object.values(mergedAssets).some((a) => a && !isValidSha256Hex(a.sha256));
+  const shaUrl = settled.find((s) => s.version === best.version && s.sha256Url)?.sha256Url || '';
+  if (missingHash && shaUrl) {
+    try {
+      const cands = buildCandidateUrls(shaUrl, 'gh-proxy-org').slice(0, 3);
+      for (const c of cands) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4500);
+        try {
+          const r = await fetch(c.url, { headers: { 'User-Agent': CHROME_UA }, signal: ctrl.signal });
+          clearTimeout(timer);
+          if (r.ok) {
+            const sums = parseSha256Sums(await r.text());
+            for (const item of Object.values(mergedAssets)) {
+              if (item?.name && sums[item.name] && !item.sha256) {
+                item.sha256 = sums[item.name];
+              }
+            }
+            break;
+          }
+        } catch {
+          clearTimeout(timer);
+        }
+      }
+    } catch {
+      // non-fatal; verified via manifest sha256 when available
+    }
+  }
+
   const curNorm = normalizeVersion(currentVersion);
   const hasUpdate = compareSemver(best.version, curNorm) > 0;
-  const recommendedAsset = selectAssetForEnvironment(best.assets, { platform, arch, isPortable });
+  const recommendedAsset = selectAssetForEnvironment(mergedAssets, { platform, arch, isPortable });
 
   return {
     ok: true,
@@ -239,7 +334,7 @@ export async function fetchLatestReleaseInfo({
     publishedAt: best.publishedAt,
     releaseUrl: best.releaseUrl,
     notes: best.notes.length ? best.notes : ['性能优化与问题修复'],
-    assets: best.assets,
+    assets: mergedAssets,
     recommendedAsset,
     mirrors: UPDATE_MIRRORS,
   };

@@ -651,7 +651,24 @@ export class WebGLParticleEngine {
 
   setDensity(scale) {
     this.density = Math.max(0.2, Math.min(1.2, Number(scale) || 0.65));
-    this.activeParticles = Math.floor(this.maxParticles * Math.min(1.0, this.density));
+    const cap = this.particleCap || this.maxParticles;
+    this.activeParticles = Math.min(cap, Math.floor(this.maxParticles * Math.min(1.0, this.density)));
+  }
+
+  setPerformanceProfile({ maxDpr, mobileFastNebula, particleCap } = {}) {
+    if (Number.isFinite(maxDpr) && maxDpr > 0) {
+      this.maxDpr = maxDpr;
+    }
+    if (typeof mobileFastNebula === 'boolean') {
+      this.mobileFastNebula = mobileFastNebula;
+    }
+    if (Number.isFinite(particleCap) && particleCap > 0) {
+      this.particleCap = Math.min(this.maxParticles, Math.floor(particleCap));
+    } else {
+      this.particleCap = this.maxParticles;
+    }
+    this.setDensity(this.density);
+    this.resize();
   }
 
   setPalette(a, b, c) {
