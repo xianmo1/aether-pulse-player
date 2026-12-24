@@ -52,7 +52,7 @@
 
 | 平台 | 安装包文件（v1.5.0） | 说明 |
 | --- | --- | --- |
-| **Linux x64（AppImage）** | `Aether-Pulse-1.5.0-linux-x64.AppImage` | 新增原生 Linux x64 AppImage（含本地曲库、局域网同步与密钥环加密），下载后执行 `chmod +x Aether-Pulse-1.5.0-linux-x64.AppImage` 即可运行。 |
+| **Linux x64（AppImage）** | `Aether-Pulse-1.5.0-linux-x86_64.AppImage` | 新增原生 Linux x64 AppImage（含本地曲库、局域网同步与密钥环加密），下载后执行 `chmod +x Aether-Pulse-1.5.0-linux-x86_64.AppImage` 即可运行。 |
 | **iOS / iPadOS** | `Aether-Pulse-iOS-1.5.0-unsigned.ipa` | 零服务器直连、原生 `MPNowPlayingInfoCenter` 锁屏/灵动岛/AirPods/CarPlay 控制、iOS 16+ 硬件横屏沉浸、局域网双向同步。通过 **SideStore / AltStore / Sideloadly / TrollStore** 侧载安装。 |
 | **macOS（Apple Silicon / Intel）** | `Aether-Pulse-1.5.0-mac-arm64.dmg` / `.zip`<br>`Aether-Pulse-1.5.0-mac-x64.dmg` / `.zip` | 原生交通灯融合顶栏、本地曲库、局域网同步与钥匙串凭据加密。首次打开若提示无法验证开发者，在终端执行：`xattr -cr "/Applications/Aether Pulse.app"`。 |
 | **纯血鸿蒙 HarmonyOS NEXT (5.0+)** | `Aether-Pulse-HarmonyOS-NEXT-Project-1.5.0.zip` | 完整 Stage Model ArkTS 原生工程（[`harmonyos/`](harmonyos/)），解压后使用 **DevEco Studio** 运行或打包 `.hap`。 |
