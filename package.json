@@ -89,11 +89,6 @@
     "linux": {
       "icon": "build/icon.png",
       "category": "AudioVideo",
-      "desktop": {
-        "Name": "Aether Pulse",
-        "Comment": "Aether Pulse Music Player",
-        "Categories": "AudioVideo;Audio;Player;"
-      },
       "target": [
         {
           "target": "AppImage",
