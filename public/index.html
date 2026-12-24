@@ -107,7 +107,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.4.0</span>
+        <span id="updateBtnLabel">v1.5.0</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -343,15 +343,17 @@
       <div class="track-list" id="playlistTracksList"></div>
     </div>
 
-    <!-- User Custom Playlists, Favorites, Play History & Safe JSON Backup -->
+    <!-- User Custom Playlists, Favorites, Play History, Local Music Library & Safe JSON / LAN QR Sync -->
     <div class="drawer-pane" id="pane-custom">
       <div class="sub-filter-bar my-sub-bar">
         <div class="pill-segment" id="myLibrarySwitch">
           <button type="button" class="seg-btn active" data-my-view="playlists">自定义歌单</button>
           <button type="button" class="seg-btn" data-my-view="favorites">我喜欢 <em id="favCountBadge">0</em></button>
           <button type="button" class="seg-btn" data-my-view="history">最近播放 <em id="histCountBadge">0</em></button>
+          <button type="button" class="seg-btn" data-my-view="local">本地曲库 <em id="localCountBadge">0</em></button>
         </div>
         <div class="backup-btn-group">
+          <button type="button" class="mini-btn accent" id="btnOpenLanSync" title="同 Wi-Fi 扫码或输入局域网地址双向合并歌单、收藏、历史与设置（不含账号 Cookie）">局域网同步</button>
           <button type="button" class="mini-btn" id="btnExportBackup" title="导出歌单、收藏、历史与设置 JSON（不含账号 Cookie/Token）">导出备份</button>
           <button type="button" class="mini-btn" id="btnImportBackup" title="导入 JSON 备份文件并智能合并">导入备份</button>
           <input id="backupFileInput" type="file" accept=".json,application/json" hidden />
@@ -383,6 +385,31 @@
           <button type="button" class="mini-btn danger" id="btnClearHistory">清空历史</button>
         </div>
         <div class="track-list" id="historyTracksList"></div>
+      </div>
+
+      <div id="myLocalView" hidden>
+        <div class="local-lib-toolbar">
+          <button type="button" class="mini-btn accent" id="btnAddLocalFolder">＋ 添加音乐文件夹</button>
+          <button type="button" class="mini-btn" id="btnRescanLocal">重新扫描</button>
+          <button type="button" class="mini-btn" id="btnPlayAllLocal">播放全部</button>
+          <span class="pane-hint-inline" id="localLibMeta">支持 MP3 / FLAC / WAV / M4A / OGG 递归扫描、内嵌封面与同名 .lrc</span>
+        </div>
+        <div class="local-folder-chips" id="localFolderChips"></div>
+        <div class="local-filter-row" id="localFilterRow">
+          <div class="pill-segment compact" id="localGroupSwitch">
+            <button type="button" class="seg-btn active" data-local-group="all">全部歌曲</button>
+            <button type="button" class="seg-btn" data-local-group="artists">歌手</button>
+            <button type="button" class="seg-btn" data-local-group="albums">专辑</button>
+            <button type="button" class="seg-btn" data-local-group="folders">文件夹</button>
+          </div>
+          <input id="localSearchInput" type="text" class="local-search-input" placeholder="筛选本地歌曲、歌手或专辑..." />
+        </div>
+        <div class="local-group-crumb" id="localGroupCrumb" hidden>
+          <button type="button" class="mini-btn" id="btnLocalBackToGroup">← 返回分组</button>
+          <span id="localGroupCrumbLabel"></span>
+        </div>
+        <div class="local-group-grid" id="localGroupGrid" hidden></div>
+        <div class="track-list" id="localTracksList"></div>
       </div>
     </div>
 
@@ -653,6 +680,53 @@
     </div>
   </div>
 
+  <!-- Ephemeral Cross-Device LAN QR Bidirectional Sync Modal (Zero Credentials) -->
+  <div class="modal-backdrop" id="lanSyncModal" aria-hidden="true">
+    <div class="lan-sync-shell glass-panel">
+      <div class="modal-head">
+        <div>
+          <h2>局域网扫码双向同步</h2>
+          <p>同一 Wi-Fi 下无需账号与云端服务器，随机令牌 5 分钟自动过期销毁；仅合并歌单、我喜欢、最近播放与偏好设置，绝不包含账号 Cookie / Token。</p>
+        </div>
+        <button class="close-btn" id="btnCloseLanSync" title="关闭">✕</button>
+      </div>
+      <div class="lan-sync-grid">
+        <section class="lan-sync-card" id="lanHostCard">
+          <div class="lan-card-head">
+            <h3>发起同步（桌面端共享）</h3>
+            <span class="lan-ttl-badge" id="lanSyncTtlBadge" hidden>05:00</span>
+          </div>
+          <div class="lan-qr-box">
+            <canvas id="lanSyncQrCanvas" width="176" height="176" hidden></canvas>
+            <div class="qr-placeholder" id="lanSyncQrPlaceholder">点击下方生成临时局域网同步二维码，手机扫码即可快速复制地址或双向同步</div>
+          </div>
+          <div class="lan-url-row" id="lanSyncUrlRow" hidden>
+            <input id="lanSyncUrlDisplay" type="text" readonly />
+            <button type="button" class="mini-btn" id="btnCopyLanUrl">复制</button>
+          </div>
+          <div class="lan-actions">
+            <button type="button" class="mini-btn accent" id="btnStartLanSync">生成同步二维码</button>
+            <button type="button" class="mini-btn danger" id="btnStopLanSync" hidden>停止共享</button>
+          </div>
+          <p class="lan-card-hint" id="lanHostStatus">未开启临时局域网通道</p>
+        </section>
+
+        <section class="lan-sync-card" id="lanClientCard">
+          <div class="lan-card-head">
+            <h3>连接对方设备（手机 / 电脑）</h3>
+          </div>
+          <p class="lan-card-hint">粘贴桌面端显示的局域网地址（或用系统相机扫码后一键复制地址）：</p>
+          <input id="lanSyncTargetInput" type="url" class="lan-target-input" placeholder="http://192.168.1.x:xxxxx/sync/xxxxxxxxxxxx" />
+          <div class="lan-actions">
+            <button type="button" class="mini-btn accent" id="btnLanPull">↓ 拉取合并到本机</button>
+            <button type="button" class="mini-btn" id="btnLanPush">↑ 推送本机给对方</button>
+          </div>
+          <p class="lan-card-hint" id="lanClientStatus">等待输入同一 Wi-Fi 下的临时同步地址...</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Liquid Glass New-Version Update Banner (Non-blocking) -->
   <div class="update-banner glass-panel" id="updateBanner" role="status" aria-live="polite">
     <div class="upd-banner-head">
@@ -681,7 +755,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.4.0</strong>
+          <strong id="updCurrentVer">v1.5.0</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">

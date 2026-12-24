@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('aetherDesktop', {
     };
   },
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  pickMusicFolder: () => ipcRenderer.invoke('dialog:pickFolder'),
   updater: {
     getState: () => ipcRenderer.invoke('updater:getState'),
     check: (opts) => ipcRenderer.invoke('updater:check', opts || {}),

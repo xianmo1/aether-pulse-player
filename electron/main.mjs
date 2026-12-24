@@ -11,6 +11,7 @@ import {
   globalShortcut,
   shell,
   safeStorage,
+  dialog,
 } from 'electron';
 import { createDesktopUpdater } from './updater.mjs';
 import { registerSecretCipher } from '../server/store.mjs';
@@ -264,25 +265,36 @@ function setupMacApplicationMenu() {
 }
 
 function createTray() {
-  const iconImg = nativeImage.createFromPath(getIconPath());
-  const traySize = isMac ? 18 : 16;
-  tray = new Tray(iconImg.isEmpty() ? nativeImage.createEmpty() : iconImg.resize({ width: traySize, height: traySize }));
-  tray.setToolTip('Aether Pulse · 星云律动');
-  tray.on('double-click', () => {
-    if (mainWindow) {
-      mainWindow.show();
-      mainWindow.focus();
-    }
-  });
-  refreshTrayMenu();
+  try {
+    const iconImg = nativeImage.createFromPath(getIconPath());
+    const traySize = isMac ? 18 : process.platform === 'linux' ? 22 : 16;
+    tray = new Tray(iconImg.isEmpty() ? nativeImage.createEmpty() : iconImg.resize({ width: traySize, height: traySize }));
+    tray.setToolTip('Aether Pulse · 星云律动');
+    tray.on('double-click', () => {
+      if (mainWindow) {
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+    refreshTrayMenu();
+  } catch (err) {
+    // Some minimal Linux Wayland/GNOME desktops omit StatusNotifierItem/AppIndicator tray support
+    tray = null;
+    console.warn('[Aether Pulse] Tray unavailable on this desktop environment:', err?.message || err);
+  }
 }
 
 async function createMainWindow() {
-  // Enable OS-native credential encryption (Windows DPAPI / macOS Keychain) before opening session store
+  // Enable OS-native credential encryption (Windows DPAPI / macOS Keychain / Linux Secret Service) before opening session store
   try {
     if (safeStorage?.isEncryptionAvailable?.()) {
       registerSecretCipher({
-        label: process.platform === 'darwin' ? 'macos-keychain' : 'windows-dpapi',
+        label:
+          process.platform === 'darwin'
+            ? 'macos-keychain'
+            : process.platform === 'linux'
+              ? 'linux-secret-service'
+              : 'windows-dpapi',
         encrypt: (plain) => safeStorage.encryptString(String(plain)).toString('base64'),
         decrypt: (b64) => safeStorage.decryptString(Buffer.from(String(b64), 'base64')),
       });
@@ -360,11 +372,25 @@ ipcMain.handle('window:maximize', () => {
   return true;
 });
 ipcMain.handle('window:close', () => {
-  if (mainWindow) mainWindow.hide();
+  if (!mainWindow) return;
+  if (tray) {
+    mainWindow.hide();
+  } else {
+    isQuitting = true;
+    app.quit();
+  }
 });
 ipcMain.handle('window:quit', () => {
   isQuitting = true;
   app.quit();
+});
+ipcMain.handle('dialog:pickFolder', async () => {
+  const result = await dialog.showOpenDialog(mainWindow || undefined, {
+    title: '选择本地音乐文件夹',
+    properties: ['openDirectory'],
+  });
+  if (result.canceled || !result.filePaths?.length) return null;
+  return result.filePaths[0];
 });
 
 ipcMain.handle('lyrics:toggle', () => toggleDesktopLyrics());

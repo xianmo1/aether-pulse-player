@@ -1,6 +1,6 @@
 {
   "name": "aether-pulse-player",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Aether Pulse — Apple Liquid Glass 89K+ Starlight Particle & 3D Floating Lyrics Desktop Music Player (NetEase / QQ / KuGou)",
   "author": "Aether Pulse",
   "license": "MIT",
@@ -14,6 +14,7 @@
     "icon": "node scripts/generate-icon.mjs",
     "desktop": "electron .",
     "build:win": "npm run icon && electron-builder --win nsis portable --publish never",
+    "build:linux": "npm run icon && electron-builder --linux AppImage --x64 --publish never",
     "build:mac": "npm run icon && electron-builder --mac dmg zip --arm64 --x64 --publish never",
     "build:mac:arm64": "npm run icon && electron-builder --mac dmg zip --arm64 --publish never",
     "build:dir": "npm run icon && electron-builder --win --dir --publish never",
@@ -84,6 +85,24 @@
     },
     "portable": {
       "artifactName": "Aether-Pulse-Portable-${version}.exe"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "desktop": {
+        "Name": "Aether Pulse",
+        "Comment": "Aether Pulse Music Player",
+        "Categories": "AudioVideo;Audio;Player;"
+      },
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Aether-Pulse-${version}-linux-${arch}.${ext}"
     },
     "mac": {
       "icon": "build/icon-mac.png",

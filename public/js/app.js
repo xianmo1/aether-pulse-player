@@ -181,6 +181,20 @@ const state = {
   favorites: [],
   history: [],
   myView: 'playlists',
+  localLibrary: {
+    supported: true,
+    folders: [],
+    totalTracks: 0,
+    tracks: [],
+    artists: [],
+    albums: [],
+    loaded: false,
+  },
+  localGroup: 'all',
+  localSelectedGroup: null,
+  lanSyncTimer: null,
+  lanSyncExpiresAt: 0,
+  lanSyncUrl: '',
   performanceTier: 'auto',
   activeCustomId: null,
   plMode: 'discover',
@@ -497,6 +511,7 @@ const PROXY_IMG_SUFFIXES = ['126.net', '163.com', 'qq.com', 'gtimg.cn', 'qlogo.c
 
 function getCoverDisplaySrc(cover) {
   if (!cover) return DEMO_TRACKS[0].cover;
+  if (cover.startsWith('/api/local/cover/')) return apiUrl(cover);
   if (cover.startsWith('http://') || cover.startsWith('https://')) {
     try {
       const h = new URL(cover).hostname.toLowerCase();
@@ -516,7 +531,8 @@ function platformLabel(pf, short = false) {
     netease: '网易云音乐',
     qq: 'QQ 音乐',
     kugou: '酷狗音乐',
-    kuwo: '免VIP无损',
+    kuwo: '开放无损',
+    local_lib: '本地曲库',
     audius: 'Audius 免费',
     demo: '精选原声',
     local: '本地音频',
@@ -525,7 +541,8 @@ function platformLabel(pf, short = false) {
     netease: '网易云',
     qq: 'QQ',
     kugou: '酷狗',
-    kuwo: '免VIP',
+    kuwo: '开放源',
+    local_lib: '本地',
     audius: 'Audius',
     demo: '原声',
     local: '本地',
@@ -680,7 +697,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
 
   // If the official platform returned only a 30s VIP trial snippet, automatically unlock full lossless audio via Free Libraries first!
   if (streamRes.proxyUrl && streamRes.isTrial && autoMatchEnabled) {
-    updateNowPlayingUI(track, '免VIP解锁中...');
+    updateNowPlayingUI(track, '多源匹配中...');
     const unlocked = await tryCrossPlatformMatch(track, {
       requireFull: true,
       silent: true,
@@ -703,16 +720,27 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
       await audio.loadStreamUrl(apiUrl(streamRes.proxyUrl), autoPlay, preserveTime);
       pushWallpaperNowPlaying(true);
       if (streamRes.isTrial) {
-        showToast('当前为 VIP 试听片段（免费库暂无同名匹配），可点「跨平台换源」或关联 VIP');
+        showToast('当前为试听片段，可点「跨平台换源」或关联平台账号');
       }
       return;
     } catch {
-      // Fall through to cross-platform / free library match
+      if (track.platform === 'local_lib') {
+        updateNowPlayingUI(track, '本地文件不可读');
+        showToast('本地音频文件无法读取，请点击「本地曲库 → 重新扫描」');
+        return;
+      }
+      // Fall through to cross-platform / open library match
     }
   }
 
+  if (track.platform === 'local_lib') {
+    updateNowPlayingUI(track, '本地文件缺失');
+    showToast(streamRes.error || '本地曲目文件不存在或已移动，请重新扫描文件夹');
+    return;
+  }
+
   if (autoMatchEnabled) {
-    showToast(`${platformLabel(track.platform)}音源受限，正在从免VIP免费库自动补全...`);
+    showToast(`${platformLabel(track.platform)}音源受限，正在自动匹配可用音源...`);
     const ok = await tryCrossPlatformMatch(track, {
       requireFull: false,
       preserveTime,
@@ -723,7 +751,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
   }
 
   updateNowPlayingUI(track, '无可用音源');
-  showToast('该曲目暂无可用免费或直连音源，可尝试搜索「免VIP」曲库或关联账号');
+  showToast('该曲目暂无可用直连音源，可尝试搜索「开放源」曲库或关联账号');
 }
 
 async function switchAudioQuality(newQuality) {
@@ -753,8 +781,8 @@ async function tryCrossPlatformMatch(
   { requireFull = false, silent = false, preserveTime = 0, autoPlay = true, needLyricFallback = false } = {}
 ) {
   const track = targetTrack || state.queue[state.currentIndex];
-  if (!track || track.platform === 'demo' || track.platform === 'local') {
-    if (!silent) showToast('仅在线曲目支持跨平台 / 免VIP换源');
+  if (!track || track.platform === 'demo' || track.platform === 'local' || track.platform === 'local_lib') {
+    if (!silent) showToast('仅在线曲目支持跨平台智能换源');
     return false;
   }
   try {
@@ -775,7 +803,7 @@ async function tryCrossPlatformMatch(
       const brKbps = res.stream.br ? `${Math.round(res.stream.br / 1000)}k` : '';
       const extTag = (res.stream.type || '').toUpperCase();
       const shortQ = brKbps ? `${extTag || '无损'} ${brKbps}` : targetName;
-      const badgeText = res.freeSource ? `免VIP补全 · ${shortQ}` : `跨平台 · ${targetName}`;
+      const badgeText = res.freeSource ? `开放源 · ${shortQ}` : `跨平台 · ${targetName}`;
       if (!track.cover && res.track?.cover) track.cover = res.track.cover;
       if (needLyricFallback && res.track?.id && ['kuwo', 'netease', 'qq', 'kugou'].includes(res.sourcePlatform)) {
         fetch(`/api/lyric?platform=${res.sourcePlatform}&id=${encodeURIComponent(res.track.id)}`)
@@ -794,12 +822,12 @@ async function tryCrossPlatformMatch(
       pushWallpaperNowPlaying(true);
       showToast(
         res.freeSource
-          ? `✨ 已自动通过${targetName}解锁完整版：${track.title}（${shortQ}）`
+          ? `已自动匹配${targetName}完整音源：${track.title}（${shortQ}）`
           : `已成功从 ${targetName} 补全音源：${res.track.title}`
       );
       return true;
     }
-    if (!silent) showToast('免VIP库与其他平台暂未找到同名完整音源');
+    if (!silent) showToast('其他平台暂未找到同名完整音源');
     return false;
   } catch (err) {
     if (!silent) showToast(`跨平台匹配失败: ${err.message}`);
@@ -867,7 +895,7 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
         <div class="track-name">
           <span class="source-badge ${t.platform}">${pfName}</span>
           <span class="track-title-text">${escapeHtml(t.title)}</span>
-          ${t.vip ? '<span class="vip-tag" title="VIP曲目，播放时将自动从免VIP免费库解锁完整版">VIP·免</span>' : isFreeTag ? '<span class="free-tag">免费</span>' : ''}
+          ${t.vip ? '<span class="vip-tag" title="受限曲目，播放时将自动尝试匹配可用音源">受限</span>' : isFreeTag ? '<span class="free-tag">开放</span>' : ''}
         </div>
         <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</div>
       </div>
@@ -970,7 +998,7 @@ async function runSearch(query) {
     const qqC = res.counts?.qq || 0;
     const kgC = res.counts?.kugou || 0;
     const parts = [];
-    if (kwC) parts.push(`免VIP无损 ${kwC}`);
+    if (kwC) parts.push(`开放无损 ${kwC}`);
     if (audC) parts.push(`Audius ${audC}`);
     if (ncmC) parts.push(`网易云 ${ncmC}`);
     if (qqC) parts.push(`QQ ${qqC}`);
@@ -1179,7 +1207,7 @@ async function loadDiscoverPlaylists(query = '') {
   const grid = $('userPlaylistsGrid');
   const pf = state.plPlatform || 'all';
   grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">${
-    query ? `正在检索全平台及免VIP库「${escapeHtml(query)}」歌单...` : '正在加载免VIP免费库 / Audius / 网易云 / QQ / 酷狗精选歌单...'
+    query ? `正在检索全平台歌单「${escapeHtml(query)}」...` : '正在加载开放曲库 / Audius / 网易云 / QQ / 酷狗精选歌单...'
   }</div>`;
   try {
     const params = new URLSearchParams({ platform: pf, limit: pf === 'all' ? '6' : '12' });
@@ -1645,15 +1673,421 @@ function renderHistoryList() {
 }
 
 function switchMyLibraryView(view = 'playlists') {
-  state.myView = ['playlists', 'favorites', 'history'].includes(view) ? view : 'playlists';
+  state.myView = ['playlists', 'favorites', 'history', 'local'].includes(view) ? view : 'playlists';
   document.querySelectorAll('#myLibrarySwitch [data-my-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.myView === state.myView);
   });
   if ($('myPlaylistsView')) $('myPlaylistsView').hidden = state.myView !== 'playlists';
   if ($('myFavoritesView')) $('myFavoritesView').hidden = state.myView !== 'favorites';
   if ($('myHistoryView')) $('myHistoryView').hidden = state.myView !== 'history';
+  if ($('myLocalView')) $('myLocalView').hidden = state.myView !== 'local';
   if (state.myView === 'favorites') renderFavoritesList();
   if (state.myView === 'history') renderHistoryList();
+  if (state.myView === 'local') {
+    if (!state.localLibrary.loaded) loadLocalLibrary();
+    else renderLocalLibraryView();
+  }
+}
+
+function applyLocalLibraryData(data) {
+  state.localLibrary = {
+    supported: data?.supported !== false,
+    folders: Array.isArray(data?.folders) ? data.folders : [],
+    totalTracks: Number(data?.totalTracks ?? data?.tracks?.length ?? 0),
+    tracks: Array.isArray(data?.tracks) ? data.tracks : [],
+    artists: Array.isArray(data?.artists) ? data.artists : [],
+    albums: Array.isArray(data?.albums) ? data.albums : [],
+    loaded: true,
+  };
+  if ($('localCountBadge')) $('localCountBadge').textContent = String(state.localLibrary.totalTracks);
+  if (state.myView === 'local') renderLocalLibraryView();
+}
+
+async function loadLocalLibrary() {
+  try {
+    const res = await fetch('/api/local/library').then((r) => r.json());
+    applyLocalLibraryData(res);
+  } catch (err) {
+    if ($('localLibMeta')) $('localLibMeta').textContent = `加载本地曲库失败: ${err.message}`;
+  }
+}
+
+async function addLocalFolderFlow() {
+  let folderPath = '';
+  if (window.aetherDesktop?.pickMusicFolder) {
+    folderPath = (await window.aetherDesktop.pickMusicFolder()) || '';
+  } else {
+    folderPath = window.prompt('请输入本机音乐文件夹完整路径（例如 D:\\Music 或 /home/user/Music）：') || '';
+  }
+  folderPath = String(folderPath || '').trim();
+  if (!folderPath) return;
+  showToast('正在扫描本地音乐文件夹与封面元数据...');
+  try {
+    const res = await fetch('/api/local/folders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ folder: folderPath }),
+    }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    state.localSelectedGroup = null;
+    applyLocalLibraryData(res);
+    showToast(`扫描完成，本地曲库共收录 ${res.totalTracks || 0} 首曲目`);
+  } catch (err) {
+    showToast(`添加文件夹失败: ${err.message}`);
+  }
+}
+
+async function removeLocalFolder(folderPath) {
+  try {
+    const res = await fetch(`/api/local/folders?folder=${encodeURIComponent(folderPath)}`, {
+      method: 'DELETE',
+    }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    state.localSelectedGroup = null;
+    applyLocalLibraryData(res);
+    showToast('已移除本地音乐目录');
+  } catch (err) {
+    showToast(`移除目录失败: ${err.message}`);
+  }
+}
+
+async function rescanLocalLibrary() {
+  showToast('正在重新扫描本地音乐文件夹...');
+  try {
+    const res = await fetch('/api/local/rescan', { method: 'POST' }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    state.localSelectedGroup = null;
+    applyLocalLibraryData(res);
+    showToast(`重新扫描完成：共 ${res.totalTracks || 0} 首本地曲目`);
+  } catch (err) {
+    showToast(`重新扫描失败: ${err.message}`);
+  }
+}
+
+function getFilteredLocalTracks() {
+  const q = ($('localSearchInput')?.value || '').trim().toLowerCase();
+  const sel = state.localSelectedGroup;
+  return (state.localLibrary.tracks || []).filter((t) => {
+    if (sel) {
+      if (sel.type === 'artist' && t.artist !== sel.key) return false;
+      if (sel.type === 'album' && t.album !== sel.key) return false;
+      if (sel.type === 'folder' && t.folder !== sel.key) return false;
+    }
+    if (!q) return true;
+    return (
+      String(t.title || '').toLowerCase().includes(q) ||
+      String(t.artist || '').toLowerCase().includes(q) ||
+      String(t.album || '').toLowerCase().includes(q)
+    );
+  });
+}
+
+function renderLocalLibraryView() {
+  const lib = state.localLibrary;
+  const chipsEl = $('localFolderChips');
+  const gridEl = $('localGroupGrid');
+  const listEl = $('localTracksList');
+  const crumbEl = $('localGroupCrumb');
+  const filterRow = $('localFilterRow');
+  const addBtn = $('btnAddLocalFolder');
+  const rescanBtn = $('btnRescanLocal');
+  const playAllBtn = $('btnPlayAllLocal');
+  const metaEl = $('localLibMeta');
+
+  if (!lib.supported) {
+    if (addBtn) addBtn.hidden = true;
+    if (rescanBtn) rescanBtn.hidden = true;
+    if (playAllBtn) playAllBtn.hidden = true;
+    if (filterRow) filterRow.hidden = true;
+    if (chipsEl) chipsEl.innerHTML = '';
+    if (gridEl) gridEl.hidden = true;
+    if (crumbEl) crumbEl.hidden = true;
+    if (metaEl) metaEl.textContent = '本地文件夹扫描仅在桌面端与本机服务模式可用';
+    if (listEl) {
+      listEl.innerHTML =
+        '<div class="pane-hint" style="padding:18px;text-align:center;">手机端与公网模式可使用「队列 → 导入本地音频」临时播放，或通过「局域网同步」与桌面端同步歌单与收藏。</div>';
+    }
+    return;
+  }
+
+  if (addBtn) addBtn.hidden = false;
+  if (rescanBtn) rescanBtn.hidden = false;
+  if (playAllBtn) playAllBtn.hidden = false;
+  if (filterRow) filterRow.hidden = false;
+
+  if (metaEl) {
+    metaEl.textContent = lib.folders.length
+      ? `已挂载 ${lib.folders.length} 个目录 · 共 ${lib.totalTracks} 首本地曲目`
+      : '点击「添加音乐文件夹」递归扫描 MP3 / FLAC / WAV / M4A / OGG 与同名 .lrc';
+  }
+
+  if (chipsEl) {
+    chipsEl.innerHTML = '';
+    for (const folder of lib.folders) {
+      const chip = document.createElement('span');
+      chip.className = 'local-folder-chip';
+      const label = folder.split(/[\\/]/).filter(Boolean).pop() || folder;
+      chip.title = folder;
+      chip.innerHTML = `<span>${escapeHtml(label)}</span><button type="button" title="移除目录">×</button>`;
+      chip.querySelector('button')?.addEventListener('click', () => removeLocalFolder(folder));
+      chipsEl.appendChild(chip);
+    }
+  }
+
+  document.querySelectorAll('#localGroupSwitch [data-local-group]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.localGroup === state.localGroup);
+  });
+
+  if (!lib.tracks.length) {
+    if (gridEl) gridEl.hidden = true;
+    if (crumbEl) crumbEl.hidden = true;
+    if (listEl) {
+      listEl.innerHTML =
+        '<div class="pane-hint" style="padding:18px;text-align:center;">暂未扫描到本地曲目，请点击上方「＋ 添加音乐文件夹」选择本机音乐目录</div>';
+    }
+    return;
+  }
+
+  const q = ($('localSearchInput')?.value || '').trim().toLowerCase();
+  const showGroups = state.localGroup !== 'all' && !state.localSelectedGroup && !q;
+
+  if (crumbEl) {
+    crumbEl.hidden = !state.localSelectedGroup;
+    if (state.localSelectedGroup && $('localGroupCrumbLabel')) {
+      $('localGroupCrumbLabel').textContent = state.localSelectedGroup.label;
+    }
+  }
+
+  if (showGroups && gridEl) {
+    gridEl.hidden = false;
+    gridEl.innerHTML = '';
+    let cards = [];
+    if (state.localGroup === 'artists') {
+      cards = lib.artists.map((a) => ({
+        type: 'artist',
+        key: a.name,
+        title: a.name,
+        sub: `${a.count} 首歌曲`,
+        cover: a.cover,
+      }));
+    } else if (state.localGroup === 'albums') {
+      cards = lib.albums.map((a) => ({
+        type: 'album',
+        key: a.name,
+        title: a.name,
+        sub: `${a.artist} · ${a.count} 首`,
+        cover: a.cover,
+      }));
+    } else if (state.localGroup === 'folders') {
+      const byFolder = new Map();
+      for (const t of lib.tracks) {
+        const f = t.folder || '';
+        if (!byFolder.has(f)) byFolder.set(f, { count: 0, cover: t.cover || '' });
+        const entry = byFolder.get(f);
+        entry.count += 1;
+        if (!entry.cover && t.cover) entry.cover = t.cover;
+      }
+      cards = [...byFolder.entries()].map(([f, info]) => ({
+        type: 'folder',
+        key: f,
+        title: f.split(/[\\/]/).filter(Boolean).pop() || f,
+        sub: `${info.count} 首本地音频`,
+        cover: info.cover,
+      }));
+    }
+    for (const item of cards) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'local-group-card';
+      btn.innerHTML = `
+        <img src="${getCoverDisplaySrc(item.cover)}" loading="lazy" alt="" />
+        <div class="local-group-meta">
+          <div class="local-group-name">${escapeHtml(item.title)}</div>
+          <div class="local-group-sub">${escapeHtml(item.sub)}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        state.localSelectedGroup = { type: item.type, key: item.key, label: item.title };
+        renderLocalLibraryView();
+      });
+      gridEl.appendChild(btn);
+    }
+    if (listEl) listEl.innerHTML = '';
+    return;
+  }
+
+  if (gridEl) gridEl.hidden = true;
+  if (listEl) {
+    renderTrackRows(listEl, getFilteredLocalTracks(), { replaceQueue: true });
+  }
+}
+
+// ==================== EPHEMERAL LAN QR BIDIRECTIONAL SYNC ====================
+function stopLanCountdownTicker() {
+  if (state.lanSyncTimer) {
+    clearInterval(state.lanSyncTimer);
+    state.lanSyncTimer = null;
+  }
+}
+
+function updateLanSyncHostUI(info) {
+  stopLanCountdownTicker();
+  const canvas = $('lanSyncQrCanvas');
+  const placeholder = $('lanSyncQrPlaceholder');
+  const urlRow = $('lanSyncUrlRow');
+  const urlDisplay = $('lanSyncUrlDisplay');
+  const stopBtn = $('btnStopLanSync');
+  const startBtn = $('btnStartLanSync');
+  const ttlBadge = $('lanSyncTtlBadge');
+  const statusEl = $('lanHostStatus');
+  const hostCard = $('lanHostCard');
+
+  if (info?.supportedAsHost === false) {
+    if (hostCard) hostCard.hidden = true;
+    return;
+  }
+  if (hostCard) hostCard.hidden = false;
+
+  if (info?.active && info?.syncUrl) {
+    state.lanSyncUrl = info.syncUrl;
+    state.lanSyncExpiresAt = Number(info.expiresAt || Date.now() + 300000);
+    if (canvas) {
+      try {
+        renderQrToCanvas(canvas, info.syncUrl, 176);
+        canvas.hidden = false;
+        if (placeholder) placeholder.hidden = true;
+      } catch {
+        canvas.hidden = true;
+        if (placeholder) {
+          placeholder.hidden = false;
+          placeholder.textContent = '二维码渲染降级，请直接复制下方局域网地址';
+        }
+      }
+    }
+    if (urlDisplay) urlDisplay.value = info.syncUrl;
+    if (urlRow) urlRow.hidden = false;
+    if (stopBtn) stopBtn.hidden = false;
+    if (startBtn) startBtn.textContent = '刷新二维码';
+    if (ttlBadge) ttlBadge.hidden = false;
+    if (statusEl) {
+      statusEl.textContent = `通道已开启（${info.ip || info.lanIp || 'LAN'}:${info.port}），支持同 Wi-Fi 设备拉取或推送合并`;
+    }
+    const tick = () => {
+      const remSec = Math.max(0, Math.ceil((state.lanSyncExpiresAt - Date.now()) / 1000));
+      if (ttlBadge) {
+        const m = String(Math.floor(remSec / 60)).padStart(2, '0');
+        const s = String(remSec % 60).padStart(2, '0');
+        ttlBadge.textContent = `${m}:${s}`;
+      }
+      if (remSec <= 0) {
+        updateLanSyncHostUI({ active: false });
+        if (statusEl) statusEl.textContent = '临时局域网同步令牌已到期并自动关闭';
+      }
+    };
+    tick();
+    state.lanSyncTimer = setInterval(tick, 1000);
+    return;
+  }
+
+  state.lanSyncUrl = '';
+  state.lanSyncExpiresAt = 0;
+  if (canvas) canvas.hidden = true;
+  if (placeholder) {
+    placeholder.hidden = false;
+    placeholder.textContent = '点击下方生成临时局域网同步二维码，手机扫码即可快速复制地址或双向同步';
+  }
+  if (urlRow) urlRow.hidden = true;
+  if (stopBtn) stopBtn.hidden = true;
+  if (startBtn) startBtn.textContent = '生成同步二维码';
+  if (ttlBadge) ttlBadge.hidden = true;
+  if (statusEl) statusEl.textContent = '未开启临时局域网通道';
+}
+
+async function openLanSyncModal() {
+  const modal = $('lanSyncModal');
+  if (!modal) return;
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  try {
+    const st = await fetch('/api/sync/lan/status').then((r) => r.json());
+    updateLanSyncHostUI(st);
+  } catch {
+    updateLanSyncHostUI({ active: false });
+  }
+}
+
+function closeLanSyncModal() {
+  const modal = $('lanSyncModal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  stopLanCountdownTicker();
+}
+
+async function startLanSyncSessionUI() {
+  if ($('lanHostStatus')) $('lanHostStatus').textContent = '正在启动临时局域网同步通道...';
+  try {
+    const res = await fetch('/api/sync/lan/start', { method: 'POST' }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    updateLanSyncHostUI(res);
+    showToast('已生成 5 分钟临时局域网同步二维码');
+  } catch (err) {
+    if ($('lanHostStatus')) $('lanHostStatus').textContent = `启动失败: ${err.message}`;
+    showToast(`启动局域网同步失败: ${err.message}`);
+  }
+}
+
+async function stopLanSyncSessionUI() {
+  try {
+    await fetch('/api/sync/lan/stop', { method: 'POST' });
+    updateLanSyncHostUI({ active: false });
+    showToast('已关闭临时局域网同步通道');
+  } catch (err) {
+    showToast(`关闭失败: ${err.message}`);
+  }
+}
+
+async function pullFromLanSyncUI() {
+  const url = ($('lanSyncTargetInput')?.value || '').trim();
+  if (!url) return showToast('请先粘贴桌面端显示的局域网同步地址');
+  if ($('lanClientStatus')) $('lanClientStatus').textContent = '正在从对方设备拉取并智能合并...';
+  try {
+    const res = await fetch('/api/sync/lan/pull', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    if (res.state) applyServerState(res.state);
+    else await fetchInitialState();
+    const msg = `拉取合并完成：新增 ${res.addedPlaylists || 0} 歌单、${res.addedFavorites || 0} 收藏、${res.addedHistory || 0} 历史`;
+    if ($('lanClientStatus')) $('lanClientStatus').textContent = msg;
+    showToast(msg);
+  } catch (err) {
+    if ($('lanClientStatus')) $('lanClientStatus').textContent = `拉取失败: ${err.message}`;
+    showToast(`拉取失败: ${err.message}`);
+  }
+}
+
+async function pushToLanSyncUI() {
+  const url = ($('lanSyncTargetInput')?.value || '').trim();
+  if (!url) return showToast('请先粘贴桌面端显示的局域网同步地址');
+  if ($('lanClientStatus')) $('lanClientStatus').textContent = '正在向对方设备推送本机歌单、收藏与设置...';
+  try {
+    const res = await fetch('/api/sync/lan/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    const rs = res.remoteSummary || {};
+    const msg = `已推送至对方设备：对方新增 ${rs.addedPlaylists || 0} 歌单、${rs.addedFavorites || 0} 收藏、${rs.addedHistory || 0} 历史`;
+    if ($('lanClientStatus')) $('lanClientStatus').textContent = msg;
+    showToast(msg);
+  } catch (err) {
+    if ($('lanClientStatus')) $('lanClientStatus').textContent = `推送失败: ${err.message}`;
+    showToast(`推送失败: ${err.message}`);
+  }
 }
 
 async function exportSafeBackupFile() {
@@ -1780,6 +2214,9 @@ function applyServerState(srv) {
     state.history = srv.history;
     renderHistoryList();
   }
+  if (Array.isArray(srv.localFolders) && srv.localFolders.length > 0 && !state.localLibrary.loaded) {
+    loadLocalLibrary();
+  }
   if (srv.preferences) {
     const p = srv.preferences;
     if (p.performanceTier) applyPerformanceTier(p.performanceTier, { persist: false });
@@ -1808,6 +2245,7 @@ function applyServerState(srv) {
     const sm = srv.serverMode?.secretStorage || '';
     if (sm === 'windows-dpapi') secBadge.textContent = '凭据已由 Windows DPAPI 系统加密存储';
     else if (sm === 'macos-keychain') secBadge.textContent = '凭据已由 macOS 钥匙串加密存储';
+    else if (sm === 'linux-secret-service') secBadge.textContent = '凭据已由 Linux 密钥环加密存储';
     else if (srv.serverMode?.directMobile) secBadge.textContent = '凭据仅存本机沙盒';
     else secBadge.textContent = '凭据受限权限本地保存 (0600)';
   }
@@ -2947,6 +3385,49 @@ function bindEvents() {
     if (file) importSafeBackupFile(file);
     e.target.value = '';
   });
+
+  // Desktop Local Music Library bindings
+  $('btnAddLocalFolder')?.addEventListener('click', () => addLocalFolderFlow());
+  $('btnRescanLocal')?.addEventListener('click', () => rescanLocalLibrary());
+  $('btnPlayAllLocal')?.addEventListener('click', () => {
+    const list = getFilteredLocalTracks();
+    if (!list.length) return showToast('当前没有可播放的本地曲目');
+    playTrackCollection(list, 0, '本地曲库');
+  });
+  $('localGroupSwitch')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-local-group]');
+    if (!btn) return;
+    state.localGroup = btn.dataset.localGroup || 'all';
+    state.localSelectedGroup = null;
+    renderLocalLibraryView();
+  });
+  $('btnLocalBackToGroup')?.addEventListener('click', () => {
+    state.localSelectedGroup = null;
+    renderLocalLibraryView();
+  });
+  $('localSearchInput')?.addEventListener('input', () => renderLocalLibraryView());
+
+  // Ephemeral LAN QR Bidirectional Sync bindings
+  $('btnOpenLanSync')?.addEventListener('click', () => openLanSyncModal());
+  $('btnCloseLanSync')?.addEventListener('click', () => closeLanSyncModal());
+  $('lanSyncModal')?.addEventListener('click', (e) => {
+    if (e.target === $('lanSyncModal')) closeLanSyncModal();
+  });
+  $('btnStartLanSync')?.addEventListener('click', () => startLanSyncSessionUI());
+  $('btnStopLanSync')?.addEventListener('click', () => stopLanSyncSessionUI());
+  $('btnCopyLanUrl')?.addEventListener('click', async () => {
+    const val = $('lanSyncUrlDisplay')?.value || '';
+    if (!val) return;
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast('已复制局域网同步地址');
+    } catch {
+      $('lanSyncUrlDisplay')?.select();
+      showToast('请长按或 Ctrl+C 复制同步地址');
+    }
+  });
+  $('btnLanPull')?.addEventListener('click', () => pullFromLanSyncUI());
+  $('btnLanPush')?.addEventListener('click', () => pushToLanSyncUI());
 
   $('localFileInput').addEventListener('change', (e) => ingestLocalFiles(e.target.files));
   window.addEventListener('dragover', (e) => e.preventDefault());

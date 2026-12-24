@@ -3,7 +3,7 @@
 import { CinemaEngine } from './cinema-engine.js?v=1.2.3';
 
 const REPO = 'xianmo1/aether-pulse-player';
-const FALLBACK_VERSION = 'v1.4.0';
+const FALLBACK_VERSION = 'v1.5.0';
 
 const toastEl = document.getElementById('siteToast');
 let toastTimer = null;
@@ -304,6 +304,7 @@ function detectOS() {
   if (/HarmonyOS|HMSCore/i.test(ua)) return 'android';
   if (/Android/i.test(ua)) return 'android';
   if (/Mac/i.test(ua) || /Mac/i.test(plat)) return 'macos';
+  if (/Linux|X11/i.test(ua) || /Linux/i.test(plat)) return 'linux';
   if (/Win/i.test(ua) || /Win/i.test(plat)) return 'windows';
   return 'windows';
 }
@@ -320,6 +321,7 @@ const smartBtn = document.getElementById('smartDownloadBtn');
 const smartLabel = document.getElementById('smartDownloadLabel');
 const osPrimaryAsset = {
   windows: { sel: '[data-asset="win-setup"]', label: '免费下载 Windows x64 安装版' },
+  linux: { sel: '[data-asset="linux-appimage"]', label: '免费下载 Linux x64 AppImage' },
   macos: { sel: '[data-asset="mac-arm64-dmg"]', label: '免费下载 macOS (M1–M4) DMG' },
   android: { sel: '[data-asset="android-apk"]', label: '下载 Android & 鸿蒙直装 APK' },
   ios: { sel: '[data-asset="ios-ipa"]', label: '下载 iOS 原生直连 IPA' },
@@ -444,6 +446,7 @@ fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
     const mappings = [
       ['win-setup', /Setup-.*\.exe$/i],
       ['win-portable', /Portable-.*\.exe$/i],
+      ['linux-appimage', /linux-.*\.AppImage$/i],
       ['mac-arm64-dmg', /mac-arm64\.dmg$/i],
       ['mac-arm64-zip', /mac-arm64\.zip$/i],
       ['mac-x64-dmg', /mac-x64\.dmg$/i],

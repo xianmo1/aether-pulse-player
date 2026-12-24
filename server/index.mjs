@@ -85,6 +85,20 @@ import {
   AUDIUS_CHARTS,
 } from './providers/audius.mjs';
 import { fetchLatestReleaseInfo } from './updater-core.mjs';
+import {
+  scanLocalFolders,
+  getLocalLibrarySummary,
+  getLocalTrackRecord,
+  readLocalTrackCover,
+  readLocalTrackLyric,
+  getAudioMime,
+} from './local-library.mjs';
+import {
+  startLanSyncSession,
+  stopLanSyncSession,
+  getLanSyncStatus,
+  isValidLanSyncTargetUrl,
+} from './lan-sync.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_PKG_VERSION = (() => {
@@ -262,6 +276,7 @@ function safeStateView(store, { multiUser = isMultiUserMode(), hasSession = fals
     customPlaylists: Array.isArray(store.customPlaylists) ? store.customPlaylists : [],
     favorites: Array.isArray(store.favorites) ? store.favorites : [],
     history: Array.isArray(store.history) ? store.history : [],
+    localFolders: Array.isArray(store.localFolders) ? store.localFolders : [],
     charts: {
       netease: NETEASE_CHARTS,
       qq: QQ_CHARTS,
@@ -605,6 +620,165 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const summary = importSafeBackup(body, sessionId);
       const fresh = loadStore(sessionId);
       return sendJson(res, 200, { ...summary, state: safeStateView(fresh, stateMeta) });
+    }
+
+    // ==================== LOCAL MUSIC LIBRARY (Desktop / Self-Hosted Single-User Only) ====================
+    if (pathname === '/api/local/library' && req.method === 'GET') {
+      if (isMultiUserMode()) {
+        return sendJson(res, 200, { ok: true, supported: false, folders: [], totalTracks: 0, tracks: [], artists: [], albums: [] });
+      }
+      const s = loadStore(sessionId);
+      const folders = Array.isArray(s.localFolders) ? s.localFolders : [];
+      const cur = getLocalLibrarySummary(folders);
+      if (folders.length > 0 && cur.scannedAt === 0) {
+        return sendJson(res, 200, { supported: true, ...scanLocalFolders(folders) });
+      }
+      return sendJson(res, 200, { supported: true, ...cur });
+    }
+
+    if (pathname === '/api/local/folders' && req.method === 'POST') {
+      if (isMultiUserMode()) return sendJson(res, 403, { error: '云端多用户模式不支持服务端本地目录扫描' });
+      const body = await readJsonBody(req);
+      const folder = String(body?.folder || '').trim();
+      if (!folder) return sendJson(res, 400, { error: '请提供有效的本地文件夹路径' });
+      const resolved = path.resolve(folder);
+      if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+        return sendJson(res, 400, { error: `文件夹不存在或无法访问: ${resolved}` });
+      }
+      const next = updateStore((s) => {
+        const list = Array.isArray(s.localFolders) ? s.localFolders : [];
+        if (!list.includes(resolved)) list.push(resolved);
+        s.localFolders = list.slice(0, 20);
+        return s;
+      }, sessionId);
+      const summary = scanLocalFolders(next.localFolders);
+      return sendJson(res, 200, { supported: true, ...summary });
+    }
+
+    if (pathname === '/api/local/folders' && req.method === 'DELETE') {
+      if (isMultiUserMode()) return sendJson(res, 403, { error: 'Not available in multi-user mode' });
+      const folder = String(urlObj.searchParams.get('folder') || '').trim();
+      const resolved = folder ? path.resolve(folder) : '';
+      const next = updateStore((s) => {
+        s.localFolders = (s.localFolders || []).filter((f) => path.resolve(f) !== resolved);
+        return s;
+      }, sessionId);
+      const summary = scanLocalFolders(next.localFolders);
+      return sendJson(res, 200, { supported: true, ...summary });
+    }
+
+    if (pathname === '/api/local/rescan' && req.method === 'POST') {
+      if (isMultiUserMode()) return sendJson(res, 403, { error: 'Not available in multi-user mode' });
+      const s = loadStore(sessionId);
+      const summary = scanLocalFolders(s.localFolders || []);
+      return sendJson(res, 200, { supported: true, ...summary });
+    }
+
+    if (pathname.startsWith('/api/local/cover/') && req.method === 'GET') {
+      const id = decodeURIComponent(pathname.slice('/api/local/cover/'.length));
+      const cover = readLocalTrackCover(id);
+      if (!cover?.data) return sendJson(res, 404, { error: 'No embedded cover' });
+      res.writeHead(200, {
+        'Content-Type': cover.mime || 'image/jpeg',
+        'Content-Length': cover.data.length,
+        'Cache-Control': 'public, max-age=86400',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(cover.data);
+      return;
+    }
+
+    if (pathname.startsWith('/api/local/stream/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      const id = decodeURIComponent(pathname.slice('/api/local/stream/'.length));
+      const rec = getLocalTrackRecord(id);
+      if (!rec) return sendJson(res, 404, { error: 'Local track not found' });
+      const stat = fs.statSync(rec.filePath);
+      const total = stat.size;
+      const mime = getAudioMime(rec.filePath);
+      const range = req.headers.range;
+      if (range && range.startsWith('bytes=')) {
+        const [startStr, endStr] = range.slice(6).split('-');
+        const start = Math.max(0, parseInt(startStr, 10) || 0);
+        const end = endStr ? Math.min(total - 1, parseInt(endStr, 10)) : total - 1;
+        if (start >= total || end < start) {
+          res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+          res.end();
+          return;
+        }
+        const chunkLen = end - start + 1;
+        res.writeHead(206, {
+          'Content-Type': mime,
+          'Content-Length': chunkLen,
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Accept-Ranges': 'bytes',
+          'Access-Control-Allow-Origin': '*',
+        });
+        if (req.method === 'HEAD') { res.end(); return; }
+        fs.createReadStream(rec.filePath, { start, end }).pipe(res);
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': total,
+        'Accept-Ranges': 'bytes',
+        'Access-Control-Allow-Origin': '*',
+      });
+      if (req.method === 'HEAD') { res.end(); return; }
+      fs.createReadStream(rec.filePath).pipe(res);
+      return;
+    }
+
+    // ==================== EPHEMERAL LAN QR BIDIRECTIONAL SYNC ====================
+    if (pathname === '/api/sync/lan/status' && req.method === 'GET') {
+      return sendJson(res, 200, getLanSyncStatus());
+    }
+
+    if (pathname === '/api/sync/lan/start' && req.method === 'POST') {
+      if (isMultiUserMode()) {
+        return sendJson(res, 403, { error: '云端多用户模式请直接使用 JSON 备份导出/导入' });
+      }
+      const info = await startLanSyncSession({
+        getExportData: () => exportSafeBackup(sessionId),
+        applyImportData: (payload) => importSafeBackup(payload, sessionId),
+      });
+      return sendJson(res, 200, info);
+    }
+
+    if (pathname === '/api/sync/lan/stop' && req.method === 'POST') {
+      return sendJson(res, 200, await stopLanSyncSession());
+    }
+
+    if (pathname === '/api/sync/lan/pull' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const targetUrl = String(body?.url || '').trim();
+      if (!isValidLanSyncTargetUrl(targetUrl)) {
+        return sendJson(res, 400, { error: '同步链接格式无效，仅允许局域网设备的 /sync/<令牌> 地址' });
+      }
+      const resp = await fetch(`${targetUrl}?format=json`, {
+        headers: { Accept: 'application/json', 'X-Aether-Sync': '1' },
+      });
+      if (!resp.ok) return sendJson(res, 502, { error: `连接对方失败 (HTTP ${resp.status})，请确认双方在同一 Wi-Fi 且二维码未过期` });
+      const payload = await resp.json();
+      const summary = importSafeBackup(payload, sessionId);
+      const fresh = loadStore(sessionId);
+      return sendJson(res, 200, { ...summary, state: safeStateView(fresh, stateMeta) });
+    }
+
+    if (pathname === '/api/sync/lan/push' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const targetUrl = String(body?.url || '').trim();
+      if (!isValidLanSyncTargetUrl(targetUrl)) {
+        return sendJson(res, 400, { error: '同步链接格式无效，仅允许局域网设备的 /sync/<令牌> 地址' });
+      }
+      const myData = exportSafeBackup(sessionId);
+      const resp = await fetch(targetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Aether-Sync': '1' },
+        body: JSON.stringify(myData),
+      });
+      const result = await resp.json().catch(() => ({}));
+      if (!resp.ok) return sendJson(res, 502, { error: result.error || `推送失败 (HTTP ${resp.status})` });
+      return sendJson(res, 200, { ok: true, remoteSummary: result });
     }
 
     if (pathname === '/api/preferences' && req.method === 'POST') {
@@ -1101,6 +1275,21 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
             : '',
         });
       }
+      if (platform === 'local_lib') {
+        const rec = getLocalTrackRecord(id);
+        if (!rec) return sendJson(res, 404, { error: '本地曲目文件不存在或已被移除，请重新扫描文件夹' });
+        const streamUrl = `/api/local/stream/${encodeURIComponent(id)}`;
+        const ext = path.extname(rec.filePath).replace(/^\./, '').toLowerCase() || 'audio';
+        return sendJson(res, 200, {
+          url: streamUrl,
+          proxyUrl: streamUrl,
+          level: ['flac', 'wav', 'alac', 'ape'].includes(ext) ? 'lossless' : 'exhigh',
+          type: ext,
+          br: ['flac', 'wav'].includes(ext) ? 960000 : 320000,
+          isTrial: false,
+          localSource: true,
+        });
+      }
       if (platform === 'audius') {
         const result = await getAudiusSongUrl(id);
         return sendJson(res, 200, {
@@ -1113,11 +1302,11 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 400, { error: 'Unsupported platform' });
     }
 
-    // Smart Cross-Platform + Free Lossless Audio Library Fallback (Unlocks VIP & 30s Trial tracks!)
+    // Smart Cross-Platform + Open Lossless Audio Library Fallback
     if (pathname === '/api/track/match' && req.method === 'POST') {
       const body = await readJsonBody(req);
       const { title = '', artist = '', excludePlatform = '', requireFull = false } = body;
-      // Prioritize free no-VIP lossless library (Kuwo) first, then commercial siblings, then Audius open library
+      // Prioritize open lossless library (Kuwo) first, then commercial siblings, then Audius open library
       const targets = ['kuwo', 'netease', 'qq', 'kugou', 'audius'].filter((p) => p !== excludePlatform);
       const query = `${title} ${artist}`.trim();
       const store = loadStore(sessionId);
@@ -1220,6 +1409,9 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       if (platform === 'kuwo') {
         const lyric = await getKuwoLyric(id);
         return sendJson(res, 200, lyric);
+      }
+      if (platform === 'local_lib') {
+        return sendJson(res, 200, readLocalTrackLyric(id));
       }
       if (platform === 'audius') {
         return sendJson(res, 200, { lrc: '', tlyric: '', yrc: '' });
@@ -1524,7 +1716,10 @@ export function startGateway({
           server,
           port: actualPort,
           url,
-          close: () => new Promise((r) => server.close(() => r())),
+          close: async () => {
+            await stopLanSyncSession().catch(() => {});
+            await new Promise((r) => server.close(() => r()));
+          },
         });
       });
     };

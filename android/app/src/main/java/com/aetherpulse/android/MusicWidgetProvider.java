@@ -231,7 +231,7 @@ public class MusicWidgetProvider extends AppWidgetProvider {
             String title = prefs.getString("title", "Aether Pulse · 星云律动");
             String artist = prefs.getString("artist", "点按播放星海无损音乐");
             String lyric = prefs.getString("lyric", "♪ 星芒粒子 × 3D 浮动歌词");
-            String badge = prefs.getString("badge", "免VIP");
+            String badge = prefs.getString("badge", "无损");
             boolean playing = prefs.getBoolean("playing", false);
 
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_aether_player);

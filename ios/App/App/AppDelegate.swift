@@ -244,6 +244,19 @@ final class LocalMediaProxy {
         }
     }
 
+    private func isPrivateLanSyncUrl(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "http",
+              let host = url.host else { return false }
+        let path = url.path
+        guard path.hasPrefix("/sync/"), path.count >= 14, path.count <= 40 else { return false }
+        let octets = host.split(separator: ".").compactMap { Int($0) }
+        guard octets.count == 4, octets.allSatisfy({ $0 >= 0 && $0 <= 255 }) else { return false }
+        if octets[0] == 192 && octets[1] == 168 { return true }
+        if octets[0] == 10 { return true }
+        if octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31 { return true }
+        return false
+    }
+
     private func isAllowedUrl(_ raw: String) -> Bool {
         guard let url = URL(string: raw),
               let scheme = url.scheme?.lowercased(),
@@ -251,6 +264,7 @@ final class LocalMediaProxy {
               let host = url.host?.lowercased() else {
             return false
         }
+        if isPrivateLanSyncUrl(url) { return true }
         return allowedSuffixes.contains { host == $0 || host.hasSuffix(".\($0)") }
     }
 

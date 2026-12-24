@@ -23,7 +23,9 @@ function formatBytes(bytes = 0) {
 
 function detectClientPlatform() {
   if (window.aetherDesktop?.isDesktop) {
-    return window.aetherDesktop.platform === 'darwin' ? 'darwin' : 'win32';
+    if (window.aetherDesktop.platform === 'darwin') return 'darwin';
+    if (window.aetherDesktop.platform === 'linux') return 'linux';
+    return 'win32';
   }
   if (window.__AETHER_HARMONY__) return 'harmony';
   if (window.__AETHER_IOS_NATIVE__ || window.AetherIOS) return 'ios';
@@ -32,6 +34,7 @@ function detectClientPlatform() {
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
   if (/Android/i.test(ua)) return 'android';
   if (/Mac OS X|Macintosh/i.test(ua)) return 'darwin';
+  if (/Linux|X11/i.test(ua)) return 'linux';
   return 'win32';
 }
 
@@ -86,7 +89,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   const uState = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
-    currentVersion: '1.4.0',
+    currentVersion: '1.5.0',
     latestVersion: '',
     hasUpdate: false,
     releaseInfo: null,
@@ -103,9 +106,9 @@ export function initInAppUpdater({ showToast } = {}) {
 
   function getEnvModeLabel() {
     if (isDesktop) {
-      return window.aetherDesktop.platform === 'darwin'
-        ? 'macOS 桌面端 · 支持软件内自动替换重启'
-        : 'Windows 桌面端 · 支持软件内静默升级重启';
+      if (window.aetherDesktop.platform === 'darwin') return 'macOS 桌面端 · 支持软件内自动替换重启';
+      if (window.aetherDesktop.platform === 'linux') return 'Linux 桌面端 · 支持软件内下载 AppImage 并校验更新';
+      return 'Windows 桌面端 · 支持软件内静默升级重启';
     }
     if (isAndroidNative) {
       return 'Android / 鸿蒙原生版 · 支持软件内下载覆装';

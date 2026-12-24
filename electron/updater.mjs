@@ -27,6 +27,7 @@ function isExpectedBinaryMagic(filePath) {
     const ext = path.extname(filePath).toLowerCase();
     if (ext === '.exe') return buf[0] === 0x4d && buf[1] === 0x5a; // 'MZ'
     if (ext === '.zip') return buf[0] === 0x50 && buf[1] === 0x4b; // 'PK'
+    if (ext === '.appimage') return buf[0] === 0x7f && buf[1] === 0x45 && buf[2] === 0x4c && buf[3] === 0x46; // '\x7fELF'
     // Reject HTML/text error pages served by misbehaving mirrors
     const ascii = buf.toString('ascii').trim().toLowerCase();
     if (ascii.startsWith('<') || ascii.startsWith('{')) return false;
@@ -38,7 +39,7 @@ function isExpectedBinaryMagic(filePath) {
 
 export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}) {
   const isPortable = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
-  const canAutoInstall = process.platform === 'win32' || process.platform === 'darwin';
+  const canAutoInstall = process.platform === 'win32' || process.platform === 'darwin' || process.platform === 'linux';
   const tempDir = path.join(app.getPath('temp'), 'aether-pulse-updates');
 
   let abortCtrl = null;
@@ -344,7 +345,65 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
         }
 
         // .dmg fallback
-        await shell.openPath(filePath);
+        if (process.platform === 'linux') {
+        fs.chmodSync(filePath, 0o755);
+        const currentAppImage = process.env.APPIMAGE || '';
+        if (currentAppImage && fs.existsSync(currentAppImage)) {
+          try {
+            fs.accessSync(path.dirname(currentAppImage), fs.constants.W_OK);
+            const helperSh = path.join(tempDir, 'apply-aether-linux-update.sh');
+            const sh = [
+              '#!/bin/sh',
+              'sleep 1.5',
+              `mv -f "${filePath}" "${currentAppImage}" || cp -f "${filePath}" "${currentAppImage}"`,
+              `chmod +x "${currentAppImage}"`,
+              `"${currentAppImage}" >/dev/null 2>&1 &`,
+              `rm -f "${helperSh}"`,
+            ].join('\n');
+            fs.writeFileSync(helperSh, sh, { mode: 0o755 });
+            const child = spawn('/bin/sh', [helperSh], { detached: true, stdio: 'ignore' });
+            child.unref();
+            if (typeof onBeforeInstallQuit === 'function') onBeforeInstallQuit();
+            setTimeout(() => app.quit(), 250);
+            return { ok: true, launched: true };
+          } catch {
+            // fallback to revealing the executable AppImage in file manager
+          }
+        }
+        shell.showItemInFolder(filePath);
+        return { ok: true, launched: true };
+      }
+
+      await shell.openPath(filePath);
+        return { ok: true, launched: true };
+      }
+
+      if (process.platform === 'linux') {
+        fs.chmodSync(filePath, 0o755);
+        const currentAppImage = process.env.APPIMAGE || '';
+        if (currentAppImage && fs.existsSync(currentAppImage)) {
+          try {
+            fs.accessSync(path.dirname(currentAppImage), fs.constants.W_OK);
+            const helperSh = path.join(tempDir, 'apply-aether-linux-update.sh');
+            const sh = [
+              '#!/bin/sh',
+              'sleep 1.5',
+              `mv -f "${filePath}" "${currentAppImage}" || cp -f "${filePath}" "${currentAppImage}"`,
+              `chmod +x "${currentAppImage}"`,
+              `"${currentAppImage}" >/dev/null 2>&1 &`,
+              `rm -f "${helperSh}"`,
+            ].join('\n');
+            fs.writeFileSync(helperSh, sh, { mode: 0o755 });
+            const child = spawn('/bin/sh', [helperSh], { detached: true, stdio: 'ignore' });
+            child.unref();
+            if (typeof onBeforeInstallQuit === 'function') onBeforeInstallQuit();
+            setTimeout(() => app.quit(), 250);
+            return { ok: true, launched: true };
+          } catch {
+            // fallback to revealing the executable AppImage in file manager
+          }
+        }
+        shell.showItemInFolder(filePath);
         return { ok: true, launched: true };
       }
 

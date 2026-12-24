@@ -33,6 +33,29 @@ jobs:
             dist/Aether-Pulse-Setup-*.exe
             dist/Aether-Pulse-Portable-*.exe
 
+  build-linux:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Linux x64 AppImage
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          npm run build:linux
+          ls -lh dist/
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: |
+            dist/Aether-Pulse-*-linux-*.AppImage
+
   build-macos:
     runs-on: macos-15-intel
     steps:
@@ -176,7 +199,7 @@ jobs:
 
   publish-release:
     if: ${{ startsWith(github.ref, 'refs/tags/') }}
-    needs: [build-windows, build-macos, build-ios, build-android-harmony]
+    needs: [build-windows, build-linux, build-macos, build-ios, build-android-harmony]
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform artifacts
@@ -193,30 +216,26 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 安全底座 + 安卓/鸿蒙后台保活 + 5段EQ/定时/倍速 + 收藏历史备份
+          name: Aether Pulse ${{ github.ref_name }} — 本地音乐曲库 + 局域网扫码双向同步 + Linux AppImage
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 「从视觉奇观到主力日常」大版本正式发布
+            ### Aether Pulse ${{ github.ref_name }} — 本地曲库 · 局域网同步 · Linux 桌面支持
 
-            #### 一、安全与工程底座升级
-            - **更新包 SHA-256 完整性校验**：本次发布起附带 `SHA256SUMS.txt` 与清单摘要；Windows / macOS 与 Android / 鸿蒙客户端通过国内镜像下载完成后均强制校验 `SHA-256`，校验不匹配自动删除并切换下一节点。
-            - **系统级凭据加密存储**：Windows 桌面端自动接入 `Electron safeStorage`（DPAPI）、macOS 接入钥匙串加密落盘平台登录态（自动兼容并无感迁移旧版数据，无需重新登录）；账号中心新增「清除全部登录态」（保留歌单、收藏与历史）。
-            - **自动化单测与 Push/PR CI**：新增 `node:test` 测试集与语法校验流水线，文档全面同步至 `v1.4.0`。
+            #### 核心更新亮点
+            - **桌面端本地音乐曲库（`我的 → 本地曲库`）**：支持添加本机音乐文件夹递归扫描（MP3 / FLAC / WAV / M4A / OGG），纯 Node 零依赖解析 ID3v2/ID3v1、FLAC STREAMINFO/Vorbis/PICTURE、MP4/M4A 原子标签与 WAV 时长、内嵌专辑封面及同名 `.lrc` 歌词；支持按全部歌曲、歌手、专辑、文件夹浏览与检索，并与在线歌单、红心收藏无缝混排。
+            - **跨设备局域网扫码双向同步（零账号 · 零云端 · 零凭据）**：桌面端「我的 → 局域网同步」一键生成 5 分钟自动过期的随机令牌临时局域网通道与二维码，同 Wi-Fi 下手机/电脑可拉取合并或推送同步自定义歌单、我喜欢、最近播放与偏好设置，严格排除所有平台账号 Cookie / Token。
+            - **Linux x64 AppImage 原生构建**：新增 `Aether-Pulse-1.5.0-linux-x64.AppImage`，适配 Linux 密钥环（Secret Service）凭据加密、桌面托盘兼容降级与软件内 AppImage SHA-256 校验更新。
+            - **运行时文案统一与自动化测试深化**：全仓运行时文案保持中性技术表述；新增本地音频标签/封面/歌词解析、音源解析与密码学原语、临时局域网双向同步三组 `node:test` 自动化测试套件。
 
-            #### 二、主力播放基本功 & 原生后台保活
-            - **Android / 鸿蒙原生后台媒体服务（`MediaPlaybackService`）**：接入 `FOREGROUND_SERVICE_MEDIA_PLAYBACK` + `MediaSessionCompat` + 锁屏/通知栏媒体卡片，支持蓝牙耳机/车机切歌与进度拖拽、来电/导航 `AudioFocus` 自动暂停与音量闪避、拔耳机自动暂停及锁屏播放保活。
-            - **5 段参数均衡器（EQ）+ 播放增强套件**：内置原声/流行/低音/人声/古典 5 套预设与 5 频段精细调节、倍速播放（`0.75x–2.0x`）、切歌平滑淡入淡出（`0/1.5/3/5s`）、跨音源响度均衡与睡眠定时关闭（含到期前平滑淡出）。
-            - **三档性能控制**：支持 `自动 / 奇观 / 均衡 / 省电` 档位实时切换与 `prefers-reduced-motion` 适配。
-            - **我喜欢的音乐 + 最近播放历史 + 一键安全 JSON 备份**：播放栏红心快捷收藏、自动记录最近 200 首历史，支持导出/导入合并 JSON 备份（严格排除所有账号凭据）。
+            ### 各平台支持分级与下载说明
+            **主力维护端（每版完整回归验证）**：
+            - **Windows x64**：`Aether-Pulse-Setup-1.5.0.exe`（安装版）或 `Aether-Pulse-Portable-1.5.0.exe`（便携版）。开源未购置商业代码签名证书，SmartScreen 提示点「更多信息 → 仍要运行」即可。
+            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：`Aether-Pulse-Android-HarmonyOS-1.5.0.apk`（原生后台保活 + 锁屏通知栏/蓝牙播控 + 桌面小组件 + SHA-256 校验更新 + 局域网同步）。
 
-            ### 各平台下载说明
-            **主力维护端（完整验证）**：
-            - **Windows x64**：`Aether-Pulse-Setup-1.4.0.exe`（安装版）或 `Aether-Pulse-Portable-1.4.0.exe`（便携版）。开源未购置商业代码签名证书，SmartScreen 提示点「更多信息 → 仍要运行」即可。
-            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：`Aether-Pulse-Android-HarmonyOS-1.4.0.apk`（原生后台保活 + 锁屏通知栏/蓝牙播控 + 桌面小组件 + SHA-256 校验更新）。
-            - **iOS / iPadOS**：`Aether-Pulse-iOS-1.4.0-unsigned.ipa`（通过 SideStore / AltStore / Sideloadly / TrollStore 侧载或同 ID 覆盖更新）。
-
-            **社区实验档（持续自动出包）**：
-            - **macOS**：M1–M4 下载 `Aether-Pulse-1.4.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.4.0-mac-x64.dmg`（未公证需执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
-            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：`Aether-Pulse-HarmonyOS-NEXT-Project-1.4.0.zip`（DevEco Studio 源码工程）。
-            - **完整性校验清单**：`SHA256SUMS.txt`。
+            **社区实验档（CI 持续自动构建）**：
+            - **Linux x64**：`Aether-Pulse-1.5.0-linux-x64.AppImage`（赋予执行权限 `chmod +x` 后直接运行）。
+            - **iOS / iPadOS**：`Aether-Pulse-iOS-1.5.0-unsigned.ipa`（通过 SideStore / AltStore / Sideloadly / TrollStore 侧载或同 ID 覆盖更新）。
+            - **macOS**：M1–M4 下载 `Aether-Pulse-1.5.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.5.0-mac-x64.dmg`（未公证需执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
+            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：`Aether-Pulse-HarmonyOS-NEXT-Project-1.5.0.zip`（DevEco Studio 源码工程）。
+            - **完整性校验清单**：`SHA256SUMS.txt`（内置全部产物的官方 SHA-256 摘要）。
           files: release-assets/*

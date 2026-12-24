@@ -138,6 +138,7 @@ export const DEFAULT_STATE = {
   customPlaylists: [],
   favorites: [],
   history: [],
+  localFolders: [],
   preferences: {
     particlePreset: 'supernova',
     lyricMode: 'spatial',
@@ -164,6 +165,7 @@ function mergeDefaults(parsed) {
     customPlaylists: Array.isArray(parsed.customPlaylists) ? parsed.customPlaylists : [],
     favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
     history: Array.isArray(parsed.history) ? parsed.history : [],
+    localFolders: Array.isArray(parsed.localFolders) ? parsed.localFolders : [],
     preferences: { ...DEFAULT_STATE.preferences, ...(parsed.preferences || {}) },
   };
 }

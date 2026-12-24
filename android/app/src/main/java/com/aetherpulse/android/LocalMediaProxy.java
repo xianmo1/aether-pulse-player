@@ -131,9 +131,21 @@ public final class LocalMediaProxy {
         return boundPort > 0 ? "http://127.0.0.1:" + boundPort : "";
     }
 
+    private static boolean isPrivateLanSyncUrl(URI uri) {
+        if (!"http".equalsIgnoreCase(uri.getScheme())) return false;
+        String host = uri.getHost();
+        String path = uri.getPath();
+        if (host == null || path == null || !path.matches("^/sync/[a-fA-F0-9]{8,32}$")) return false;
+        if (host.matches("^192\\.168\\.\\d{1,3}\\.\\d{1,3}$")) return true;
+        if (host.matches("^10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$")) return true;
+        if (host.matches("^172\\.(1[6-9]|2\\d|3[0-1])\\.\\d{1,3}\\.\\d{1,3}$")) return true;
+        return false;
+    }
+
     private static boolean isAllowedUrl(String rawUrl) {
         try {
             URI uri = URI.create(rawUrl);
+            if (isPrivateLanSyncUrl(uri)) return true;
             String scheme = uri.getScheme();
             if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) return false;
             String host = uri.getHost();
@@ -225,7 +237,7 @@ public final class LocalMediaProxy {
             Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
 
             if ("/api/health".equals(path)) {
-                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.4.0\"}");
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.5.0\"}");
                 return;
             }
 

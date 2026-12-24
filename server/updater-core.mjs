@@ -167,6 +167,7 @@ function mapGithubAssets(assets = []) {
     else if (lower.includes('mac') && lower.includes('arm64') && lower.endsWith('.dmg')) out['mac-arm64-dmg'] = item;
     else if (lower.includes('mac') && lower.includes('x64') && lower.endsWith('.zip')) out['mac-x64-zip'] = item;
     else if (lower.includes('mac') && lower.includes('x64') && lower.endsWith('.dmg')) out['mac-x64-dmg'] = item;
+    else if (lower.endsWith('.appimage')) out['linux-appimage'] = item;
     else if (lower.endsWith('.apk')) out['android-apk'] = item;
     else if (lower.endsWith('.ipa')) out['ios-ipa'] = item;
     else if (lower.includes('harmonyos-next') && lower.endsWith('.zip')) out['harmony-zip'] = item;
@@ -229,6 +230,9 @@ export function selectAssetForEnvironment(assets = {}, { platform = 'win32', arc
     }
     return null;
   }
+  if (pf === 'linux') {
+    return assets['linux-appimage'] ? { key: 'linux-appimage', ...assets['linux-appimage'] } : null;
+  }
   if (pf === 'android') {
     return assets['android-apk'] ? { key: 'android-apk', ...assets['android-apk'] } : null;
   }
@@ -244,7 +248,7 @@ export function selectAssetForEnvironment(assets = {}, { platform = 'win32', arc
 // Fetches latest release metadata from multiple resilient sources (GitHub API + GitHub Pages + China Mirror raw)
 // and picks the highest valid semantic version so China users never hit blocks or rate limits!
 export async function fetchLatestReleaseInfo({
-  currentVersion = '1.3.0',
+  currentVersion = '1.5.0',
   platform = process.platform,
   arch = process.arch,
   isPortable = false,

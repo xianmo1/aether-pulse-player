@@ -39,6 +39,7 @@ describe('updater-core version, mirror & SHA-256 verification', () => {
       'win-portable': { name: 'Portable.exe', url: 'https://example.com/portable.exe' },
       'mac-arm64-zip': { name: 'mac-arm64.zip', url: 'https://example.com/arm.zip' },
       'mac-x64-zip': { name: 'mac-x64.zip', url: 'https://example.com/x64.zip' },
+      'linux-appimage': { name: 'Aether-Pulse-1.5.0-linux-x64.AppImage', url: 'https://example.com/app.AppImage' },
       'android-apk': { name: 'app.apk', url: 'https://example.com/app.apk' },
       'ios-ipa': { name: 'app.ipa', url: 'https://example.com/app.ipa' },
       'harmony-zip': { name: 'harmony.zip', url: 'https://example.com/harmony.zip' },
@@ -47,6 +48,7 @@ describe('updater-core version, mirror & SHA-256 verification', () => {
     assert.equal(selectAssetForEnvironment(assets, { platform: 'win32', isPortable: true }).key, 'win-portable');
     assert.equal(selectAssetForEnvironment(assets, { platform: 'darwin', arch: 'arm64' }).key, 'mac-arm64-zip');
     assert.equal(selectAssetForEnvironment(assets, { platform: 'darwin', arch: 'x64' }).key, 'mac-x64-zip');
+    assert.equal(selectAssetForEnvironment(assets, { platform: 'linux', arch: 'x64' }).key, 'linux-appimage');
     assert.equal(selectAssetForEnvironment(assets, { platform: 'android' }).key, 'android-apk');
     assert.equal(selectAssetForEnvironment(assets, { platform: 'ios' }).key, 'ios-ipa');
     assert.equal(selectAssetForEnvironment(assets, { platform: 'harmony' }).key, 'harmony-zip');

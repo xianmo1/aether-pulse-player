@@ -2,6 +2,13 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.5.0] - 2026-12-24
+### Local Music Library, Ephemeral LAN QR Sync & Linux AppImage
+- **Desktop Local Music Library (`server/local-library.mjs`)**: Added recursive local folder scanning (`我的 → 本地曲库`) with zero-dependency pure-Node ID3v2/ID3v1 (MP3), STREAMINFO/Vorbis/PICTURE (FLAC), MP4/M4A atoms, and WAV duration/embedded-cover parsing, automatic sibling `.lrc` lyric loading, HTTP 206 Range audio streaming, All/Artist/Album/Folder filtering, and seamless mixing with online queues, favorites, and custom playlists.
+- **Cross-Device Ephemeral LAN QR Bidirectional Sync (`server/lan-sync.mjs`)**: Added a 5-minute TTL random-token LAN HTTP channel and QR modal so PC and Phone on the same Wi-Fi can pull/push-merge custom playlists, favorites, play history, and preferences with zero cloud server and strictly zero account credentials. Extended Android (`LocalMediaProxy.java`), iOS (`AppDelegate.swift`), and HarmonyOS (`Index.ets`) native HTTP bridges strictly for RFC1918 `/sync/<token>` paths.
+- **Linux x64 AppImage Support**: Added `build.linux` (`AppImage`) configuration, `build-linux` CI job in `release.yml`, Linux Secret Service credential encryption & graceful tray fallback in `electron/main.mjs`, and ELF AppImage verification/update flow in `electron/updater.mjs` & `server/updater-core.mjs`.
+- **Compliance Cleanup, Platform Tiering & Deepened Tests**: Removed remaining promotional runtime strings across web/mobile/widget sources with an automated regression test; formalized Tier-1 (Windows x64 + Android/HarmonyOS 2–4 APK) vs. Community Experimental (Linux AppImage, iOS IPA, macOS, HarmonyOS NEXT) support; expanded `node:test` suite from 12 to 20 tests (`local-library.test.mjs`, `lan-sync.test.mjs`, `providers-parse.test.mjs`).
+
 ## [1.4.0] - 2026-12-23
 ### Security & Engineering Foundation
 - **SHA-256 Update Verification**: Release pipeline now generates `SHA256SUMS.txt` and embeds SHA-256 digests into `version.json`; both Desktop (`electron/updater.mjs`) and Android/HarmonyOS (`MainActivity.java`) verify cryptographic SHA-256 hashes before installing and automatically reject & fail over if any mirror serves a corrupted/tampered binary.

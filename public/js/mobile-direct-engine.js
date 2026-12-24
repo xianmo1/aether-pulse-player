@@ -17,7 +17,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '1.4.0';
+const MOBILE_APP_VERSION = '1.5.0';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -1753,7 +1753,7 @@ export function createMobileDirectEngine({
         cover: String(pl.img || '').replace(/^http:/, 'https:'),
         trackCount: Number(pl.total || 0),
         playCount: Number(pl.listencnt || 0),
-        creator: kwDecode(pl.uname || '免VIP曲库'),
+        creator: kwDecode(pl.uname || '开放曲库'),
       }))
       .filter((p) => p.id);
   }
@@ -1776,7 +1776,7 @@ export function createMobileDirectEngine({
           cover: String(pl.pic || '').replace(/^http:/, 'https:'),
           trackCount: Number(pl.songnum || 0),
           playCount: Number(pl.playcnt || 0),
-          creator: kwDecode(pl.nickname || '免VIP曲库'),
+          creator: kwDecode(pl.nickname || '开放曲库'),
         };
       })
       .filter(Boolean);
@@ -1795,7 +1795,7 @@ export function createMobileDirectEngine({
       name: kwDecode(data?.title || '免费精选歌单'),
       cover,
       trackCount: Number(data?.total || data?.musiclist?.length || 0),
-      creator: kwDecode(data?.uname || '免VIP曲库'),
+      creator: kwDecode(data?.uname || '开放曲库'),
     };
     const tracks = (data?.musiclist || [])
       .slice(0, limit)
@@ -2130,9 +2130,8 @@ export function createMobileDirectEngine({
           preferences: { ...DEFAULT_STORE.preferences, ...(s.preferences || {}) },
         });
       }
-      if (pathname === '/api/backup/import' && method === 'POST') {
-        const backup = await parseBody(init);
-        if (!backup || typeof backup !== 'object') return jsonResponse({ error: '备份文件格式无效' }, 400);
+      const mergeMobileBackup = (backup) => {
+        if (!backup || typeof backup !== 'object') throw new Error('备份数据格式无效');
         let addedPlaylists = 0;
         let addedFavorites = 0;
         let addedHistory = 0;
@@ -2176,7 +2175,84 @@ export function createMobileDirectEngine({
           }
           return s;
         });
-        return jsonResponse({ ok: true, addedPlaylists, addedFavorites, addedHistory, state: safeStateView(next) });
+        return { ok: true, addedPlaylists, addedFavorites, addedHistory, state: safeStateView(next) };
+      };
+      const isValidLanSyncTarget = (raw) => {
+        try {
+          const u = new URL(String(raw || '').trim());
+          if (u.protocol !== 'http:') return false;
+          const h = u.hostname;
+          const isLan =
+            /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) ||
+            /^192\.168\.\d{1,3}\.\d{1,3}$/.test(h) ||
+            /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(h) ||
+            h === '127.0.0.1';
+          if (!isLan) return false;
+          return /^\/sync\/[A-Za-z0-9_-]{8,64}$/.test(u.pathname);
+        } catch {
+          return false;
+        }
+      };
+      if (pathname === '/api/backup/import' && method === 'POST') {
+        const backup = await parseBody(init);
+        if (!backup || typeof backup !== 'object') return jsonResponse({ error: '备份文件格式无效' }, 400);
+        return jsonResponse(mergeMobileBackup(backup));
+      }
+      if (pathname === '/api/local/library' && method === 'GET') {
+        return jsonResponse({ ok: true, supported: false, folders: [], totalTracks: 0, tracks: [], artists: [], albums: [] });
+      }
+      if (pathname === '/api/sync/lan/status' && method === 'GET') {
+        return jsonResponse({ active: false, supportedAsHost: false });
+      }
+      if (pathname === '/api/sync/lan/start' && method === 'POST') {
+        return jsonResponse({ error: '请在桌面端点击「生成局域网同步二维码」，然后在手机端输入同步地址进行拉取或推送' }, 400);
+      }
+      if (pathname === '/api/sync/lan/stop' && method === 'POST') {
+        return jsonResponse({ ok: true, active: false });
+      }
+      if (pathname === '/api/sync/lan/pull' && method === 'POST') {
+        const body = await parseBody(init);
+        const targetUrl = String(body?.url || '').trim().replace(/\?.*$/, '');
+        if (!isValidLanSyncTarget(targetUrl)) {
+          return jsonResponse({ error: '同步地址格式无效，请确认是以 http://192.168.x.x:端口/sync/令牌 开头的局域网地址' }, 400);
+        }
+        const { data } = await nativeJson({
+          url: `${targetUrl}?format=json`,
+          headers: { Accept: 'application/json', 'X-Aether-Sync': '1' },
+          timeoutMs: 12000,
+        });
+        if (!data || data.error) {
+          return jsonResponse({ error: data?.error || '连接桌面端失败，请确认双方在同一 Wi-Fi 且二维码未过期' }, 502);
+        }
+        return jsonResponse(mergeMobileBackup(data));
+      }
+      if (pathname === '/api/sync/lan/push' && method === 'POST') {
+        const body = await parseBody(init);
+        const targetUrl = String(body?.url || '').trim().replace(/\?.*$/, '');
+        if (!isValidLanSyncTarget(targetUrl)) {
+          return jsonResponse({ error: '同步地址格式无效，请确认是以 http://192.168.x.x:端口/sync/令牌 开头的局域网地址' }, 400);
+        }
+        const s = loadStore();
+        const backupPayload = {
+          schema: 'aether-pulse-backup-v1',
+          exportedAt: new Date().toISOString(),
+          credentialsIncluded: false,
+          customPlaylists: s.customPlaylists || [],
+          favorites: s.favorites || [],
+          history: (s.history || []).slice(0, 200),
+          preferences: { ...DEFAULT_STORE.preferences, ...(s.preferences || {}) },
+        };
+        const { data } = await nativeJson({
+          url: targetUrl,
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Aether-Sync': '1' },
+          body: JSON.stringify(backupPayload),
+          timeoutMs: 12000,
+        });
+        if (!data || data.error) {
+          return jsonResponse({ error: data?.error || '推送到桌面端失败，请确认二维码仍在有效期内' }, 502);
+        }
+        return jsonResponse({ ok: true, remoteSummary: data });
       }
       if (pathname === '/api/preferences' && method === 'POST') {
         const body = await parseBody(init);
@@ -2489,7 +2565,7 @@ export function createMobileDirectEngine({
         return jsonResponse({ error: 'Unsupported platform' }, 400);
       }
 
-      // Smart Cross-Platform + Free Lossless Library Match (Unlocks VIP & 30s Trial tracks!)
+      // Smart Cross-Platform + Open Lossless Library Match
       if (pathname === '/api/track/match' && method === 'POST') {
         const body = await parseBody(init);
         const { title = '', artist = '', excludePlatform = '', requireFull = false } = body;
