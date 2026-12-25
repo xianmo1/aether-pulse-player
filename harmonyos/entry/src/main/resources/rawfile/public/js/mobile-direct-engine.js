@@ -9,6 +9,15 @@ import {
   randomBase62,
   rsaNoPaddingEncryptHex,
 } from './mobile-crypto.js';
+import {
+  getMobileOfflineCacheSummary,
+  getMobileCachedAudioUrl,
+  getMobileCachedLyric,
+  saveMobileCachedTrack,
+  deleteMobileCachedTrack,
+  clearMobileOfflineCache,
+  enforceMobileCacheLimit,
+} from './offline-cache-client.js';
 
 const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -17,7 +26,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '1.5.0';
+const MOBILE_APP_VERSION = '1.6.0';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -90,6 +99,8 @@ const DEFAULT_STORE = {
     playbackRate: 1.0,
     crossfadeSec: 0,
     loudnessNorm: false,
+    offlineCacheEnabled: true,
+    offlineCacheMaxMb: 512,
   },
 };
 
@@ -2188,7 +2199,7 @@ export function createMobileDirectEngine({
             /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(h) ||
             h === '127.0.0.1';
           if (!isLan) return false;
-          return /^\/sync\/[A-Za-z0-9_-]{8,64}$/.test(u.pathname);
+          return /^\/sync\/[a-f0-9]{32}$/i.test(u.pathname);
         } catch {
           return false;
         }
@@ -2230,7 +2241,7 @@ export function createMobileDirectEngine({
         const body = await parseBody(init);
         const targetUrl = String(body?.url || '').trim().replace(/\?.*$/, '');
         if (!isValidLanSyncTarget(targetUrl)) {
-          return jsonResponse({ error: '同步地址格式无效，请确认是以 http://192.168.x.x:端口/sync/令牌 开头的局域网地址' }, 400);
+          return jsonResponse({ error: '同步地址格式无效，请确认是以 http://192.168.x.x:端口/sync/32位令牌 开头的局域网地址' }, 400);
         }
         const s = loadStore();
         const backupPayload = {
@@ -2247,12 +2258,77 @@ export function createMobileDirectEngine({
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Aether-Sync': '1' },
           body: JSON.stringify(backupPayload),
-          timeoutMs: 12000,
+          timeoutMs: 65000,
         });
         if (!data || data.error) {
-          return jsonResponse({ error: data?.error || '推送到桌面端失败，请确认二维码仍在有效期内' }, 502);
+          return jsonResponse({ error: data?.error || '推送到桌面端失败或被对方拒绝，请确认桌面端已点击确认' }, 502);
         }
         return jsonResponse({ ok: true, remoteSummary: data });
+      }
+      // Mobile IndexedDB Offline Audio Cache
+      if (pathname === '/api/cache/status' && method === 'GET') {
+        const s = loadStore();
+        return jsonResponse(await getMobileOfflineCacheSummary({
+          enabled: s.preferences?.offlineCacheEnabled !== false,
+          maxMb: s.preferences?.offlineCacheMaxMb ?? 512,
+        }));
+      }
+      if (pathname === '/api/cache/config' && method === 'POST') {
+        const body = await parseBody(init);
+        const next = updateStore((s) => {
+          if (body.enabled !== undefined) s.preferences.offlineCacheEnabled = Boolean(body.enabled);
+          if (body.maxMb !== undefined) s.preferences.offlineCacheMaxMb = Math.max(64, Math.min(4096, Math.round(Number(body.maxMb) || 512)));
+          return s;
+        });
+        await enforceMobileCacheLimit(next.preferences.offlineCacheMaxMb);
+        return jsonResponse(await getMobileOfflineCacheSummary({
+          enabled: next.preferences.offlineCacheEnabled !== false,
+          maxMb: next.preferences.offlineCacheMaxMb,
+        }));
+      }
+      if (pathname === '/api/cache/prefetch' && method === 'POST') {
+        const s = loadStore();
+        if (s.preferences?.offlineCacheEnabled === false) return jsonResponse({ ok: true, skipped: true });
+        const body = await parseBody(init);
+        const track = body?.track;
+        const playUrl = String(body?.proxyUrl || body?.audioUrl || '').trim();
+        if (!track?.platform || !track?.id || !playUrl) return jsonResponse({ ok: false, skipped: true });
+        const existing = await getMobileCachedAudioUrl(track.platform, track.id);
+        if (existing) return jsonResponse({ ok: true, alreadyCached: true });
+        const maxMb = s.preferences?.offlineCacheMaxMb ?? 512;
+        (async () => {
+          try {
+            const resp = await rawFetch(playUrl);
+            if (!resp.ok) return;
+            const blob = await resp.blob();
+            await saveMobileCachedTrack({
+              track,
+              audioBlob: blob,
+              lyric: body?.lyric || null,
+              qualityLabel: String(body?.qualityLabel || ''),
+              br: Number(body?.br || 0),
+              maxMb,
+            });
+          } catch {
+            // background prefetch non-fatal
+          }
+        })();
+        return jsonResponse({ ok: true, queued: true });
+      }
+      if (pathname.startsWith('/api/cache/item/') && method === 'DELETE') {
+        const key = decodeURIComponent(pathname.slice('/api/cache/item/'.length));
+        const s = loadStore();
+        return jsonResponse(await deleteMobileCachedTrack(key, {
+          enabled: s.preferences?.offlineCacheEnabled !== false,
+          maxMb: s.preferences?.offlineCacheMaxMb ?? 512,
+        }));
+      }
+      if (pathname === '/api/cache' && method === 'DELETE') {
+        const s = loadStore();
+        return jsonResponse(await clearMobileOfflineCache({
+          enabled: s.preferences?.offlineCacheEnabled !== false,
+          maxMb: s.preferences?.offlineCacheMaxMb ?? 512,
+        }));
       }
       if (pathname === '/api/preferences' && method === 'POST') {
         const body = await parseBody(init);
@@ -2521,10 +2597,15 @@ export function createMobileDirectEngine({
         return jsonResponse({ ok: true, playlists: next.customPlaylists });
       }
 
-      // Track URL
+      // Track URL (Offline-First IndexedDB Cache -> Live Online Stream)
       if (pathname === '/api/track/url' && method === 'GET') {
         const platform = urlObj.searchParams.get('platform');
         const id = urlObj.searchParams.get('id') || '';
+        const bypassCache = urlObj.searchParams.get('bypassCache') === '1';
+        if (!bypassCache && ['netease', 'qq', 'kugou', 'kuwo', 'audius'].includes(platform)) {
+          const cached = await getMobileCachedAudioUrl(platform, id);
+          if (cached) return jsonResponse(cached);
+        }
         const store = loadStore();
         const quality = urlObj.searchParams.get('quality') || store.preferences.audioQuality || 'exhigh';
         if (platform === 'netease') {
@@ -2627,26 +2708,32 @@ export function createMobileDirectEngine({
         return jsonResponse({ matched: false, sourcePlatform: targets[0] });
       }
 
-      // Lyrics
+      // Lyrics (with Offline IndexedDB Cache Fallback)
       if (pathname === '/api/lyric' && method === 'GET') {
         const platform = urlObj.searchParams.get('platform');
         const id = urlObj.searchParams.get('id') || '';
         const store = loadStore();
-        if (platform === 'netease') return jsonResponse(await getNeteaseLyric(id, { cookie: store.netease.cookie }));
-        if (platform === 'qq') return jsonResponse(await getQQLyric(id, { cookie: store.qq.cookie }));
-        if (platform === 'kugou') {
-          return jsonResponse(
-            await getKugouLyric(id, {
-              keyword: urlObj.searchParams.get('keyword') || '',
-              duration: Number(urlObj.searchParams.get('duration') || 0),
-              albumId: urlObj.searchParams.get('albumId') || '',
-              cookie: store.kugou.cookie,
-            })
-          );
+        const cachedLrc = await getMobileCachedLyric(platform, id).catch(() => null);
+        try {
+          if (platform === 'netease') return jsonResponse(await getNeteaseLyric(id, { cookie: store.netease.cookie }));
+          if (platform === 'qq') return jsonResponse(await getQQLyric(id, { cookie: store.qq.cookie }));
+          if (platform === 'kugou') {
+            return jsonResponse(
+              await getKugouLyric(id, {
+                keyword: urlObj.searchParams.get('keyword') || '',
+                duration: Number(urlObj.searchParams.get('duration') || 0),
+                albumId: urlObj.searchParams.get('albumId') || '',
+                cookie: store.kugou.cookie,
+              })
+            );
+          }
+          if (platform === 'kuwo') return jsonResponse(await getKuwoLyric(id));
+          if (platform === 'audius') return jsonResponse({ lrc: '', tlyric: '', yrc: '' });
+          return jsonResponse({ error: 'Unsupported platform' }, 400);
+        } catch (err) {
+          if (cachedLrc) return jsonResponse({ ...cachedLrc, cached: true });
+          throw err;
         }
-        if (platform === 'kuwo') return jsonResponse(await getKuwoLyric(id));
-        if (platform === 'audius') return jsonResponse({ lrc: '', tlyric: '', yrc: '' });
-        return jsonResponse({ error: 'Unsupported platform' }, 400);
       }
 
       // Auth: NetEase

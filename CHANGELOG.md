@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.6.0] - 2026-12-25
+### Release Signing Hardening, LAN Sync Defense & Offline Audio Cache
+- **Android Release Signing Hardening (P0)**: Removed hardcoded fallback passwords and throwaway `keytool -genkeypair` auto-signing from `.github/workflows/release.yml` and `android/app/build.gradle`; added fail-fast `scripts/verify-android-signing-env.mjs` that exits non-zero and names every missing GitHub Secret. Provisioned persistent PKCS12 release signing keystore with offline local backup.
+- **LAN Sync 4-Layer Security Hardening (P0)**:
+  - Upgraded ephemeral session token entropy from 6 bytes to **16 bytes (128-bit / 32-hex)** across server and all native mobile proxies.
+  - Removed wildcard `Access-Control-Allow-Origin: *` CORS headers from the LAN sync HTTP server.
+  - Added mandatory **Desktop Confirmation Modal** (`#lanConfirmModal`) displaying source IP + playlist/favorite/history counts before merging any incoming POST push.
+  - Added per-IP consecutive `403` rate limiting (**10 consecutive 403s -> IP banned for remainder of session**) and explicit trusted-Wi-Fi security notices in UI & mobile helper HTML.
+- **Cross-Platform Offline Audio Cache (P1)**: Added desktop filesystem LRU cache (`server/offline-cache.mjs`) with HTTP 206 Range streaming, offline cover/lyric serving, and mobile IndexedDB Blob cache (`public/js/offline-cache-client.js`), plus unified `我的 → 离线缓存` management view (auto-cache toggle, adjustable `128 MB ~ 4 GB` cap, usage progress bar, offline playback, single delete & clear all).
+- **Binary Tag Parser Fuzz Hardening & Expanded Tests (P2)**: Hardened `server/local-library.mjs` MP3/FLAC/MP4/WAV parsers with recursion depth, atom size, and iteration limits; expanded `node:test` test suite from 20 to **25 tests** (`release-signing.test.mjs`, `offline-cache.test.mjs`, `local-library-fuzz.test.mjs`, updated `lan-sync.test.mjs`). Closed empty issue `#2` and added bug-report checklist to `README.md`.
+
 ## [1.5.0] - 2026-12-24
 ### Local Music Library, Ephemeral LAN QR Sync & Linux AppImage
 - **Desktop Local Music Library (`server/local-library.mjs`)**: Added recursive local folder scanning (`我的 → 本地曲库`) with zero-dependency pure-Node ID3v2/ID3v1 (MP3), STREAMINFO/Vorbis/PICTURE (FLAC), MP4/M4A atoms, and WAV duration/embedded-cover parsing, automatic sibling `.lrc` lyric loading, HTTP 206 Range audio streaming, All/Artist/Album/Folder filtering, and seamless mixing with online queues, favorites, and custom playlists.

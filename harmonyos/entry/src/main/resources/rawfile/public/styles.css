@@ -2065,3 +2065,108 @@ body.landscape-immersive .float-lyric-line.is-active .float-lyric-main {
   line-height: 1.5;
   color: var(--text-dim);
 }
+
+/* ==================== v1.6.0: LAN Security Notice, Confirm Modal & Offline Cache ==================== */
+.lan-security-warn {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 190, 85, 0.12);
+  border: 1px solid rgba(255, 190, 85, 0.34);
+  color: #ffd892;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.lan-confirm-shell {
+  width: min(440px, 92vw);
+}
+.lan-confirm-meta {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lan-confirm-meta > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.lan-confirm-meta span {
+  color: var(--text-dim);
+}
+.lan-confirm-meta strong {
+  color: var(--accent-a);
+  font-variant-numeric: tabular-nums;
+}
+.cache-summary-card {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cache-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cache-summary-head strong {
+  display: block;
+  font-size: 13.5px;
+}
+.cache-usage-text {
+  font-size: 11.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.cache-ctrl-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cache-limit-select {
+  width: auto !important;
+  min-width: 112px;
+}
+.cache-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.cache-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-a), var(--accent-b));
+  transition: width 0.25s ease;
+}
+.cache-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cached-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(76, 224, 179, 0.16);
+  color: #6df2ca;
+  border: 1px solid rgba(76, 224, 179, 0.35);
+  margin-left: 4px;
+  flex-shrink: 0;
+}

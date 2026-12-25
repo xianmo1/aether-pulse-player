@@ -107,7 +107,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.5.0</span>
+        <span id="updateBtnLabel">v1.6.0</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -351,6 +351,7 @@
           <button type="button" class="seg-btn" data-my-view="favorites">我喜欢 <em id="favCountBadge">0</em></button>
           <button type="button" class="seg-btn" data-my-view="history">最近播放 <em id="histCountBadge">0</em></button>
           <button type="button" class="seg-btn" data-my-view="local">本地曲库 <em id="localCountBadge">0</em></button>
+          <button type="button" class="seg-btn" data-my-view="cache">离线缓存 <em id="cacheCountBadge">0</em></button>
         </div>
         <div class="backup-btn-group">
           <button type="button" class="mini-btn accent" id="btnOpenLanSync" title="同 Wi-Fi 扫码或输入局域网地址双向合并歌单、收藏、历史与设置（不含账号 Cookie）">局域网同步</button>
@@ -410,6 +411,40 @@
         </div>
         <div class="local-group-grid" id="localGroupGrid" hidden></div>
         <div class="track-list" id="localTracksList"></div>
+      </div>
+
+      <div id="myCacheView" hidden>
+        <div class="cache-summary-card">
+          <div class="cache-summary-head">
+            <div>
+              <strong>离线音频缓存</strong>
+              <span class="cache-usage-text" id="cacheUsageText">已用 0.0 MB / 512 MB · 0 首</span>
+            </div>
+            <div class="cache-ctrl-inline">
+              <label class="mini-check" title="开启后，每次播放完整在线曲目会自动后台缓存，断网也可随时离线播放">
+                <input type="checkbox" id="chkOfflineCacheEnabled" checked />
+                <span>播放自动缓存</span>
+              </label>
+              <select id="offlineCacheMaxSelect" class="rail-select cache-limit-select" title="离线缓存容量上限，超出后按最近最少播放自动淘汰">
+                <option value="128">上限 128 MB</option>
+                <option value="256">上限 256 MB</option>
+                <option value="512" selected>上限 512 MB</option>
+                <option value="1024">上限 1 GB</option>
+                <option value="2048">上限 2 GB</option>
+                <option value="4096">上限 4 GB</option>
+              </select>
+            </div>
+          </div>
+          <div class="cache-bar-track">
+            <div class="cache-bar-fill" id="cacheUsageBar"></div>
+          </div>
+          <div class="cache-toolbar">
+            <button type="button" class="mini-btn accent" id="btnPlayAllCached">离线播放全部</button>
+            <button type="button" class="mini-btn danger" id="btnClearOfflineCache">清空缓存</button>
+            <input id="cacheSearchInput" type="text" class="local-search-input" placeholder="筛选已缓存曲目 / 歌手..." />
+          </div>
+        </div>
+        <div class="track-list" id="cachedTracksList"></div>
       </div>
     </div>
 
@@ -686,10 +721,11 @@
       <div class="modal-head">
         <div>
           <h2>局域网扫码双向同步</h2>
-          <p>同一 Wi-Fi 下无需账号与云端服务器，随机令牌 5 分钟自动过期销毁；仅合并歌单、我喜欢、最近播放与偏好设置，绝不包含账号 Cookie / Token。</p>
+          <p>同一 Wi-Fi 下无需账号与云端服务器，128 位随机令牌 5 分钟自动过期销毁；仅合并歌单、我喜欢、最近播放与偏好设置，绝不包含账号 Cookie / Token。</p>
         </div>
         <button class="close-btn" id="btnCloseLanSync" title="关闭">✕</button>
       </div>
+      <div class="lan-security-warn">仅在可信 Wi-Fi 使用，公共网络有嗅探风险。收到远端导入请求时，桌面端将强制弹窗核对来源 IP 与歌单数量。</div>
       <div class="lan-sync-grid">
         <section class="lan-sync-card" id="lanHostCard">
           <div class="lan-card-head">
@@ -727,6 +763,27 @@
     </div>
   </div>
 
+  <!-- Desktop Confirmation Modal for Incoming LAN Sync POST Import -->
+  <div class="modal-backdrop" id="lanConfirmModal" aria-hidden="true">
+    <div class="picker-shell glass-panel lan-confirm-shell">
+      <div class="picker-head">
+        <div>
+          <h3>确认接收局域网同步数据？</h3>
+          <p>检测到来自同一局域网设备的同步推送请求，请核对来源 IP 后再决定是否合并：</p>
+        </div>
+      </div>
+      <div class="lan-confirm-meta">
+        <div><span>来源设备 IP</span><strong id="lanConfirmIp">-</strong></div>
+        <div><span>推送内容</span><strong id="lanConfirmCounts">0 个歌单 · 0 首收藏 · 0 条历史</strong></div>
+      </div>
+      <p class="lan-card-hint">合并导入不会删除你已有的其他歌单，且严格不包含任何平台账号 Cookie / Token。</p>
+      <div class="lan-actions" style="justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="mini-btn danger" id="btnLanConfirmReject">拒绝导入</button>
+        <button type="button" class="mini-btn accent" id="btnLanConfirmApprove">确认合并导入</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Liquid Glass New-Version Update Banner (Non-blocking) -->
   <div class="update-banner glass-panel" id="updateBanner" role="status" aria-live="polite">
     <div class="upd-banner-head">
@@ -755,7 +812,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.5.0</strong>
+          <strong id="updCurrentVer">v1.6.0</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">

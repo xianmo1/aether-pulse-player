@@ -135,7 +135,7 @@ public final class LocalMediaProxy {
         if (!"http".equalsIgnoreCase(uri.getScheme())) return false;
         String host = uri.getHost();
         String path = uri.getPath();
-        if (host == null || path == null || !path.matches("^/sync/[a-fA-F0-9]{8,32}$")) return false;
+        if (host == null || path == null || !path.matches("^/sync/[a-fA-F0-9]{32}$")) return false;
         if (host.matches("^192\\.168\\.\\d{1,3}\\.\\d{1,3}$")) return true;
         if (host.matches("^10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$")) return true;
         if (host.matches("^172\\.(1[6-9]|2\\d|3[0-1])\\.\\d{1,3}\\.\\d{1,3}$")) return true;
@@ -237,7 +237,7 @@ public final class LocalMediaProxy {
             Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
 
             if ("/api/health".equals(path)) {
-                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.5.0\"}");
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"1.6.0\"}");
                 return;
             }
 
@@ -281,11 +281,11 @@ public final class LocalMediaProxy {
             String method = req.optString("method", "GET").toUpperCase(Locale.ROOT);
             boolean binary = req.optBoolean("binary", false);
             boolean followRedirects = req.optBoolean("followRedirects", true);
-            int timeoutMs = Math.max(3000, Math.min(25000, req.optInt("timeoutMs", 12000)));
+            int timeoutMs = Math.max(3000, Math.min(70000, req.optInt("timeoutMs", 12000)));
 
             conn = (HttpURLConnection) new URL(targetUrl).openConnection();
             conn.setRequestMethod(method);
-            conn.setConnectTimeout(timeoutMs);
+            conn.setConnectTimeout(Math.min(15000, timeoutMs));
             conn.setReadTimeout(timeoutMs);
             conn.setInstanceFollowRedirects(followRedirects);
             conn.setUseCaches(false);

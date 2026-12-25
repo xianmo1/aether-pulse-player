@@ -193,8 +193,21 @@ const state = {
   localGroup: 'all',
   localSelectedGroup: null,
   lanSyncTimer: null,
+  lanSyncPollTimer: null,
   lanSyncExpiresAt: 0,
   lanSyncUrl: '',
+  pendingLanConfirmId: '',
+  offlineCache: {
+    supported: true,
+    enabled: true,
+    maxMb: 512,
+    maxBytes: 512 * 1024 * 1024,
+    usedBytes: 0,
+    totalTracks: 0,
+    tracks: [],
+    loaded: false,
+  },
+  cachedKeys: new Set(),
   performanceTier: 'auto',
   activeCustomId: null,
   plMode: 'discover',
@@ -511,7 +524,7 @@ const PROXY_IMG_SUFFIXES = ['126.net', '163.com', 'qq.com', 'gtimg.cn', 'qlogo.c
 
 function getCoverDisplaySrc(cover) {
   if (!cover) return DEMO_TRACKS[0].cover;
-  if (cover.startsWith('/api/local/cover/')) return apiUrl(cover);
+  if (cover.startsWith('/api/local/cover/') || cover.startsWith('/api/cache/cover/')) return apiUrl(cover);
   if (cover.startsWith('http://') || cover.startsWith('https://')) {
     try {
       const h = new URL(cover).hostname.toLowerCase();
@@ -608,7 +621,7 @@ function updateNowPlayingUI(track, qualityText = '') {
   renderQueueList();
 }
 
-async function playTrack(track, { autoPlay = true, addToQueue = false, preserveTime = 0 } = {}) {
+async function playTrack(track, { autoPlay = true, addToQueue = false, preserveTime = 0, bypassCache = false } = {}) {
   if (!track) return;
   if (addToQueue) {
     const existingIdx = state.queue.findIndex((t) => t.uid === track.uid);
@@ -681,6 +694,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     hiresHash: track.hiresHash || '',
     needCover: track.cover ? '0' : '1',
     quality: state.audioQuality,
+    bypassCache: bypassCache ? '1' : '0',
   });
   const streamRes = await fetch(`/api/track/url?${urlParams}`).then((r) => r.json()).catch(() => ({}));
   const lyricData = await lyricPromise;
@@ -713,14 +727,16 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     const extTag = (streamRes.type || '').toUpperCase();
     const levelLabel = QUALITY_LABELS[streamRes.level] || QUALITY_LABELS[state.audioQuality] || extTag;
     const shortQ = brKbps ? `${extTag || levelLabel} ${brKbps}` : levelLabel;
-    const trialTag = streamRes.isTrial ? ' · 试听' : '';
+    const trialTag = streamRes.isTrial ? ' · 试听' : streamRes.cached ? ' · 离线缓存' : '';
     updateNowPlayingUI(track, `${shortQ}${trialTag}`);
-    updateQualityUI(state.audioQuality, shortQ);
+    updateQualityUI(state.audioQuality, streamRes.cached ? `离线 · ${shortQ}` : shortQ);
     try {
       await audio.loadStreamUrl(apiUrl(streamRes.proxyUrl), autoPlay, preserveTime);
       pushWallpaperNowPlaying(true);
       if (streamRes.isTrial) {
         showToast('当前为试听片段，可点「跨平台换源」或关联平台账号');
+      } else if (!streamRes.cached && ['netease', 'qq', 'kugou', 'kuwo', 'audius'].includes(track.platform)) {
+        triggerOfflineCachePrefetch(track, streamRes, lyricData, shortQ);
       }
       return;
     } catch {
@@ -770,7 +786,7 @@ async function switchAudioQuality(newQuality) {
     const curTime = audio.getCurrentTime();
     const wasPlaying = audio.isPlaying();
     showToast(`正在无缝切换至 ${QUALITY_LABELS[newQuality]}...`);
-    await playTrack(track, { autoPlay: wasPlaying, preserveTime: curTime });
+    await playTrack(track, { autoPlay: wasPlaying, preserveTime: curTime, bypassCache: true });
   } else {
     showToast(`音质偏好已切换为: ${QUALITY_LABELS[newQuality]}（在线曲目生效）`);
   }
@@ -820,6 +836,9 @@ async function tryCrossPlatformMatch(
       updateQualityUI(state.audioQuality, shortQ);
       await audio.loadStreamUrl(apiUrl(res.stream.proxyUrl), autoPlay, preserveTime);
       pushWallpaperNowPlaying(true);
+      if (!res.stream.isTrial) {
+        triggerOfflineCachePrefetch(track, res.stream, state.currentLyricPayload, shortQ);
+      }
       showToast(
         res.freeSource
           ? `已自动匹配${targetName}完整音源：${track.title}（${shortQ}）`
@@ -871,7 +890,7 @@ function playTrackCollection(tracks, startIdx = 0, label = '') {
   if (label) showToast(`开始播放: ${label}（共 ${tracks.length} 首）`);
 }
 
-function renderTrackRows(container, tracks, { replaceQueue = false, customPlaylistId = null } = {}) {
+function renderTrackRows(container, tracks, { replaceQueue = false, customPlaylistId = null, cacheMode = false } = {}) {
   container.innerHTML = '';
   if (!tracks || tracks.length === 0) {
     container.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">暂无曲目</div>';
@@ -888,6 +907,8 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
     const pfName = platformLabel(t.platform, true);
     const hasAlbum = Boolean(t.albumId && ['netease', 'qq', 'kugou', 'kuwo'].includes(t.platform));
     const isFreeTag = t.platform === 'kuwo' || t.platform === 'audius' || t.freeSource;
+    const isCached = Boolean(t.cached || state.cachedKeys.has(`${t.platform}:${t.id}`));
+    const sizeText = cacheMode && t.cacheSize ? `${(t.cacheSize / (1024 * 1024)).toFixed(1)} MB` : '';
 
     row.innerHTML = `
       ${thumbHtml}
@@ -896,15 +917,18 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
           <span class="source-badge ${t.platform}">${pfName}</span>
           <span class="track-title-text">${escapeHtml(t.title)}</span>
           ${t.vip ? '<span class="vip-tag" title="受限曲目，播放时将自动尝试匹配可用音源">受限</span>' : isFreeTag ? '<span class="free-tag">开放</span>' : ''}
+          ${isCached ? '<span class="cached-tag" title="已离线缓存，断网也可播放">已缓存</span>' : ''}
         </div>
-        <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}</div>
+        <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}${sizeText ? ' · ' + sizeText : ''}</div>
       </div>
       <div class="track-actions">
-        ${hasAlbum ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑">💿</button>' : ''}
+        ${hasAlbum && !cacheMode ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑">💿</button>' : ''}
         ${
-          customPlaylistId
-            ? `${idx > 0 ? '<button type="button" class="track-act-btn act-up" title="上移">↑</button>' : ''}<button type="button" class="track-act-btn danger act-remove" title="从歌单移出">✕</button>`
-            : '<button type="button" class="track-act-btn act-add" title="添加到我的自定义歌单">＋</button>'
+          cacheMode
+            ? '<button type="button" class="track-act-btn danger act-cache-del" title="删除该曲离线缓存">✕</button>'
+            : customPlaylistId
+              ? `${idx > 0 ? '<button type="button" class="track-act-btn act-up" title="上移">↑</button>' : ''}<button type="button" class="track-act-btn danger act-remove" title="从歌单移出">✕</button>`
+              : '<button type="button" class="track-act-btn act-add" title="添加到我的自定义歌单">＋</button>'
         }
       </div>
       <div class="track-dur">${formatTime(t.duration)}</div>
@@ -929,6 +953,10 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
     row.querySelector('.act-remove')?.addEventListener('click', async (e) => {
       e.stopPropagation();
       await removeTrackFromCustomPlaylist(customPlaylistId, t.uid);
+    });
+    row.querySelector('.act-cache-del')?.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await deleteOfflineCacheItem(t.cacheKey);
     });
     row.querySelector('.act-up')?.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -1673,7 +1701,7 @@ function renderHistoryList() {
 }
 
 function switchMyLibraryView(view = 'playlists') {
-  state.myView = ['playlists', 'favorites', 'history', 'local'].includes(view) ? view : 'playlists';
+  state.myView = ['playlists', 'favorites', 'history', 'local', 'cache'].includes(view) ? view : 'playlists';
   document.querySelectorAll('#myLibrarySwitch [data-my-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.myView === state.myView);
   });
@@ -1681,12 +1709,148 @@ function switchMyLibraryView(view = 'playlists') {
   if ($('myFavoritesView')) $('myFavoritesView').hidden = state.myView !== 'favorites';
   if ($('myHistoryView')) $('myHistoryView').hidden = state.myView !== 'history';
   if ($('myLocalView')) $('myLocalView').hidden = state.myView !== 'local';
+  if ($('myCacheView')) $('myCacheView').hidden = state.myView !== 'cache';
   if (state.myView === 'favorites') renderFavoritesList();
   if (state.myView === 'history') renderHistoryList();
   if (state.myView === 'local') {
     if (!state.localLibrary.loaded) loadLocalLibrary();
     else renderLocalLibraryView();
   }
+  if (state.myView === 'cache') {
+    loadOfflineCacheStatus();
+  }
+}
+
+// ==================== OFFLINE AUDIO CACHE (Auto-Cache Played Tracks + LRU Management) ====================
+function applyOfflineCacheData(data) {
+  if (!data || typeof data !== 'object') return;
+  const tracks = Array.isArray(data.tracks) ? data.tracks : [];
+  state.offlineCache = {
+    supported: data.supported !== false,
+    enabled: data.enabled !== false,
+    maxMb: Number(data.maxMb || 512),
+    maxBytes: Number(data.maxBytes || 512 * 1024 * 1024),
+    usedBytes: Number(data.usedBytes || 0),
+    totalTracks: Number(data.totalTracks ?? tracks.length),
+    tracks,
+    loaded: true,
+  };
+  state.cachedKeys = new Set(tracks.map((t) => `${t.platform}:${t.id}`));
+  if ($('cacheCountBadge')) $('cacheCountBadge').textContent = String(state.offlineCache.totalTracks);
+  if ($('chkOfflineCacheEnabled')) $('chkOfflineCacheEnabled').checked = state.offlineCache.enabled;
+  if ($('offlineCacheMaxSelect')) $('offlineCacheMaxSelect').value = String(state.offlineCache.maxMb);
+  if (state.myView === 'cache') renderOfflineCacheView();
+}
+
+async function loadOfflineCacheStatus() {
+  try {
+    const res = await fetch('/api/cache/status').then((r) => r.json());
+    applyOfflineCacheData(res);
+  } catch {
+    // ignore offline cache status error
+  }
+}
+
+function triggerOfflineCachePrefetch(track, streamRes, lyricData, qualityLabel) {
+  if (!state.offlineCache.supported || !state.offlineCache.enabled) return;
+  if (!track?.platform || !track?.id || !streamRes?.url) return;
+  fetch('/api/cache/prefetch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      track: sanitizeTrackForPersist(track),
+      audioUrl: streamRes.url,
+      proxyUrl: apiUrl(streamRes.proxyUrl || ''),
+      coverUrl: track.cover || '',
+      lyric: lyricData || null,
+      qualityLabel: qualityLabel || '',
+      br: Number(streamRes.br || 0),
+    }),
+  })
+    .then(() => {
+      setTimeout(() => loadOfflineCacheStatus(), 3500);
+    })
+    .catch(() => {});
+}
+
+async function updateOfflineCacheConfig(patch) {
+  try {
+    const res = await fetch('/api/cache/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    applyOfflineCacheData(res);
+    showToast(
+      patch.enabled !== undefined
+        ? (res.enabled ? '已开启播放自动离线缓存' : '已暂停播放自动离线缓存')
+        : `离线缓存上限已调整为 ${res.maxMb >= 1024 ? `${res.maxMb / 1024} GB` : `${res.maxMb} MB`}`
+    );
+  } catch (err) {
+    showToast(`更新缓存配置失败: ${err.message}`);
+  }
+}
+
+async function deleteOfflineCacheItem(cacheKey) {
+  if (!cacheKey) return;
+  try {
+    const res = await fetch(`/api/cache/item/${encodeURIComponent(cacheKey)}`, { method: 'DELETE' }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    applyOfflineCacheData(res);
+    showToast('已删除该曲目离线缓存');
+  } catch (err) {
+    showToast(`删除缓存失败: ${err.message}`);
+  }
+}
+
+async function clearAllOfflineCache() {
+  if (!state.offlineCache.totalTracks) return showToast('离线缓存已为空');
+  try {
+    const res = await fetch('/api/cache', { method: 'DELETE' }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    applyOfflineCacheData(res);
+    showToast('已清空全部离线音频缓存');
+  } catch (err) {
+    showToast(`清空缓存失败: ${err.message}`);
+  }
+}
+
+function getFilteredCachedTracks() {
+  const q = ($('cacheSearchInput')?.value || '').trim().toLowerCase();
+  return (state.offlineCache.tracks || []).filter((t) => {
+    if (!q) return true;
+    return (
+      String(t.title || '').toLowerCase().includes(q) ||
+      String(t.artist || '').toLowerCase().includes(q) ||
+      String(t.album || '').toLowerCase().includes(q)
+    );
+  });
+}
+
+function renderOfflineCacheView() {
+  const c = state.offlineCache;
+  const usageEl = $('cacheUsageText');
+  const barEl = $('cacheUsageBar');
+  const listEl = $('cachedTracksList');
+  if (!c.supported) {
+    if (usageEl) usageEl.textContent = '当前运行环境不支持离线缓存（桌面端及移动端直连版可用）';
+    if (barEl) barEl.style.width = '0%';
+    if (listEl) listEl.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">云端多用户模式不启用服务端离线缓存。</div>';
+    return;
+  }
+  const usedMb = (c.usedBytes / (1024 * 1024)).toFixed(1);
+  const maxLabel = c.maxMb >= 1024 ? `${(c.maxMb / 1024).toFixed(c.maxMb % 1024 === 0 ? 0 : 1)} GB` : `${c.maxMb} MB`;
+  const pct = c.maxBytes > 0 ? Math.min(100, (c.usedBytes / c.maxBytes) * 100) : 0;
+  if (usageEl) usageEl.textContent = `已用 ${usedMb} MB / ${maxLabel} · ${c.totalTracks} 首（断网可离线播放）`;
+  if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+  if (!listEl) return;
+  const list = getFilteredCachedTracks();
+  if (!list.length) {
+    listEl.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">暂无已缓存歌曲，播放任意在线完整歌曲后将自动后台缓存，断网后依然可直接收听。</div>';
+    return;
+  }
+  renderTrackRows(listEl, list, { replaceQueue: true, cacheMode: true });
 }
 
 function applyLocalLibraryData(data) {
@@ -1930,6 +2094,79 @@ function stopLanCountdownTicker() {
   }
 }
 
+function stopLanSyncPoller() {
+  if (state.lanSyncPollTimer) {
+    clearInterval(state.lanSyncPollTimer);
+    state.lanSyncPollTimer = null;
+  }
+}
+
+function showLanConfirmDialog(pending) {
+  const modal = $('lanConfirmModal');
+  if (!modal || !pending?.id) return;
+  state.pendingLanConfirmId = pending.id;
+  if ($('lanConfirmIp')) $('lanConfirmIp').textContent = pending.sourceIp || '未知局域网设备';
+  if ($('lanConfirmCounts')) {
+    $('lanConfirmCounts').textContent = `${pending.playlistsCount || 0} 个歌单 · ${pending.favoritesCount || 0} 首收藏 · ${pending.historyCount || 0} 条历史`;
+  }
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+}
+
+function hideLanConfirmDialog() {
+  state.pendingLanConfirmId = '';
+  const modal = $('lanConfirmModal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+function startLanSyncPoller() {
+  stopLanSyncPoller();
+  state.lanSyncPollTimer = setInterval(async () => {
+    try {
+      const st = await fetch('/api/sync/lan/status').then((r) => r.json());
+      if (!st?.active) {
+        stopLanSyncPoller();
+        hideLanConfirmDialog();
+        updateLanSyncHostUI({ active: false });
+        return;
+      }
+      if (st.pendingImport?.id) {
+        if (state.pendingLanConfirmId !== st.pendingImport.id) {
+          showLanConfirmDialog(st.pendingImport);
+        }
+      } else if (state.pendingLanConfirmId) {
+        hideLanConfirmDialog();
+      }
+    } catch {
+      // ignore transient poll error
+    }
+  }, 1500);
+}
+
+async function respondLanImportDecision(approve) {
+  const reqId = state.pendingLanConfirmId;
+  hideLanConfirmDialog();
+  if (!reqId) return;
+  try {
+    const res = await fetch(approve ? '/api/sync/lan/approve' : '/api/sync/lan/reject', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: reqId }),
+    }).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    if (approve) {
+      showToast('已确认合并远端局域网同步数据');
+      setTimeout(() => fetchInitialState(), 300);
+    } else {
+      showToast('已拒绝远端局域网导入请求');
+    }
+  } catch (err) {
+    showToast(`操作失败: ${err.message}`);
+  }
+}
+
 function updateLanSyncHostUI(info) {
   stopLanCountdownTicker();
   const canvas = $('lanSyncQrCanvas');
@@ -1986,9 +2223,13 @@ function updateLanSyncHostUI(info) {
     };
     tick();
     state.lanSyncTimer = setInterval(tick, 1000);
+    startLanSyncPoller();
+    if (info.pendingImport?.id) showLanConfirmDialog(info.pendingImport);
     return;
   }
 
+  stopLanSyncPoller();
+  hideLanConfirmDialog();
   state.lanSyncUrl = '';
   state.lanSyncExpiresAt = 0;
   if (canvas) canvas.hidden = true;
@@ -2216,6 +2457,9 @@ function applyServerState(srv) {
   }
   if (Array.isArray(srv.localFolders) && srv.localFolders.length > 0 && !state.localLibrary.loaded) {
     loadLocalLibrary();
+  }
+  if (!state.offlineCache.loaded) {
+    loadOfflineCacheStatus();
   }
   if (srv.preferences) {
     const p = srv.preferences;
@@ -3428,6 +3672,23 @@ function bindEvents() {
   });
   $('btnLanPull')?.addEventListener('click', () => pullFromLanSyncUI());
   $('btnLanPush')?.addEventListener('click', () => pushToLanSyncUI());
+  $('btnLanConfirmApprove')?.addEventListener('click', () => respondLanImportDecision(true));
+  $('btnLanConfirmReject')?.addEventListener('click', () => respondLanImportDecision(false));
+
+  // Offline Audio Cache bindings
+  $('chkOfflineCacheEnabled')?.addEventListener('change', (e) => {
+    updateOfflineCacheConfig({ enabled: Boolean(e.target.checked) });
+  });
+  $('offlineCacheMaxSelect')?.addEventListener('change', (e) => {
+    updateOfflineCacheConfig({ maxMb: Number(e.target.value) || 512 });
+  });
+  $('btnPlayAllCached')?.addEventListener('click', () => {
+    const list = getFilteredCachedTracks();
+    if (!list.length) return showToast('当前没有可播放的离线缓存歌曲');
+    playTrackCollection(list, 0, '离线缓存');
+  });
+  $('btnClearOfflineCache')?.addEventListener('click', () => clearAllOfflineCache());
+  $('cacheSearchInput')?.addEventListener('input', () => renderOfflineCacheView());
 
   $('localFileInput').addEventListener('change', (e) => ingestLocalFiles(e.target.files));
   window.addEventListener('dragover', (e) => e.preventDefault());

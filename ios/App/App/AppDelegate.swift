@@ -248,7 +248,7 @@ final class LocalMediaProxy {
         guard url.scheme?.lowercased() == "http",
               let host = url.host else { return false }
         let path = url.path
-        guard path.hasPrefix("/sync/"), path.count >= 14, path.count <= 40 else { return false }
+        guard path.hasPrefix("/sync/"), path.count == 38 else { return false }
         let octets = host.split(separator: ".").compactMap { Int($0) }
         guard octets.count == 4, octets.allSatisfy({ $0 >= 0 && $0 <= 255 }) else { return false }
         if octets[0] == 192 && octets[1] == 168 { return true }
@@ -411,7 +411,7 @@ final class LocalMediaProxy {
         let binary = obj["binary"] as? Bool ?? false
         let followRedirects = obj["followRedirects"] as? Bool ?? true
         let timeoutMs = obj["timeoutMs"] as? Double ?? 12000
-        let timeoutSec = max(3.0, min(25.0, timeoutMs / 1000.0))
+        let timeoutSec = max(3.0, min(70.0, timeoutMs / 1000.0))
 
         var req = URLRequest(url: url, timeoutInterval: timeoutSec)
         req.httpMethod = method

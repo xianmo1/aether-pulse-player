@@ -14,8 +14,8 @@ android {
         applicationId "com.aetherpulse.android"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 9
-        versionName "1.5.0"
+        versionCode 10
+        versionName "1.6.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -24,11 +24,14 @@ android {
     signingConfigs {
         release {
             def ksPath = System.getenv("AETHER_KEYSTORE_PATH")
-            if (ksPath != null && file(ksPath).exists()) {
+            def ksPass = System.getenv("AETHER_KEYSTORE_PASS")
+            def kAlias = System.getenv("AETHER_KEY_ALIAS")
+            def kPass = System.getenv("AETHER_KEY_PASS")
+            if (ksPath && ksPass && kAlias && kPass && file(ksPath).exists()) {
                 storeFile file(ksPath)
-                storePassword System.getenv("AETHER_KEYSTORE_PASS") ?: "aetherpulse"
-                keyAlias System.getenv("AETHER_KEY_ALIAS") ?: "aetherpulse"
-                keyPassword System.getenv("AETHER_KEY_PASS") ?: "aetherpulse"
+                storePassword ksPass
+                keyAlias kAlias
+                keyPassword kPass
             }
         }
     }

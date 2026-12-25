@@ -1,10 +1,16 @@
-// Aether Pulse Ephemeral LAN Bidirectional Sync Server (Zero-Cloud Wi-Fi PC <-> Phone Transfer)
-// Binds a short-lived (5 min) random-token HTTP server on 0.0.0.0:0 strictly for credential-free JSON sync.
+// Aether Pulse Hardened Ephemeral LAN Bidirectional Sync Server (Zero-Cloud Wi-Fi PC <-> Phone Transfer)
+// Security Hardening (v1.6.0):
+//   1. 16-byte (128-bit / 32-hex) cryptographically random session token with 5-minute TTL
+//   2. Zero wildcard CORS headers (in-app requests use local gateway / native bridge)
+//   3. Per-IP consecutive 403 rate limit (10 failed attempts -> IP banned for remainder of session)
+//   4. Explicit desktop user confirmation required before any POST import merge (shows source IP + counts)
 import crypto from 'node:crypto';
 import http from 'node:http';
 import os from 'node:os';
 
 const MAX_SYNC_BODY_BYTES = 5 * 1024 * 1024;
+const MAX_CONSECUTIVE_403 = 10;
+const CONFIRM_TIMEOUT_MS = 60 * 1000;
 
 let activeSession = null;
 
@@ -25,11 +31,16 @@ export function isValidLanSyncTargetUrl(rawUrl = '') {
     const u = new URL(String(rawUrl || '').trim());
     if (u.protocol !== 'http:') return false;
     if (!isPrivateLanIpv4(u.hostname)) return false;
-    if (!/^\/sync\/[a-f0-9]{8,32}$/i.test(u.pathname)) return false;
+    if (!/^\/sync\/[a-f0-9]{32}$/i.test(u.pathname)) return false;
     return true;
   } catch {
     return false;
   }
+}
+
+export function normalizeRemoteIp(req) {
+  const raw = String(req?.socket?.remoteAddress || req?.connection?.remoteAddress || 'unknown').trim();
+  return raw.replace(/^::ffff:/i, '') || 'unknown';
 }
 
 export function getLanIpv4Addresses() {
@@ -59,10 +70,8 @@ function sendJson(res, status, obj) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': data.length,
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
     'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
   });
   res.end(data);
 }
@@ -80,7 +89,8 @@ function renderMobileHelperHtml(syncUrl, summary) {
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 20%,#172047,#060914 70%);color:#eef4ff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:20px;box-sizing:border-box}
     .card{max-width:420px;width:100%;background:rgba(18,26,52,.72);border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:24px;backdrop-filter:blur(22px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
     h1{margin:0 0 8px;font-size:20px}
-    p{margin:0 0 16px;color:#b8c9ee;font-size:13.5px;line-height:1.55}
+    p{margin:0 0 14px;color:#b8c9ee;font-size:13.5px;line-height:1.55}
+    .warn{background:rgba(255,190,85,.12);border:1px solid rgba(255,190,85,.35);color:#ffd892;border-radius:12px;padding:9px 12px;font-size:12px;margin-bottom:14px}
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
     .stat{background:rgba(255,255,255,.06);border-radius:14px;padding:10px;text-align:center}
     .stat strong{display:block;font-size:18px;color:#5ce1ff}
@@ -94,7 +104,8 @@ function renderMobileHelperHtml(syncUrl, summary) {
 <body>
   <div class="card">
     <h1>Aether Pulse 局域网跨端同步</h1>
-    <p>不含任何账号 Cookie/Token，仅同步自定义歌单、红心收藏、最近播放与音效/视觉偏好。</p>
+    <p>不含任何账号 Cookie/Token，仅同步自定义歌单、红心收藏、最近播放与偏好设置。</p>
+    <div class="warn">安全提示：仅在可信 Wi-Fi 使用，公共网络有嗅探风险。</div>
     <div class="stats">
       <div class="stat"><strong>${summary.playlists}</strong><span>自定义歌单</span></div>
       <div class="stat"><strong>${summary.favorites}</strong><span>红心收藏</span></div>
@@ -108,10 +119,23 @@ function renderMobileHelperHtml(syncUrl, summary) {
 </html>`;
 }
 
+function clearPendingImport(session, decision = 'cancelled') {
+  if (!session?.pendingImport) return;
+  const p = session.pendingImport;
+  session.pendingImport = null;
+  if (p.timer) clearTimeout(p.timer);
+  try {
+    p.resolve(decision);
+  } catch {
+    // ignore
+  }
+}
+
 export async function stopLanSyncSession() {
   if (!activeSession) return { ok: true, stopped: false };
   const s = activeSession;
   activeSession = null;
+  clearPendingImport(s, 'cancelled');
   if (s.timer) clearTimeout(s.timer);
   await new Promise((resolve) => {
     try {
@@ -124,12 +148,23 @@ export async function stopLanSyncSession() {
 }
 
 export function getLanSyncStatus() {
-  if (!activeSession) return { active: false };
+  if (!activeSession) return { active: false, pendingImport: null };
   const remainingMs = Math.max(0, activeSession.expiresAt - Date.now());
   if (remainingMs <= 0) {
     stopLanSyncSession().catch(() => {});
-    return { active: false };
+    return { active: false, pendingImport: null };
   }
+  const pending = activeSession.pendingImport
+    ? {
+        id: activeSession.pendingImport.id,
+        sourceIp: activeSession.pendingImport.sourceIp,
+        playlistsCount: activeSession.pendingImport.playlistsCount,
+        favoritesCount: activeSession.pendingImport.favoritesCount,
+        historyCount: activeSession.pendingImport.historyCount,
+        createdAt: activeSession.pendingImport.createdAt,
+        expiresAt: activeSession.pendingImport.expiresAt,
+      }
+    : null;
   return {
     active: true,
     token: activeSession.token,
@@ -140,32 +175,82 @@ export function getLanSyncStatus() {
     expiresAt: activeSession.expiresAt,
     remainingMs,
     transferCount: activeSession.transferCount,
+    bannedIpCount: activeSession.bannedIps.size,
+    pendingImport: pending,
   };
 }
 
-export async function startLanSyncSession({ getExportData, applyImportData, ttlMs = 5 * 60 * 1000 } = {}) {
+export function approveLanSyncImport(requestId) {
+  if (!activeSession?.pendingImport) {
+    return { ok: false, error: '当前没有待确认的局域网导入请求' };
+  }
+  if (requestId && activeSession.pendingImport.id !== requestId) {
+    return { ok: false, error: '导入请求 ID 不匹配或已过期' };
+  }
+  const id = activeSession.pendingImport.id;
+  clearPendingImport(activeSession, 'approved');
+  return { ok: true, id, decision: 'approved' };
+}
+
+export function rejectLanSyncImport(requestId) {
+  if (!activeSession?.pendingImport) {
+    return { ok: false, error: '当前没有待确认的局域网导入请求' };
+  }
+  if (requestId && activeSession.pendingImport.id !== requestId) {
+    return { ok: false, error: '导入请求 ID 不匹配或已过期' };
+  }
+  const id = activeSession.pendingImport.id;
+  clearPendingImport(activeSession, 'rejected');
+  return { ok: true, id, decision: 'rejected' };
+}
+
+export async function startLanSyncSession({
+  getExportData,
+  applyImportData,
+  confirmImport = null,
+  ttlMs = 5 * 60 * 1000,
+  confirmTimeoutMs = CONFIRM_TIMEOUT_MS,
+} = {}) {
   await stopLanSyncSession();
 
-  const token = crypto.randomBytes(6).toString('hex');
+  // 16-byte (128-bit) random hex token
+  const token = crypto.randomBytes(16).toString('hex');
   const expectedPath = `/sync/${token}`;
   const ips = getLanIpv4Addresses();
   const primaryIp = ips[0] || '127.0.0.1';
+  const failedAttemptsByIp = new Map();
+  const bannedIps = new Set();
 
   const server = http.createServer((req, res) => {
-    const reqUrl = new URL(req.url || '/', 'http://localhost');
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+    const remoteIp = normalizeRemoteIp(req);
+
+    // Per-IP session ban check (even if token is later guessed)
+    if (bannedIps.has(remoteIp)) {
+      return sendJson(res, 403, {
+        error: 'Too many invalid sync attempts; IP blocked for remainder of session',
+        banned: true,
       });
-      res.end();
-      return;
     }
 
+    const reqUrl = new URL(req.url || '/', 'http://localhost');
+
+    // Validate 16-byte token strictly before processing any method
     if (reqUrl.pathname !== expectedPath) {
-      return sendJson(res, 403, { error: 'Invalid or expired LAN sync token' });
+      const nextFails = (failedAttemptsByIp.get(remoteIp) || 0) + 1;
+      failedAttemptsByIp.set(remoteIp, nextFails);
+      if (nextFails >= MAX_CONSECUTIVE_403) {
+        bannedIps.add(remoteIp);
+      }
+      return sendJson(res, 403, {
+        error: nextFails >= MAX_CONSECUTIVE_403
+          ? 'Too many invalid sync attempts; IP blocked for remainder of session'
+          : 'Invalid or missing LAN sync token',
+        banned: nextFails >= MAX_CONSECUTIVE_403,
+      });
     }
+
+    // Valid token -> reset consecutive failure count for this IP
+    failedAttemptsByIp.delete(remoteIp);
 
     if (req.method === 'GET') {
       try {
@@ -189,6 +274,7 @@ export async function startLanSyncSession({ getExportData, applyImportData, ttlM
           'Content-Type': 'text/html; charset=utf-8',
           'Content-Length': buf.length,
           'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
         });
         res.end(buf);
       } catch (err) {
@@ -211,15 +297,74 @@ export async function startLanSyncSession({ getExportData, applyImportData, ttlM
         }
         chunks.push(chunk);
       });
-      req.on('end', () => {
+      req.on('end', async () => {
         if (aborted) return;
+        let parsed;
         try {
-          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+          parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Backup payload must be a JSON object');
+          }
+        } catch (err) {
+          return sendJson(res, 400, { error: err?.message || 'Invalid JSON backup payload' });
+        }
+
+        const details = {
+          id: crypto.randomBytes(6).toString('hex'),
+          sourceIp: remoteIp,
+          playlistsCount: Array.isArray(parsed.customPlaylists) ? parsed.customPlaylists.length : 0,
+          favoritesCount: Array.isArray(parsed.favorites) ? parsed.favorites.length : 0,
+          historyCount: Array.isArray(parsed.history) ? parsed.history.length : 0,
+        };
+
+        let decision = 'rejected';
+        try {
+          if (typeof confirmImport === 'function') {
+            const approved = await confirmImport(details);
+            decision = approved ? 'approved' : 'rejected';
+          } else {
+            const session = activeSession;
+            if (!session) {
+              return sendJson(res, 410, { error: 'LAN sync session ended' });
+            }
+            if (session.pendingImport) {
+              return sendJson(res, 409, { error: '桌面端正在等待确认另一条同步请求，请稍后重试' });
+            }
+            decision = await new Promise((resolve) => {
+              const timeoutMs = Math.max(1000, Number(confirmTimeoutMs) || CONFIRM_TIMEOUT_MS);
+              const timer = setTimeout(() => {
+                if (session.pendingImport?.id === details.id) {
+                  session.pendingImport = null;
+                }
+                resolve('timeout');
+              }, timeoutMs);
+              if (typeof timer.unref === 'function') timer.unref();
+              session.pendingImport = {
+                ...details,
+                createdAt: Date.now(),
+                expiresAt: Date.now() + timeoutMs,
+                timer,
+                resolve,
+              };
+            });
+          }
+        } catch {
+          decision = 'rejected';
+        }
+
+        if (decision === 'timeout') {
+          return sendJson(res, 408, { error: '桌面端未在限时内确认本次导入，已自动取消' });
+        }
+        if (decision !== 'approved') {
+          return sendJson(res, 403, { error: '桌面端已拒绝此次局域网同步导入', rejected: true });
+        }
+
+        try {
           const summary = typeof applyImportData === 'function' ? applyImportData(parsed) : { ok: true };
           if (activeSession) activeSession.transferCount += 1;
-          sendJson(res, 200, { ok: true, ...summary });
+          sendJson(res, 200, { ok: true, confirmed: true, ...summary });
         } catch (err) {
-          sendJson(res, 400, { error: err?.message || 'Invalid JSON backup payload' });
+          sendJson(res, 400, { error: err?.message || 'Import merge failed' });
         }
       });
       return;
@@ -252,6 +397,9 @@ export async function startLanSyncSession({ getExportData, applyImportData, ttlM
     expiresAt,
     timer,
     transferCount: 0,
+    failedAttemptsByIp,
+    bannedIps,
+    pendingImport: null,
   };
 
   return {

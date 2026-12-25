@@ -21,7 +21,7 @@ const ALLOWED_SUFFIXES = [
 ];
 
 function isAllowedHost(rawUrl: string): boolean {
-  const lanMatch = rawUrl.match(/^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(?::\d+)?\/sync\/[a-f0-9]{8,32}(?:\?.*)?$/i);
+  const lanMatch = rawUrl.match(/^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(?::\d+)?\/sync\/[a-f0-9]{32}(?:\?.*)?$/i);
   if (lanMatch) return true;
   const m = rawUrl.match(/^https?:\/\/([^/:?#]+)/i);
   if (!m) return false;
@@ -72,7 +72,7 @@ class HarmonyHttpBridge {
         DELETE: http.RequestMethod.DELETE,
       };
       const method = methodMap[String(req.method || 'GET').toUpperCase()] ?? http.RequestMethod.GET;
-      const timeout = Math.max(3000, Math.min(25000, Number(req.timeoutMs || 12000)));
+      const timeout = Math.max(3000, Math.min(70000, Number(req.timeoutMs || 12000)));
       const resp = await client.request(targetUrl, {
         method,
         header: req.headers || {},

@@ -118,15 +118,21 @@ function parseId3v2(buf, { includeCover = false } = {}) {
   // Skip extended header if present (bit 6)
   if ((flags & 0x40) !== 0 && pos + 4 <= tagEnd) {
     const extSize = majorVer === 4 ? readSynchsafe32(buf, pos) : buf.readUInt32BE(pos);
-    pos += Math.max(4, extSize);
+    if (extSize >= 4 && pos + extSize <= tagEnd) {
+      pos += extSize;
+    } else {
+      return meta;
+    }
   }
 
-  while (pos + 10 <= tagEnd) {
+  let frameSteps = 0;
+  while (pos + 10 <= tagEnd && frameSteps < 1024) {
+    frameSteps += 1;
     const frameId = buf.toString('ascii', pos, pos + 4);
     if (!/^[A-Z0-9]{4}$/.test(frameId)) break;
     const frameSize =
       majorVer === 4 ? readSynchsafe32(buf, pos + 4) : buf.readUInt32BE(pos + 4);
-    if (frameSize <= 0 || pos + 10 + frameSize > tagEnd) break;
+    if (!Number.isSafeInteger(frameSize) || frameSize <= 0 || frameSize > tagEnd - pos - 10) break;
     const body = buf.subarray(pos + 10, pos + 10 + frameSize);
     pos += 10 + frameSize;
 
@@ -198,13 +204,15 @@ function parseFlac(buf, { includeCover = false } = {}) {
   const meta = { title: '', artist: '', album: '', trackNo: 0, duration: 0, hasCover: false, cover: null };
   if (buf.length < 8 || buf.toString('ascii', 0, 4) !== 'fLaC') return meta;
   let pos = 4;
-  while (pos + 4 <= buf.length) {
+  let blocks = 0;
+  while (pos + 4 <= buf.length && blocks < 512) {
+    blocks += 1;
     const header = buf[pos];
     const isLast = (header & 0x80) !== 0;
     const blockType = header & 0x7f;
     const blockLen = (buf[pos + 1] << 16) | (buf[pos + 2] << 8) | buf[pos + 3];
     pos += 4;
-    if (pos + blockLen > buf.length) break;
+    if (blockLen < 0 || blockLen > buf.length - pos) break;
     const body = buf.subarray(pos, pos + blockLen);
     pos += blockLen;
 
@@ -215,20 +223,22 @@ function parseFlac(buf, { includeCover = false } = {}) {
       const totalLo = body.readUInt32BE(14);
       const totalSamples = totalHi * 4294967296 + totalLo;
       if (sr > 0 && totalSamples > 0) {
-        meta.duration = Math.round(totalSamples / sr);
+        const dur = Math.round(totalSamples / sr);
+        if (Number.isFinite(dur) && dur >= 0 && dur < 86400 * 7) meta.duration = dur;
       }
     } else if (blockType === 4 && body.length >= 8) {
       // VORBIS_COMMENT
       let cPos = 0;
       const vendorLen = body.readUInt32LE(cPos);
+      if (vendorLen > body.length - 4) continue;
       cPos += 4 + vendorLen;
       if (cPos + 4 <= body.length) {
-        const count = body.readUInt32LE(cPos);
+        const count = Math.min(body.readUInt32LE(cPos), 4096);
         cPos += 4;
         for (let i = 0; i < count && cPos + 4 <= body.length; i++) {
           const len = body.readUInt32LE(cPos);
           cPos += 4;
-          if (cPos + len > body.length) break;
+          if (len > body.length - cPos) break;
           const kv = body.toString('utf8', cPos, cPos + len);
           cPos += len;
           const eq = kv.indexOf('=');
@@ -246,18 +256,20 @@ function parseFlac(buf, { includeCover = false } = {}) {
       let p = 4; // skip pictureType
       const mimeLen = body.readUInt32BE(p);
       p += 4;
-      if (p + mimeLen + 4 <= body.length) {
+      if (mimeLen <= 256 && mimeLen + 4 <= body.length - p) {
         const mime = body.toString('ascii', p, p + mimeLen) || 'image/jpeg';
         p += mimeLen;
         const descLen = body.readUInt32BE(p);
-        p += 4 + descLen + 16; // skip width/height/depth/colors (16 bytes)
-        if (p + 4 <= body.length) {
-          const picLen = body.readUInt32BE(p);
-          p += 4;
-          if (picLen > 0 && p + picLen <= body.length) {
-            meta.hasCover = true;
-            if (includeCover && !meta.cover) {
-              meta.cover = { mime, data: Buffer.from(body.subarray(p, p + picLen)) };
+        if (descLen <= body.length - p - 4 - 16) {
+          p += 4 + descLen + 16; // skip width/height/depth/colors (16 bytes)
+          if (p + 4 <= body.length) {
+            const picLen = body.readUInt32BE(p);
+            p += 4;
+            if (picLen > 0 && picLen <= 16 * 1024 * 1024 && picLen <= body.length - p) {
+              meta.hasCover = true;
+              if (includeCover && !meta.cover) {
+                meta.cover = { mime, data: Buffer.from(body.subarray(p, p + picLen)) };
+              }
             }
           }
         }
@@ -268,27 +280,33 @@ function parseFlac(buf, { includeCover = false } = {}) {
   return meta;
 }
 
-function parseMp4Atoms(buf, start, end, meta, includeCover) {
+function parseMp4Atoms(buf, start, end, meta, includeCover, depth = 0) {
+  if (depth > 16 || start < 0 || end > buf.length || start >= end) return;
   let pos = start;
-  while (pos + 8 <= end) {
+  let atoms = 0;
+  while (pos + 8 <= end && atoms < 512) {
+    atoms += 1;
     let size = buf.readUInt32BE(pos);
     const type = buf.toString('ascii', pos + 4, pos + 8);
     let headerSize = 8;
-    if (size === 1 && pos + 16 <= end) {
-      size = Number(buf.readBigUInt64BE(pos + 8));
+    if (size === 1) {
+      if (pos + 16 > end) break;
+      const big = buf.readBigUInt64BE(pos + 8);
+      if (big > BigInt(end - pos)) break;
+      size = Number(big);
       headerSize = 16;
     } else if (size === 0) {
       size = end - pos;
     }
-    if (size < headerSize || pos + size > end) break;
+    if (!Number.isSafeInteger(size) || size < headerSize || size > end - pos) break;
     const bodyStart = pos + headerSize;
     const bodyEnd = pos + size;
 
     if (type === 'moov' || type === 'udta' || type === 'ilst') {
-      parseMp4Atoms(buf, bodyStart, bodyEnd, meta, includeCover);
+      parseMp4Atoms(buf, bodyStart, bodyEnd, meta, includeCover, depth + 1);
     } else if (type === 'meta' && bodyStart + 4 <= bodyEnd) {
-      parseMp4Atoms(buf, bodyStart + 4, bodyEnd, meta, includeCover);
-    } else if (type === 'mvhd' && bodyStart + 24 <= bodyEnd) {
+      parseMp4Atoms(buf, bodyStart + 4, bodyEnd, meta, includeCover, depth + 1);
+    } else if (type === 'mvhd' && bodyStart + 20 <= bodyEnd) {
       const ver = buf[bodyStart];
       if (ver === 0 && bodyStart + 20 <= bodyEnd) {
         const timescale = buf.readUInt32BE(bodyStart + 12);
@@ -297,22 +315,24 @@ function parseMp4Atoms(buf, start, end, meta, includeCover) {
       } else if (ver === 1 && bodyStart + 32 <= bodyEnd) {
         const timescale = buf.readUInt32BE(bodyStart + 20);
         const dur = Number(buf.readBigUInt64BE(bodyStart + 24));
-        if (timescale > 0) meta.duration = Math.round(dur / timescale);
+        if (timescale > 0 && Number.isFinite(dur)) meta.duration = Math.round(dur / timescale);
       }
     } else if (['\u00a9nam', '\u00a9ART', '\u00a9alb', 'covr'].includes(type)) {
       // Find nested 'data' atom
       let dPos = bodyStart;
-      while (dPos + 16 <= bodyEnd) {
+      let dSteps = 0;
+      while (dPos + 16 <= bodyEnd && dSteps < 64) {
+        dSteps += 1;
         const dSize = buf.readUInt32BE(dPos);
         const dType = buf.toString('ascii', dPos + 4, dPos + 8);
-        if (dSize < 16 || dPos + dSize > bodyEnd) break;
+        if (dSize < 16 || dSize > bodyEnd - dPos) break;
         if (dType === 'data') {
           const dataFlag = buf.readUInt32BE(dPos + 8);
           const payload = buf.subarray(dPos + 16, dPos + dSize);
           if (type === '\u00a9nam') meta.title = payload.toString('utf8').trim();
           else if (type === '\u00a9ART') meta.artist = payload.toString('utf8').trim();
           else if (type === '\u00a9alb') meta.album = payload.toString('utf8').trim();
-          else if (type === 'covr' && payload.length > 16) {
+          else if (type === 'covr' && payload.length > 16 && payload.length <= 16 * 1024 * 1024) {
             meta.hasCover = true;
             if (includeCover && !meta.cover) {
               const mime = dataFlag === 14 ? 'image/png' : 'image/jpeg';
@@ -336,7 +356,9 @@ function parseWav(buf) {
   let pos = 12;
   let byteRate = 0;
   let dataSize = 0;
-  while (pos + 8 <= buf.length) {
+  let chunks = 0;
+  while (pos + 8 <= buf.length && chunks < 512) {
+    chunks += 1;
     const id = buf.toString('ascii', pos, pos + 4);
     const sz = buf.readUInt32LE(pos + 4);
     pos += 8;
@@ -346,12 +368,32 @@ function parseWav(buf) {
       dataSize = sz;
       break;
     }
+    if (sz > buf.length - pos) break;
     pos += sz + (sz % 2);
   }
   if (byteRate > 0 && dataSize > 0) {
-    meta.duration = Math.round(dataSize / byteRate);
+    const dur = Math.round(dataSize / byteRate);
+    if (Number.isFinite(dur) && dur >= 0 && dur < 86400 * 7) meta.duration = dur;
   }
   return meta;
+}
+
+export function parseAudioBufferMetadata(buf, ext = '.mp3', fileSize = buf?.length || 0, { includeCover = false } = {}) {
+  const cleanExt = String(ext || '').toLowerCase();
+  const parsed = { title: '', artist: '', album: '', trackNo: 0, duration: 0, hasCover: false, cover: null };
+  if (!Buffer.isBuffer(buf) || buf.length === 0) return parsed;
+  if (cleanExt === '.mp3') {
+    const id3 = parseId3v2(buf, { includeCover });
+    Object.assign(parsed, id3);
+    parsed.duration = estimateMp3Duration(buf, fileSize || buf.length, id3.tagEnd || 0);
+  } else if (cleanExt === '.flac') {
+    Object.assign(parsed, parseFlac(buf, { includeCover }));
+  } else if (cleanExt === '.m4a' || cleanExt === '.mp4') {
+    parseMp4Atoms(buf, 0, buf.length, parsed, includeCover, 0);
+  } else if (cleanExt === '.wav') {
+    parsed.duration = parseWav(buf).duration;
+  }
+  return parsed;
 }
 
 /**

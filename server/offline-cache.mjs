@@ -1,0 +1,451 @@
+// Aether Pulse Offline Audio Cache Engine (Desktop / Self-Hosted Single-User Filesystem LRU Cache)
+// Automatically caches played online tracks (audio + cover + lyrics) with adjustable capacity cap & LRU eviction.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MIN_AUDIO_BYTES = 4096;
+const MAX_SINGLE_TRACK_BYTES = 120 * 1024 * 1024;
+const MIN_LIMIT_MB = 64;
+const MAX_LIMIT_MB = 8192;
+const DEFAULT_LIMIT_MB = 512;
+
+const inFlightPrefetches = new Set();
+
+function getDataDir() {
+  if (process.env.AETHER_DATA_DIR) {
+    return path.resolve(process.env.AETHER_DATA_DIR);
+  }
+  return path.join(__dirname, '..', 'data');
+}
+
+export function getOfflineCacheDir() {
+  return path.join(getDataDir(), 'offline-cache');
+}
+
+function getAudioDir() {
+  return path.join(getOfflineCacheDir(), 'audio');
+}
+
+function getCoversDir() {
+  return path.join(getOfflineCacheDir(), 'covers');
+}
+
+function getLyricsDir() {
+  return path.join(getOfflineCacheDir(), 'lyrics');
+}
+
+function getIndexPath() {
+  return path.join(getOfflineCacheDir(), 'index.json');
+}
+
+function ensureCacheDirs() {
+  for (const dir of [getOfflineCacheDir(), getAudioDir(), getCoversDir(), getLyricsDir()]) {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    }
+  }
+}
+
+export function normalizeCacheLimitMb(raw) {
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n) || n <= 0) return DEFAULT_LIMIT_MB;
+  return Math.max(MIN_LIMIT_MB, Math.min(MAX_LIMIT_MB, n));
+}
+
+export function makeCacheKey(platform, id) {
+  const cleanPf = String(platform || '').trim().toLowerCase();
+  const cleanId = String(id || '').trim();
+  if (!cleanPf || !cleanId) return '';
+  return crypto.createHash('sha1').update(`${cleanPf}:${cleanId}`).digest('hex').slice(0, 20);
+}
+
+function safeExtFromMime(mime = '', fallback = 'mp3') {
+  const m = String(mime || '').toLowerCase();
+  if (m.includes('flac')) return 'flac';
+  if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'm4a';
+  if (m.includes('ogg')) return 'ogg';
+  if (m.includes('wav')) return 'wav';
+  if (m.includes('webm')) return 'webm';
+  if (m.includes('png')) return 'png';
+  if (m.includes('webp')) return 'webp';
+  if (m.includes('jpeg') || m.includes('jpg')) return 'jpg';
+  return fallback;
+}
+
+function loadIndex() {
+  const p = getIndexPath();
+  if (!fs.existsSync(p)) return { version: 1, entries: {} };
+  try {
+    const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+    if (parsed && typeof parsed === 'object' && parsed.entries && typeof parsed.entries === 'object') {
+      return parsed;
+    }
+  } catch {
+    // rebuild clean index if corrupt
+  }
+  return { version: 1, entries: {} };
+}
+
+function saveIndex(idx) {
+  ensureCacheDirs();
+  const p = getIndexPath();
+  const tmp = `${p}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(idx, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmp, p);
+}
+
+function removeEntryFiles(entry) {
+  if (!entry) return;
+  const targets = [
+    entry.audioFile ? path.join(getAudioDir(), path.basename(entry.audioFile)) : '',
+    entry.coverFile ? path.join(getCoversDir(), path.basename(entry.coverFile)) : '',
+    entry.lyricFile ? path.join(getLyricsDir(), path.basename(entry.lyricFile)) : '',
+  ];
+  for (const f of targets) {
+    if (f) {
+      try {
+        if (fs.existsSync(f)) fs.unlinkSync(f);
+      } catch {
+        // ignore missing/locked file
+      }
+    }
+  }
+}
+
+function pruneMissingEntries(idx) {
+  let dirty = false;
+  for (const [key, entry] of Object.entries(idx.entries)) {
+    const audioPath = entry?.audioFile ? path.join(getAudioDir(), path.basename(entry.audioFile)) : '';
+    if (!audioPath || !fs.existsSync(audioPath)) {
+      removeEntryFiles(entry);
+      delete idx.entries[key];
+      dirty = true;
+    }
+  }
+  if (dirty) saveIndex(idx);
+  return idx;
+}
+
+export function enforceOfflineCacheLimit(maxMb = DEFAULT_LIMIT_MB, maxBytesOverride = null) {
+  const idx = pruneMissingEntries(loadIndex());
+  const limitMb = normalizeCacheLimitMb(maxMb);
+  const maxBytes =
+    Number.isFinite(Number(maxBytesOverride)) && Number(maxBytesOverride) > 0
+      ? Math.floor(Number(maxBytesOverride))
+      : limitMb * 1024 * 1024;
+
+  const list = Object.values(idx.entries);
+  let usedBytes = list.reduce((sum, e) => sum + Number(e.totalSize || e.audioSize || 0), 0);
+  const evictedKeys = [];
+
+  if (usedBytes > maxBytes) {
+    // LRU eviction: oldest lastPlayedAt / cachedAt first
+    list.sort((a, b) => (a.lastPlayedAt || a.cachedAt || 0) - (b.lastPlayedAt || b.cachedAt || 0));
+    for (const entry of list) {
+      if (usedBytes <= maxBytes) break;
+      removeEntryFiles(entry);
+      delete idx.entries[entry.key];
+      usedBytes -= Number(entry.totalSize || entry.audioSize || 0);
+      evictedKeys.push(entry.key);
+    }
+    saveIndex(idx);
+  }
+
+  return { usedBytes: Math.max(0, usedBytes), maxBytes, maxMb: limitMb, evictedKeys };
+}
+
+export function getOfflineCacheSummary({ enabled = true, maxMb = DEFAULT_LIMIT_MB } = {}) {
+  const idx = pruneMissingEntries(loadIndex());
+  const limitMb = normalizeCacheLimitMb(maxMb);
+  const maxBytes = limitMb * 1024 * 1024;
+  const entries = Object.values(idx.entries).sort(
+    (a, b) => (b.lastPlayedAt || b.cachedAt || 0) - (a.lastPlayedAt || a.cachedAt || 0)
+  );
+  const usedBytes = entries.reduce((sum, e) => sum + Number(e.totalSize || e.audioSize || 0), 0);
+  const tracks = entries.map((e) => ({
+    uid: e.uid || `${e.platform}:${e.id}`,
+    platform: e.platform,
+    id: e.id,
+    title: e.title,
+    artist: e.artist,
+    album: e.album || '',
+    albumId: e.albumId || '',
+    duration: Number(e.duration || 0),
+    cover: e.coverFile ? `/api/cache/cover/${encodeURIComponent(e.key)}` : e.originalCover || '',
+    cached: true,
+    cacheKey: e.key,
+    cacheSize: Number(e.totalSize || e.audioSize || 0),
+    qualityLabel: e.qualityLabel || '',
+    br: Number(e.br || 0),
+    format: e.audioExt || 'mp3',
+    hasLyric: Boolean(e.lyricFile),
+    cachedAt: e.cachedAt,
+    lastPlayedAt: e.lastPlayedAt,
+  }));
+  return {
+    ok: true,
+    supported: true,
+    enabled: Boolean(enabled),
+    maxMb: limitMb,
+    maxBytes,
+    usedBytes,
+    totalTracks: tracks.length,
+    tracks,
+  };
+}
+
+export function getCachedTrackEntry(platform, id, { touch = true } = {}) {
+  const key = makeCacheKey(platform, id);
+  if (!key) return null;
+  const idx = loadIndex();
+  const entry = idx.entries[key];
+  if (!entry?.audioFile) return null;
+  const audioPath = path.join(getAudioDir(), path.basename(entry.audioFile));
+  if (!fs.existsSync(audioPath)) {
+    delete idx.entries[key];
+    saveIndex(idx);
+    return null;
+  }
+  if (touch) {
+    entry.lastPlayedAt = Date.now();
+    try {
+      saveIndex(idx);
+    } catch {
+      // non-fatal
+    }
+  }
+  return {
+    ...entry,
+    audioPath,
+    coverPath: entry.coverFile ? path.join(getCoversDir(), path.basename(entry.coverFile)) : '',
+    lyricPath: entry.lyricFile ? path.join(getLyricsDir(), path.basename(entry.lyricFile)) : '',
+  };
+}
+
+export function getCachedAudioByKey(key) {
+  const clean = String(key || '').trim();
+  if (!/^[a-f0-9]{20}$/i.test(clean)) return null;
+  const idx = loadIndex();
+  const entry = idx.entries[clean];
+  if (!entry?.audioFile) return null;
+  const audioPath = path.join(getAudioDir(), path.basename(entry.audioFile));
+  if (!fs.existsSync(audioPath)) return null;
+  return { filePath: audioPath, mime: entry.audioMime || 'audio/mpeg', entry };
+}
+
+export function getCachedCoverByKey(key) {
+  const clean = String(key || '').trim();
+  if (!/^[a-f0-9]{20}$/i.test(clean)) return null;
+  const idx = loadIndex();
+  const entry = idx.entries[clean];
+  if (!entry?.coverFile) return null;
+  const coverPath = path.join(getCoversDir(), path.basename(entry.coverFile));
+  if (!fs.existsSync(coverPath)) return null;
+  return { filePath: coverPath, mime: entry.coverMime || 'image/jpeg' };
+}
+
+export function getCachedLyric(platform, id) {
+  const entry = getCachedTrackEntry(platform, id, { touch: false });
+  if (!entry?.lyricPath || !fs.existsSync(entry.lyricPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(entry.lyricPath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+export function saveTrackToOfflineCache({
+  track,
+  audioBuffer,
+  audioMime = 'audio/mpeg',
+  audioExt = '',
+  coverBuffer = null,
+  coverMime = 'image/jpeg',
+  lyric = null,
+  qualityLabel = '',
+  br = 0,
+  maxMb = DEFAULT_LIMIT_MB,
+  maxBytesOverride = null,
+} = {}) {
+  if (!track?.platform || !track?.id) throw new Error('Invalid track metadata for offline cache');
+  if (!Buffer.isBuffer(audioBuffer) || audioBuffer.length < MIN_AUDIO_BYTES) {
+    throw new Error('Audio payload too small to cache');
+  }
+  if (audioBuffer.length > MAX_SINGLE_TRACK_BYTES) {
+    throw new Error('Audio payload exceeds single-track cache limit');
+  }
+  const headText = audioBuffer.subarray(0, 32).toString('utf8').trim().toLowerCase();
+  if (headText.startsWith('<!doctype') || headText.startsWith('<html')) {
+    throw new Error('Rejected HTML response from offline audio cache');
+  }
+
+  ensureCacheDirs();
+  const key = makeCacheKey(track.platform, track.id);
+  const ext = (audioExt || safeExtFromMime(audioMime, 'mp3')).replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp3';
+  const audioFile = `${key}.${ext}`;
+  const audioPath = path.join(getAudioDir(), audioFile);
+  const tmpAudio = `${audioPath}.${process.pid}.part`;
+  fs.writeFileSync(tmpAudio, audioBuffer);
+  fs.renameSync(tmpAudio, audioPath);
+
+  let coverFile = '';
+  let coverSize = 0;
+  if (Buffer.isBuffer(coverBuffer) && coverBuffer.length >= 64 && coverBuffer.length <= 5 * 1024 * 1024) {
+    const cExt = safeExtFromMime(coverMime, 'jpg');
+    coverFile = `${key}.${cExt}`;
+    const coverPath = path.join(getCoversDir(), coverFile);
+    fs.writeFileSync(coverPath, coverBuffer);
+    coverSize = coverBuffer.length;
+  }
+
+  let lyricFile = '';
+  let lyricSize = 0;
+  if (lyric && typeof lyric === 'object' && (lyric.lrc || lyric.yrc || lyric.qrc || lyric.krc)) {
+    lyricFile = `${key}.json`;
+    const lyricPath = path.join(getLyricsDir(), lyricFile);
+    const lrcJson = JSON.stringify({
+      lrc: String(lyric.lrc || ''),
+      tlyric: String(lyric.tlyric || ''),
+      yrc: String(lyric.yrc || ''),
+      qrc: String(lyric.qrc || ''),
+      krc: String(lyric.krc || ''),
+    });
+    fs.writeFileSync(lyricPath, lrcJson, 'utf8');
+    lyricSize = Buffer.byteLength(lrcJson, 'utf8');
+  }
+
+  const now = Date.now();
+  const idx = loadIndex();
+  const prev = idx.entries[key];
+  if (prev && prev.audioFile && prev.audioFile !== audioFile) {
+    try { fs.unlinkSync(path.join(getAudioDir(), path.basename(prev.audioFile))); } catch { /* ignore */ }
+  }
+  idx.entries[key] = {
+    key,
+    uid: String(track.uid || `${track.platform}:${track.id}`).slice(0, 160),
+    platform: String(track.platform).slice(0, 24),
+    id: String(track.id).slice(0, 128),
+    title: String(track.title || '未知曲目').slice(0, 200),
+    artist: String(track.artist || '未知歌手').slice(0, 200),
+    album: String(track.album || '').slice(0, 200),
+    albumId: String(track.albumId || '').slice(0, 128),
+    originalCover: String(track.cover || '').slice(0, 600),
+    duration: Number(track.duration || 0),
+    audioFile,
+    audioExt: ext,
+    audioMime: String(audioMime || 'audio/mpeg').split(';')[0].trim(),
+    audioSize: audioBuffer.length,
+    coverFile,
+    coverMime: coverFile ? String(coverMime || 'image/jpeg').split(';')[0].trim() : '',
+    coverSize,
+    lyricFile,
+    totalSize: audioBuffer.length + coverSize + lyricSize,
+    qualityLabel: String(qualityLabel || '').slice(0, 48),
+    br: Number(br || 0),
+    cachedAt: prev?.cachedAt || now,
+    lastPlayedAt: now,
+  };
+  saveIndex(idx);
+  const enforcement = enforceOfflineCacheLimit(maxMb, maxBytesOverride);
+  return { ok: true, key, entry: idx.entries[key] || null, ...enforcement };
+}
+
+export async function cacheTrackFromUpstream({
+  track,
+  audioUrl,
+  coverUrl = '',
+  lyric = null,
+  qualityLabel = '',
+  br = 0,
+  maxMb = DEFAULT_LIMIT_MB,
+  fetchFn = fetch,
+} = {}) {
+  const key = makeCacheKey(track?.platform, track?.id);
+  if (!key || !audioUrl) return { ok: false, skipped: true };
+  if (inFlightPrefetches.has(key)) return { ok: true, inFlight: true, key };
+  inFlightPrefetches.add(key);
+
+  try {
+    const pf = String(track.platform || '').toLowerCase();
+    const headers = {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    };
+    if (pf === 'qq') headers.Referer = 'https://y.qq.com/';
+    else if (pf === 'kugou') headers.Referer = 'https://www.kugou.com/';
+    else if (pf === 'kuwo') headers.Referer = 'https://www.kuwo.cn/';
+    else if (pf === 'netease') headers.Referer = 'https://music.163.com/';
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 35000);
+    let audioRes;
+    try {
+      audioRes = await fetchFn(audioUrl, { headers, redirect: 'follow', signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!audioRes?.ok) return { ok: false, error: `HTTP ${audioRes?.status || 0}` };
+    const ct = String(audioRes.headers?.get?.('content-type') || 'audio/mpeg').toLowerCase();
+    if (ct.includes('text/html')) return { ok: false, error: 'Upstream returned HTML' };
+    const cl = Number(audioRes.headers?.get?.('content-length') || 0);
+    if (cl > MAX_SINGLE_TRACK_BYTES) return { ok: false, error: 'Track exceeds max single-track cache size' };
+
+    const audioBuffer = Buffer.from(await audioRes.arrayBuffer());
+    let coverBuffer = null;
+    let coverMime = 'image/jpeg';
+    const rawCover = String(coverUrl || track.cover || '').trim();
+    if (rawCover.startsWith('http://') || rawCover.startsWith('https://')) {
+      try {
+        const cRes = await fetchFn(rawCover, { headers, redirect: 'follow' });
+        if (cRes?.ok) {
+          coverMime = String(cRes.headers?.get?.('content-type') || 'image/jpeg');
+          if (coverMime.startsWith('image/')) {
+            coverBuffer = Buffer.from(await cRes.arrayBuffer());
+          }
+        }
+      } catch {
+        // non-fatal; cache audio even if cover fetch fails
+      }
+    }
+
+    return saveTrackToOfflineCache({
+      track,
+      audioBuffer,
+      audioMime: ct,
+      coverBuffer,
+      coverMime,
+      lyric,
+      qualityLabel,
+      br,
+      maxMb,
+    });
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Prefetch failed' };
+  } finally {
+    inFlightPrefetches.delete(key);
+  }
+}
+
+export function deleteCachedTrack(key, { enabled = true, maxMb = DEFAULT_LIMIT_MB } = {}) {
+  const clean = String(key || '').trim();
+  const idx = loadIndex();
+  if (idx.entries[clean]) {
+    removeEntryFiles(idx.entries[clean]);
+    delete idx.entries[clean];
+    saveIndex(idx);
+  }
+  return getOfflineCacheSummary({ enabled, maxMb });
+}
+
+export function clearOfflineCache({ enabled = true, maxMb = DEFAULT_LIMIT_MB } = {}) {
+  const idx = loadIndex();
+  for (const entry of Object.values(idx.entries)) {
+    removeEntryFiles(entry);
+  }
+  idx.entries = {};
+  saveIndex(idx);
+  return getOfflineCacheSummary({ enabled, maxMb });
+}

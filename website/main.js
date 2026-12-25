@@ -3,7 +3,7 @@
 import { CinemaEngine } from './cinema-engine.js?v=1.2.3';
 
 const REPO = 'xianmo1/aether-pulse-player';
-const FALLBACK_VERSION = 'v1.5.0';
+const FALLBACK_VERSION = 'v1.6.0';
 
 const toastEl = document.getElementById('siteToast');
 let toastTimer = null;

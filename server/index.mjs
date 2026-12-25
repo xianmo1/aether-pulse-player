@@ -97,8 +97,22 @@ import {
   startLanSyncSession,
   stopLanSyncSession,
   getLanSyncStatus,
+  approveLanSyncImport,
+  rejectLanSyncImport,
   isValidLanSyncTargetUrl,
 } from './lan-sync.mjs';
+import {
+  getOfflineCacheSummary,
+  getCachedTrackEntry,
+  getCachedAudioByKey,
+  getCachedCoverByKey,
+  getCachedLyric,
+  cacheTrackFromUpstream,
+  deleteCachedTrack,
+  clearOfflineCache,
+  enforceOfflineCacheLimit,
+  normalizeCacheLimitMb,
+} from './offline-cache.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_PKG_VERSION = (() => {
@@ -748,6 +762,147 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, await stopLanSyncSession());
     }
 
+    if (pathname === '/api/sync/lan/approve' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const resApprove = approveLanSyncImport(String(body?.id || '').trim());
+      return sendJson(res, resApprove.ok ? 200 : 400, resApprove);
+    }
+
+    if (pathname === '/api/sync/lan/reject' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const resReject = rejectLanSyncImport(String(body?.id || '').trim());
+      return sendJson(res, resReject.ok ? 200 : 400, resReject);
+    }
+
+    // ==================== OFFLINE AUDIO CACHE (Auto-Cache Played Tracks + LRU Eviction) ====================
+    if (pathname === '/api/cache/status' && req.method === 'GET') {
+      if (isMultiUserMode()) {
+        return sendJson(res, 200, { ok: true, supported: false, enabled: false, maxMb: 512, maxBytes: 512 * 1024 * 1024, usedBytes: 0, totalTracks: 0, tracks: [] });
+      }
+      const s = loadStore(sessionId);
+      return sendJson(res, 200, getOfflineCacheSummary({
+        enabled: s.preferences?.offlineCacheEnabled !== false,
+        maxMb: s.preferences?.offlineCacheMaxMb ?? 512,
+      }));
+    }
+
+    if (pathname === '/api/cache/config' && req.method === 'POST') {
+      if (isMultiUserMode()) return sendJson(res, 403, { error: '云端多用户模式不支持服务端离线缓存' });
+      const body = await readJsonBody(req);
+      const next = updateStore((s) => {
+        if (body.enabled !== undefined) s.preferences.offlineCacheEnabled = Boolean(body.enabled);
+        if (body.maxMb !== undefined) s.preferences.offlineCacheMaxMb = normalizeCacheLimitMb(body.maxMb);
+        return s;
+      }, sessionId);
+      enforceOfflineCacheLimit(next.preferences.offlineCacheMaxMb);
+      return sendJson(res, 200, getOfflineCacheSummary({
+        enabled: next.preferences.offlineCacheEnabled !== false,
+        maxMb: next.preferences.offlineCacheMaxMb,
+      }));
+    }
+
+    if (pathname === '/api/cache/prefetch' && req.method === 'POST') {
+      if (isMultiUserMode()) return sendJson(res, 200, { ok: false, skipped: true });
+      const s = loadStore(sessionId);
+      if (s.preferences?.offlineCacheEnabled === false) {
+        return sendJson(res, 200, { ok: true, skipped: true, reason: 'disabled' });
+      }
+      const body = await readJsonBody(req);
+      const track = body?.track;
+      const audioUrl = String(body?.audioUrl || '').trim();
+      if (!track?.platform || !track?.id || !audioUrl || !isAllowedProxyUrl(audioUrl)) {
+        return sendJson(res, 400, { error: 'Invalid track or disallowed audio URL for offline cache' });
+      }
+      const existing = getCachedTrackEntry(track.platform, track.id, { touch: true });
+      if (existing) {
+        return sendJson(res, 200, { ok: true, alreadyCached: true, key: existing.key });
+      }
+      const maxMb = s.preferences?.offlineCacheMaxMb ?? 512;
+      cacheTrackFromUpstream({
+        track,
+        audioUrl,
+        coverUrl: String(body?.coverUrl || track.cover || ''),
+        lyric: body?.lyric || null,
+        qualityLabel: String(body?.qualityLabel || ''),
+        br: Number(body?.br || 0),
+        maxMb,
+      }).catch(() => {});
+      return sendJson(res, 200, { ok: true, queued: true });
+    }
+
+    if (pathname.startsWith('/api/cache/item/') && req.method === 'DELETE') {
+      if (isMultiUserMode()) return sendJson(res, 403, { error: 'Not available in multi-user mode' });
+      const key = decodeURIComponent(pathname.slice('/api/cache/item/'.length));
+      const s = loadStore(sessionId);
+      return sendJson(res, 200, deleteCachedTrack(key, {
+        enabled: s.preferences?.offlineCacheEnabled !== false,
+        maxMb: s.preferences?.offlineCacheMaxMb ?? 512,
+      }));
+    }
+
+    if (pathname === '/api/cache' && req.method === 'DELETE') {
+      if (isMultiUserMode()) return sendJson(res, 403, { error: 'Not available in multi-user mode' });
+      const s = loadStore(sessionId);
+      return sendJson(res, 200, clearOfflineCache({
+        enabled: s.preferences?.offlineCacheEnabled !== false,
+        maxMb: s.preferences?.offlineCacheMaxMb ?? 512,
+      }));
+    }
+
+    if (pathname.startsWith('/api/cache/cover/') && req.method === 'GET') {
+      const key = decodeURIComponent(pathname.slice('/api/cache/cover/'.length));
+      const cov = getCachedCoverByKey(key);
+      if (!cov) return sendJson(res, 404, { error: 'Cached cover not found' });
+      const stat = fs.statSync(cov.filePath);
+      res.writeHead(200, {
+        'Content-Type': cov.mime || 'image/jpeg',
+        'Content-Length': stat.size,
+        'Cache-Control': 'public, max-age=86400',
+        'Access-Control-Allow-Origin': '*',
+      });
+      fs.createReadStream(cov.filePath).pipe(res);
+      return;
+    }
+
+    if (pathname.startsWith('/api/cache/stream/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      const key = decodeURIComponent(pathname.slice('/api/cache/stream/'.length));
+      const rec = getCachedAudioByKey(key);
+      if (!rec) return sendJson(res, 404, { error: 'Cached audio not found' });
+      const stat = fs.statSync(rec.filePath);
+      const total = stat.size;
+      const range = req.headers.range;
+      if (range && range.startsWith('bytes=')) {
+        const [startStr, endStr] = range.slice(6).split('-');
+        const start = Math.max(0, parseInt(startStr, 10) || 0);
+        const end = endStr ? Math.min(total - 1, parseInt(endStr, 10)) : total - 1;
+        if (start >= total || end < start) {
+          res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+          res.end();
+          return;
+        }
+        const chunkLen = end - start + 1;
+        res.writeHead(206, {
+          'Content-Type': rec.mime,
+          'Content-Length': chunkLen,
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Accept-Ranges': 'bytes',
+          'Access-Control-Allow-Origin': '*',
+        });
+        if (req.method === 'HEAD') { res.end(); return; }
+        fs.createReadStream(rec.filePath, { start, end }).pipe(res);
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': rec.mime,
+        'Content-Length': total,
+        'Accept-Ranges': 'bytes',
+        'Access-Control-Allow-Origin': '*',
+      });
+      if (req.method === 'HEAD') { res.end(); return; }
+      fs.createReadStream(rec.filePath).pipe(res);
+      return;
+    }
+
     if (pathname === '/api/sync/lan/pull' && req.method === 'POST') {
       const body = await readJsonBody(req);
       const targetUrl = String(body?.url || '').trim();
@@ -1216,6 +1371,26 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const mediaMid = urlObj.searchParams.get('mediaMid') || '';
       const store = loadStore(sessionId);
       const quality = urlObj.searchParams.get('quality') || store.preferences.audioQuality || 'exhigh';
+      const bypassCache = urlObj.searchParams.get('bypassCache') === '1';
+
+      // Offline-first playback: serve directly from local disk cache when present (works with zero internet!)
+      if (!isMultiUserMode() && !bypassCache && ['netease', 'qq', 'kugou', 'kuwo', 'audius'].includes(platform)) {
+        const cached = getCachedTrackEntry(platform, id, { touch: true });
+        if (cached) {
+          const streamUrl = `/api/cache/stream/${encodeURIComponent(cached.key)}`;
+          return sendJson(res, 200, {
+            url: streamUrl,
+            proxyUrl: streamUrl,
+            cached: true,
+            cacheKey: cached.key,
+            br: cached.br || 0,
+            type: cached.audioExt || 'mp3',
+            level: cached.audioExt === 'flac' ? 'lossless' : 'exhigh',
+            qualityLabel: cached.qualityLabel || '离线缓存',
+            isTrial: false,
+          });
+        }
+      }
 
       if (platform === 'netease') {
         const result = await getNeteaseSongUrl(id, {
@@ -1377,46 +1552,55 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, { matched: false, sourcePlatform: targets[0] });
     }
 
-    // Lyrics (NetEase YRC/LRC + QQ LRC + KuGou KRC/LRC + Kuwo Free LRC + Audius fallback)
+    // Lyrics (NetEase YRC/LRC + QQ LRC + KuGou KRC/LRC + Kuwo Free LRC + Offline Cache Fallback)
     if (pathname === '/api/lyric' && req.method === 'GET') {
       const platform = urlObj.searchParams.get('platform');
       const id = urlObj.searchParams.get('id') || '';
       const store = loadStore(sessionId);
-      if (platform === 'netease') {
-        const lyric = await getNeteaseLyric(id, {
-          cookie: store.netease.cookie,
-          apiBase: store.netease.apiBase,
-        });
-        return sendJson(res, 200, lyric);
+      const cachedLrc = !isMultiUserMode() ? getCachedLyric(platform, id) : null;
+      if (cachedLrc && urlObj.searchParams.get('preferCache') === '1') {
+        return sendJson(res, 200, { ...cachedLrc, cached: true });
       }
-      if (platform === 'qq') {
-        const lyric = await getQQLyric(id, {
-          cookie: store.qq.cookie,
-          apiBase: store.qq.apiBase,
-        });
-        return sendJson(res, 200, lyric);
+      try {
+        if (platform === 'netease') {
+          const lyric = await getNeteaseLyric(id, {
+            cookie: store.netease.cookie,
+            apiBase: store.netease.apiBase,
+          });
+          return sendJson(res, 200, lyric);
+        }
+        if (platform === 'qq') {
+          const lyric = await getQQLyric(id, {
+            cookie: store.qq.cookie,
+            apiBase: store.qq.apiBase,
+          });
+          return sendJson(res, 200, lyric);
+        }
+        if (platform === 'kugou') {
+          const lyric = await getKugouLyric(id, {
+            keyword: urlObj.searchParams.get('keyword') || '',
+            duration: Number(urlObj.searchParams.get('duration') || 0),
+            albumId: urlObj.searchParams.get('albumId') || '',
+            cookie: store.kugou?.cookie,
+            apiBase: store.kugou?.apiBase,
+          });
+          return sendJson(res, 200, lyric);
+        }
+        if (platform === 'kuwo') {
+          const lyric = await getKuwoLyric(id);
+          return sendJson(res, 200, lyric);
+        }
+        if (platform === 'local_lib') {
+          return sendJson(res, 200, readLocalTrackLyric(id));
+        }
+        if (platform === 'audius') {
+          return sendJson(res, 200, { lrc: '', tlyric: '', yrc: '' });
+        }
+        return sendJson(res, 400, { error: 'Unsupported platform' });
+      } catch (lrcErr) {
+        if (cachedLrc) return sendJson(res, 200, { ...cachedLrc, cached: true });
+        throw lrcErr;
       }
-      if (platform === 'kugou') {
-        const lyric = await getKugouLyric(id, {
-          keyword: urlObj.searchParams.get('keyword') || '',
-          duration: Number(urlObj.searchParams.get('duration') || 0),
-          albumId: urlObj.searchParams.get('albumId') || '',
-          cookie: store.kugou?.cookie,
-          apiBase: store.kugou?.apiBase,
-        });
-        return sendJson(res, 200, lyric);
-      }
-      if (platform === 'kuwo') {
-        const lyric = await getKuwoLyric(id);
-        return sendJson(res, 200, lyric);
-      }
-      if (platform === 'local_lib') {
-        return sendJson(res, 200, readLocalTrackLyric(id));
-      }
-      if (platform === 'audius') {
-        return sendJson(res, 200, { lrc: '', tlyric: '', yrc: '' });
-      }
-      return sendJson(res, 400, { error: 'Unsupported platform' });
     }
 
     // NetEase Auth
