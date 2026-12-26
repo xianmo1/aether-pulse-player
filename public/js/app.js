@@ -79,6 +79,7 @@ import { curateSmartMix } from './smart-curator.js';
 import { synthesizeMusicalWaveform, renderWaveformCanvas } from './waveform-peaks.js';
 import { QueueUndoStack, formatTracklistMarkdown } from './queue-history.js';
 import { buildListeningPersona, formatPersonaShareText } from './taste-card.js';
+import { formatLrcTimestamp, LyricTapSyncSession } from './lyric-syncer.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4568,12 +4569,12 @@ function bindEvents() {
 
   const downloadSubtitleFile = (format) => {
     const track = state.queue[state.currentIndex];
-    const lines = lyricsEngine.lines || [];
+    const lines = lyrics.lines || [];
     if (!lines.length) {
       showToast('当前曲目暂无可导出的时间轴歌词');
       return;
     }
-    const offsetSec = track?.uid ? lyricOffsets.getOffset(track.uid) : 0;
+    const offsetSec = track?.uid ? lyricOffsets.get(track.uid) : 0;
     const baseName = String(track?.title || 'Aether-Pulse-Lyrics').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 64);
     const content =
       format === 'srt'
@@ -4600,6 +4601,135 @@ function bindEvents() {
   };
   $('btnExportLrc')?.addEventListener('click', () => downloadSubtitleFile('lrc'));
   $('btnExportSrt')?.addEventListener('click', () => downloadSubtitleFile('srt'));
+
+  // Interactive Plain-Text Lyric Tap-Sync Studio (v2.5.4)
+  let lyricSyncSession = null;
+  const renderLyricSyncList = () => {
+    const listEl = $('lyricSyncList');
+    const progEl = $('lyricSyncProgress');
+    if (!listEl) return;
+    if (!lyricSyncSession || !lyricSyncSession.lines.length) {
+      listEl.innerHTML = '<div style="font-size:12px;opacity:0.65;padding:12px;text-align:center;">粘贴歌词文本后点击「载入文本」，然后播放歌曲按空格逐行打轴</div>';
+      if (progEl) progEl.textContent = '0 / 0 行';
+      return;
+    }
+    const prog = lyricSyncSession.getProgress();
+    if (progEl) progEl.textContent = `${prog.stamped} / ${prog.total} 行 (${prog.percent}%)`;
+    listEl.innerHTML = lyricSyncSession.lines
+      .map((line, idx) => {
+        const active = idx === prog.cursor;
+        const badge = typeof line.time === 'number' ? formatLrcTimestamp(line.time) : '[--:--.--]';
+        const bg = active ? 'rgba(82,219,255,0.18)' : typeof line.time === 'number' ? 'rgba(255,255,255,0.05)' : 'transparent';
+        const border = active ? '1px solid rgba(82,219,255,0.55)' : '1px solid transparent';
+        return `<div data-sync-row="${idx}" style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:8px;font-size:12px;background:${bg};border:${border};">
+          <code style="font-size:11px;color:${typeof line.time === 'number' ? '#7ce8ff' : 'rgba(255,255,255,0.45)'};flex-shrink:0;">${badge}</code>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(line.text)}</span>
+        </div>`;
+      })
+      .join('');
+    const activeRow = listEl.querySelector(`[data-sync-row="${prog.cursor}"]`);
+    activeRow?.scrollIntoView({ block: 'nearest' });
+  };
+
+  const openLyricSyncerModal = () => {
+    const modal = $('lyricSyncerModal');
+    if (!modal) return;
+    const track = state.queue[state.currentIndex];
+    const input = $('lyricSyncInput');
+    if (input && !input.value.trim() && (lyrics.lines || []).length) {
+      input.value = lyrics.lines.map((l) => l.text).filter(Boolean).join('\n');
+    }
+    if (input?.value.trim() && !lyricSyncSession) {
+      lyricSyncSession = new LyricTapSyncSession(input.value, {
+        title: track?.title || '',
+        artist: track?.artist || '',
+      });
+    }
+    renderLyricSyncList();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  };
+  const closeLyricSyncerModal = () => {
+    const modal = $('lyricSyncerModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  };
+
+  $('btnOpenLyricSyncer')?.addEventListener('click', openLyricSyncerModal);
+  $('btnCloseLyricSyncer')?.addEventListener('click', closeLyricSyncerModal);
+  $('lyricSyncerModal')?.addEventListener('click', (e) => {
+    if (e.target === $('lyricSyncerModal')) closeLyricSyncerModal();
+  });
+  $('btnLyricSyncLoad')?.addEventListener('click', () => {
+    const track = state.queue[state.currentIndex];
+    const raw = $('lyricSyncInput')?.value || '';
+    lyricSyncSession = new LyricTapSyncSession(raw, {
+      title: track?.title || '',
+      artist: track?.artist || '',
+    });
+    renderLyricSyncList();
+    showToast(`已载入 ${lyricSyncSession.lines.length} 行歌词，播放后按 Space 逐句打轴`);
+  });
+  $('btnLyricSyncStamp')?.addEventListener('click', () => {
+    if (!lyricSyncSession || !lyricSyncSession.lines.length) {
+      $('btnLyricSyncLoad')?.click();
+      if (!lyricSyncSession?.lines.length) {
+        showToast('请先粘贴歌词文本并载入');
+        return;
+      }
+    }
+    const res = lyricSyncSession.stampNext(audio.getCurrentTime());
+    renderLyricSyncList();
+    if (res.done) {
+      showToast('全部歌词打轴完成！点击「应用到 3D 歌词舞台」即可实时预览');
+    }
+  });
+  $('btnLyricSyncUndo')?.addEventListener('click', () => {
+    if (!lyricSyncSession?.undoLast()) return;
+    renderLyricSyncList();
+  });
+  $('btnLyricSyncShiftEarly')?.addEventListener('click', () => {
+    if (!lyricSyncSession) return;
+    lyricSyncSession.shiftAll(-0.15);
+    renderLyricSyncList();
+    showToast('已将全部已打轴行提前 0.15 秒');
+  });
+  $('btnLyricSyncShiftLate')?.addEventListener('click', () => {
+    if (!lyricSyncSession) return;
+    lyricSyncSession.shiftAll(0.15);
+    renderLyricSyncList();
+    showToast('已将全部已打轴行延后 0.15 秒');
+  });
+  $('btnLyricSyncApply')?.addEventListener('click', () => {
+    if (!lyricSyncSession || !lyricSyncSession.getProgress().stamped) {
+      showToast('请至少先打轴一行歌词');
+      return;
+    }
+    const lrc = lyricSyncSession.toLrcString();
+    state.currentLyricPayload = { lrc };
+    lyrics.setLyrics({ lrc });
+    closeLyricSyncerModal();
+    showToast(`已将 ${lyricSyncSession.getProgress().stamped} 行打轴歌词应用至 3D 粒子舞台`);
+  });
+  $('btnLyricSyncDownload')?.addEventListener('click', () => {
+    if (!lyricSyncSession || !lyricSyncSession.getProgress().stamped) {
+      showToast('请至少先打轴一行歌词');
+      return;
+    }
+    const track = state.queue[state.currentIndex];
+    const baseName = String(track?.title || 'Aether-Pulse-TapSync').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 64);
+    const lrc = lyricSyncSession.toLrcString();
+    const blob = new Blob([lrc], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${baseName}.lrc`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+    showToast(`已下载打轴歌词：${baseName}.lrc`);
+  });
   $('btnJumpChorus')?.addEventListener('click', () => {
     const track = state.queue[state.currentIndex];
     const dur = audio.getDuration(track?.duration || 0);
@@ -4713,12 +4843,10 @@ function bindEvents() {
   const midiBridge = new WebMidiStageBridge({
     onBurst(burst) {
       particles.setPointer(burst.xNorm, burst.yNorm, true);
-      particles.triggerSupernovaBurst?.(burst.xNorm, burst.yNorm, burst.power);
+      particles.triggerBurst(burst.xNorm, burst.yNorm, burst.power);
       if (burst.power >= 1.65) {
         const pal = generateHarmoniousPalette(burst.hueDeg, 'triadic');
-        particles.setCustomPalette(pal.rgb);
-        kinetic.setPalette(pal.hex);
-        lyricsEngine.setPalette(pal.hex);
+        applyPalette(pal);
       }
     },
     onCC(msg) {
@@ -5061,6 +5189,18 @@ function bindEvents() {
   // Keyboard shortcuts (Space, 1-8 particle universes, Z zen mode, arrows)
   window.addEventListener('keydown', (e) => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if ($('lyricSyncerModal')?.classList.contains('open')) {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        $('btnLyricSyncStamp')?.click();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        $('btnLyricSyncUndo')?.click();
+      } else if (e.key === 'Escape') {
+        $('btnCloseLyricSyncer')?.click();
+      }
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       togglePlay();

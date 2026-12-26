@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.5.3',
+    version: 'v2.5.4',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '交互式歌词打轴工坊（Space 实时打轴）+ LRC/SRT 导出与 MIDI 关键缺陷修复',
+    highlights: [
+      '侧边栏新增「⏱ 歌词打轴」交互式工坊（lyric-syncer.js）：支持粘贴纯文本歌词、随播放按空格逐行精准打轴、撤销与 ±0.15s 全局微调，并可一键应用至 3D 粒子舞台或导出标准 .lrc',
+      '代码审计修复 LRC/SRT 字幕导出与 MIDI 硬件爆发时 4 处潜在单例调用缺陷并加入静态回归防线，全项目突破 210 项自动化测试（81 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.5.3',
+    date: '2026-12-27',
+    tag: '80 套件里程碑',
     title: '零云端「星云听歌人格档案」年度报告卡片 · 80 大测试套件里程碑',
     highlights: [
       '「? 统计」升级本机年度听歌人格引擎（taste-card.js）：纯设备端推导 4 类听歌人格（深夜星海漫游者 / 单曲循环收藏家 / 全能跨平台猎手 / 液态玻璃策展人）与曲风多元度并支持一键复制分享',

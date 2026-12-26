@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.5.4] - 2026-12-27
+### Interactive Lyric Tap-Sync Studio & Critical LRC/SRT Export + MIDI Singleton Fixes (Batch E Cycle 4)
+- **Interactive Lyric Tap-Sync Studio (`public/js/lyric-syncer.js` + `public/index.html` + `public/js/app.js`, `#btnOpenLyricSyncer` / `#lyricSyncerModal`)**: Added a zero-dependency live lyric timestamping workbench (`⏱ 歌词打轴`) — paste untimed lyrics (or pull current track lyrics), play the track, tap `Space` line-by-line with monotonic timestamp safety, `Backspace` undo, global `±0.15s` nudge, 1-click **应用到 3D 歌词舞台**, or download calibrated `.lrc`.
+- **Critical Runtime Bug Fixes (`public/js/app.js`)**: Caught and fixed 4 latent `ReferenceError` / `TypeError` bugs during code audit — `#btnExportLrc`/`#btnExportSrt` referenced undefined `lyricsEngine.lines` & `lyricOffsets.getOffset` (now `lyrics.lines` & `lyricOffsets.get`), and high-velocity MIDI bursts referenced undefined `kinetic.setPalette` / `lyricsEngine.setPalette` / `triggerSupernovaBurst` (now `applyPalette(pal)` & `particles.triggerBurst`).
+- **Unit & Static Regression Tests**: Added `tests/lyric-syncer.test.mjs` covering timestamp rollovers, monotonic stamping, undo/shift/LRC export, and static regression guards for `app.js` singletons (**210 passing `node:test` tests across 81 suites**).
+
 ## [2.5.3] - 2026-12-27
 ### Zero-Cloud Listening Wrapped Music Persona Card (80 Test Suites Milestone · Batch E Cycle 3)
 - **Zero-Cloud Listening Persona (`public/js/taste-card.js` + `public/js/app.js`, `#insightsModal`)**: Upgraded the local listening insights modal (`?`) with an on-device **星云听歌人格档案** (4 archetypes: `深夜星海漫游者`, `单曲循环收藏家`, `全能跨平台猎手`, `液态玻璃策展人`), diversity index (`0–100`), and 1-click copyable share summary (`#btnCopyPersonaCard`) computed 100% locally with zero telemetry.
