@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.4.4] - 2026-12-27
+### Luminous Liquid Glass Waveform Scrubber, A-B Loop Highlight & Keyboard Accessibility Polish (Batch E Cycle 2)
+- **Liquid Glass Waveform Scrubber (`public/js/waveform-peaks.js` + `public/index.html` + `public/styles.css` + `public/js/app.js`)**: Upgraded the playback progress bar into a recessed Liquid Glass micro-waveform scrubber (`#waveformCanvas`) rendering live played/unplayed gradient bars + glowing A-B loop interval highlights with real PCM peak extraction support and deterministic zero-bandwidth musical phrase envelopes for streams.
+- **Keyboard Accessibility & ARIA Live Audit (`public/styles.css` + `website/styles.css` + `public/index.html`)**: Added luminous `:focus-visible` focus rings across both Player and Website 2.0, `role="slider" tabindex="0" aria-valuenow` semantics on `#progressTrack`, and `role="status" aria-live="polite"` on `#toast`.
+- **Unit Tests**: Added `tests/waveform-a11y.test.mjs` verifying PCM peak extraction, deterministic stream envelopes, and A11y CSS/ARIA guards (**195 passing `node:test` tests across 76 suites**).
+
 ## [2.4.3] - 2026-12-27
 ### Zero-Cloud Local Smart Mood & Time-of-Day Instant Mix Curator (Batch E3)
 - **Local Smart Mix Curator (`public/js/smart-curator.js` + `public/index.html` + `public/js/app.js`, `#smartMixPills`)**: Added 4 one-click zero-cloud smart instant mixes inside `我的` (`🔁 高频循环` / `💎 尘封宝藏` / `🌙 深夜静听` / `🎲 跨库漫游`) computed 100% on-device from the user's favorites, play history, custom playlists, and local FLAC/MP3 vault with automatic cross-source deduplication and artist-interleaved sequencing.

@@ -76,6 +76,7 @@ import {
 } from './export-presets.js';
 import { TrailingSilenceTrimmer } from './silence-trimmer.js';
 import { curateSmartMix } from './smart-curator.js';
+import { synthesizeMusicalWaveform, renderWaveformCanvas } from './waveform-peaks.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -5284,6 +5285,27 @@ function frame(now) {
     const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
     $('progressFill').style.width = `${pct.toFixed(2)}%`;
     $('progressThumb').style.left = `${pct.toFixed(2)}%`;
+    const trackEl = $('progressTrack');
+    if (trackEl) trackEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+    const wfCanvas = $('waveformCanvas');
+    if (wfCanvas) {
+      const wfSeed = track?.uid || track?.id || track?.title || 'aether';
+      if (state.waveformSeed !== wfSeed) {
+        state.waveformSeed = wfSeed;
+        state.waveformPeaks = synthesizeMusicalWaveform(wfSeed, 72);
+      }
+      if (!state.lastWfDrawAt || now - state.lastWfDrawAt > 120) {
+        state.lastWfDrawAt = now;
+        const loopSt = abLoop.getState ? abLoop.getState() : { active: false };
+        renderWaveformCanvas(wfCanvas, state.waveformPeaks, {
+          progress: pct / 100,
+          loopStartRatio: loopSt.active && dur > 0 ? loopSt.a / dur : null,
+          loopEndRatio: loopSt.active && dur > 0 ? loopSt.b / dur : null,
+          accentA: state.coverPalette?.hex?.[0] || '#52dbff',
+          accentB: state.coverPalette?.hex?.[1] || '#9473ff',
+        });
+      }
+    }
 
     if (audio.isPlaying()) pushWallpaperNowPlaying(false);
     if (!IS_STAGE_ONLY_WINDOW && stageSyncBridge.connected) {

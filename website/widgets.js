@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.4.3',
+    version: 'v2.4.4',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '液态玻璃波形进度条（含 A-B 区间高亮）+ 全站键盘无障碍焦点环与 ARIA 语义',
+    highlights: [
+      '底部进度槽升级为嵌入式液态玻璃声波波形条（waveform-peaks.js），实时映射当前主题渐变已播/未播波峰并可视化高亮 A-B 精听循环区间',
+      '播放器与官网全面补齐 :focus-visible 发光焦点环、进度条 slider 语义与 Toast aria-live 播报（195 项自动化测试 / 76 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.4.3',
+    date: '2026-12-27',
+    tag: '智能歌单',
     title: '零云端本机智能情境歌单策展（高频循环/尘封宝藏/深夜静听/跨库漫游）· 75 套件里程碑',
     highlights: [
       '「我的」曲库新增 4 套一键本机智能情境歌单（高频循环 / 尘封宝藏 / 深夜静听 / 跨库漫游），纯设备端聚合收藏、播放历史、自建歌单与本地无损曲库并按歌手打散去重',
