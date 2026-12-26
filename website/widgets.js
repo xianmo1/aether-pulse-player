@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.1.0',
+    date: '2026-12-27',
+    tag: '2.1 里程碑',
+    title: 'Aether Pulse 2.1：15 大星云宇宙（新增莫比乌斯环）+ 官网手机端陀螺仪 + 121 项测试全绿',
+    highlights: [
+      '新增第 15 种 GPU 粒子宇宙「莫比乌斯环」（(3,5) 编织三维结丝带随低频呼吸扭转，播放器快捷键 K / 官网巡游条「莫比乌斯环」），刷新 README 与 V2.1 分享封面',
+      '集齐 15 大粒子宇宙、官网 375/390/430px 手机端自适应降档与陀螺仪流光、Web MIDI 联控、双语 LRC/SRT 导出、低音激励、Slowed/K歌 与双屏副舞台，全项目测试突破 121 项（47 大套件全绿）',
+    ],
+  },
+  {
     version: 'v2.0.9',
     date: '2026-12-27',
-    tag: '最新正式版',
     title: '一键导出双语 .LRC / 剪映 .SRT 字幕（烘焙 ±0.25s 校准偏移）+ 副歌金句智能提炼',
     highlights: [
       '歌词面板新增「导出 LRC」与「导出 SRT」按钮，自动烘焙逐曲手动校准后的 ±0.25s 时间轴偏移与双语译文，直接拖入剪映 / CapCut / Premiere 即可制作歌词大片',

@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.0] - 2026-12-27
+### Milestone Release: 15th GPU Particle Universe — Braided 3D Torus Knot Mobius (莫比乌斯环), 121 Tests & V2.1 Docs Refresh
+- **15th GPU Particle Universe (`public/js/torusknot-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `莫比乌斯环` (`torusknot`, Hotkey `K` in Player & Formation `#11` in Website 2.0): parametric `(p=3, q=5)` braided 3D torus knot with a non-orientable half-twisted Mobius ribbon cross-section expanding in real time with bass & FFT harmonics, integrated into Stage Choreographer buildup pool and AETHER1 scene codes.
+- **V2.1 Ecosystem Milestone Docs & Assets (`README.md` + `website/assets/og-card.png`)**: Refreshed `README.md` documenting all 15 GPU universes, 375/390/430px mobile website overhaul + gyroscope flow, sub-harmonic bass exciter, Web MIDI stage control, Slowed/Vaporwave/Nightcore, Karaoke KTV, calibrated bilingual `.LRC`/`.SRT` export, and regenerated the `1200×630` `V2.1` Open Graph card.
+- **121 Automated Tests Milestone**: Added `tests/torusknot-math.test.mjs` and updated `tests/v2-ecosystem-e2e.test.mjs` to enforce all 15 GPU universes and 11 interactive website formations (**121 passing `node:test` tests across 47 suites**).
+
 ## [2.0.9] - 2026-12-27
 ### Calibrated Bilingual .LRC / .SRT Subtitle Exporter & Poetic Quote Auto-Highlighter
 - **Subtitle Exporter & Quote Scorer (`public/js/lyric-exporter.js` + `app.js`, `#btnExportLrc`, `#btnExportSrt`)**: One-click export of the active song's synced bilingual lyrics to standard `.lrc` or video-editor `.srt` (CapCut / Jianying / Premiere ready) with the user's calibrated `±0.25s` per-track offset baked directly into timestamps, plus automatic poetic chorus quote scoring that filters out lyricist/composer credit lines.

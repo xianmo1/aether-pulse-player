@@ -4758,6 +4758,8 @@ function bindEvents() {
       setPresetUI('lotus');
     } else if (e.key.toLowerCase() === 'x') {
       setPresetUI('lorenz');
+    } else if (e.key.toLowerCase() === 'k') {
+      setPresetUI('torusknot');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

@@ -26,6 +26,7 @@ export const PARTICLE_PRESETS = [
   { id: 'jellyfish', index: 11, name: '深海星母', en: 'SPACE JELLYFISH' },
   { id: 'lotus', index: 12, name: '星海莲台', en: 'CELESTIAL LOTUS' },
   { id: 'lorenz', index: 13, name: '混沌蝶影', en: 'LORENZ CHAOS' },
+  { id: 'torusknot', index: 14, name: '莫比乌斯环', en: 'TORUS KNOT MOBIUS' },
 ];
 
 export const COLOR_THEMES = [
@@ -454,6 +455,24 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
     }
     vec3 p = vec3(lv.x * 0.115, (lv.z - 23.0) * 0.095, lv.y * 0.095);
     p.xz = rot2(t * 0.22) * p.xz;
+    return p;
+  } else if (preset == 14) {
+    // 14: BRAIDED 3D TORUS KNOT MOBIUS — Parametric (p=3, q=5) braided Mobius ribbon pulsing with FFT
+    float theta = r0 * TAU + t * (0.28 + uMid * 0.14);
+    float pt = 3.0 * theta;
+    float qt = 5.0 * theta;
+    float majorR = 1.42 + uBass * 0.18;
+    float minorR = 0.50 + specVal * 0.24 + uBeat * 0.10;
+    float rad = majorR + minorR * cos(qt);
+    vec3 spine = vec3(rad * cos(pt), minorR * sin(qt) * 1.15, rad * sin(pt));
+    vec3 radDir = normalize(vec3(cos(pt), sin(qt) * 0.4, sin(pt)) + vec3(0.001));
+    vec3 upDir = vec3(0.0, 1.0, 0.0);
+    float twist = theta * 1.5 + t * 0.9;
+    float vSpan = (elev * 2.0 - 1.0) * (0.25 + uBass * 0.16 + specVal * 0.12);
+    vec3 ribbon = (radDir * cos(twist) + upDir * sin(twist)) * vSpan;
+    vec3 p = spine + ribbon + vec3(cos(ang), sin(ang), 0.0) * 0.03;
+    p.xz = rot2(t * 0.24) * p.xz;
+    p.yz = rot2(0.36 + sin(t * 0.3) * 0.15) * p.yz;
     return p;
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze

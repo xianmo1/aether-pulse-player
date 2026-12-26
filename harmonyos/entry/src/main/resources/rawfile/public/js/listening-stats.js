@@ -10,6 +10,7 @@ export const KEYBOARD_SHORTCUTS = [
   { key: 'J', label: '深海星母（发光水母伞盖与流光触须）' },
   { key: 'L', label: '星海莲台（三层底鼓绽放玻璃莲瓣）' },
   { key: 'X', label: '混沌蝶影（洛伦兹吸引子 GPU 蝴蝶双翼）' },
+  { key: 'K', label: '莫比乌斯环（(3,5) 编织三维流光结丝带）' },
   { key: 'W / Esc', label: '进入 / 退出一键全屏壁纸模式' },
   { key: 'C', label: '壁纸模式下切换 Apple 锁屏时钟' },
   { key: 'Z', label: '沉浸纯净模式（隐藏四周面板）' },
