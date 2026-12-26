@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.2] - 2026-12-27
+### Cinematic 3D Camera Rig Choreography & Custom Particle Message Sculpting
+- **3D Camera Rig (`public/js/camera-rig.js` + WebGL2 `uCamRig`)**: Added 4 beat-synced damped camera choreography modes (`微风漂移 / 星轨环绕 / 电影推轨 / 鼓点切镜`) directly in Player `#fxRail`.
+- **Custom Particle Starlight Typography**: Users in both the Player (`#customSculptInput`, great for Wallpaper Mode & live streaming!) and Website 2.0 (`#webCustomSculptInput`) can type any Chinese/English text and watch 89,000+ GPU particles sculpt their message in real time.
+- **Unit Tests**: Added `tests/camera-rig.test.mjs` (58 passing `node:test` tests across 21 suites).
+
 ## [1.8.1] - 2026-12-27
 ### Website Custom Photo 3D Point-Cloud Upload, In-Browser 9:16 Recorder & Website CI Guard
 - **Custom Photo Upload / Drag-and-Drop 3D Point Cloud (`website/main.js`)**: Visitors can upload or drop any local image straight onto the website to reconstruct it as an 89K+ true-color 3D RGB particle cloud and automatically extract its 3-color palette across the entire site.

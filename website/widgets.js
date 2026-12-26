@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.8.1',
+    version: 'v1.8.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '3D 电影运镜相机编排 + 自定义粒子星云文字雕塑',
+    highlights: [
+      '新增 CinematicCameraRig 四档电影级 3D 运镜（微风漂移 / 星轨环绕 / 电影推轨 / 鼓点切镜），流畅跟拍粒子宇宙与封面点阵',
+      '播放器侧边栏与官网首屏新增自定义星云文字输入框：输入任意名字或祝福语即刻由 89K+ 星芒实时聚字成形（58 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.8.1',
+    date: '2026-12-27',
     title: '官网支持上传/拖拽任意图片生成 3D 点云 + 网页直录 9:16 歌词短视频',
     highlights: [
       '官网首屏新增「上传图片变 3D 点云」与全屏拖拽支持，自动提取照片三原色重绘整座星云舞台',

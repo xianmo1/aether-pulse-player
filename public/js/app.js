@@ -3277,6 +3277,20 @@ function bindEvents() {
     savePreferencesPatch({ fluidTrails: on });
     showToast(on ? '已开启 GPU 流体拖尾与深度散景分层' : '已切换为直出低耗渲染模式');
   });
+  $('cameraModePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cam-mode]');
+    if (!btn) return;
+    document.querySelectorAll('#cameraModePills [data-cam-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+    particles.setCameraMode(btn.dataset.camMode);
+    showToast(`3D 运镜模式：${btn.textContent}`);
+  });
+  $('customSculptInput')?.addEventListener('input', (e) => {
+    state.customSculptText = String(e.target.value || '').trim();
+    if (state.customSculptText && $('chkLyricSculpt')) {
+      $('chkLyricSculpt').checked = true;
+      particles.setLyricSculptEnabled(true);
+    }
+  });
 
   $('densitySlider').addEventListener('input', (e) => {
     const pct = Number(e.target.value);
@@ -4300,8 +4314,12 @@ function frame(now) {
     const dur = audio.getDuration(track?.duration || 0);
     lyrics.update(dt, cur, metrics);
     if ($('chkLyricSculpt')?.checked) {
-      const snap = lyrics.getActiveSnapshot(cur);
-      particles.updateLyricSculpt(snap?.activeLine?.text || track?.title || '', snap?.progress ?? 0.5);
+      if (state.customSculptText) {
+        particles.updateLyricSculpt(state.customSculptText, 0.5);
+      } else {
+        const snap = lyrics.getActiveSnapshot(cur);
+        particles.updateLyricSculpt(snap?.activeLine?.text || track?.title || '', snap?.progress ?? 0.5);
+      }
     }
 
     $('timeCurrent').textContent = formatTime(cur);

@@ -8,6 +8,7 @@ import {
 import { AcousticTerrainHistory } from './terrain-history.js';
 import { GravityWellBreather } from './gravity-well.js';
 import { PointerGravityField } from './pointer-gravity.js';
+import { CinematicCameraRig } from './camera-rig.js';
 
 export const PARTICLE_PRESETS = [
   { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
@@ -163,6 +164,7 @@ uniform float uSculptDisperse;
 uniform float uGravityPull;
 uniform float uGravityRecoil;
 uniform float uGravitySwirl;
+uniform vec3 uCamRig;
 uniform sampler2D uTerrainTex;
 uniform float uSpectrum[64];
 uniform vec4 uBursts[6];
@@ -421,11 +423,9 @@ void main() {
   pos *= radialSwell;
   pos += fluidCurl(pos * 1.3, uTime * 1.0) * (uSnare * 0.08 + smoothKick * 0.06);
 
-  // Smooth camera drift
-  float camYaw = sin(uTime * 0.13) * 0.22 + (uMouse.x - 0.5) * 0.44 * uMouseActive;
-  float camPitch = cos(uTime * 0.10) * 0.13 + (uMouse.y - 0.5) * 0.30 * uMouseActive;
-  pos.xz = rot2(camYaw) * pos.xz;
-  pos.yz = rot2(camPitch) * pos.yz;
+  // v1.8.2 Cinematic 3D Camera Rig (Drift / Orbit / Dolly / Beat Snap)
+  pos.xz = rot2(uCamRig.x) * pos.xz;
+  pos.yz = rot2(uCamRig.y) * pos.yz;
 
   // v1.7.1 Lyric Chinese Contour Particle Sculpting (Gather -> Luminous Hold -> Stardust Disperse)
   float isSculpted = step(0.5, aMorphTarget.w) * uSculptStrength;
@@ -484,7 +484,7 @@ void main() {
   // Portrait-aware perspective framing + 3-Tier Volumetric Depth Layering (Foreground Bokeh / Mid Starlight / Far Dust)
   float aspect = uResolution.x / max(uResolution.y, 1.0);
   float portrait = clamp((1.0 - aspect) / 0.56, 0.0, 1.0);
-  float camZ = (4.32 + portrait * 1.25) - uBass * 0.24 - uGravityRecoil * 0.28;
+  float camZ = (4.32 + portrait * 1.25 + uCamRig.z) - uBass * 0.16 - uGravityRecoil * 0.22;
   float zDist = max(0.35, camZ - pos.z);
   float bokehFactor = smoothstep(2.45, 1.45, zDist) * (1.0 - isSculpted) * (1.0 - cloudBlend);
   float farDust = smoothstep(4.8, 6.6, zDist);
@@ -629,6 +629,7 @@ export class WebGLParticleEngine {
 
     this.mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: 0 };
     this.pointerField = new PointerGravityField();
+    this.cameraRig = new CinematicCameraRig({ mode: 'drift' });
     this.bursts = Array.from({ length: 6 }, () => ({ x: 0, y: 0, age: -1, intensity: 0 }));
     this.burstCursor = 0;
 
@@ -815,6 +816,7 @@ export class WebGLParticleEngine {
       gravityPull: gl.getUniformLocation(this.particleProg, 'uGravityPull'),
       gravityRecoil: gl.getUniformLocation(this.particleProg, 'uGravityRecoil'),
       gravitySwirl: gl.getUniformLocation(this.particleProg, 'uGravitySwirl'),
+      camRig: gl.getUniformLocation(this.particleProg, 'uCamRig'),
       terrainTex: gl.getUniformLocation(this.particleProg, 'uTerrainTex'),
       spectrum: gl.getUniformLocation(this.particleProg, 'uSpectrum[0]'),
       bursts: gl.getUniformLocation(this.particleProg, 'uBursts[0]'),
@@ -928,6 +930,10 @@ export class WebGLParticleEngine {
 
   setPalette(a, b, c) {
     this.targetPalette = { a: [...a], b: [...b], c: [...c] };
+  }
+
+  setCameraMode(modeId) {
+    return this.cameraRig.setMode(modeId);
   }
 
   setPointer(normX, normY, active = true) {
@@ -1081,6 +1087,15 @@ export class WebGLParticleEngine {
       beatPulse: this.smoothBeat,
       energy,
     });
+    const cam = this.cameraRig.step(safeDt, {
+      beat: Boolean(audio?.beat),
+      beatPulse: this.smoothBeat,
+      bass,
+      energy,
+      mouseX: pf.x,
+      mouseY: pf.y,
+      mouseActive: pf.active,
+    });
 
     const useTrails = Boolean(this.fluidTrailsEnabled && this.trailReady && this.trailProg);
 
@@ -1137,6 +1152,7 @@ export class WebGLParticleEngine {
       gl.uniform1f(this.uParticle.gravityPull, gw.pull);
       gl.uniform1f(this.uParticle.gravityRecoil, gw.recoil);
       gl.uniform1f(this.uParticle.gravitySwirl, gw.swirlBoost);
+      if (this.uParticle.camRig) gl.uniform3f(this.uParticle.camRig, cam.yaw, cam.pitch, cam.zoomOffset);
       if (this.uParticle.terrainTex) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);

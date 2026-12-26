@@ -114,7 +114,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.8.1</span>
+        <span id="updateBtnLabel">v1.8.2</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -190,6 +190,16 @@
         <label class="mini-check"><input type="checkbox" id="chkHorizon" checked /><span>声波</span></label>
         <label class="mini-check" title="粒子实时聚成当前歌词汉字轮廓并在换句时散开"><input type="checkbox" id="chkLyricSculpt" checked /><span>词形</span></label>
         <label class="mini-check" title="开启 WebGL2 GPU 流体运动拖尾与柔焦前景散景"><input type="checkbox" id="chkFluidTrails" checked /><span>拖尾</span></label>
+      </div>
+      <div class="rail-label" style="margin-top:8px;"><span>3D 运镜</span></div>
+      <div class="perf-tier-row" id="cameraModePills">
+        <button type="button" class="fx-pill active" data-cam-mode="drift">漂移</button>
+        <button type="button" class="fx-pill" data-cam-mode="orbit">环绕</button>
+        <button type="button" class="fx-pill" data-cam-mode="dolly">推轨</button>
+        <button type="button" class="fx-pill" data-cam-mode="beat_snap">切镜</button>
+      </div>
+      <div style="margin-top:7px;">
+        <input type="text" id="customSculptInput" maxlength="16" class="rail-select" style="width:100%;" placeholder="自定义粒子星云文字（留空随歌词）" />
       </div>
     </div>
 
@@ -965,7 +975,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.8.1</strong>
+          <strong id="updCurrentVer">v1.8.2</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1011,7 +1021,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.8.1) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.8.2) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>
