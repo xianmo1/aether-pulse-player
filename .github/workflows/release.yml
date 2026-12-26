@@ -212,31 +212,13 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 9:16 歌词短视频导出 · 壁纸模式 · 分享卡片 · 本地每日推荐
+          name: Aether Pulse ${{ github.ref_name }} — 粒子歌词成形（汉字轮廓聚集与星尘散开）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 让好看被看见：创作工坊 · 壁纸屏保 · 本地留存闭环
+            ### Aether Pulse ${{ github.ref_name }} — 粒子歌词成形
 
-            #### 一、视觉产品化三大核心功能（P0）
-            - **9:16 歌词短视频一键导出（创作分享工坊）**：将 WebGL2 星芒粒子、动态专辑封面、逐字浮动歌词与 WebAudio 实况音轨实时合成为 15–30 秒竖屏短视频（`720×1280` / `1080×1920`、`30fps`、体积 `< 50 MB`、歌词同步误差 `< 100 ms`），支持 MP4/WebM 输出与开关水印，可直接分享至抖音 / B站 / 小红书。
-            - **一键壁纸 / 屏保模式**：顶栏按钮、系统托盘或快捷键 `W` 毫秒级进入/退出全屏纯净粒子与浮动歌词舞台（`Esc` 退出）；自动启用低功耗帧率限频（`30fps` / 省电 `24fps`）与系统休眠/锁屏暂停恢复机制，长期挂机不崩溃、不烧卡。
-            - **液态玻璃分享卡片（PNG）**：一键生成 `1080×1520` 液态玻璃歌词海报（封面 + 可编辑金句 + 官方 Release 扫码二维码），完整支持 **实时预览 / 保存 PNG / 一键复制到剪贴板**。
-
-            #### 二、本地优先留存能力与透明度（P1）
-            - **本地每日推荐 / 私人 FM**：完全基于本机播放历史、红心收藏、自建歌单与本地曲库在设备端生成每日推荐与一键私人 FM 连播（零账号、零云端上报）。
-            - **标准歌单导入导出（`.m3u` / `.m3u8` / `.json`）**：支持与 VLC / Foobar2000 等播放器双向互通导出/导入（严禁包含任何平台凭据）。
-            - **默认关闭的脱敏崩溃诊断**：侧边视觉面板提供显式开关（默认关闭，绝不静默上报）；主动开启后自动脱敏本机路径与 Cookie/Token，仅在用户主动点击时打开预填 GitHub Issue 页面。
-            - **自动化测试持续深化**：`node:test` 单元测试从 25 项扩展至 **38 项（13 大测试套件）**，`README.md` 首屏新增 9:16 动画预览 GIF。
-
-            ### 各平台支持分级与下载说明
-            **主力维护端（每版完整回归验证）**：
-            - **Windows x64**：`Aether-Pulse-Setup-1.7.0.exe`（安装版）或 `Aether-Pulse-Portable-1.7.0.exe`（便携版）。开源未购置商业代码签名证书，SmartScreen 提示点「更多信息 → 仍要运行」即可。
-            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：`Aether-Pulse-Android-HarmonyOS-1.7.0.apk`（延续 v1.6.0 固定持久化签名密钥，可从 v1.6.0 无损覆盖升级）。
-
-            **社区实验档（CI 持续自动构建）**：
-            - **Linux x64**：`Aether-Pulse-1.7.0-linux-x86_64.AppImage`（赋予执行权限 `chmod +x` 后直接运行）。
-            - **iOS / iPadOS**：`Aether-Pulse-iOS-1.7.0-unsigned.ipa`（通过 SideStore / AltStore / Sideloadly / TrollStore 侧载或同 ID 覆盖更新）。
-            - **macOS**：M1–M4 下载 `Aether-Pulse-1.7.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.7.0-mac-x64.dmg`（未公证需执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
-            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：`Aether-Pulse-HarmonyOS-NEXT-Project-1.7.0.zip`（DevEco Studio 源码工程）。
-            - **完整性校验清单**：`SHA256SUMS.txt`（内置全部产物的官方 SHA-256 摘要）。
+            - **粒子歌词成形（WebGL2 GPU）**：基于黄金比例均匀笔划采样（`particle-morph-sampler.js`）与动态 GPU 顶点形态缓冲，当前演唱的中文/英文歌词实时由星芒粒子汇聚成形、随底鼓柔和呼吸，并在换句前爆发为星尘散回宇宙。
+            - **播放器与官网双端同步**：桌面/移动端侧边视觉面板与官网首屏舞台均支持一键切换「词形」开关。
+            - **完整继承 v1.7.0 全量特性**：9:16 歌词短视频导出、壁纸模式、分享卡片 PNG、本地每日推荐/FM、M3U8/JSON 歌单互转、离线缓存、128 位局域网同步与持久化 Android 签名；自动化测试扩充至 **41 项**。
+            - **完整性校验清单**：`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
           files: release-assets/*

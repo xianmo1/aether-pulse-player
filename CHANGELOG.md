@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.7.1] - 2026-12-27
+### Particle Lyric Chinese Contour Sculpting (粒子歌词成形)
+- **GPU Lyric Contour Sculpting (`public/js/particle-morph-sampler.js` + `public/js/particle-engine.js`)**: Added deterministic golden-ratio glyph pixel-mask sampling (`sampleMaskPoints`, `sampleLyricTextToBuffer`) and a dedicated WebGL2 morph target attribute (`aMorphTarget`) so 32–34% of live starlight particles smoothly gather into the crisp Chinese/Latin contour of the active lyric line (`0.0–0.22`), shimmer with kick beats during hold (`0.22–0.80`), and burst outward into cosmic stardust (`0.80–1.00`) right before forming the next line.
+- **Player & Website 2.0 Integration**: Added `词形` live toggle (`#chkLyricSculpt` in Player `#fxRail` and `#btnToggleLyricSculpt` in Website 2.0 Hero Stage) synced in real time with active karaoke line progress.
+- **Unit Tests**: Added `tests/particle-morph-sampler.test.mjs` (41 total passing `node:test` tests).
+
 ## [1.7.0] - 2026-12-26
 ### Visual Productization, Local Daily FM & Standardized Playlist I/O
 - **9:16 Vertical Lyric Video Exporter (`public/js/visual-studio.js`) (P0)**: Real-time compositor combining WebGL2 particles, recessed dynamic album cover, synced 3D karaoke floating lyrics (`LyricsEngine.getActiveSnapshot`), and live WebAudio stream (`AudioEngine.getRecordableAudioStream`) into shareable 15–30s vertical `720×1280` / `1080×1920` MP4/WebM videos (`< 50 MB`, `< 100 ms` lyric sync, toggleable watermark).

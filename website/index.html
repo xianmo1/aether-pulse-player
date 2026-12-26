@@ -12,7 +12,7 @@
   <!-- Open Graph / WeChat / Bilibili / Discord Share Card -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Aether Pulse · 星云律动音乐播放器" />
-  <meta property="og:title" content="Aether Pulse（星云律动）v1.7.0 — 免费开源液态玻璃 89K 粒子音乐播放器" />
+  <meta property="og:title" content="Aether Pulse（星云律动）v1.7.1 — 免费开源液态玻璃 89K 粒子音乐播放器" />
   <meta property="og:description" content="打开即试玩：89K+ 实时粒子星云、Apple 液态玻璃、3D 逐字浮动歌词、9:16 歌词短视频导出与全 6 端免费开源下载。" />
   <meta property="og:url" content="https://xianmo1.github.io/aether-pulse-player/" />
   <meta property="og:image" content="https://xianmo1.github.io/aether-pulse-player/assets/og-card.png" />
@@ -22,7 +22,7 @@
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Aether Pulse（星云律动）v1.7.0 — 液态玻璃 89K 粒子全平台音乐播放器" />
+  <meta name="twitter:title" content="Aether Pulse（星云律动）v1.7.1 — 液态玻璃 89K 粒子全平台音乐播放器" />
   <meta name="twitter:description" content="89K+ GPU 星芒粒子 · Apple 液态玻璃 · 9:16 歌词短视频导出 · 壁纸模式 · 全 6 端 MIT 开源免费。" />
   <meta name="twitter:image" content="https://xianmo1.github.io/aether-pulse-player/assets/og-card.png" />
 
@@ -36,7 +36,7 @@
     "applicationCategory": "MultimediaApplication",
     "applicationSubCategory": "Music Player",
     "operatingSystem": "Windows, macOS, Linux, Android, iOS, HarmonyOS",
-    "softwareVersion": "1.7.0",
+    "softwareVersion": "1.7.1",
     "license": "https://opensource.org/licenses/MIT",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
@@ -49,7 +49,7 @@
 
   <link rel="icon" type="image/png" href="./assets/app-icon.png" />
   <link rel="apple-touch-icon" href="./assets/app-icon.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.7.1" />
 </head>
 <body>
   <!-- Fixed Fullscreen 89,000+ Real WebGL2 GPU Particle Universe Canvas -->
@@ -64,7 +64,7 @@
         <img src="./assets/app-icon.png" alt="Aether Pulse Logo" class="nav-logo" />
         <div class="nav-brand-copy">
           <span class="nav-title">AETHER PULSE</span>
-          <span class="nav-sub">星云律动 · <em id="navVersion">v1.7.0</em></span>
+          <span class="nav-sub">星云律动 · <em id="navVersion">v1.7.1</em></span>
         </div>
       </a>
 
@@ -166,6 +166,7 @@
               <button type="button" class="mini-chip" data-glass="clear">清透</button>
               <button type="button" class="mini-chip active" data-glass="balanced">标准</button>
               <button type="button" class="mini-chip" data-glass="tinted">雾面</button>
+              <button type="button" class="mini-chip active" id="btnToggleLyricSculpt" title="粒子聚成当前歌词汉字轮廓并在换句时散开">粒子词形</button>
             </div>
             <button type="button" class="btn-primary dock-download-btn" id="heroBringHomeBtn">
               <span>⬇</span>
@@ -225,7 +226,7 @@
         <div class="cruise-visual glass-surface">
           <div class="mac-frame-bar">
             <i class="tl-r"></i><i class="tl-y"></i><i class="tl-g"></i>
-            <span>Aether Pulse v1.7.0 · Desktop</span>
+            <span>Aether Pulse v1.7.1 · Desktop</span>
           </div>
           <img src="./assets/preview-desktop.png?v=1.2.4" alt="Aether Pulse 桌面端液态玻璃界面" loading="lazy" />
         </div>
@@ -315,20 +316,20 @@
     </section>
 
     <!-- ================================================================
-         9. 用户作品墙 (v1.7.0 9:16 LYRIC VIDEO WATERFALL SHOWCASE WALL)
+         9. 用户作品墙 (v1.7.1 9:16 LYRIC VIDEO WATERFALL SHOWCASE WALL)
          ================================================================ -->
     <section class="section container" id="videoWall" aria-label="v1.7 歌词短视频作品墙">
       <div class="section-head">
-        <span class="eyebrow">v1.7.0 VISUAL STUDIO · 竖屏歌词短视频作品墙</span>
+        <span class="eyebrow">v1.7.1 VISUAL STUDIO · 竖屏歌词短视频作品墙</span>
         <h2>把你正在听的那句歌词，一键做成大片</h2>
-        <p>v1.7.0 内置 9:16 竖屏歌词视频导出（720p/1080p、30fps、含实况音轨、可关水印）与 1080×1520 液态玻璃分享卡片 PNG。点击任意作品即可将同款配色加载到本页主舞台。</p>
+        <p>v1.7.1 内置 9:16 竖屏歌词视频导出（720p/1080p、30fps、含实况音轨、可关水印）与 1080×1520 液态玻璃分享卡片 PNG。点击任意作品即可将同款配色加载到本页主舞台。</p>
       </div>
 
       <div class="video-wall-grid" id="videoWallGrid">
-        <!-- Card 1: Real exported v1.7.0 animated 9:16 GIF -->
+        <!-- Card 1: Real exported v1.7.1 animated 9:16 GIF -->
         <article class="wall-card wall-card-featured glass-surface" data-world-index="0">
           <div class="wall-stage">
-            <img src="./assets/preview-lyric-video.gif" alt="Aether Pulse v1.7.0 实机导出 9:16 歌词短视频预览" loading="lazy" />
+            <img src="./assets/preview-lyric-video.gif" alt="Aether Pulse v1.7.1 实机导出 9:16 歌词短视频预览" loading="lazy" />
             <span class="wall-pill">v1.7 实机渲染 · 9:16</span>
             <span class="wall-live-tag">GIF 演示</span>
           </div>
@@ -348,7 +349,7 @@
          ================================================================ -->
     <section class="section container" id="download" aria-label="全平台加速下载中心">
       <div class="section-head">
-        <span class="eyebrow">ONE-CLICK INSTALL · <span id="dlVersionTag">v1.7.0</span> · MIT 免费开源</span>
+        <span class="eyebrow">ONE-CLICK INSTALL · <span id="dlVersionTag">v1.7.1</span> · MIT 免费开源</span>
         <h2>把这个声场带回家</h2>
         <p id="osDetectHint">已自动识别你的设备，点下按钮即可开启国内加速下载与星轨仪式。</p>
       </div>
@@ -376,20 +377,20 @@
       <div class="primary-dl-card glass-surface" id="primaryDlCard">
         <div class="primary-dl-info">
           <div class="primary-os-badge" id="primaryOsBadge">为你推荐 · Windows x64 主力端</div>
-          <h3 id="primaryOsTitle">Aether Pulse v1.7.0 — Windows x64 安装版</h3>
+          <h3 id="primaryOsTitle">Aether Pulse v1.7.1 — Windows x64 安装版</h3>
           <p id="primaryOsDesc">完整包含 9:16 歌词短视频导出、一键壁纸模式、分享卡片 PNG、离线缓存、本地曲库、DPAPI 凭据加密与 SHA-256 校验自动更新。</p>
           <div class="primary-meta-row">
             <span id="primaryAssetSize">约 122.8 MB</span>
             <span>·</span>
             <code id="primaryAssetSha">SHA-256: 44f4e9381d92119f…</code>
             <span>·</span>
-            <a id="shaSumsLink" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/SHA256SUMS.txt" target="_blank" rel="noopener">完整 SHA256SUMS.txt ↗</a>
+            <a id="shaSumsLink" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.1/SHA256SUMS.txt" target="_blank" rel="noopener">完整 SHA256SUMS.txt ↗</a>
           </div>
         </div>
         <div class="primary-dl-actions">
           <button type="button" class="btn-primary btn-xl" id="btnPrimaryDownload">
             <span>⬇</span>
-            <span id="primaryDownloadBtnText">立即下载 Windows 安装版 (v1.7.0)</span>
+            <span id="primaryDownloadBtnText">立即下载 Windows 安装版 (v1.7.1)</span>
           </button>
           <button type="button" class="btn-glass" id="btnSecondaryDownload" hidden>下载绿色便携版</button>
         </div>
@@ -499,9 +500,9 @@
             <div class="cli-helper-row">
               <div>
                 <strong>Linux AppImage 赋予权限并运行</strong>
-                <code>chmod +x Aether-Pulse-1.7.0-linux-x86_64.AppImage &amp;&amp; ./Aether-Pulse-1.7.0-linux-x86_64.AppImage</code>
+                <code>chmod +x Aether-Pulse-1.7.1-linux-x86_64.AppImage &amp;&amp; ./Aether-Pulse-1.7.1-linux-x86_64.AppImage</code>
               </div>
-              <button type="button" class="mini-chip copy-cmd-btn" data-copy="chmod +x Aether-Pulse-1.7.0-linux-x86_64.AppImage && ./Aether-Pulse-1.7.0-linux-x86_64.AppImage">复制</button>
+              <button type="button" class="mini-chip copy-cmd-btn" data-copy="chmod +x Aether-Pulse-1.7.1-linux-x86_64.AppImage && ./Aether-Pulse-1.7.1-linux-x86_64.AppImage">复制</button>
             </div>
           </div>
         </div>
@@ -546,7 +547,7 @@
       <button type="button" class="ceremony-close" id="btnCloseCeremony" aria-label="关闭">✕</button>
       <canvas id="ceremonyCanvas" width="680" height="340"></canvas>
       <div class="ceremony-copy">
-        <h3 id="ceremonyTitle">星轨启程 · Aether Pulse v1.7.0</h3>
+        <h3 id="ceremonyTitle">星轨启程 · Aether Pulse v1.7.1</h3>
         <p id="ceremonySub">正在为您拉起官方下载...</p>
         <div class="ceremony-meta">
           <code id="ceremonySha">SHA-256 核验就绪</code>
@@ -559,6 +560,6 @@
 
   <div id="siteToast" class="site-toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./main.js?v=1.7.0"></script>
+  <script type="module" src="./main.js?v=1.7.1"></script>
 </body>
 </html>

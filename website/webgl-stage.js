@@ -112,6 +112,7 @@ precision highp float;
 
 layout(location = 0) in vec4 aSeed;   // r0, ang, elev, layer
 layout(location = 1) in vec2 aExtra;  // sizeSeed, phase
+layout(location = 2) in vec4 aMorphTarget; // xyz = Chinese lyric contour / point cloud, w = active flag
 
 uniform vec2 uRes;
 uniform float uTime;
@@ -128,6 +129,8 @@ uniform vec2 uMouseVel;   // cursor velocity for vortex swirl
 uniform float uMouseOn;
 uniform float uDwell;     // 0..1 hover dwell -> orbit ring
 uniform float uSeason;    // 0 none, 1 snow, 2 lantern, 3 sakura
+uniform float uSculptStrength;
+uniform float uSculptDisperse;
 uniform vec4 uBursts[6];  // ndcX, ndcY, age, strength
 uniform float uSpectrum[32];
 
@@ -273,6 +276,16 @@ void main() {
   float m = smoothstep(0.0, 1.0, uMorph);
   vec3 pos = mix(pA, pB, m);
 
+  // v1.7.1 Lyric Chinese Contour Particle Sculpting (Gather -> Hold -> Stardust Scatter)
+  float isSculpted = step(0.5, aMorphTarget.w) * uSculptStrength;
+  if (aMorphTarget.w > 0.5 && (uSculptStrength > 0.005 || uSculptDisperse > 0.005)) {
+    vec3 targetPos = aMorphTarget.xyz;
+    targetPos.z += sin(uTime * 2.4 + aSeed.y * 4.0) * 0.04 + uBeat * 0.08;
+    vec3 burstDir = normalize(vec3(targetPos.x, targetPos.y - 0.3, aSeed.z - 0.5) + vec3(0.001));
+    vec3 dispersed = targetPos + burstDir * (1.35 * uSculptDisperse) + vec3(sin(uTime + aExtra.y * 6.0), cos(uTime + aSeed.y), 0.0) * (0.45 * uSculptDisperse);
+    pos = mix(pos, dispersed, clamp(uSculptStrength, 0.0, 1.0));
+  }
+
   // Subtle seasonal layer on the top 10% of particles (snow / festival lantern / sakura drift)
   float isSeasonal = step(0.90, aSeed.w) * step(0.5, uSeason);
   if (isSeasonal > 0.5) {
@@ -338,8 +351,8 @@ void main() {
 
   vColorMix = clamp(aSeed.w * 0.85 + specVal * 0.35 + burstFlash * 0.5, 0.0, 1.0);
   vDepth = clamp((pos.z + 2.2) / 4.4, 0.15, 1.0);
-  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45) * (0.75 + 0.25 * aExtra.x);
-  vSpark = step(0.93, aExtra.x) + burstFlash * 0.7;
+  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45 + isSculpted * 0.42) * (0.75 + 0.25 * aExtra.x);
+  vSpark = step(0.93, aExtra.x) + burstFlash * 0.7 + isSculpted * 0.35;
 }
 `;
 
@@ -496,6 +509,16 @@ export class WebGLStageEngine {
     this.burstFlat = new Float32Array(24);
     this.spectrum32 = new Float32Array(32);
 
+    this.lyricSculptEnabled = true;
+    this.sculptTextKey = '';
+    this.sculptHasData = false;
+    this.sculptStrength = 0;
+    this.sculptTargetStrength = 0;
+    this.sculptDisperse = 0;
+    this.sculptTargetDisperse = 0;
+    this.morphTargetData = new Float32Array(this.particleCount * 4);
+    this._sculptCanvas = null;
+
     this.ready = false;
     this.fallback2d = null;
     this._initGL();
@@ -572,6 +595,12 @@ export class WebGLStageEngine {
       gl.bufferData(gl.ARRAY_BUFFER, extras, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(1);
       gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+
+      this.morphTargetBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.morphTargetBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.morphTargetData, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
       gl.bindVertexArray(null);
 
       this.uNeb = {
@@ -606,6 +635,8 @@ export class WebGLStageEngine {
         mouseOn: gl.getUniformLocation(this.partProg, 'uMouseOn'),
         dwell: gl.getUniformLocation(this.partProg, 'uDwell'),
         season: gl.getUniformLocation(this.partProg, 'uSeason'),
+        sculptStrength: gl.getUniformLocation(this.partProg, 'uSculptStrength'),
+        sculptDisperse: gl.getUniformLocation(this.partProg, 'uSculptDisperse'),
         bursts: gl.getUniformLocation(this.partProg, 'uBursts[0]'),
         spec: gl.getUniformLocation(this.partProg, 'uSpectrum[0]'),
         colA: gl.getUniformLocation(this.partProg, 'uColorA'),
@@ -699,6 +730,92 @@ export class WebGLStageEngine {
     const ndcY = 1 - (clientY / Math.max(1, window.innerHeight)) * 2;
     this.bursts[this.burstIdx] = { x: ndcX, y: ndcY, age: 0, strength };
     this.burstIdx = (this.burstIdx + 1) % this.bursts.length;
+  }
+
+  setLyricSculptEnabled(flag) {
+    this.lyricSculptEnabled = Boolean(flag);
+    if (!this.lyricSculptEnabled) {
+      this.sculptTargetStrength = 0;
+      this.sculptTargetDisperse = 0;
+    }
+  }
+
+  updateLyricSculpt(text, lineProgress = 0.5) {
+    if (!this.lyricSculptEnabled) {
+      this.sculptTargetStrength = 0;
+      this.sculptTargetDisperse = 0;
+      return;
+    }
+    const clean = String(text || '').trim().slice(0, 14);
+    if (!clean) {
+      this.sculptTargetStrength = 0;
+      this.sculptTargetDisperse = 0;
+      return;
+    }
+    if (clean !== this.sculptTextKey && typeof document !== 'undefined') {
+      this.sculptTextKey = clean;
+      const W = 640, H = 160;
+      if (!this._sculptCanvas) {
+        this._sculptCanvas = document.createElement('canvas');
+        this._sculptCanvas.width = W;
+        this._sculptCanvas.height = H;
+      }
+      const ctx = this._sculptCanvas.getContext('2d', { willReadFrequently: true });
+      ctx.clearRect(0, 0, W, H);
+      const len = Array.from(clean).length;
+      const fs = Math.max(38, Math.min(82, Math.floor((W * 0.88) / Math.max(4, len * 0.98))));
+      ctx.font = `800 ${fs}px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(clean, W / 2, H / 2, W * 0.92);
+      const data = ctx.getImageData(0, 0, W, H).data;
+      const hits = [];
+      for (let y = 0; y < H; y += 2) {
+        for (let x = 0; x < W; x += 2) {
+          if (data[(y * W + x) * 4 + 3] >= 84) hits.push(x, y);
+        }
+      }
+      const out = this.morphTargetData;
+      out.fill(0);
+      const hitCount = hits.length >> 1;
+      this.sculptHasData = hitCount > 0;
+      if (hitCount > 0) {
+        const sculptCount = Math.floor(this.particleCount * 0.32);
+        const golden = 0.61803398875;
+        for (let i = 0; i < sculptCount; i++) {
+          const pick = Math.floor(((i * golden) % 1) * hitCount);
+          const px = hits[pick * 2];
+          const py = hits[pick * 2 + 1];
+          const off = i * 4;
+          out[off + 0] = ((px - W * 0.5) / (W * 0.5)) * 2.45;
+          out[off + 1] = ((H * 0.5 - py) / (H * 0.5)) * 0.64 + 0.58;
+          out[off + 2] = 0.45 + ((i % 11) - 5) * 0.015;
+          out[off + 3] = 1.0;
+        }
+      }
+      if (this.ready && this.gl && !this.gl.isContextLost() && this.morphTargetBuf) {
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.morphTargetBuf);
+        this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, out);
+      }
+      this.sculptStrength = Math.min(this.sculptStrength, 0.14);
+      this.sculptDisperse = 0;
+    }
+    if (!this.sculptHasData) return;
+    const p = Math.max(0, Math.min(1, Number(lineProgress) || 0));
+    if (p < 0.22) {
+      const t = p / 0.22;
+      this.sculptTargetStrength = 1 - Math.pow(1 - t, 3);
+      this.sculptTargetDisperse = 0;
+    } else if (p <= 0.80) {
+      this.sculptTargetStrength = 1.0;
+      this.sculptTargetDisperse = 0;
+    } else {
+      const t = (p - 0.80) / 0.20;
+      const ease = t * t * (3 - 2 * t);
+      this.sculptTargetStrength = Math.max(0, 1 - ease * 0.92);
+      this.sculptTargetDisperse = ease;
+    }
   }
 
   render(dt, audio = {}) {
@@ -799,7 +916,13 @@ export class WebGLStageEngine {
     gl.uniform2f(this.uPart.mouseVel, this.mouse.vx, this.mouse.vy);
     gl.uniform1f(this.uPart.mouseOn, this.mouse.active);
     gl.uniform1f(this.uPart.dwell, this.mouse.dwell);
+    const sLerp = Math.min(1, safeDt * 6.0);
+    this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
+    this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
+
     gl.uniform1f(this.uPart.season, this.season);
+    gl.uniform1f(this.uPart.sculptStrength, this.sculptStrength);
+    gl.uniform1f(this.uPart.sculptDisperse, this.sculptDisperse);
     gl.uniform4fv(this.uPart.bursts, this.burstFlat);
     gl.uniform1fv(this.uPart.spec, this.spectrum32);
     gl.uniform3fv(this.uPart.colA, this.palette.a);

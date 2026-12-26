@@ -1,5 +1,6 @@
 // Aether Pulse — WebGL2 120,000+ Silky Liquid-Flow GPU Particle & Iridescent Glass Caustics Engine
 // Zero harsh flicker / zero strobe: smooth hydrodynamic bass ripples & luminous silk flow
+import { computeLyricMorphPhase, sampleLyricTextToBuffer } from './particle-morph-sampler.js';
 
 export const PARTICLE_PRESETS = [
   { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
@@ -127,6 +128,7 @@ precision highp float;
 
 layout(location = 0) in vec4 aSeed;
 layout(location = 1) in vec2 aExtra;
+layout(location = 2) in vec4 aMorphTarget;
 
 uniform vec2 uResolution;
 uniform float uTime;
@@ -142,6 +144,8 @@ uniform float uMorph;
 uniform vec2 uMouse;
 uniform float uMouseActive;
 uniform float uDensityScale;
+uniform float uSculptStrength;
+uniform float uSculptDisperse;
 uniform float uSpectrum[64];
 uniform vec4 uBursts[6];
 
@@ -352,6 +356,18 @@ void main() {
   pos.xz = rot2(camYaw) * pos.xz;
   pos.yz = rot2(camPitch) * pos.yz;
 
+  // v1.7.1 Lyric Chinese Contour Particle Sculpting (Gather -> Luminous Hold -> Stardust Disperse)
+  float isSculpted = step(0.5, aMorphTarget.w) * uSculptStrength;
+  if (aMorphTarget.w > 0.5 && (uSculptStrength > 0.005 || uSculptDisperse > 0.005)) {
+    vec3 targetPos = aMorphTarget.xyz;
+    // Gentle crystalline shimmer along lyric strokes
+    targetPos.z += sin(uTime * 2.2 + aSeed.y * 4.0) * 0.045 + smoothKick * 0.09;
+    // Explosive stardust dispersion outward when the lyric line finishes
+    vec3 burstDir = normalize(vec3(targetPos.x, targetPos.y - 0.35, aSeed.z - 0.5) + vec3(0.001));
+    vec3 dispersed = targetPos + (burstDir * 1.45 + fluidCurl(targetPos * 1.8, uTime) * 0.85) * uSculptDisperse;
+    pos = mix(pos, dispersed, clamp(uSculptStrength, 0.0, 1.0));
+  }
+
   // Silky 3D pointer liquid vortex
   if (uMouseActive > 0.01) {
     vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
@@ -399,10 +415,10 @@ void main() {
 
   vColorMix = fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25);
   // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
-  vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30;
+  vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30 + isSculpted * 0.42;
   vDepth = clamp(1.0 - (zDist - 1.2) / 6.2, 0.20, 1.0);
-  vPetal = sakuraBlend * step(0.88, aSeed.w);
-  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55) * vDepth, 0.06, 0.96);
+  vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted);
+  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46) * vDepth, 0.06, 0.98);
 }
 `;
 
@@ -522,6 +538,16 @@ export class WebGLParticleEngine {
     this.ready = false;
     this.contextLost = false;
 
+    // v1.7.1 Lyric Contour Sculpting state
+    this.lyricSculptEnabled = false;
+    this.sculptTextKey = '';
+    this.sculptHasData = false;
+    this.sculptStrength = 0;
+    this.sculptTargetStrength = 0;
+    this.sculptDisperse = 0;
+    this.sculptTargetDisperse = 0;
+    this.morphTargetData = new Float32Array(maxParticles * 4);
+
     if (this.canvas) {
       this.canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault();
@@ -578,6 +604,12 @@ export class WebGLParticleEngine {
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
 
+    this.morphTargetBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.morphTargetBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, this.morphTargetData, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
+
     gl.bindVertexArray(null);
 
     this.uNebula = {
@@ -609,6 +641,8 @@ export class WebGLParticleEngine {
       mouse: gl.getUniformLocation(this.particleProg, 'uMouse'),
       mouseActive: gl.getUniformLocation(this.particleProg, 'uMouseActive'),
       densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
+      sculptStrength: gl.getUniformLocation(this.particleProg, 'uSculptStrength'),
+      sculptDisperse: gl.getUniformLocation(this.particleProg, 'uSculptDisperse'),
       spectrum: gl.getUniformLocation(this.particleProg, 'uSpectrum[0]'),
       bursts: gl.getUniformLocation(this.particleProg, 'uBursts[0]'),
       colorA: gl.getUniformLocation(this.particleProg, 'uColorA'),
@@ -684,6 +718,54 @@ export class WebGLParticleEngine {
   triggerBurst(ndcX = 0, ndcY = 0, intensity = 1.0) {
     this.bursts[this.burstCursor] = { x: ndcX, y: ndcY, age: 0.0, intensity };
     this.burstCursor = (this.burstCursor + 1) % this.bursts.length;
+  }
+
+  setLyricSculptEnabled(flag) {
+    this.lyricSculptEnabled = Boolean(flag);
+    if (!this.lyricSculptEnabled) {
+      this.sculptTargetStrength = 0;
+      this.sculptTargetDisperse = 0;
+    }
+  }
+
+  updateLyricSculpt(text, lineProgress = 0.5) {
+    if (!this.lyricSculptEnabled) {
+      this.sculptTargetStrength = 0;
+      this.sculptTargetDisperse = 0;
+      return;
+    }
+    const clean = String(text || '').trim();
+    if (!clean) {
+      this.sculptTargetStrength = 0;
+      this.sculptTargetDisperse = 0;
+      return;
+    }
+    if (clean !== this.sculptTextKey) {
+      this.sculptTextKey = clean;
+      const sampled = sampleLyricTextToBuffer(clean, this.maxParticles, {
+        sculptRatio: 0.34,
+        scaleX: 2.35,
+        scaleY: 0.65,
+        yOffset: 0.52,
+      });
+      this.morphTargetData = sampled.buffer;
+      this.sculptHasData = sampled.activeCount > 0;
+      if (this.ready && this.gl && !this.gl.isContextLost() && this.morphTargetBuf) {
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.morphTargetBuf);
+        this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.morphTargetData);
+      }
+      // Restart smooth gather transition on each new lyric line
+      this.sculptStrength = Math.min(this.sculptStrength, 0.15);
+      this.sculptDisperse = 0;
+    }
+    if (!this.sculptHasData) {
+      this.sculptTargetStrength = 0;
+      this.sculptTargetDisperse = 0;
+      return;
+    }
+    const env = computeLyricMorphPhase(lineProgress);
+    this.sculptTargetStrength = env.strength;
+    this.sculptTargetDisperse = env.disperse;
   }
 
   render(dt, audio) {
@@ -776,7 +858,14 @@ export class WebGLParticleEngine {
     gl.uniform1f(this.uParticle.morph, this.morphProgress);
     gl.uniform2f(this.uParticle.mouse, this.mouse.x, this.mouse.y);
     gl.uniform1f(this.uParticle.mouseActive, this.mouse.active);
+    // Smooth lyric sculpting gather/disperse transitions
+    const sLerp = Math.min(1, safeDt * 6.5);
+    this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
+    this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
+
     gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
+    gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
+    gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);
     gl.uniform1fv(this.uParticle.spectrum, this.spectrum64);
     gl.uniform4fv(this.uParticle.bursts, this.burstFlat);
     gl.uniform3fv(this.uParticle.colorA, this.palette.a);

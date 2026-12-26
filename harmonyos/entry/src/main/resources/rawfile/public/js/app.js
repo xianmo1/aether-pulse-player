@@ -3208,6 +3208,12 @@ function bindEvents() {
   $('chkHalo').addEventListener('change', (e) => { vfx.showHalo = e.target.checked; });
   $('chkMeteors').addEventListener('change', (e) => { vfx.showMeteors = e.target.checked; });
   $('chkHorizon').addEventListener('change', (e) => { vfx.showHorizon = e.target.checked; });
+  $('chkLyricSculpt')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    particles.setLyricSculptEnabled(on);
+    savePreferencesPatch({ lyricSculpt: on });
+    showToast(on ? '已开启粒子歌词成形（粒子实时聚成汉字轮廓）' : '已关闭粒子歌词成形');
+  });
 
   $('densitySlider').addEventListener('input', (e) => {
     const pct = Number(e.target.value);
@@ -4189,6 +4195,10 @@ function frame(now) {
     const track = state.queue[state.currentIndex];
     const dur = audio.getDuration(track?.duration || 0);
     lyrics.update(dt, cur, metrics);
+    if ($('chkLyricSculpt')?.checked) {
+      const snap = lyrics.getActiveSnapshot(cur);
+      particles.updateLyricSculpt(snap?.activeLine?.text || track?.title || '', snap?.progress ?? 0.5);
+    }
 
     $('timeCurrent').textContent = formatTime(cur);
     $('timeTotal').textContent = formatTime(dur);
@@ -4208,6 +4218,7 @@ async function boot() {
   const isMobile = window.innerWidth <= 940;
   const initDensity = isMobile ? 0.72 : 0.85; // ~75K crisp 60FPS starlight particles on mobile OLED, ~89K on Desktop GPU
   particles.setDensity(initDensity);
+  particles.setLyricSculptEnabled($('chkLyricSculpt')?.checked !== false);
   applyPerformanceTier('auto', { persist: false });
   if (isMobile && $('densitySlider')) {
     $('densitySlider').value = '72';

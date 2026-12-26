@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v1.7.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '粒子歌词成形 · 星芒实时聚成歌词汉字轮廓并随换句散开',
+    highlights: [
+      '新增 GPU 粒子歌词成形引擎（particle-morph-sampler.js + WebGL2 aMorphTarget），32% 粒子聚成当前歌词汉字轮廓并随鼓点微颤，句末爆发为星尘散开',
+      '播放器侧边栏与官网首屏同步新增「粒子词形」一键开关，并新增 3 项粒子采样与相位单元测试（41 项测试全绿）',
+    ],
+  },
+  {
     version: 'v1.7.0',
     date: '2026-12-26',
-    tag: '最新正式版',
     title: '让好看被看见 · 9:16 歌词视频导出 + 壁纸模式 + 分享卡片 + 本地每日 FM',
     highlights: [
       '9:16 歌词短视频一键导出（720×1280 / 1080×1920，30fps，<50MB，实况音轨 + 逐字浮动歌词，开关水印）',
