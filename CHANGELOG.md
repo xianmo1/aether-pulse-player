@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.1] - 2026-12-27
+### Smart DJ BPM-Aware Equal-Power Crossfade Transition Planner
+- **DJ Transition Engine (`public/js/dj-transition.js` + `app.js`, `#chkDjAutoFade`)**: Evaluates direct, double-time, and half-time BPM harmonic compatibility between consecutive tracks to dynamically tailor equal-power (`cos/sin`) crossfade durations (extending lush blends on matched tempos and tightening cuts across abrupt tempo shifts while protecting short tracks).
+- **Unit Tests**: Added `tests/dj-transition.test.mjs` verifying harmonic BPM matching, exact constant-power gain invariant (`outGain^2 + inGain^2 === 1`), and safe duration caps (**143 passing `node:test` tests across 57 suites**).
+
 ## [2.2.0] - 2026-12-27
 ### Major Milestone: 20 GPU Particle Universes (Celestial Astrolabe Armillary Sphere `星象浑天仪`), 140 Automated Tests & V2.2 Refresh
 - **20th GPU Particle Universe (`public/js/astrolabe-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `星象浑天仪` (`astrolabe`, Hotkey `O` in Player & Formation `#16` in Website 2.0): 4 nested 3D gimbaled celestial rings (Equatorial, Ecliptic, Meridian, Horizon) with 12 zodiac star-tick clusters, a pulsing central solar core, and 4 orbiting planetary pearls, wired into the Chorus Drop choreographer pool and `AETHER1:` scene codes.

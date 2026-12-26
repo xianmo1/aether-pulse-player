@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.2.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: 'DJ 等功率智能衔接「BPM 契合度平滑过渡引擎」（支持倍拍/半拍识别）',
+    highlights: [
+      '侧边栏新增「DJ 智衔」开关（#chkDjAutoFade）：实时比对前后两曲 BPM（含倍速/半拍谐波识别），自动规划等功率余弦正弦无声压塌陷切歌时长',
+      '新增 dj-transition.test.mjs 节拍契合与等功率守恒测试，全项目自动化测试达 143 项（57 大套件全绿）',
+    ],
+  },
+  {
     version: 'v2.2.0',
     date: '2026-12-27',
-    tag: '2.2 里程碑',
     title: 'Aether Pulse 2.2：集齐 20 大星云宇宙（新增星象浑天仪）+ 140 项测试全绿 + v2.1.3 校验同步',
     highlights: [
       '新增第 20 种 GPU 粒子宇宙「星象浑天仪」（四重嵌套三维星刻环 + 十二宫刻度 + 脉动太阳核心，快捷键 O / 官网巡游条「星象浑天仪」），刷新 README 与 V2.2 分享卡片',

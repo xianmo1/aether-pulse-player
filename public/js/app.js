@@ -53,6 +53,7 @@ import { exportLyricsToLrc, exportLyricsToSrt, selectBestPoeticLyricQuote } from
 import { BREATHING_PRESETS, BreathingCoachController } from './breathing-guide.js';
 import { BINAURAL_MODES } from './binaural-beats.js';
 import { AudioTelemetryMeter } from './audio-meter.js';
+import { computeSmartCrossfadePlan } from './dj-transition.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4428,6 +4429,25 @@ function bindEvents() {
     audio.setCrossfadeSeconds(sec);
     savePreferencesPatch({ crossfadeSec: sec });
     showToast(sec > 0 ? `已开启 ${sec} 秒切歌平滑淡入` : '已关闭切歌淡入淡出');
+  });
+  $('chkDjAutoFade')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    savePreferencesPatch({ djAutoFade: on });
+    if (on) {
+      const curTrack = state.queue[state.currentIndex];
+      const nextTrack = state.queue[(state.currentIndex + 1) % Math.max(1, state.queue.length)];
+      const plan = computeSmartCrossfadePlan({
+        currentBpm: moodTracker?.bpm || curTrack?.bpm || 112,
+        nextBpm: nextTrack?.bpm || 112,
+        baseFadeSec: Number($('fadeSelect')?.value) || 3.0,
+        trackDurationSec: audio.getDuration(curTrack?.duration || 180),
+      });
+      audio.setCrossfadeSeconds(plan.fadeSec);
+      showToast(`DJ 等功率智能衔接已开启：${plan.label}（建议 ${plan.fadeSec}s）`);
+    } else {
+      audio.setCrossfadeSeconds(Number($('fadeSelect')?.value) || 0);
+      showToast('已关闭 DJ 智能衔接，恢复手动淡入时长');
+    }
   });
   $('sleepSelect')?.addEventListener('change', (e) => {
     const val = e.target.value;
