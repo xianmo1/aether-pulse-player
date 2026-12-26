@@ -9,6 +9,7 @@ import { AcousticTerrainHistory } from './terrain-history.js';
 import { GravityWellBreather } from './gravity-well.js';
 import { PointerGravityField } from './pointer-gravity.js';
 import { CinematicCameraRig } from './camera-rig.js';
+import { computePrismPostFxParams } from './prism-postfx.js';
 
 export const PARTICLE_PRESETS = [
   { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
@@ -577,11 +578,32 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uTex;
 uniform float uDecay;
+uniform float uPrismShift;
+uniform float uBloomLift;
 out vec4 fragColor;
 void main() {
-  vec4 c = texture(uTex, vUv) * uDecay;
-  c.rgb = max(c.rgb - vec3(0.002), vec3(0.0));
-  fragColor = c;
+  if (uPrismShift <= 0.00005 && uBloomLift <= 0.0005) {
+    vec4 c = texture(uTex, vUv) * uDecay;
+    c.rgb = max(c.rgb - vec3(0.002), vec3(0.0));
+    fragColor = c;
+    return;
+  }
+  vec2 radial = vUv - vec2(0.5);
+  float dist = length(radial);
+  vec2 offset = radial * (uPrismShift * (0.6 + dist * 1.4));
+  float r = texture(uTex, clamp(vUv + offset, 0.0, 1.0)).r;
+  float g = texture(uTex, vUv).g;
+  float b = texture(uTex, clamp(vUv - offset, 0.0, 1.0)).b;
+  vec3 base = vec3(r, g, b);
+  vec2 px = vec2(0.0022, 0.0022);
+  vec3 bloom = (
+    texture(uTex, clamp(vUv + vec2(px.x, px.y), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv + vec2(-px.x, px.y), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv + vec2(px.x, -px.y), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv + vec2(-px.x, -px.y), 0.0, 1.0)).rgb
+  ) * 0.25;
+  vec3 outRgb = (base + bloom * uBloomLift) * uDecay;
+  fragColor = vec4(outRgb, 1.0);
 }
 `;
 
@@ -630,6 +652,7 @@ export class WebGLParticleEngine {
     this.mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: 0 };
     this.pointerField = new PointerGravityField();
     this.cameraRig = new CinematicCameraRig({ mode: 'drift' });
+    this.prismBloomEnabled = true;
     this.bursts = Array.from({ length: 6 }, () => ({ x: 0, y: 0, age: -1, intensity: 0 }));
     this.burstCursor = 0;
 
@@ -709,6 +732,8 @@ export class WebGLParticleEngine {
       this.uTrail = {
         tex: gl.getUniformLocation(this.trailProg, 'uTex'),
         decay: gl.getUniformLocation(this.trailProg, 'uDecay'),
+        prismShift: gl.getUniformLocation(this.trailProg, 'uPrismShift'),
+        bloomLift: gl.getUniformLocation(this.trailProg, 'uBloomLift'),
       };
       this.nebulaVao = gl.createVertexArray();
 
@@ -934,6 +959,10 @@ export class WebGLParticleEngine {
 
   setCameraMode(modeId) {
     return this.cameraRig.setMode(modeId);
+  }
+
+  setPrismBloomEnabled(flag) {
+    this.prismBloomEnabled = Boolean(flag);
   }
 
   setPointer(normX, normY, active = true) {
@@ -1200,8 +1229,17 @@ export class WebGLParticleEngine {
       gl.bindTexture(gl.TEXTURE_2D, this.trailTexs[readIdx]);
       gl.uniform1i(this.uTrail.tex, 1);
       gl.uniform1f(this.uTrail.decay, this.trailDecay);
+      if (this.uTrail.prismShift) gl.uniform1f(this.uTrail.prismShift, 0.0);
+      if (this.uTrail.bloomLift) gl.uniform1f(this.uTrail.bloomLift, 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       drawParticlesPass();
+
+      const postFx = computePrismPostFxParams({
+        beatPulse: this.smoothBeat,
+        snarePulse: this.smoothSnare,
+        energy,
+        enabled: this.prismBloomEnabled,
+      });
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -1214,6 +1252,8 @@ export class WebGLParticleEngine {
       gl.bindTexture(gl.TEXTURE_2D, this.trailTexs[writeIdx]);
       gl.uniform1i(this.uTrail.tex, 1);
       gl.uniform1f(this.uTrail.decay, 1.0);
+      if (this.uTrail.prismShift) gl.uniform1f(this.uTrail.prismShift, postFx.chromaticShift);
+      if (this.uTrail.bloomLift) gl.uniform1f(this.uTrail.bloomLift, postFx.bloomLift);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
       this.trailIdx = writeIdx;

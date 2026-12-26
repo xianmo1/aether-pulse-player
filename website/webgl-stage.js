@@ -466,11 +466,31 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uTex;
 uniform float uDecay;
+uniform float uPrismShift;
+uniform float uBloomLift;
 out vec4 fragColor;
 void main() {
-  vec4 c = texture(uTex, vUv) * uDecay;
-  c.rgb = max(c.rgb - vec3(0.002), vec3(0.0));
-  fragColor = c;
+  if (uPrismShift <= 0.00005 && uBloomLift <= 0.0005) {
+    vec4 c = texture(uTex, vUv) * uDecay;
+    c.rgb = max(c.rgb - vec3(0.002), vec3(0.0));
+    fragColor = c;
+    return;
+  }
+  vec2 radial = vUv - vec2(0.5);
+  float dist = length(radial);
+  vec2 offset = radial * (uPrismShift * (0.6 + dist * 1.4));
+  float r = texture(uTex, clamp(vUv + offset, 0.0, 1.0)).r;
+  float g = texture(uTex, vUv).g;
+  float b = texture(uTex, clamp(vUv - offset, 0.0, 1.0)).b;
+  vec3 base = vec3(r, g, b);
+  vec2 px = vec2(0.0022, 0.0022);
+  vec3 bloom = (
+    texture(uTex, clamp(vUv + vec2(px.x, px.y), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv + vec2(-px.x, px.y), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv + vec2(px.x, -px.y), 0.0, 1.0)).rgb +
+    texture(uTex, clamp(vUv + vec2(-px.x, -px.y), 0.0, 1.0)).rgb
+  ) * 0.25;
+  fragColor = vec4((base + bloom * uBloomLift) * uDecay, 1.0);
 }
 `;
 
@@ -668,7 +688,12 @@ export class WebGLStageEngine {
       this.trailProg = this._link(gl, NEBULA_VERT, WEB_TRAIL_FRAG);
       if (!this.nebulaProg || !this.partProg) return;
       this.uTrail = this.trailProg
-        ? { tex: gl.getUniformLocation(this.trailProg, 'uTex'), decay: gl.getUniformLocation(this.trailProg, 'uDecay') }
+        ? {
+            tex: gl.getUniformLocation(this.trailProg, 'uTex'),
+            decay: gl.getUniformLocation(this.trailProg, 'uDecay'),
+            prismShift: gl.getUniformLocation(this.trailProg, 'uPrismShift'),
+            bloomLift: gl.getUniformLocation(this.trailProg, 'uBloomLift'),
+          }
         : null;
 
       this.nebulaVao = gl.createVertexArray();
@@ -1230,8 +1255,13 @@ export class WebGLStageEngine {
       gl.bindTexture(gl.TEXTURE_2D, this.trailTexs[rIdx]);
       gl.uniform1i(this.uTrail.tex, 1);
       gl.uniform1f(this.uTrail.decay, 0.78);
+      if (this.uTrail.prismShift) gl.uniform1f(this.uTrail.prismShift, 0.0);
+      if (this.uTrail.bloomLift) gl.uniform1f(this.uTrail.bloomLift, 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       drawParts();
+
+      const prismShift = Math.min(0.0068, 0.0008 + Math.tanh(beat * 0.85) * 0.0044);
+      const bloomLift = Math.min(0.38, 0.12 + Math.tanh(energy * 0.9) * 0.14 + Math.tanh(beat * 0.85) * 0.12);
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -1244,6 +1274,8 @@ export class WebGLStageEngine {
       gl.bindTexture(gl.TEXTURE_2D, this.trailTexs[wIdx]);
       gl.uniform1i(this.uTrail.tex, 1);
       gl.uniform1f(this.uTrail.decay, 1.0);
+      if (this.uTrail.prismShift) gl.uniform1f(this.uTrail.prismShift, prismShift);
+      if (this.uTrail.bloomLift) gl.uniform1f(this.uTrail.bloomLift, bloomLift);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
       this.trailIdx = wIdx;

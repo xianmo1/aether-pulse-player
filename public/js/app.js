@@ -25,6 +25,7 @@ import {
 } from './playlist-io.js';
 import { createCrashDiagnostics } from './crash-diagnostics.js';
 import { MoodPaletteTracker } from './mood-palette.js';
+import { formatTelemetryHud } from './prism-postfx.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -239,6 +240,8 @@ const state = {
   fpsFrames: 0,
   fpsLast: performance.now(),
   fps: 60,
+  telemetryHudVisible: false,
+  lastMoodSnap: null,
   lastPointer: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 },
   pointerNorm: { x: 0.5, y: 0.5 },
   currentLyricPayload: null,
@@ -3283,6 +3286,17 @@ function bindEvents() {
     savePreferencesPatch({ fluidTrails: on });
     showToast(on ? '已开启 GPU 流体拖尾与深度散景分层' : '已切换为直出低耗渲染模式');
   });
+  $('chkPrismBloom')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    particles.setPrismBloomEnabled(on);
+    showToast(on ? '已开启光学玻璃棱镜色散与星芒柔焦辉光' : '已关闭后处理棱镜辉光');
+  });
+  $('chkTelemetryHud')?.addEventListener('change', (e) => {
+    state.telemetryHudVisible = Boolean(e.target.checked);
+    const hud = $('telemetryHud');
+    if (hud) hud.hidden = !state.telemetryHudVisible;
+    showToast(state.telemetryHudVisible ? '实时渲染遥测 HUD 已开启（快捷键 I）' : '已隐藏实时遥测 HUD');
+  });
   $('cameraModePills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-cam-mode]');
     if (!btn) return;
@@ -4206,6 +4220,11 @@ function bindEvents() {
       updateWallpaperClockDisplay();
     } else if (e.key.toLowerCase() === 'c' && state.wallpaperMode) {
       toggleWallpaperClock();
+    } else if (e.key.toLowerCase() === 'i') {
+      state.telemetryHudVisible = !state.telemetryHudVisible;
+      if ($('chkTelemetryHud')) $('chkTelemetryHud').checked = state.telemetryHudVisible;
+      if ($('telemetryHud')) $('telemetryHud').hidden = !state.telemetryHudVisible;
+      showToast(state.telemetryHudVisible ? '实时渲染遥测 HUD 已开启（按 I 关闭）' : '已隐藏实时遥测 HUD');
     } else if (e.key === 'Escape' && state.wallpaperMode) {
       setWallpaperMode(false);
       updateWallpaperClockDisplay();
@@ -4264,6 +4283,28 @@ function frame(now) {
       bins64: metrics.bins64,
       energy: metrics.energy,
     });
+    state.lastMoodSnap = moodSnap;
+
+    // Live FPS & Optional Telemetry HUD (Hotkey I)
+    state.fpsFrames += 1;
+    if (now - state.fpsLast >= 500) {
+      state.fps = Math.round((state.fpsFrames * 1000) / Math.max(1, now - state.fpsLast));
+      state.fpsFrames = 0;
+      state.fpsLast = now;
+      if (state.telemetryHudVisible && $('telemetryHud')) {
+        const curPreset = PARTICLE_PRESETS[state.currentPresetIdx]?.name || '星云';
+        $('telemetryHud').textContent = formatTelemetryHud({
+          fps: state.fps,
+          activeParticles: particles.activeParticles,
+          bpm: moodSnap?.bpm || 0,
+          moodLabel: moodSnap?.mood?.label || '',
+          presetName: curPreset,
+          cameraMode: particles.cameraRig?.mode || 'drift',
+          spatialMode: audio.spatialMode || 'off',
+          prismOn: particles.prismBloomEnabled,
+        });
+      }
+    }
     if (state.colorTheme === 'mood') {
       if (moodSnap.changed) {
         applyPalette({ rgb: moodSnap.mood.rgb, hex: moodSnap.mood.hex });

@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.8.3',
+    version: 'v1.8.4',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: 'WebGL2 玻璃棱镜色散与柔焦辉光后处理 + 实时性能遥测 HUD',
+    highlights: [
+      '升级 WebGL2 双帧缓冲最终合成着色器：底鼓敲击时以软拐点触发细微径向光学玻璃色散与四点星芒柔焦辉光（零频闪），播放器与官网主舞台同步生效',
+      '播放器新增实时渲染遥测 HUD（快捷键 I 切换），一屏观测真实 FPS、GPU 粒子数、实时 BPM 情绪、形态、运镜与 3D 声场（63 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.8.3',
+    date: '2026-12-27',
     title: '空间音频 3D 声场与纯算法星云大厅混响引擎',
     highlights: [
       '零外部素材纯算法实时合成立体声早期反射与空气高频衰减混响（原声 / 贴耳人声 / 全景剧场 / 星云大厅），内置等能量 Mid/Side 声场展宽矩阵',

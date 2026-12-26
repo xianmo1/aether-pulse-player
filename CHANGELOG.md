@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.4] - 2026-12-27
+### Beat-Reactive Chromatic Prism Bloom Post-FX & Live Telemetry HUD
+- **Chromatic Prism Dispersion & Optical Bloom (`public/js/prism-postfx.js` + WebGL2 FBO Composite)**: Upgraded the WebGL2 Ping-Pong FBO screen composite pass in both Player (`#chkPrismBloom`) and Website 2.0 with soft-knee beat-reactive radial chromatic glass dispersion (`<= 0.0072` UV, zero strobe) and a 4-tap silky starlight bloom kernel.
+- **Live Render Telemetry HUD (Hotkey `I` / `#chkTelemetryHud`)**: Added an optional compact glass HUD displaying real-time `FPS | GPU 粒子数 | BPM · 情绪 | 形态 | 运镜 | 声场 | 棱镜辉光` metrics.
+- **Unit Tests**: Added `tests/prism-postfx.test.mjs` verifying bounded soft-knee post-FX curves and HUD formatting (63 passing `node:test` tests across 23 suites).
+
 ## [1.8.3] - 2026-12-27
 ### Algorithmic 3D Spatial Audio & Nebula Hall Reverb Engine
 - **Zero-Asset 3D Spatial Audio Engine (`public/js/spatial-audio.js` + `public/js/audio-engine.js`)**: Synthesizes stereo-decorrelated early reflections + air-damped diffuse reverb impulse responses purely in math (`原声 / 贴耳人声 / 全景剧场 / 星云大厅`) paired with an energy-preserving Mid/Side stereo widener matrix (`computeMidSideGains`) and bit-exact transparent bypass in `off` mode.
