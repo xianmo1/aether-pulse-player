@@ -151,6 +151,7 @@ export const DEFAULT_STATE = {
     playbackRate: 1.0,
     crossfadeSec: 0,
     loudnessNorm: false,
+    spatialMode: 'off',
     offlineCacheEnabled: true,
     offlineCacheMaxMb: 512,
     crashReportEnabled: false,

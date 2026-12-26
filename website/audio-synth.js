@@ -250,6 +250,35 @@ export class WebsiteAudioSynth {
     this.dryBus.connect(this.master);
     this.dryBus.connect(delay);
 
+    // v1.8.3: Algorithmic Nebula Hall Stereo Reverb Convolver
+    this.spatialEnabled = false;
+    this.reverbWet = this.ctx.createGain();
+    this.reverbWet.gain.value = 0;
+    try {
+      const sr = this.ctx.sampleRate || 48000;
+      const len = Math.floor(sr * 2.2);
+      const ir = this.ctx.createBuffer(2, len, sr);
+      const chL = ir.getChannelData(0);
+      const chR = ir.getChannelData(1);
+      let sL = 1337, sR = 7331, lpL = 0, lpR = 0;
+      for (let i = 0; i < len; i++) {
+        sL = (Math.imul(sL, 1664525) + 1013904223) >>> 0;
+        sR = (Math.imul(sR, 1664525) + 1013904223) >>> 0;
+        const env = Math.pow(1 - i / len, 2.35) * (i < 600 ? i / 600 : 1);
+        lpL = lpL * 0.45 + ((sL / 2147483648 - 1) * env) * 0.55;
+        lpR = lpR * 0.45 + ((sR / 2147483648 - 1) * env) * 0.55;
+        chL[i] = lpL * 0.55;
+        chR[i] = lpR * 0.55;
+      }
+      const conv = this.ctx.createConvolver();
+      conv.buffer = ir;
+      this.dryBus.connect(conv);
+      conv.connect(this.reverbWet);
+      this.reverbWet.connect(this.master);
+    } catch {
+      // ignore if convolver unsupported
+    }
+
     this.master.connect(this.analyser);
     this.analyser.connect(this.ctx.destination);
     try {
@@ -258,6 +287,14 @@ export class WebsiteAudioSynth {
     } catch {
       this._recDest = null;
     }
+  }
+
+  setSpatialHall(enabled) {
+    this.spatialEnabled = Boolean(enabled);
+    if (this.reverbWet && this.ctx) {
+      this.reverbWet.gain.setTargetAtTime(this.spatialEnabled ? 0.46 : 0.0, this.ctx.currentTime, 0.06);
+    }
+    return this.spatialEnabled;
   }
 
   getRecordableAudioStream() {

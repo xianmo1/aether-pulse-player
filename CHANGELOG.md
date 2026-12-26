@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.3] - 2026-12-27
+### Algorithmic 3D Spatial Audio & Nebula Hall Reverb Engine
+- **Zero-Asset 3D Spatial Audio Engine (`public/js/spatial-audio.js` + `public/js/audio-engine.js`)**: Synthesizes stereo-decorrelated early reflections + air-damped diffuse reverb impulse responses purely in math (`原声 / 贴耳人声 / 全景剧场 / 星云大厅`) paired with an energy-preserving Mid/Side stereo widener matrix (`computeMidSideGains`) and bit-exact transparent bypass in `off` mode.
+- **Player & Website 2.0 Integration**: Added 4-mode `#spatialModePills` selector in Player `#fxRail` (persisted in `preferences.spatialMode`) and live `空间混响` toggle (`#btnWebSpatial`) in Website 2.0 Hero Dock.
+- **Unit Tests**: Added `tests/spatial-audio.test.mjs` verifying preset progression, M/S constant-energy normalization, tail decay, and L/R stereo decorrelation (61 passing `node:test` tests across 22 suites).
+
 ## [1.8.2] - 2026-12-27
 ### Cinematic 3D Camera Rig Choreography & Custom Particle Message Sculpting
 - **3D Camera Rig (`public/js/camera-rig.js` + WebGL2 `uCamRig`)**: Added 4 beat-synced damped camera choreography modes (`微风漂移 / 星轨环绕 / 电影推轨 / 鼓点切镜`) directly in Player `#fxRail`.

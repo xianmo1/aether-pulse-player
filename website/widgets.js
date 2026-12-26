@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.8.2',
+    version: 'v1.8.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '空间音频 3D 声场与纯算法星云大厅混响引擎',
+    highlights: [
+      '零外部素材纯算法实时合成立体声早期反射与空气高频衰减混响（原声 / 贴耳人声 / 全景剧场 / 星云大厅），内置等能量 Mid/Side 声场展宽矩阵',
+      '播放器侧边栏与官网首屏同步上线「空间混响」实时听感开关，并新增空间声场单元测试（61 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.8.2',
+    date: '2026-12-27',
     title: '3D 电影运镜相机编排 + 自定义粒子星云文字雕塑',
     highlights: [
       '新增 CinematicCameraRig 四档电影级 3D 运镜（微风漂移 / 星轨环绕 / 电影推轨 / 鼓点切镜），流畅跟拍粒子宇宙与封面点阵',

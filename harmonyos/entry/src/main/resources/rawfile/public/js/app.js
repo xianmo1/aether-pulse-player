@@ -1,7 +1,7 @@
 import { WebGLParticleEngine, PARTICLE_PRESETS, COLOR_THEMES } from './particle-engine.js';
 import { KineticOverlay } from './kinetic-overlay.js';
 import { FloatingLyricsEngine } from './lyrics-engine.js';
-import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, extractPaletteFromCover } from './audio-engine.js';
+import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, SPATIAL_PRESETS, extractPaletteFromCover } from './audio-engine.js';
 import { renderQrToCanvas } from './qrcode-mini.js';
 import {
   DEFAULT_PUBLIC_GATEWAY,
@@ -2758,6 +2758,12 @@ function applyServerState(srv) {
       audio.setLoudnessNormalization(p.loudnessNorm);
       if ($('chkLoudnessNorm')) $('chkLoudnessNorm').checked = p.loudnessNorm;
     }
+    if (typeof p.spatialMode === 'string') {
+      const sp = audio.setSpatialMode(p.spatialMode);
+      document.querySelectorAll('#spatialModePills [data-spatial]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.spatial === sp.mode);
+      });
+    }
     applyCrashReportUI(Boolean(p.crashReportEnabled));
   }
   const secBadge = $('secretStorageBadge');
@@ -3858,6 +3864,16 @@ function bindEvents() {
     syncEqUI(res.preset, res.gains);
     savePreferencesPatch({ eqPreset: res.preset, eqGains: res.gains });
     showToast(`均衡器已切换：${EQ_PRESETS[res.preset]?.name || '原声'}`);
+  });
+  $('spatialModePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-spatial]');
+    if (!btn) return;
+    const sp = audio.setSpatialMode(btn.dataset.spatial);
+    document.querySelectorAll('#spatialModePills [data-spatial]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.spatial === sp.mode);
+    });
+    savePreferencesPatch({ spatialMode: sp.mode });
+    showToast(`3D 空间声场：${SPATIAL_PRESETS[sp.mode]?.label || '原声'}`);
   });
   $('eqBandsGrid')?.addEventListener('input', (e) => {
     const slider = e.target.closest('.eq-band-slider');

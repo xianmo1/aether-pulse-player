@@ -97,6 +97,14 @@ function makeEditorialCoverSvg(variant) {
 }
 
 import { resolveMediaBase, shouldUseMobileDirectMode } from './runtime-config.js';
+import {
+  SPATIAL_PRESETS,
+  resolveSpatialPreset,
+  computeMidSideGains,
+  createRoomImpulseBuffer,
+} from './spatial-audio.js';
+
+export { SPATIAL_PRESETS };
 
 export const DEMO_TRACKS = [
   {
@@ -520,6 +528,9 @@ export class AudioEngine {
     this.playbackRate = 1.0;
     this.crossfadeSec = 0;
     this.loudnessNorm = false;
+    this.spatialMode = 'off';
+    this.irCache = new Map();
+    this.spatialNodes = null;
     this.eqPreset = 'flat';
     this.eqGains = [0, 0, 0, 0, 0];
     this.sleepEndAt = 0;
@@ -606,7 +617,56 @@ export class AudioEngine {
       }
       prev.connect(this.compressor);
       this.compressor.connect(this.makeupGain);
-      this.makeupGain.connect(this.fadeGain);
+
+      // v1.8.3: Algorithmic 3D Spatial Audio (Energy-Preserving M/S Width Matrix + Parallel Convolver Reverb)
+      const splitter = this.ctx.createChannelSplitter(2);
+      const merger = this.ctx.createChannelMerger(2);
+      const sumHalfL = this.ctx.createGain();
+      const sumHalfR = this.ctx.createGain();
+      const diffHalfL = this.ctx.createGain();
+      const diffHalfR = this.ctx.createGain();
+      sumHalfL.gain.value = 0.5;
+      sumHalfR.gain.value = 0.5;
+      diffHalfL.gain.value = 0.5;
+      diffHalfR.gain.value = -0.5;
+      const midGain = this.ctx.createGain();
+      const sideGain = this.ctx.createGain();
+      const sideInvert = this.ctx.createGain();
+      sideInvert.gain.value = -1.0;
+
+      const dryGain = this.ctx.createGain();
+      const wetGain = this.ctx.createGain();
+      const preDelay = this.ctx.createDelay(0.15);
+      const convolver = this.ctx.createConvolver();
+      convolver.normalize = false;
+
+      this.makeupGain.connect(splitter);
+      splitter.connect(sumHalfL, 0);
+      splitter.connect(sumHalfR, 1);
+      sumHalfL.connect(midGain);
+      sumHalfR.connect(midGain);
+      splitter.connect(diffHalfL, 0);
+      splitter.connect(diffHalfR, 1);
+      diffHalfL.connect(sideGain);
+      diffHalfR.connect(sideGain);
+
+      midGain.connect(merger, 0, 0);
+      midGain.connect(merger, 0, 1);
+      sideGain.connect(merger, 0, 0);
+      sideGain.connect(sideInvert);
+      sideInvert.connect(merger, 0, 1);
+
+      merger.connect(dryGain);
+      dryGain.connect(this.fadeGain);
+
+      merger.connect(preDelay);
+      preDelay.connect(convolver);
+      convolver.connect(wetGain);
+      wetGain.connect(this.fadeGain);
+
+      this.spatialNodes = { midGain, sideGain, dryGain, wetGain, preDelay, convolver };
+      this.applySpatialParams();
+
       this.fadeGain.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
@@ -653,6 +713,36 @@ export class AudioEngine {
   setLoudnessNormalization(enabled) {
     this.loudnessNorm = Boolean(enabled);
     this.applyLoudnessParams();
+  }
+
+  applySpatialParams() {
+    if (!this.spatialNodes || !this.ctx) return;
+    const preset = resolveSpatialPreset(this.spatialMode);
+    const { midGain, sideGain, dryGain, wetGain, preDelay, convolver } = this.spatialNodes;
+    const ms = computeMidSideGains(preset.stereoWidth);
+    const now = this.ctx.currentTime || 0;
+    midGain.gain.setTargetAtTime(ms.midGain, now, 0.03);
+    sideGain.gain.setTargetAtTime(ms.sideGain, now, 0.03);
+    dryGain.gain.setTargetAtTime(preset.dry, now, 0.035);
+    wetGain.gain.setTargetAtTime(preset.wet, now, 0.035);
+    preDelay.delayTime.setTargetAtTime(Math.max(0, preset.preDelayMs / 1000), now, 0.03);
+    if (preset.wet > 0.001) {
+      let buf = this.irCache.get(preset.id);
+      if (!buf) {
+        buf = createRoomImpulseBuffer(this.ctx, preset);
+        if (buf) this.irCache.set(preset.id, buf);
+      }
+      if (buf && convolver.buffer !== buf) {
+        convolver.buffer = buf;
+      }
+    }
+  }
+
+  setSpatialMode(modeId) {
+    const preset = resolveSpatialPreset(modeId);
+    this.spatialMode = preset.id;
+    this.applySpatialParams();
+    return { mode: preset.id, preset };
   }
 
   setEqPreset(presetId) {
