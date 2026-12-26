@@ -252,6 +252,17 @@ export class WebsiteAudioSynth {
 
     this.master.connect(this.analyser);
     this.analyser.connect(this.ctx.destination);
+    try {
+      this._recDest = this.ctx.createMediaStreamDestination();
+      this.master.connect(this._recDest);
+    } catch {
+      this._recDest = null;
+    }
+  }
+
+  getRecordableAudioStream() {
+    this._ensureCtx();
+    return this._recDest ? this._recDest.stream : null;
   }
 
   _playKick(t) {

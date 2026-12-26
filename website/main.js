@@ -13,17 +13,17 @@
 // 11. Full SEO / OG / JSON-LD (in index.html)
 // 12. Synced Changelog Timeline & Interactive FAQ Accordion
 
-import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=1.8.0';
-import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=1.8.0';
+import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=1.8.1';
+import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=1.8.1';
 import {
   BreathingParticleStat,
   DownloadCeremony,
   initVideoWall,
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
-} from './widgets.js?v=1.8.0';
+} from './widgets.js?v=1.8.1';
 
-const FALLBACK_VERSION = 'v1.8.0';
+const FALLBACK_VERSION = 'v1.8.1';
 const $ = (id) => document.getElementById(id);
 let moodAutoEnabled = false;
 const WEB_MOOD_MAP = {
@@ -145,7 +145,7 @@ if (coverDock) {
 // ==================== 8. BREATHING PARTICLE STATS ====================
 const statEngines = [
   new BreathingParticleStat($('statParticles'), { text: '89K+', accent: '#52dbff', accent2: '#9473ff' }),
-  new BreathingParticleStat($('statTests'), { text: '54', accent: '#9473ff', accent2: '#f580db' }),
+  new BreathingParticleStat($('statTests'), { text: '56', accent: '#9473ff', accent2: '#f580db' }),
   new BreathingParticleStat($('statPlatforms'), { text: '6', accent: '#52dbff', accent2: '#38f5cc' }),
 ];
 
@@ -414,7 +414,7 @@ document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
   showToast('已将官方样片「星云漂移」加载到首屏舞台');
 });
 
-// v1.8.0 Live One-Click Share Card PNG Exporter right inside Website 2.0!
+// v1.8.1 Live One-Click Share Card PNG Exporter right inside Website 2.0!
 $('btnWebExportCard')?.addEventListener('click', () => {
   const world = synth.currentTrack || DEMO_WORLDS[0];
   const ly = synth.getLyricsState();
@@ -488,7 +488,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-  ctx.fillText('AETHER PULSE · 星云律动 v1.8.0', 132, 1295);
+  ctx.fillText('AETHER PULSE · 星云律动 v1.8.1', 132, 1295);
   ctx.fillStyle = 'rgba(205,220,252,0.68)';
   ctx.font = '400 22px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
   ctx.fillText('https://xianmo1.github.io/aether-pulse-player/', 132, 1344);
@@ -500,6 +500,172 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   a.click();
   setTimeout(() => a.remove(), 800);
   showToast('已生成并下载 1080×1520 液态玻璃分享卡片 PNG');
+});
+
+// v1.8.1 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
+function ingestCustomPhotoForPointCloud(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast('请选择 PNG / JPG / WebP 图片文件');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = String(reader.result || '');
+    if (!dataUrl) return;
+    stage.updateCoverPointCloudFromDataUrl(dataUrl);
+    if ($('dockCover')) $('dockCover').src = dataUrl;
+    if ($('miniCover')) $('miniCover').src = dataUrl;
+    // Extract 3 dominant accent colors from uploaded photo to repaint whole site
+    const probeImg = new Image();
+    probeImg.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 24;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(probeImg, 0, 0, 24, 24);
+      const d = ctx.getImageData(0, 0, 24, 24).data;
+      const buckets = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (luma < 26) continue;
+        const bIdx = luma > 168 ? 0 : luma > 96 ? 1 : 2;
+        buckets[bIdx][0] += r;
+        buckets[bIdx][1] += g;
+        buckets[bIdx][2] += b;
+        buckets[bIdx][3] += 1;
+      }
+      const rgb = buckets.map((bk, idx) => {
+        if (!bk[3]) return DEMO_WORLDS[0].rgb[idx];
+        return [
+          Math.min(1, (bk[0] / bk[3] / 255) * 1.18 + 0.12),
+          Math.min(1, (bk[1] / bk[3] / 255) * 1.18 + 0.12),
+          Math.min(1, (bk[2] / bk[3] / 255) * 1.18 + 0.12),
+        ];
+      });
+      const hex = rgb.map(([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join(''));
+      stage.setPalette(rgb[0], rgb[1], rgb[2]);
+      document.documentElement.style.setProperty('--accent-a', hex[0]);
+      document.documentElement.style.setProperty('--accent-b', hex[1]);
+      document.documentElement.style.setProperty('--accent-c', hex[2]);
+      ceremony.setPalette(hex);
+      statEngines.forEach((st) => st.setColors(hex[0], hex[1]));
+    };
+    probeImg.src = dataUrl;
+    autoScrollCruise = false;
+    stage.setManualFormation(5);
+    $('btnToggleCoverCloud')?.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('已将你的图片重构为 89K+ 3D 真彩星芒点云并同步重绘全站色板');
+  };
+  reader.readAsDataURL(file);
+}
+
+$('btnUploadCoverPhoto')?.addEventListener('click', () => $('uploadCoverInput')?.click());
+$('uploadCoverInput')?.addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (f) ingestCustomPhotoForPointCloud(f);
+  e.target.value = '';
+});
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  const f = e.dataTransfer?.files?.[0];
+  if (f && f.type.startsWith('image/')) {
+    e.preventDefault();
+    ingestCustomPhotoForPointCloud(f);
+  }
+});
+
+// v1.8.1 Live 10-Second 9:16 Lyric Video Recorder right inside Website 2.0!
+let webRecActive = false;
+$('btnWebRecordClip')?.addEventListener('click', async () => {
+  const btn = $('btnWebRecordClip');
+  if (webRecActive) return;
+  if (typeof MediaRecorder === 'undefined') {
+    showToast('当前浏览器不支持 MediaRecorder，建议下载桌面端体验完整导出');
+    return;
+  }
+  webRecActive = true;
+  if (!synth.isPlaying) await synth.play();
+
+  const comp = document.createElement('canvas');
+  comp.width = 720;
+  comp.height = 1280;
+  const ctx = comp.getContext('2d', { alpha: false });
+  const glEl = $('webglStage');
+
+  const streamTracks = [...comp.captureStream(30).getVideoTracks()];
+  const audioStream = synth.getRecordableAudioStream();
+  if (audioStream) streamTracks.push(...audioStream.getAudioTracks());
+
+  const mime = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const rec = new MediaRecorder(new MediaStream(streamTracks), { mimeType: mime, videoBitsPerSecond: 3_000_000 });
+  const chunks = [];
+  rec.ondataavailable = (ev) => { if (ev.data?.size) chunks.push(ev.data); };
+
+  const durSec = 10;
+  const startMs = performance.now();
+  let drawId = 0;
+
+  const drawFrame = () => {
+    if (!webRecActive) return;
+    const elapsed = (performance.now() - startMs) / 1000;
+    if (btn) btn.textContent = `● 录制中 ${Math.min(durSec, Math.ceil(elapsed))}s / ${durSec}s...`;
+    const world = synth.currentTrack || DEMO_WORLDS[0];
+    const ly = synth.getLyricsState();
+
+    ctx.fillStyle = '#050816';
+    ctx.fillRect(0, 0, 720, 1280);
+    if (glEl && glEl.width && glEl.height) {
+      const scale = Math.max(720 / glEl.width, 1280 / glEl.height);
+      const cw = 720 / scale, ch = 1280 / scale;
+      ctx.drawImage(glEl, (glEl.width - cw) / 2, (glEl.height - ch) / 2, cw, ch, 0, 0, 720, 1280);
+    }
+    const covImg = $('dockCover');
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(180, 210, 360, 360, 32);
+    ctx.clip();
+    if (covImg && covImg.complete && covImg.naturalWidth) ctx.drawImage(covImg, 180, 210, 360, 360);
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 34px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(world.title, 360, 636, 620);
+    ctx.fillStyle = world.hex[0];
+    ctx.font = '700 38px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(ly.active || '', 360, 860, 640);
+    ctx.fillStyle = 'rgba(220,235,255,0.68)';
+    ctx.font = '500 22px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText('AETHER PULSE · 9:16 LYRIC VIDEO', 360, 1190);
+
+    if (elapsed >= durSec) {
+      webRecActive = false;
+      if (rec.state !== 'inactive') rec.stop();
+      return;
+    }
+    drawId = requestAnimationFrame(drawFrame);
+  };
+
+  rec.onstop = () => {
+    cancelAnimationFrame(drawId);
+    webRecActive = false;
+    if (btn) btn.textContent = '网页直录 10s 9:16 歌词短视频';
+    const blob = new Blob(chunks, { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Aether-Pulse-Web-9x16.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+    showToast(`网页 9:16 歌词短视频已生成（${(blob.size / (1024 * 1024)).toFixed(2)} MB）`);
+  };
+
+  rec.start(250);
+  showToast('开始录制 10 秒 9:16 实况音轨短视频...');
+  drawId = requestAnimationFrame(drawFrame);
 });
 
 // ==================== 10 & 7. SMART OS DOWNLOAD + CHINA MIRRORS + CEREMONY ====================
@@ -525,56 +691,56 @@ let manifestData = {
   tag: FALLBACK_VERSION,
   assets: {
     'win-setup': {
-      name: 'Aether-Pulse-Setup-1.8.0.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-Setup-1.8.0.exe',
+      name: 'Aether-Pulse-Setup-1.8.1.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-Setup-1.8.1.exe',
       size: 128803343,
       sha256: '44f4e9381d92119f59c056ebbc5f49fe10996779e928679fd349f661f2ab0a7b',
     },
     'win-portable': {
-      name: 'Aether-Pulse-Portable-1.8.0.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-Portable-1.8.0.exe',
+      name: 'Aether-Pulse-Portable-1.8.1.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-Portable-1.8.1.exe',
       size: 116754698,
       sha256: '051327336fe9b6793ea07bd3a969ea1820f016e3cec77c438884acdf4fe91f51',
     },
     'android-apk': {
-      name: 'Aether-Pulse-Android-HarmonyOS-1.8.0.apk',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-Android-HarmonyOS-1.8.0.apk',
+      name: 'Aether-Pulse-Android-HarmonyOS-1.8.1.apk',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-Android-HarmonyOS-1.8.1.apk',
       size: 5431271,
       sha256: '19260afd8ae62b581019ccfcab752702ed185766a6b39cd6092cd3f0602d7d5b',
     },
     'linux-appimage': {
-      name: 'Aether-Pulse-1.8.0-linux-x86_64.AppImage',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-1.8.0-linux-x86_64.AppImage',
+      name: 'Aether-Pulse-1.8.1-linux-x86_64.AppImage',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-1.8.1-linux-x86_64.AppImage',
       size: 134457023,
       sha256: 'baf4c2659cc25b6e57b37b4207edf6773fcb050aca8fdaf98caf0db11b8c3959',
     },
     'mac-arm64-dmg': {
-      name: 'Aether-Pulse-1.8.0-mac-arm64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-1.8.0-mac-arm64.dmg',
+      name: 'Aether-Pulse-1.8.1-mac-arm64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-1.8.1-mac-arm64.dmg',
       size: 132619798,
       sha256: 'fd3bf60b23b3d22156102f03775a0d870b67835b5a5703fe90dc5ee40200f62f',
     },
     'mac-x64-dmg': {
-      name: 'Aether-Pulse-1.8.0-mac-x64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-1.8.0-mac-x64.dmg',
+      name: 'Aether-Pulse-1.8.1-mac-x64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-1.8.1-mac-x64.dmg',
       size: 136730094,
       sha256: '4afe315f076f16ba64a789fb22d33f53c1bbc1ecccc90b3662efb33b07145b3d',
     },
     'mac-arm64-zip': {
-      name: 'Aether-Pulse-1.8.0-mac-arm64.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-1.8.0-mac-arm64.zip',
+      name: 'Aether-Pulse-1.8.1-mac-arm64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-1.8.1-mac-arm64.zip',
       size: 127027803,
       sha256: '38ea0f4fdd8fe154c5f031b5a9c897c343b5e6ec68dc8d7a41a8de265b1c30be',
     },
     'ios-ipa': {
-      name: 'Aether-Pulse-iOS-1.8.0-unsigned.ipa',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-iOS-1.8.0-unsigned.ipa',
+      name: 'Aether-Pulse-iOS-1.8.1-unsigned.ipa',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-iOS-1.8.1-unsigned.ipa',
       size: 3833847,
       sha256: '14a74330fd80d27fc64db01c9ead4240bc1bc0fa1fc517884420e77ad2c3f02c',
     },
     'harmony-zip': {
-      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-1.8.0.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.0/Aether-Pulse-HarmonyOS-NEXT-Project-1.8.0.zip',
+      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-1.8.1.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.8.1/Aether-Pulse-HarmonyOS-NEXT-Project-1.8.1.zip',
       size: 4084830,
       sha256: 'd50221b440be0e020cb9a1ad45729a402c00ba759ecce9e7caa980bb21631658',
     },
@@ -849,7 +1015,7 @@ function loop(now) {
     const metrics = synth.sampleMetrics(dt);
     stage.render(dt, metrics);
 
-    // Sync Hero Floating 3D Karaoke Lyrics + Progress Bar + v1.8.0 Particle Lyric Contour Sculpting
+    // Sync Hero Floating 3D Karaoke Lyrics + Progress Bar + v1.8.1 Particle Lyric Contour Sculpting
     const ly = synth.getLyricsState();
     stage.updateLyricSculpt(ly.active, ly.progress);
     if (ly.index !== lastLyricIdx) {

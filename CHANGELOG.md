@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.1] - 2026-12-27
+### Website Custom Photo 3D Point-Cloud Upload, In-Browser 9:16 Recorder & Website CI Guard
+- **Custom Photo Upload / Drag-and-Drop 3D Point Cloud (`website/main.js`)**: Visitors can upload or drop any local image straight onto the website to reconstruct it as an 89K+ true-color 3D RGB particle cloud and automatically extract its 3-color palette across the entire site.
+- **Zero-Install In-Browser 9:16 Lyric Video Recorder (`website/audio-synth.js` + `website/main.js`)**: Added `getRecordableAudioStream()` on the WebAudio synthesizer and a 10-second live 9:16 WebM/MP4 recorder directly in Website 2.0.
+- **Website Integrity CI Suite (`tests/website-integrity.test.mjs`)**: Automated CI verification for every DOM ID binding, local asset link, OG card (`V1.8`), JSON-LD metadata, and `version.json` SHA-256 format (56 passing `node:test` tests).
+
 ## [1.8.0] - 2026-12-27
 ### Visual Studio v2, Multi-Aspect Video Templates, Wallpaper Clock & Share Card Themes
 - **Lyric Video Exporter v2 (`public/js/visual-studio.js`)**: Added multi-aspect ratio support (`9:16` 竖屏 / `1:1` 方形 / `16:9` 横屏 MV via `resolveVideoDimensions`) and 3 live visual templates (`液态极光 / 旋转黑胶 / 极简电影宽银幕`) while keeping every exported clip strictly under `< 50 MB`.

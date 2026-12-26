@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v1.8.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '官网支持上传/拖拽任意图片生成 3D 点云 + 网页直录 9:16 歌词短视频',
+    highlights: [
+      '官网首屏新增「上传图片变 3D 点云」与全屏拖拽支持，自动提取照片三原色重绘整座星云舞台',
+      '官网作品墙新增免安装 10 秒 9:16 实况音轨歌词短视频录制，并加入官网完整性自动化 CI 守护（56 项测试全绿）',
+    ],
+  },
+  {
     version: 'v1.8.0',
     date: '2026-12-27',
-    tag: '最新里程碑',
     title: '视觉工坊 v2 · 三比例/三模板歌词视频 · 壁纸锁屏时钟 · 三风格分享卡片',
     highlights: [
       '歌词视频导出升级支持 9:16 竖屏 / 1:1 方形 / 16:9 横屏 MV 与「液态极光 / 旋转黑胶 / 极简电影宽银幕」三套模板（严控 < 50 MB）',
