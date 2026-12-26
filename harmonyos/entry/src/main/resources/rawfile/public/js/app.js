@@ -74,6 +74,7 @@ import {
   resolveSocialExportPreset,
   buildSocialPublishCaption,
 } from './export-presets.js';
+import { TrailingSilenceTrimmer } from './silence-trimmer.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -264,6 +265,7 @@ const perfGovernor = new AdaptivePerfGovernor({
 const choreographer = new StageChoreographer({ switchCooldownMs: 7500 });
 const tapTempo = new TapTempoTracker();
 const abLoop = new ABLoopController();
+const silenceTrimmer = new TrailingSilenceTrimmer();
 const lyricOffsets = new LyricOffsetManager();
 const focusTimer = new FocusPomodoroTimer();
 let focusTimerInterval = null;
@@ -4570,6 +4572,12 @@ function bindEvents() {
     savePreferencesPatch({ crossfadeSec: sec });
     showToast(sec > 0 ? `已开启 ${sec} 秒切歌平滑淡入` : '已关闭切歌淡入淡出');
   });
+  $('chkSilenceSkip')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    silenceTrimmer.setEnabled(on);
+    savePreferencesPatch({ silenceSkip: on });
+    showToast(on ? '已开启「跳过尾白」：长曲结尾静音超过 1.8s 将自动平滑衔接下一首' : '已关闭智能尾白静音跳过');
+  });
   $('chkDjAutoFade')?.addEventListener('change', (e) => {
     const on = Boolean(e.target.checked);
     savePreferencesPatch({ djAutoFade: on });
@@ -5228,6 +5236,21 @@ function frame(now) {
     const loopBackTo = audio.isPlaying() ? abLoop.checkSeekTarget(cur) : null;
     if (loopBackTo !== null) {
       audio.seek(loopBackTo);
+    } else if (
+      silenceTrimmer.enabled &&
+      audio.isPlaying() &&
+      state.loopMode !== 'single' &&
+      silenceTrimmer.update({
+        dt,
+        currentTime: cur,
+        duration: dur,
+        rmsEnergy: metrics.energy || 0,
+        trackUid: track?.uid || track?.id || '',
+        isPlaying: true,
+      })
+    ) {
+      showToast('已智能跳过尾白静音，平滑衔接下一首');
+      nextTrack();
     }
     const lyricTime = Math.max(0, cur + lyricOffsets.get(track?.uid));
     lyrics.update(dt, lyricTime, metrics);

@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.4.2] - 2026-12-27
+### Audiophile Smart Trailing-Silence Trimmer (Batch E2)
+- **Smart Trailing-Silence Skipper (`public/js/silence-trimmer.js` + `public/index.html` + `public/js/app.js`, `#chkSilenceSkip`)**: Added a zero-artifact RMS trailing-silence detector that arms only in the final 18 seconds after ≥75% playback elapsed on tracks ≥45s, requiring sustained sub-`-50 dBFS` silence for 1.8s before cleanly advancing to the next song — eliminating long dead silence tails on live albums without ever cutting quiet mid-song passages.
+- **Unit Tests**: Added `tests/silence-trimmer.test.mjs` verifying dBFS conversion, mid-song & short-track protection, audible-chord reset, and single-shot tail skip (**189 passing `node:test` tests across 74 suites**).
+
 ## [2.4.1] - 2026-12-27
 ### Viral Share-Card Deep-Link into Playable 89K+ Stage & Offline PWA Share Cache (Batch E1)
 - **End-to-End Share Card Deep-Link Loop (`website/share-deeplink.js` + `website/share.html` + `website/main.js`)**: Clicking "✦ 在线试玩 89K+ 粒子舞台" from a scanned friend share card now forwards the shared hex color palette, track title, and GPU particle universe (`?c=...&p=...&t=...`) straight into the live Website 2.0 WebGL2 stage — instantly repainting the starfield, locking onto the shared formation (`0..16`), and firing a welcome supernova burst.

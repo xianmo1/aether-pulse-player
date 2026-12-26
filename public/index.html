@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.4.1</span>
+        <span id="updateBtnLabel">v2.4.2</span>
       </button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
         ? 统计
@@ -444,6 +444,10 @@
         <label class="mini-check" title="按前后两曲 BPM 契合度自动计算等功率 DJ 平滑切歌时长（支持倍速/半拍识别）">
           <input type="checkbox" id="chkDjAutoFade" />
           <span>DJ 智衔</span>
+        </label>
+        <label class="mini-check" title="自动检测歌曲最后 18 秒内持续超过 1.8 秒的死静音尾白并平滑切入下一首（绝不误切曲中轻声段落）">
+          <input type="checkbox" id="chkSilenceSkip" />
+          <span>跳过尾白</span>
         </label>
         <label class="mini-check" title="默认关闭；仅在你主动开启后本地记录脱敏报错摘要，点击下方按钮才打开预填反馈页">
           <input type="checkbox" id="chkCrashReport" />
@@ -1137,7 +1141,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.4.1</strong>
+          <strong id="updCurrentVer">v2.4.2</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1177,7 +1181,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.4.1) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.4.2) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1198,7 +1202,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.4.1) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.4.2) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.4.1',
+    version: 'v2.4.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '发烧级智能尾白静音跳过（Smart Trailing-Silence Trimmer）',
+    highlights: [
+      '音效栏新增「跳过尾白」开关：仅在长曲最后 18 秒且进度 ≥75% 后监测持续 1.8 秒低于 -50 dBFS 的纯静音尾白，平滑衔接下一首且绝不误切曲中轻声段落',
+      '新增 silence-trimmer.test.mjs 边界保护与单次触发测试（189 项自动化测试 / 74 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.4.1',
+    date: '2026-12-27',
+    tag: '深链闭环',
     title: '分享卡片 → 89K+ 实时舞台深链闭环与 PWA 离线预缓存',
     highlights: [
       '扫码打开好友分享卡片并点击「在线试玩」后，自动将好友的专属星云配色与粒子宇宙形态深链同步到官网主舞台并触发欢迎星芒爆发',
