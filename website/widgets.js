@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.0.2',
+    version: 'v2.0.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '一键 Slowed+Reverb / 蒸汽波 8D / Nightcore 实时磁带变速变调 DSP',
+    highlights: [
+      '支持任意在线或本地歌曲一键切换「Slowed+Reverb (0.85x 降调混响)」、「蒸汽波 8D (0.78x 暖磁带低通+8D环绕)」、「Nightcore (1.22x 升调高燃)」，零转码实时呈现',
+      '新增 tape-fx.test.mjs 半音音高换算测试，全项目自动化测试突破 106 项（40 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.0.2',
+    date: '2026-12-27',
     title: '零延迟实时「伴奏 K 歌」消人声与「纯人声凸显」分频 DSP 引擎',
     highlights: [
       '基于 Mid/Side 声场矩阵新增 165Hz 低频直通保底分频与 2.2kHz 人声存在感滤波：开启「伴奏 K 歌」可在保留饱满鼓点低音的同时削弱中置原唱，搭配逐字 3D 歌词随时开唱',

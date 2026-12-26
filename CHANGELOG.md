@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.3] - 2026-12-27
+### Real-Time Slowed+Reverb, Vaporwave 8D & Nightcore Varispeed Tape FX
+- **Varispeed Tape FX Engine (`public/js/tape-fx.js` + `audio-engine.js`)**: Added 1-click `原速 / Slowed+Reverb (0.85x) / 蒸汽波 8D (0.78x + 8.4kHz warm lowpass) / Nightcore (1.22x)` real-time pitch+speed presets (`preservesPitch = false` + warm tape lowpass filter + automatic spatial reverb pairing).
+- **Unit Tests**: Added `tests/tape-fx.test.mjs` verifying musical semitone pitch shift math (`12 * log2(rate)`) and varispeed preset invariants (**106 passing `node:test` tests across 40 suites**).
+
 ## [2.0.2] - 2026-12-27
 ### Zero-Latency Bass-Preserving Karaoke Vocal Remover & Vocal Focus DSP
 - **Real-Time Karaoke & Vocal Focus DSP (`public/js/vocal-isolator.js` + `audio-engine.js`)**: Upgraded the Web Audio Mid/Side processor with a parallel `165 Hz` sub-bass preservation path + `2.2 kHz` vocal presence filter, adding instant `原唱 / 伴奏 K 歌 / 人声凸显` switching (`#vocalModePills`) so any stereo song transforms into a bass-punchy accompaniment track paired with word-by-word 3D karaoke lyrics!

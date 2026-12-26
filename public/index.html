@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.0.2</span>
+        <span id="updateBtnLabel">v2.0.3</span>
       </button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
         ? 统计
@@ -303,6 +303,13 @@
         <button type="button" class="fx-pill active" data-vocal="off">原唱</button>
         <button type="button" class="fx-pill" data-vocal="karaoke" title="保留 165Hz 以下重低音同时削弱中置人声，随时跟唱逐字歌词">伴奏 K 歌</button>
         <button type="button" class="fx-pill" data-vocal="vocal_focus" title="增强中置人声清晰度，适合播客与清唱欣赏">人声凸显</button>
+      </div>
+      <div class="rail-label" style="margin-top:7px;"><span>磁带变速变调 · 氛围风格</span></div>
+      <div class="perf-tier-row" id="tapeModePills">
+        <button type="button" class="fx-pill active" data-tape="normal">原速</button>
+        <button type="button" class="fx-pill" data-tape="slowed_reverb" title="0.85x 降调磁带感 + 星云大厅混响">Slowed</button>
+        <button type="button" class="fx-pill" data-tape="vaporwave" title="0.78x 复古低通 + 8D 环绕声像">蒸汽波</button>
+        <button type="button" class="fx-pill" data-tape="nightcore" title="1.22x 升调高燃加速 + 全景剧场">Nightcore</button>
       </div>
       <div class="rail-label" style="margin-top:7px;">
         <span>番茄专注计时</span>
@@ -1060,7 +1067,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.0.2</strong>
+          <strong id="updCurrentVer">v2.0.3</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1100,7 +1107,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.0.2) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.0.3) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1121,7 +1128,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.0.2) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.0.3) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

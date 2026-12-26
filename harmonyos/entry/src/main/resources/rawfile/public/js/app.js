@@ -1,7 +1,7 @@
 import { WebGLParticleEngine, PARTICLE_PRESETS, COLOR_THEMES } from './particle-engine.js';
 import { KineticOverlay } from './kinetic-overlay.js';
 import { FloatingLyricsEngine } from './lyrics-engine.js';
-import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, extractPaletteFromCover } from './audio-engine.js';
+import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES, extractPaletteFromCover } from './audio-engine.js';
 import { renderQrToCanvas } from './qrcode-mini.js';
 import {
   DEFAULT_PUBLIC_GATEWAY,
@@ -4183,6 +4183,19 @@ function bindEvents() {
       b.classList.toggle('active', b.dataset.vocal === res.mode);
     });
     showToast(`实时人声处理：${VOCAL_MODES[res.mode]?.label || '原唱'}`);
+  });
+  $('tapeModePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tape]');
+    if (!btn) return;
+    const res = audio.setTapeMode(btn.dataset.tape);
+    document.querySelectorAll('#tapeModePills [data-tape]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tape === res.mode);
+    });
+    document.querySelectorAll('#spatialModePills [data-spatial]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.spatial === audio.spatialMode);
+    });
+    const semiTxt = res.semitones ? ` (${res.semitones > 0 ? '+' : ''}${res.semitones} 半音)` : '';
+    showToast(`磁带风格已切换：${TAPE_MODES[res.mode]?.label || '原速原调'}${semiTxt}`);
   });
   $('focusTimerPills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-focus]');

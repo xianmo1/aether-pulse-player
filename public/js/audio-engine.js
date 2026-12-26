@@ -107,8 +107,9 @@ import {
 import { LiveMicAudioInput } from './live-mic-input.js';
 import { AMBIENT_CHANNELS, AmbientSoundscapeMixer } from './ambient-mixer.js';
 import { VOCAL_MODES, resolveVocalMode, computeCombinedMsGains } from './vocal-isolator.js';
+import { TAPE_MODES, resolveTapeMode, computeSemitoneShiftFromRate } from './tape-fx.js';
 
-export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES };
+export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
 export const DEMO_TRACKS = [
   {
@@ -534,6 +535,9 @@ export class AudioEngine {
     this.loudnessNorm = false;
     this.spatialMode = 'off';
     this.vocalMode = 'off';
+    this.tapeMode = 'normal';
+    this.preservesPitch = true;
+    this.tapeWarmthFilter = null;
     this.spatialOrbitTime = 0;
     this.irCache = new Map();
     this.spatialNodes = null;
@@ -709,7 +713,12 @@ export class AudioEngine {
       };
       this.applySpatialParams();
 
-      this.fadeGain.connect(this.masterGain);
+      this.tapeWarmthFilter = this.ctx.createBiquadFilter();
+      this.tapeWarmthFilter.type = 'lowpass';
+      this.tapeWarmthFilter.frequency.value = resolveTapeMode(this.tapeMode).warmLowpassHz;
+
+      this.fadeGain.connect(this.tapeWarmthFilter);
+      this.tapeWarmthFilter.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.ambientMixer.attach(this.ctx, this.masterGain);
@@ -876,13 +885,33 @@ export class AudioEngine {
     });
   }
 
-  setPlaybackRate(rate) {
+  setPlaybackRate(rate, preservesPitch = null) {
     const clamped = Math.max(0.5, Math.min(2.0, Number(rate) || 1.0));
     this.playbackRate = clamped;
+    if (typeof preservesPitch === 'boolean') this.preservesPitch = preservesPitch;
     this.audioEl.playbackRate = clamped;
-    if ('preservesPitch' in this.audioEl) {
-      this.audioEl.preservesPitch = true;
+    if ('preservesPitch' in this.audioEl) this.audioEl.preservesPitch = this.preservesPitch;
+    if ('webkitPreservesPitch' in this.audioEl) this.audioEl.webkitPreservesPitch = this.preservesPitch;
+    if ('mozPreservesPitch' in this.audioEl) this.audioEl.mozPreservesPitch = this.preservesPitch;
+  }
+
+  setTapeMode(modeId) {
+    const cfg = resolveTapeMode(modeId);
+    this.tapeMode = cfg.id;
+    this.setPlaybackRate(cfg.rate, cfg.preservesPitch);
+    if (this.tapeWarmthFilter && this.ctx) {
+      this.tapeWarmthFilter.frequency.setTargetAtTime(cfg.warmLowpassHz, this.ctx.currentTime, 0.08);
     }
+    if (cfg.spatialMode) {
+      this.setSpatialMode(cfg.spatialMode);
+    } else if (cfg.id === 'normal' && this.spatialMode !== 'off') {
+      this.setSpatialMode('off');
+    }
+    return {
+      mode: cfg.id,
+      preset: cfg,
+      semitones: cfg.preservesPitch ? 0 : computeSemitoneShiftFromRate(cfg.rate),
+    };
   }
 
   setCrossfadeSeconds(sec) {
@@ -990,7 +1019,7 @@ export class AudioEngine {
     if (this.synth) this.synth.stop();
     this.mode = 'stream';
     this.audioEl.src = url;
-    this.audioEl.playbackRate = this.playbackRate;
+    this.setPlaybackRate(this.playbackRate, this.preservesPitch);
     this.audioEl.load();
     if (startTime > 0) {
       const seekOnce = () => {
