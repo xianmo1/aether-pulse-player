@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.0.1',
+    version: 'v2.0.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '零延迟实时「伴奏 K 歌」消人声与「纯人声凸显」分频 DSP 引擎',
+    highlights: [
+      '基于 Mid/Side 声场矩阵新增 165Hz 低频直通保底分频与 2.2kHz 人声存在感滤波：开启「伴奏 K 歌」可在保留饱满鼓点低音的同时削弱中置原唱，搭配逐字 3D 歌词随时开唱',
+      '新增 vocal-isolator.test.mjs 单元测试，全项目自动化测试达 104 项（39 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.0.1',
+    date: '2026-12-27',
     title: '三色星云调色盘工坊 + 色彩学和声随机生成器（三角 / 邻近 / 极光霓虹）',
     highlights: [
       '播放器新增实时三色自定义拾色器与「随机星云色」和声生成（确保深空暗底高亮度可读），官网首屏同步支持一键随机重绘全站三色星云',

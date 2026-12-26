@@ -1,7 +1,7 @@
 import { WebGLParticleEngine, PARTICLE_PRESETS, COLOR_THEMES } from './particle-engine.js';
 import { KineticOverlay } from './kinetic-overlay.js';
 import { FloatingLyricsEngine } from './lyrics-engine.js';
-import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, SPATIAL_PRESETS, AMBIENT_CHANNELS, extractPaletteFromCover } from './audio-engine.js';
+import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, extractPaletteFromCover } from './audio-engine.js';
 import { renderQrToCanvas } from './qrcode-mini.js';
 import {
   DEFAULT_PUBLIC_GATEWAY,
@@ -4174,6 +4174,15 @@ function bindEvents() {
     btn.classList.toggle('active', lv > 0.01);
     const label = AMBIENT_CHANNELS[id]?.label || id;
     showToast(lv > 0.01 ? `已叠加氛围音景：${label}（零外链实时合成）` : `已关闭氛围音景：${label}`);
+  });
+  $('vocalModePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-vocal]');
+    if (!btn) return;
+    const res = audio.setVocalMode(btn.dataset.vocal);
+    document.querySelectorAll('#vocalModePills [data-vocal]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.vocal === res.mode);
+    });
+    showToast(`实时人声处理：${VOCAL_MODES[res.mode]?.label || '原唱'}`);
   });
   $('focusTimerPills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-focus]');

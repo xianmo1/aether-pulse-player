@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.2] - 2026-12-27
+### Zero-Latency Bass-Preserving Karaoke Vocal Remover & Vocal Focus DSP
+- **Real-Time Karaoke & Vocal Focus DSP (`public/js/vocal-isolator.js` + `audio-engine.js`)**: Upgraded the Web Audio Mid/Side processor with a parallel `165 Hz` sub-bass preservation path + `2.2 kHz` vocal presence filter, adding instant `原唱 / 伴奏 K 歌 / 人声凸显` switching (`#vocalModePills`) so any stereo song transforms into a bass-punchy accompaniment track paired with word-by-word 3D karaoke lyrics!
+- **Unit Tests**: Added `tests/vocal-isolator.test.mjs` verifying unity bypass, mid-band vocal attenuation with bass retention, and center vocal boost (**104 passing `node:test` tests across 39 suites**).
+
 ## [2.0.1] - 2026-12-27
 ### Harmonious 3-Stop Nebula Palette Designer & Instant Color-Theory Generator
 - **Palette Studio (`public/js/palette-studio.js`)**: Added live 3-stop custom color pickers (`#customColA / B / C`) plus a 1-click color-theory harmony generator (`triadic / analogous / split_complementary / aurora_neon`) with dark-background luminance guarantee in both Player (`#btnRandomPalette`) and Website 2.0 (`#btnWebRandomPalette`).

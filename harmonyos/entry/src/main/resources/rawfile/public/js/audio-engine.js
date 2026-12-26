@@ -106,8 +106,9 @@ import {
 } from './spatial-audio.js';
 import { LiveMicAudioInput } from './live-mic-input.js';
 import { AMBIENT_CHANNELS, AmbientSoundscapeMixer } from './ambient-mixer.js';
+import { VOCAL_MODES, resolveVocalMode, computeCombinedMsGains } from './vocal-isolator.js';
 
-export { SPATIAL_PRESETS, AMBIENT_CHANNELS };
+export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES };
 
 export const DEMO_TRACKS = [
   {
@@ -532,6 +533,7 @@ export class AudioEngine {
     this.crossfadeSec = 0;
     this.loudnessNorm = false;
     this.spatialMode = 'off';
+    this.vocalMode = 'off';
     this.spatialOrbitTime = 0;
     this.irCache = new Map();
     this.spatialNodes = null;
@@ -636,9 +638,20 @@ export class AudioEngine {
       diffHalfL.gain.value = 0.5;
       diffHalfR.gain.value = -0.5;
       const midGain = this.ctx.createGain();
+      const midBassKeepFilter = this.ctx.createBiquadFilter();
+      midBassKeepFilter.type = 'lowpass';
+      midBassKeepFilter.frequency.value = 165;
+      const midBassKeepGain = this.ctx.createGain();
+      midBassKeepGain.gain.value = 0;
       const sideGain = this.ctx.createGain();
       const sideInvert = this.ctx.createGain();
       sideInvert.gain.value = -1.0;
+
+      const vocalPresenceFilter = this.ctx.createBiquadFilter();
+      vocalPresenceFilter.type = 'peaking';
+      vocalPresenceFilter.frequency.value = 2200;
+      vocalPresenceFilter.Q.value = 0.9;
+      vocalPresenceFilter.gain.value = 0;
 
       const dryGain = this.ctx.createGain();
       const wetGain = this.ctx.createGain();
@@ -651,6 +664,9 @@ export class AudioEngine {
       splitter.connect(sumHalfR, 1);
       sumHalfL.connect(midGain);
       sumHalfR.connect(midGain);
+      sumHalfL.connect(midBassKeepFilter);
+      sumHalfR.connect(midBassKeepFilter);
+      midBassKeepFilter.connect(midBassKeepGain);
       splitter.connect(diffHalfL, 0);
       splitter.connect(diffHalfR, 1);
       diffHalfL.connect(sideGain);
@@ -658,18 +674,21 @@ export class AudioEngine {
 
       midGain.connect(merger, 0, 0);
       midGain.connect(merger, 0, 1);
+      midBassKeepGain.connect(merger, 0, 0);
+      midBassKeepGain.connect(merger, 0, 1);
       sideGain.connect(merger, 0, 0);
       sideGain.connect(sideInvert);
       sideInvert.connect(merger, 0, 1);
 
+      merger.connect(vocalPresenceFilter);
       const panner = typeof this.ctx.createStereoPanner === 'function' ? this.ctx.createStereoPanner() : null;
       if (panner) {
-        merger.connect(panner);
+        vocalPresenceFilter.connect(panner);
         panner.connect(dryGain);
         panner.connect(preDelay);
       } else {
-        merger.connect(dryGain);
-        merger.connect(preDelay);
+        vocalPresenceFilter.connect(dryGain);
+        vocalPresenceFilter.connect(preDelay);
       }
       dryGain.connect(this.fadeGain);
 
@@ -677,7 +696,17 @@ export class AudioEngine {
       convolver.connect(wetGain);
       wetGain.connect(this.fadeGain);
 
-      this.spatialNodes = { midGain, sideGain, dryGain, wetGain, preDelay, convolver, panner };
+      this.spatialNodes = {
+        midGain,
+        midBassKeepGain,
+        sideGain,
+        vocalPresenceFilter,
+        dryGain,
+        wetGain,
+        preDelay,
+        convolver,
+        panner,
+      };
       this.applySpatialParams();
 
       this.fadeGain.connect(this.masterGain);
@@ -732,11 +761,28 @@ export class AudioEngine {
   applySpatialParams() {
     if (!this.spatialNodes || !this.ctx) return;
     const preset = resolveSpatialPreset(this.spatialMode);
-    const { midGain, sideGain, dryGain, wetGain, preDelay, convolver, panner } = this.spatialNodes;
+    const {
+      midGain,
+      midBassKeepGain,
+      sideGain,
+      vocalPresenceFilter,
+      dryGain,
+      wetGain,
+      preDelay,
+      convolver,
+      panner,
+    } = this.spatialNodes;
     const ms = computeMidSideGains(preset.stereoWidth);
+    const combined = computeCombinedMsGains({
+      spatialMid: ms.midGain,
+      spatialSide: ms.sideGain,
+      vocalMode: this.vocalMode,
+    });
     const now = this.ctx.currentTime || 0;
-    midGain.gain.setTargetAtTime(ms.midGain, now, 0.03);
-    sideGain.gain.setTargetAtTime(ms.sideGain, now, 0.03);
+    midGain.gain.setTargetAtTime(combined.midFullGain, now, 0.03);
+    if (midBassKeepGain) midBassKeepGain.gain.setTargetAtTime(combined.midBassKeepGain, now, 0.03);
+    sideGain.gain.setTargetAtTime(combined.sideGain, now, 0.03);
+    if (vocalPresenceFilter) vocalPresenceFilter.gain.setTargetAtTime(combined.vocalPresenceDb, now, 0.04);
     dryGain.gain.setTargetAtTime(preset.dry, now, 0.035);
     wetGain.gain.setTargetAtTime(preset.wet, now, 0.035);
     preDelay.delayTime.setTargetAtTime(Math.max(0, preset.preDelayMs / 1000), now, 0.03);
@@ -753,6 +799,13 @@ export class AudioEngine {
         convolver.buffer = buf;
       }
     }
+  }
+
+  setVocalMode(modeId) {
+    const vm = resolveVocalMode(modeId);
+    this.vocalMode = vm.id;
+    this.applySpatialParams();
+    return { mode: vm.id, preset: vm };
   }
 
   setSpatialMode(modeId) {
