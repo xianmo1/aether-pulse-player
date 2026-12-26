@@ -48,6 +48,7 @@ import {
 } from './focus-timer.js';
 import { StageSyncBridge } from './stage-sync-bridge.js';
 import { HARMONY_MODES, generateHarmoniousPalette, buildCustomPaletteFromHex } from './palette-studio.js';
+import { WebMidiStageBridge } from './midi-bridge.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4396,6 +4397,47 @@ function bindEvents() {
     } catch (err) {
       e.target.checked = false;
       showToast(`无法启动麦克风声场：${err?.message || '请授予麦克风访问权限'}`);
+    }
+  });
+
+  const midiBridge = new WebMidiStageBridge({
+    onBurst(burst) {
+      particles.setPointer(burst.xNorm, burst.yNorm, true);
+      particles.triggerSupernovaBurst?.(burst.xNorm, burst.yNorm, burst.power);
+      if (burst.power >= 1.65) {
+        const pal = generateHarmoniousPalette(burst.hueDeg, 'triadic');
+        particles.setCustomPalette(pal.rgb);
+        kinetic.setPalette(pal.hex);
+        lyricsEngine.setPalette(pal.hex);
+      }
+    },
+    onCC(msg) {
+      if (msg.controller === 1) {
+        const nextDensity = 0.35 + msg.normValue * 0.65;
+        particles.setDensity(nextDensity);
+      } else if (msg.controller === 7) {
+        audio.setVolume(msg.normValue);
+      }
+    },
+  });
+
+  $('chkMidiStage')?.addEventListener('change', async (e) => {
+    const want = Boolean(e.target.checked);
+    if (!want) {
+      midiBridge.stop();
+      showToast('已断开 MIDI 硬件舞台联控');
+      return;
+    }
+    try {
+      const count = await midiBridge.start();
+      showToast(
+        count > 0
+          ? `MIDI 舞台联控已连接（检测到 ${count} 台 MIDI 设备）：敲击琴键即刻绽放星芒`
+          : 'MIDI 舞台联控已就绪（等待插入 USB/蓝牙 MIDI 键盘或打击垫）'
+      );
+    } catch (err) {
+      e.target.checked = false;
+      showToast(`无法开启 MIDI 联控：${err?.message || '当前浏览器未开放 Web MIDI 权限'}`);
     }
   });
 

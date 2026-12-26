@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.0.7',
+    version: 'v2.0.8',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: 'Web MIDI 硬件键盘 / 打击垫舞台联控：实时弹奏触发 89K+ 星芒爆发与调制轮操控',
+    highlights: [
+      '支持接入 USB / 蓝牙 MIDI 键盘与打击垫（#chkMidiStage）：音高映射空间位置、力度控制八芒星爆发与强击三色星云变幻，CC1 调制轮直控粒子密度，支持热插拔',
+      '新增 midi-bridge.test.mjs 协议解码与舞台映射单元测试，全项目自动化测试突破 117 项（45 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.0.7',
+    date: '2026-12-27',
     title: '心理声学亚谐波「低音激励」+ 母带软削波防破音 + v2.0.5 全端 SHA-256 同步',
     highlights: [
       '音频链路新增并行 <115Hz 亚谐波管感低音激励（2× 过采样 WaveShaper + 48Hz 去直流）与母带防削波软限幅，让轻薄本外放与入耳耳机也能听出饱满深潜重低音',

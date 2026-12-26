@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.8] - 2026-12-27
+### Interactive Web MIDI Hardware Keyboard & Controller Particle Stage Bridge
+- **Web MIDI Stage Bridge (`public/js/midi-bridge.js` + `app.js`, `#chkMidiStage`)**: Connect USB or Bluetooth MIDI keyboards, drum pads, and controllers via `navigator.requestMIDIAccess({ sysex: false })` to trigger pitch-mapped, velocity-scaled 89K+ WebGL2 starbursts, high-velocity triadic color shifts, CC1 mod-wheel particle density control, and CC7 master volume control with hot-plug support.
+- **Unit Tests**: Added `tests/midi-bridge.test.mjs` verifying Note-On / Note-Off (`vel=0`), CC, 14-bit Pitch Bend decoding, and pitch-to-stage burst mapping (**117 passing `node:test` tests across 45 suites**).
+
 ## [2.0.7] - 2026-12-27
 ### Psychoacoustic Sub-Harmonic Bass Exciter, Mastering Soft-Clipper & Live v2.0.5 SHA-256 Sync
 - **Sub-Harmonic Bass Exciter & Mastering Soft-Clipper (`public/js/bass-exciter.js` + `audio-engine.js`, `#chkBassExciter`)**: Added a parallel `<115 Hz` lowpass -> asymmetric tube-warm `WaveShaperNode` (2x oversampling) -> `48 Hz` DC-block highpass harmonic exciter plus an odd-symmetric mastering soft-clipper on the main output bus so laptop speakers & earbuds perceive rich sub-bass punch with zero digital clipping.
