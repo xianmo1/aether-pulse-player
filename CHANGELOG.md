@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.1] - 2026-12-27
+### Harmonious 3-Stop Nebula Palette Designer & Instant Color-Theory Generator
+- **Palette Studio (`public/js/palette-studio.js`)**: Added live 3-stop custom color pickers (`#customColA / B / C`) plus a 1-click color-theory harmony generator (`triadic / analogous / split_complementary / aurora_neon`) with dark-background luminance guarantee in both Player (`#btnRandomPalette`) and Website 2.0 (`#btnWebRandomPalette`).
+- **Unit Tests**: Added `tests/palette-studio.test.mjs` verifying luminance readability across all 4 harmony modes and hex parsing (**102 passing `node:test` tests across 38 suites**).
+
 ## [2.0.0] - 2026-12-27
 ### Major Milestone Release: Dual-Monitor Companion Stage, 12 GPU Particle Universes & 100 Automated Tests
 - **Dual-Monitor Companion Stage Window (`public/js/stage-sync-bridge.js`, `#btnOpenStageWindow`)**: Pop out a frameless secondary-screen 89K+ WebGL2 particle & floating lyric stage (`?stageOnly=1`) synced at 30Hz over `BroadcastChannel` (`aether_pulse_stage_v2`) with zero duplicate audio output.

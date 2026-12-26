@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.0.0</span>
+        <span id="updateBtnLabel">v2.0.1</span>
       </button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
         ? 统计
@@ -197,6 +197,12 @@
         <button class="theme-dot" data-theme="solaris" title="琥珀琉璃" style="--swatch:linear-gradient(135deg,#ffb866,#f56ba3)"></button>
         <button class="theme-dot" data-theme="aurora" title="翡翠雾光" style="--swatch:linear-gradient(135deg,#3df0d1,#52a8ff)"></button>
         <button class="theme-dot" data-theme="crimson" title="玫瑰星云" style="--swatch:linear-gradient(135deg,#ff7094,#f5a36b)"></button>
+      </div>
+      <div style="display:flex;gap:5px;margin-top:7px;align-items:center;flex-wrap:wrap;">
+        <input type="color" id="customColA" value="#52dbff" title="自定义星云主色 A" style="width:24px;height:22px;border:none;background:none;cursor:pointer;" />
+        <input type="color" id="customColB" value="#9473ff" title="自定义星云辅色 B" style="width:24px;height:22px;border:none;background:none;cursor:pointer;" />
+        <input type="color" id="customColC" value="#f28fe0" title="自定义星云高光 C" style="width:24px;height:22px;border:none;background:none;cursor:pointer;" />
+        <button type="button" class="mini-btn" id="btnRandomPalette" title="按色彩学三角/邻近/极光和声自动生成高对比星云色板">随机星云色</button>
       </div>
     </div>
 
@@ -1048,7 +1054,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.0.0</strong>
+          <strong id="updCurrentVer">v2.0.1</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1088,7 +1094,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.0.0) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.0.1) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1109,7 +1115,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.0.0) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.0.1) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

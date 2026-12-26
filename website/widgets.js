@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.0.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '三色星云调色盘工坊 + 色彩学和声随机生成器（三角 / 邻近 / 极光霓虹）',
+    highlights: [
+      '播放器新增实时三色自定义拾色器与「随机星云色」和声生成（确保深空暗底高亮度可读），官网首屏同步支持一键随机重绘全站三色星云',
+      '新增 palette-studio.test.mjs 相对亮度与色域单元测试，全项目自动化测试达 102 项（38 大套件全绿）',
+    ],
+  },
+  {
     version: 'v2.0.0',
     date: '2026-12-27',
-    tag: '2.0 重大里程碑',
     title: 'Aether Pulse 2.0：12 大星云宇宙 + 双屏副舞台实时同步 + 100 项测试全绿',
     highlights: [
       '新增「副屏舞台」多屏协同模式（BroadcastChannel 30Hz 零重复出声同步），支持将纯净 89K+ 粒子与 3D 歌词舞台弹出至第二块屏幕全屏展示',

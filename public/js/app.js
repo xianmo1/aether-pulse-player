@@ -47,6 +47,7 @@ import {
   playFocusCrystalChime,
 } from './focus-timer.js';
 import { StageSyncBridge } from './stage-sync-bridge.js';
+import { HARMONY_MODES, generateHarmoniousPalette, buildCustomPaletteFromHex } from './palette-studio.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -3498,10 +3499,36 @@ function bindEvents() {
     showToast(state.autoCruise ? '已开启智能乐段导播（随主歌/蓄力/副歌爆发自动编排形态与 3D 运镜）' : '已关闭智能乐段导播');
   });
 
-  // Color Themes
+  // Color Themes & v2.0.1 Harmonious 3-Stop Custom Palette Designer
   $('themeSwatches').addEventListener('click', (e) => {
     const btn = e.target.closest('.theme-dot');
     if (btn) applyColorTheme(btn.dataset.theme);
+  });
+  let harmonyIdx = 0;
+  const applyLiveCustomColors = () => {
+    const pal = buildCustomPaletteFromHex($('customColA')?.value, $('customColB')?.value, $('customColC')?.value);
+    if (!pal) return;
+    state.colorTheme = 'custom';
+    document.querySelectorAll('#themeSwatches .theme-dot').forEach((b) => b.classList.remove('active'));
+    if ($('moodLiveBadge')) $('moodLiveBadge').hidden = true;
+    applyPalette(pal);
+  };
+  $('customColA')?.addEventListener('input', applyLiveCustomColors);
+  $('customColB')?.addEventListener('input', applyLiveCustomColors);
+  $('customColC')?.addEventListener('input', applyLiveCustomColors);
+  $('btnRandomPalette')?.addEventListener('click', () => {
+    const mode = HARMONY_MODES[harmonyIdx++ % HARMONY_MODES.length];
+    const hue = Math.floor(Math.random() * 360);
+    const pal = generateHarmoniousPalette(hue, mode);
+    if ($('customColA')) $('customColA').value = pal.hex[0];
+    if ($('customColB')) $('customColB').value = pal.hex[1];
+    if ($('customColC')) $('customColC').value = pal.hex[2];
+    state.colorTheme = 'custom';
+    document.querySelectorAll('#themeSwatches .theme-dot').forEach((b) => b.classList.remove('active'));
+    if ($('moodLiveBadge')) $('moodLiveBadge').hidden = true;
+    applyPalette(pal);
+    particles.triggerBurst(0, 0, 1.15);
+    showToast(`已生成随机和声星云色板（${mode} · ${pal.hex.join(' / ')}）`);
   });
 
   // Floating Lyric Modes & VFX Toggles
