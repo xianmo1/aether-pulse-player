@@ -223,6 +223,35 @@ export class FloatingLyricsEngine {
     this.renderLinesDom();
   }
 
+  getActiveSnapshot(currentTime = 0) {
+    if (!this.lines || !this.lines.length) {
+      return { activeIndex: -1, progress: 0, prevLine: null, activeLine: null, nextLines: [], allLines: [] };
+    }
+    const idx = this.findActiveIndex(currentTime);
+    const activeIdx = Math.max(0, idx);
+    const activeLine = this.lines[activeIdx] || null;
+    let progress = 0;
+    if (activeLine) {
+      if (activeLine.words && activeLine.words.length > 0) {
+        let done = 0;
+        for (const w of activeLine.words) {
+          done += Math.max(0, Math.min(1, (currentTime - w.start) / Math.max(0.05, w.duration)));
+        }
+        progress = done / activeLine.words.length;
+      } else {
+        progress = Math.max(0, Math.min(1, (currentTime - activeLine.time) / Math.max(0.5, activeLine.duration || 3)));
+      }
+    }
+    return {
+      activeIndex: activeIdx,
+      progress,
+      prevLine: activeIdx > 0 ? this.lines[activeIdx - 1] : null,
+      activeLine,
+      nextLines: [this.lines[activeIdx + 1] || null, this.lines[activeIdx + 2] || null].filter(Boolean),
+      allLines: this.lines,
+    };
+  }
+
   renderLinesDom() {
     this.stageEl.innerHTML = '';
     this.nodes = [];

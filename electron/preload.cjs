@@ -27,6 +27,13 @@ contextBridge.exposeInMainWorld('aetherDesktop', {
   },
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   pickMusicFolder: () => ipcRenderer.invoke('dialog:pickFolder'),
+  setWallpaperMode: (enabled) => ipcRenderer.invoke('window:setWallpaperMode', Boolean(enabled)),
+  writeClipboardImage: (dataUrl) => ipcRenderer.invoke('clipboard:writeImageDataUrl', dataUrl),
+  onPowerState: (callback) => {
+    const handler = (_event, phase) => callback(phase);
+    ipcRenderer.on('desktop:powerState', handler);
+    return () => ipcRenderer.removeListener('desktop:powerState', handler);
+  },
   updater: {
     getState: () => ipcRenderer.invoke('updater:getState'),
     check: (opts) => ipcRenderer.invoke('updater:check', opts || {}),

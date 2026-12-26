@@ -53,6 +53,7 @@
             <button class="cover-ghost-btn" id="btnCrossMatch" title="跨平台智能匹配音源">⇄ 换源</button>
             <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放整张专辑" hidden>💿 专辑</button>
             <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="加入自定义歌单">＋ 收藏</button>
+            <button class="cover-ghost-btn" id="btnStageStudio" title="导出 9:16 歌词视频或生成分享卡片">🎬 分享</button>
             <button class="cover-ghost-btn accent" id="btnBurstNow" title="触发律动脉冲">✦ 律动</button>
           </div>
         </div>
@@ -105,9 +106,15 @@
       <button class="pill-btn" id="btnPipLyrics" title="开启桌面置顶悬浮歌词窗">
         桌面悬浮词
       </button>
+      <button class="pill-btn" id="btnOpenStudio" title="导出 9:16 歌词视频或生成液态玻璃分享卡片">
+        ✦ 创作分享
+      </button>
+      <button class="pill-btn" id="btnWallpaperMode" title="全屏粒子与歌词壁纸/屏保模式 (快捷键 W)">
+        壁纸模式
+      </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.6.0</span>
+        <span id="updateBtnLabel">v1.7.0</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -271,6 +278,14 @@
           <input type="checkbox" id="chkLoudnessNorm" />
           <span>响度均衡</span>
         </label>
+        <label class="mini-check" title="默认关闭；仅在你主动开启后本地记录脱敏报错摘要，点击下方按钮才打开预填反馈页">
+          <input type="checkbox" id="chkCrashReport" />
+          <span>崩溃诊断</span>
+        </label>
+      </div>
+      <div id="crashReportBar" class="crash-report-bar" hidden>
+        <span id="crashReportCount">已开启（本地 0 条）</span>
+        <button type="button" class="mini-btn" id="btnOpenCrashIssue">生成反馈 ↗</button>
       </div>
     </div>
   </aside>
@@ -348,6 +363,7 @@
       <div class="sub-filter-bar my-sub-bar">
         <div class="pill-segment" id="myLibrarySwitch">
           <button type="button" class="seg-btn active" data-my-view="playlists">自定义歌单</button>
+          <button type="button" class="seg-btn" data-my-view="fm">每日推荐/FM</button>
           <button type="button" class="seg-btn" data-my-view="favorites">我喜欢 <em id="favCountBadge">0</em></button>
           <button type="button" class="seg-btn" data-my-view="history">最近播放 <em id="histCountBadge">0</em></button>
           <button type="button" class="seg-btn" data-my-view="local">本地曲库 <em id="localCountBadge">0</em></button>
@@ -366,10 +382,21 @@
           <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." />
           <button type="submit" class="mini-btn accent">＋ 新建</button>
           <button type="button" class="mini-btn" id="btnSaveQueueAsCustom" title="把当前播放队列一键保存为自定义播放列表">存当前队列</button>
+          <button type="button" class="mini-btn" id="btnImportPlaylistFile" title="导入标准 .m3u / .m3u8 或通用 JSON 歌单">导入 M3U/JSON</button>
+          <input id="playlistIoFileInput" type="file" accept=".m3u,.m3u8,.json,application/json,audio/x-mpegurl" hidden />
         </form>
         <div class="collection-banner" id="customDetailBanner" hidden></div>
         <div class="playlist-grid" id="customPlaylistsGrid"></div>
         <div class="track-list" id="customTracksList"></div>
+      </div>
+
+      <div id="myFmView" hidden>
+        <div class="local-drop-bar">
+          <button type="button" class="mini-btn accent" id="btnPlayPrivateFm">▶ 开启私人 FM</button>
+          <button type="button" class="mini-btn" id="btnRefreshFm">换一批</button>
+          <span class="pane-hint-inline" id="fmMetaText">纯本机历史与收藏计算推荐，无需登录任何平台账号</span>
+        </div>
+        <div class="track-list" id="fmTracksList"></div>
       </div>
 
       <div id="myFavoritesView" hidden>
@@ -784,6 +811,101 @@
     </div>
   </div>
 
+  <!-- Visual Creation & Sharing Studio Modal (9:16 Lyric Video Exporter + Liquid Glass Share Card PNG) -->
+  <div class="modal-backdrop" id="studioModal" aria-hidden="true">
+    <div class="studio-shell glass-panel">
+      <div class="modal-head">
+        <div>
+          <h2>视觉创作与分享工坊</h2>
+          <p>一键将粒子舞台与 3D 浮动歌词导出为 9:16 竖屏短视频（适配抖音/B站直发），或生成带专辑封面与 Release 二维码的高清分享卡片。</p>
+        </div>
+        <button class="close-btn" id="btnCloseStudio" title="关闭">✕</button>
+      </div>
+
+      <div class="pill-segment studio-tabs" id="studioTabSwitch">
+        <button type="button" class="seg-btn active" data-studio-tab="video">歌词视频导出 (9:16)</button>
+        <button type="button" class="seg-btn" data-studio-tab="card">分享卡片 (PNG)</button>
+      </div>
+
+      <!-- Tab 1: 9:16 Vertical Lyric Video Exporter -->
+      <div class="studio-pane active" id="studioPaneVideo">
+        <div class="studio-video-grid">
+          <div class="studio-video-preview-box">
+            <canvas id="videoPreviewCanvas" width="216" height="384"></canvas>
+            <video id="videoExportPreview" controls playsinline hidden></video>
+            <div class="studio-rec-badge" id="studioRecBadge" hidden>● REC 00:00</div>
+          </div>
+          <div class="studio-controls">
+            <div class="studio-field">
+              <label for="videoDurationSelect">录制时长（竖屏 9:16）</label>
+              <select id="videoDurationSelect" class="upd-select">
+                <option value="15" selected>15 秒（推荐 · 节奏紧凑）</option>
+                <option value="20">20 秒</option>
+                <option value="30">30 秒（副歌完整版）</option>
+              </select>
+            </div>
+            <div class="studio-field">
+              <label for="videoResSelect">导出分辨率（文件严格 &lt; 50 MB）</label>
+              <select id="videoResSelect" class="upd-select">
+                <option value="720p" selected>720 × 1280 · 30fps（体积小、极速流畅）</option>
+                <option value="1080p">1080 × 1920 · 30fps（全高清）</option>
+              </select>
+            </div>
+            <label class="mini-check">
+              <input type="checkbox" id="chkVideoWatermark" checked />
+              <span>显示歌曲名与 Aether Pulse 底部水印（可关闭）</span>
+            </label>
+
+            <div class="upd-progress-box" id="videoRecProgressBox" hidden>
+              <div class="upd-progress-head">
+                <span id="videoRecStatusText">准备录制...</span>
+                <strong id="videoRecPct">0%</strong>
+              </div>
+              <div class="upd-progress-track">
+                <div class="upd-progress-fill" id="videoRecProgressFill"></div>
+              </div>
+            </div>
+
+            <div class="studio-actions">
+              <button type="button" class="mini-btn accent" id="btnStartVideoRec">● 开始录制 9:16 视频</button>
+              <button type="button" class="mini-btn danger" id="btnStopVideoRec" hidden>■ 提前停止并生成</button>
+              <a class="mini-btn accent" id="btnDownloadVideo" download hidden>⬇ 保存视频文件</a>
+            </div>
+            <p class="lan-card-hint" id="videoExportMeta">录制时将自动播放当前曲目，实时合成粒子背景、动态专辑封面、逐字同步歌词（误差 &lt;100ms）与原声音频。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Liquid Glass Share Card PNG -->
+      <div class="studio-pane" id="studioPaneCard" hidden>
+        <div class="studio-card-grid">
+          <div class="studio-card-preview-box">
+            <canvas id="shareCardCanvas" width="1080" height="1520"></canvas>
+          </div>
+          <div class="studio-controls">
+            <div class="studio-field">
+              <label for="shareQuoteInput">歌词金句（支持自由编辑，最多 4–5 行）</label>
+              <textarea id="shareQuoteInput" rows="4" class="studio-quote-input" placeholder="输入或从当前播放歌词自动提取金句..."></textarea>
+            </div>
+            <div class="studio-inline-row">
+              <button type="button" class="mini-btn" id="btnPickCurrentLyrics">从当前歌词提取</button>
+              <label class="mini-check">
+                <input type="checkbox" id="chkCardWatermark" checked />
+                <span>显示品牌副标题</span>
+              </label>
+            </div>
+            <div class="studio-actions">
+              <button type="button" class="mini-btn" id="btnGenShareCard">刷新生成</button>
+              <button type="button" class="mini-btn accent" id="btnSaveShareCard">⬇ 保存 PNG</button>
+              <button type="button" class="mini-btn accent" id="btnCopyShareCard">📋 复制到剪贴板</button>
+            </div>
+            <p class="lan-card-hint">卡片右下角自带指向 GitHub Releases 最新版本的二维码，一键生成、保存 PNG、复制剪贴板三条路径均可直接使用。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Liquid Glass New-Version Update Banner (Non-blocking) -->
   <div class="update-banner glass-panel" id="updateBanner" role="status" aria-live="polite">
     <div class="upd-banner-head">
@@ -812,7 +934,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.6.0</strong>
+          <strong id="updCurrentVer">v1.7.0</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -857,6 +979,9 @@
 
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
+
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Exit Pill -->
+  <button id="wallpaperExitBtn" class="wallpaper-exit-btn glass-panel">退出壁纸模式 (ESC / W)</button>
 
   <!-- Landscape Immersive Exit Pill (shown smoothly when tapping canvas in landscape) -->
   <button id="landscapeExitBtn" class="landscape-exit-btn glass-panel">✕ 退出横屏沉浸</button>

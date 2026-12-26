@@ -26,7 +26,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '1.6.0';
+const MOBILE_APP_VERSION = '1.7.0';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -101,6 +101,7 @@ const DEFAULT_STORE = {
     loudnessNorm: false,
     offlineCacheEnabled: true,
     offlineCacheMaxMb: 512,
+    crashReportEnabled: false,
   },
 };
 
@@ -2329,6 +2330,52 @@ export function createMobileDirectEngine({
           enabled: s.preferences?.offlineCacheEnabled !== false,
           maxMb: s.preferences?.offlineCacheMaxMb ?? 512,
         }));
+      }
+      // Mobile Local-First Daily Recommendations & Private FM (Zero Account)
+      if (pathname === '/api/recommend/daily' && method === 'GET') {
+        const s = loadStore();
+        const salt = String(urlObj.searchParams.get('salt') || '');
+        const artistScores = new Map();
+        const known = new Set();
+        const bump = (t, w) => {
+          if (!t || t.platform === 'demo') return;
+          known.add(`${t.platform}:${t.id}`);
+          String(t.artist || '').split(/[/,&、，]+/).map((x) => x.trim()).filter(Boolean).forEach((a) => {
+            if (!['未知歌手', '本地歌手', 'Aether Pulse Studio'].includes(a)) {
+              artistScores.set(a, (artistScores.get(a) || 0) + w);
+            }
+          });
+        };
+        (s.favorites || []).forEach((t) => bump(t, 3));
+        (s.history || []).forEach((t) => bump(t, 2));
+        (s.customPlaylists || []).forEach((pl) => (pl.tracks || []).forEach((t) => bump(t, 1.2)));
+        const topArtists = [...artistScores.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a);
+        const fallbacks = ['周杰伦', '陈奕迅', '林俊杰', '毛不易', '告五人', '赵雷', '邓紫棋'];
+        const seedDay = (new Date().getDate() + salt.length) % fallbacks.length;
+        const seeds = topArtists.slice(0, 3);
+        for (let i = 0; seeds.length < 3 && i < fallbacks.length; i++) {
+          const f = fallbacks[(seedDay + i) % fallbacks.length];
+          if (!seeds.includes(f)) seeds.push(f);
+        }
+        const batches = await Promise.all(seeds.map((q) => searchKuwo(q, { limit: 8 }).then((items) => ({ q, items })).catch(() => ({ q, items: [] }))));
+        const seenTitle = new Set();
+        const tracks = [];
+        for (const { q, items } of batches) {
+          const fresh = items.filter((t) => !known.has(`${t.platform}:${t.id}`));
+          for (const t of (fresh.length >= 2 ? fresh : items).slice(0, 6)) {
+            const k = `${t.title}__${t.artist}`.toLowerCase();
+            if (seenTitle.has(k)) continue;
+            seenTitle.add(k);
+            tracks.push({ ...t, recommendReason: topArtists.length ? `本地偏好 · ${q}` : `今日精选 · ${q}` });
+          }
+        }
+        return jsonResponse({
+          ok: true,
+          dateKey: new Date().toISOString().slice(0, 10),
+          basedOnLocalHistory: topArtists.length > 0,
+          topArtists: topArtists.slice(0, 5),
+          tracks: tracks.slice(0, 20),
+        });
       }
       if (pathname === '/api/preferences' && method === 'POST') {
         const body = await parseBody(init);

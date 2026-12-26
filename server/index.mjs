@@ -113,6 +113,7 @@ import {
   enforceOfflineCacheLimit,
   normalizeCacheLimitMb,
 } from './offline-cache.mjs';
+import { buildDailyRecommendations } from './local-recommend.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_PKG_VERSION = (() => {
@@ -634,6 +635,24 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const summary = importSafeBackup(body, sessionId);
       const fresh = loadStore(sessionId);
       return sendJson(res, 200, { ...summary, state: safeStateView(fresh, stateMeta) });
+    }
+
+    // ==================== LOCAL-FIRST DAILY RECOMMEND / PRIVATE FM (Zero Account) ====================
+    if (pathname === '/api/recommend/daily' && req.method === 'GET') {
+      const s = loadStore(sessionId);
+      const dateKey = String(urlObj.searchParams.get('date') || '').trim();
+      const refreshSalt = String(urlObj.searchParams.get('salt') || '').trim();
+      const localSummary = !isMultiUserMode() ? getLocalLibrarySummary(s.localFolders || []) : { tracks: [] };
+      const rec = await buildDailyRecommendations({
+        history: s.history || [],
+        favorites: s.favorites || [],
+        customPlaylists: s.customPlaylists || [],
+        localTracks: localSummary.tracks || [],
+        dateKey: refreshSalt ? `${dateKey || new Date().toISOString().slice(0, 10)}:${refreshSalt}` : dateKey,
+        limit: 20,
+        searchOnlineFn: (q, lim) => searchKuwo(q, { limit: lim }),
+      });
+      return sendJson(res, 200, rec);
     }
 
     // ==================== LOCAL MUSIC LIBRARY (Desktop / Self-Hosted Single-User Only) ====================

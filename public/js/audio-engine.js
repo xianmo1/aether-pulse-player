@@ -621,6 +621,15 @@ export class AudioEngine {
     }
   }
 
+  getRecordableAudioStream() {
+    this.ensureContext();
+    if (!this.recordDest && this.ctx?.createMediaStreamDestination && this.analyser) {
+      this.recordDest = this.ctx.createMediaStreamDestination();
+      this.analyser.connect(this.recordDest);
+    }
+    return this.recordDest?.stream || null;
+  }
+
   effectiveVolume() {
     return this.ducked ? this.volume * 0.28 : this.volume;
   }

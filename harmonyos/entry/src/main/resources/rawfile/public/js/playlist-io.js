@@ -1,0 +1,157 @@
+// Aether Pulse Standard Playlist I/O (M3U / M3U8 & Portable JSON)
+// Pure zero-dependency converter usable in both browser UI and Node.js tests.
+
+export const PLAYLIST_JSON_SCHEMA = 'aether-pulse-playlist-v1';
+
+export function exportPlaylistToM3u(playlist) {
+  const name = String(playlist?.name || 'Aether Pulse Playlist').replace(/[\r\n]+/g, ' ').trim();
+  const tracks = Array.isArray(playlist?.tracks) ? playlist.tracks : [];
+  const lines = ['#EXTM3U', `#PLAYLIST:${name}`];
+  for (const t of tracks) {
+    if (!t || !t.title) continue;
+    const dur = Math.max(-1, Math.round(Number(t.duration || 0))) || -1;
+    const artist = String(t.artist || '未知歌手').replace(/[\r\n]+/g, ' ').trim();
+    const title = String(t.title || '未知曲目').replace(/[\r\n]+/g, ' ').trim();
+    const platform = String(t.platform || 'kuwo').replace(/[^a-z0-9_]/gi, '');
+    const id = String(t.id || '').replace(/[\r\n]+/g, '').trim();
+    const album = String(t.album || '').replace(/[\r\n]+/g, ' ').trim();
+    lines.push(`#EXTINF:${dur},${artist} - ${title}`);
+    lines.push(`#EXTAETHER:${JSON.stringify({ platform, id, album, cover: t.cover || '' })}`);
+    lines.push(`aether://${platform}/${encodeURIComponent(id || title)}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+export function parseM3uPlaylist(text = '', fallbackName = '导入的 M3U 歌单') {
+  const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+  let name = String(fallbackName || '导入的 M3U 歌单').trim();
+  const tracks = [];
+  let pendingInfo = null;
+  let pendingMeta = null;
+
+  for (const raw of rawLines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#PLAYLIST:')) {
+      const plName = line.slice('#PLAYLIST:'.length).trim();
+      if (plName) name = plName.slice(0, 60);
+      continue;
+    }
+    if (line.startsWith('#EXTINF:')) {
+      const rest = line.slice('#EXTINF:'.length);
+      const comma = rest.indexOf(',');
+      const dur = comma >= 0 ? Math.max(0, parseInt(rest.slice(0, comma), 10) || 0) : 0;
+      const label = (comma >= 0 ? rest.slice(comma + 1) : rest).trim();
+      const sep = label.match(/^(.+?)\s*[-–—]\s*(.+)$/);
+      pendingInfo = {
+        duration: dur,
+        artist: sep ? sep[1].trim() : '未知歌手',
+        title: sep ? sep[2].trim() : label || '未知曲目',
+      };
+      continue;
+    }
+    if (line.startsWith('#EXTAETHER:')) {
+      try {
+        pendingMeta = JSON.parse(line.slice('#EXTAETHER:'.length));
+      } catch {
+        pendingMeta = null;
+      }
+      continue;
+    }
+    if (line.startsWith('#')) continue;
+
+    // Track URI or local file path line
+    let platform = pendingMeta?.platform || '';
+    let id = pendingMeta?.id || '';
+    const uriMatch = line.match(/^aether:\/\/([a-z0-9_]+)\/(.+)$/i);
+    if (uriMatch) {
+      platform = platform || uriMatch[1].toLowerCase();
+      try {
+        id = id || decodeURIComponent(uriMatch[2]);
+      } catch {
+        id = id || uriMatch[2];
+      }
+    }
+
+    let title = pendingInfo?.title || '';
+    let artist = pendingInfo?.artist || '';
+    if (!title) {
+      const base = line.split(/[\\/]/).pop().replace(/\.[^.]+$/, '').trim();
+      const sep = base.match(/^(.+?)\s*[-–—]\s*(.+)$/);
+      artist = sep ? sep[1].trim() : '未知歌手';
+      title = sep ? sep[2].trim() : base || '未知曲目';
+    }
+
+    const cleanPf = ['netease', 'qq', 'kugou', 'kuwo', 'audius', 'local_lib'].includes(platform)
+      ? platform
+      : 'kuwo';
+    const cleanId = String(id || `m3u_${tracks.length + 1}_${title.slice(0, 20)}`).slice(0, 128);
+    tracks.push({
+      uid: `${cleanPf}:${cleanId}`,
+      platform: cleanPf,
+      id: cleanId,
+      title: String(title).slice(0, 200),
+      artist: String(artist || '未知歌手').slice(0, 200),
+      album: String(pendingMeta?.album || '').slice(0, 200),
+      cover: String(pendingMeta?.cover || '').slice(0, 600),
+      duration: Number(pendingInfo?.duration || 0),
+    });
+
+    pendingInfo = null;
+    pendingMeta = null;
+  }
+
+  return { name, tracks };
+}
+
+export function exportPlaylistToJson(playlist) {
+  const tracks = (Array.isArray(playlist?.tracks) ? playlist.tracks : [])
+    .filter((t) => t && t.title)
+    .map((t) => ({
+      uid: t.uid || `${t.platform || 'kuwo'}:${t.id || t.title}`,
+      platform: String(t.platform || 'kuwo'),
+      id: String(t.id || ''),
+      title: String(t.title),
+      artist: String(t.artist || '未知歌手'),
+      album: String(t.album || ''),
+      albumId: String(t.albumId || ''),
+      cover: String(t.cover || ''),
+      duration: Number(t.duration || 0),
+    }));
+  return {
+    schema: PLAYLIST_JSON_SCHEMA,
+    exportedAt: new Date().toISOString(),
+    credentialsIncluded: false,
+    name: String(playlist?.name || '自定义歌单').slice(0, 60),
+    description: String(playlist?.description || '').slice(0, 200),
+    tracks,
+  };
+}
+
+export function parsePortablePlaylistJson(raw, fallbackName = '导入的 JSON 歌单') {
+  const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (!data || typeof data !== 'object') throw new Error('JSON 歌单格式无效');
+
+  if (Array.isArray(data)) {
+    return {
+      name: fallbackName,
+      tracks: data.filter((t) => t && t.title),
+    };
+  }
+  if (Array.isArray(data.tracks)) {
+    return {
+      name: String(data.name || fallbackName).trim().slice(0, 60),
+      description: String(data.description || '').trim().slice(0, 200),
+      tracks: data.tracks.filter((t) => t && t.title),
+    };
+  }
+  // Also accept full Aether backup files by picking first customPlaylist cleanly
+  if (Array.isArray(data.customPlaylists) && data.customPlaylists[0]?.tracks) {
+    const first = data.customPlaylists[0];
+    return {
+      name: String(first.name || fallbackName).trim().slice(0, 60),
+      tracks: first.tracks.filter((t) => t && t.title),
+    };
+  }
+  throw new Error('未在 JSON 中找到有效的 tracks 曲目数组');
+}

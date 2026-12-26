@@ -12,6 +12,9 @@ import {
   shell,
   safeStorage,
   dialog,
+  clipboard,
+  powerMonitor,
+  powerSaveBlocker,
 } from 'electron';
 import { createDesktopUpdater } from './updater.mjs';
 import { registerSecretCipher } from '../server/store.mjs';
@@ -36,6 +39,8 @@ let gateway = null;
 let desktopUpdater = null;
 let isQuitting = false;
 let lyricsLocked = false;
+let wallpaperModeActive = false;
+let wallpaperBlockerId = null;
 let lastLyricState = {
   main: '♪ Aether Pulse · 星云律动 ♪',
   sub: '等待播放...',
@@ -169,6 +174,16 @@ function refreshTrayMenu() {
       label: lyricsLocked ? '解锁悬浮歌词（恢复拖动）' : '锁定悬浮歌词（鼠标穿透）',
       enabled: Boolean(lyricsWindow && !lyricsWindow.isDestroyed()),
       click: () => setLyricsClickThrough(!lyricsLocked),
+    },
+    {
+      label: wallpaperModeActive ? '退出壁纸屏保模式 (W)' : '进入壁纸屏保模式 (W)',
+      click: () => {
+        if (mainWindow) {
+          mainWindow.show();
+          mainWindow.focus();
+        }
+        sendMainCommand('toggleWallpaperMode');
+      },
     },
     { type: 'separator' },
     {
@@ -392,6 +407,45 @@ ipcMain.handle('dialog:pickFolder', async () => {
   if (result.canceled || !result.filePaths?.length) return null;
   return result.filePaths[0];
 });
+ipcMain.handle('clipboard:writeImageDataUrl', (_e, dataUrl) => {
+  try {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return false;
+    const img = nativeImage.createFromDataURL(dataUrl);
+    if (img.isEmpty()) return false;
+    clipboard.writeImage(img);
+    return true;
+  } catch {
+    return false;
+  }
+});
+ipcMain.handle('window:setWallpaperMode', (_e, enabled) => {
+  wallpaperModeActive = Boolean(enabled);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      mainWindow.setFullScreen(wallpaperModeActive);
+      if (wallpaperModeActive) {
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    } catch {
+      // ignore if WM blocks fullscreen
+    }
+  }
+  try {
+    if (wallpaperModeActive) {
+      if (wallpaperBlockerId === null || !powerSaveBlocker.isStarted(wallpaperBlockerId)) {
+        wallpaperBlockerId = powerSaveBlocker.start('prevent-display-sleep');
+      }
+    } else if (wallpaperBlockerId !== null && powerSaveBlocker.isStarted(wallpaperBlockerId)) {
+      powerSaveBlocker.stop(wallpaperBlockerId);
+      wallpaperBlockerId = null;
+    }
+  } catch {
+    // ignore powerSaveBlocker errors on minimal Linux WMs
+  }
+  refreshTrayMenu();
+  return wallpaperModeActive;
+});
 
 ipcMain.handle('lyrics:toggle', () => toggleDesktopLyrics());
 ipcMain.handle('lyrics:isOpen', () => Boolean(lyricsWindow && !lyricsWindow.isDestroyed()));
@@ -451,6 +505,21 @@ app.whenReady().then(async () => {
   await createMainWindow();
   createTray();
 
+  // Power & Lock-Screen resilience: pause GPU rendering cleanly on sleep/lock and restore on wake/unlock
+  try {
+    const notifyPower = (phase) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('desktop:powerState', phase);
+      }
+    };
+    powerMonitor.on('suspend', () => notifyPower('paused'));
+    powerMonitor.on('lock-screen', () => notifyPower('paused'));
+    powerMonitor.on('resume', () => notifyPower('resumed'));
+    powerMonitor.on('unlock-screen', () => notifyPower('resumed'));
+  } catch {
+    // ignore if powerMonitor unavailable on headless/minimal desktop
+  }
+
   // Global Media Keys
   try {
     globalShortcut.register('MediaPlayPause', () => sendMainCommand('togglePlay'));
@@ -473,6 +542,14 @@ app.on('activate', () => {
 app.on('before-quit', async () => {
   isQuitting = true;
   globalShortcut.unregisterAll();
+  try {
+    if (wallpaperBlockerId !== null && powerSaveBlocker.isStarted(wallpaperBlockerId)) {
+      powerSaveBlocker.stop(wallpaperBlockerId);
+      wallpaperBlockerId = null;
+    }
+  } catch {
+    // ignore
+  }
   if (lyricsWindow && !lyricsWindow.isDestroyed()) {
     lyricsWindow.destroy();
   }

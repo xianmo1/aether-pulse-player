@@ -2,6 +2,16 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.7.0] - 2026-12-26
+### Visual Productization, Local Daily FM & Standardized Playlist I/O
+- **9:16 Vertical Lyric Video Exporter (`public/js/visual-studio.js`) (P0)**: Real-time compositor combining WebGL2 particles, recessed dynamic album cover, synced 3D karaoke floating lyrics (`LyricsEngine.getActiveSnapshot`), and live WebAudio stream (`AudioEngine.getRecordableAudioStream`) into shareable 15–30s vertical `720×1280` / `1080×1920` MP4/WebM videos (`< 50 MB`, `< 100 ms` lyric sync, toggleable watermark).
+- **One-Click Wallpaper / Screensaver Mode (P0)**: Instant `< 1s` fullscreen particle + floating lyrics wallpaper mode via topbar button, `W` / `Esc` hotkey, or Electron system tray toggle; includes automatic low-power FPS throttling (`30fps` / `24fps`), `powerSaveBlocker`, and `powerMonitor` suspend/lock-screen pause & resume resilience.
+- **Apple Liquid Glass Share Card PNG (P0)**: Generates `1080×1520` editorial lyric poster cards with dynamic palette gradient, album cover, editable lyric quote, and scannable official Release QR code across all 3 paths: live preview generation, PNG download, and native clipboard copy (`clipboard.writeImage` on desktop + Web `ClipboardItem`).
+- **Local-First Daily Recommendations & Private FM (`server/local-recommend.mjs`) (P1)**: Pure on-device listening taste scoring from local history, favorites, custom playlists, and local library (zero account / zero cloud telemetry) with one-click Private FM queue launch.
+- **Standardized M3U / M3U8 & Portable JSON Playlist Import/Export (`public/js/playlist-io.js`) (P1)**: Bidirectional conversion supporting external VLC/Foobar `.m3u/.m3u8` playlists (UTF-8 BOM safe) and credential-free `aether-pulse-playlist-v1` JSON.
+- **Opt-In Sanitized Crash Diagnostics (`public/js/crash-diagnostics.js`) (P1)**: Strictly OFF by default with zero background telemetry; when explicitly enabled by the user, captures sanitized local runtime errors (redacting OS home paths and tokens) and builds a pre-filled GitHub Issue URL only on user click.
+- **README Hero Demo GIF & Expanded Test Suite**: Added animated 9:16 preview GIF (`docs/preview-lyric-video.gif`) to `README.md` hero and expanded `node:test` coverage from 25 to **38 tests (13 suites)**.
+
 ## [1.6.0] - 2026-12-25
 ### Release Signing Hardening, LAN Sync Defense & Offline Audio Cache
 - **Android Release Signing Hardening (P0)**: Removed hardcoded fallback passwords and throwaway `keytool -genkeypair` auto-signing from `.github/workflows/release.yml` and `android/app/build.gradle`; added fail-fast `scripts/verify-android-signing-env.mjs` that exits non-zero and names every missing GitHub Secret. Provisioned persistent PKCS12 release signing keystore with offline local backup.

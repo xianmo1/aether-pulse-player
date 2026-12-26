@@ -2170,3 +2170,170 @@ body.landscape-immersive .float-lyric-line.is-active .float-lyric-main {
   margin-left: 4px;
   flex-shrink: 0;
 }
+
+/* ==================== v1.7.0: Visual Studio (9:16 Video + PNG Card), Wallpaper Mode & Crash Diagnostics ==================== */
+.crash-report-bar {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.fm-reason-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 115, 255, 0.18);
+  color: #c8b6ff;
+  border: 1px solid rgba(148, 115, 255, 0.36);
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+.studio-shell {
+  width: min(820px, 95vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 20px 22px;
+  border-radius: 22px;
+}
+.studio-tabs {
+  margin: 12px 0 14px;
+}
+.studio-video-grid,
+.studio-card-grid {
+  display: grid;
+  grid-template-columns: 248px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 700px) {
+  .studio-video-grid,
+  .studio-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.studio-video-preview-box,
+.studio-card-preview-box {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(4, 8, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+.studio-video-preview-box canvas,
+.studio-video-preview-box video {
+  width: 216px;
+  height: 384px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #050816;
+}
+.studio-card-preview-box canvas {
+  width: 100%;
+  max-width: 232px;
+  height: auto;
+  border-radius: 12px;
+  display: block;
+}
+.studio-rec-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 58, 92, 0.88);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.studio-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.studio-quote-input {
+  width: 100%;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 13, 28, 0.68);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 10px 12px;
+  outline: none;
+  font-family: inherit;
+}
+.studio-quote-input:focus {
+  border-color: var(--accent-a);
+}
+.studio-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.studio-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Desktop Fullscreen Wallpaper / Screensaver Mode (< 1s smooth enter/exit) */
+body.wallpaper-mode .top-bar,
+body.wallpaper-mode .fx-rail,
+body.wallpaper-mode .library-drawer,
+body.wallpaper-mode .player-dock,
+body.wallpaper-mode .cover-meta-actions,
+body.wallpaper-mode .update-banner {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: scale(0.98);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+body.wallpaper-mode .lyrics-viewport {
+  inset: 0 !important;
+  padding: 40px 5vw !important;
+}
+body.wallpaper-mode .cover-showcase {
+  opacity: 0.88;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+body.wallpaper-mode.wp-cursor-idle {
+  cursor: none;
+}
+.wallpaper-exit-btn {
+  position: fixed;
+  top: 22px;
+  right: 24px;
+  z-index: 90;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+body.wallpaper-mode:not(.wp-cursor-idle) .wallpaper-exit-btn {
+  opacity: 0.92;
+  pointer-events: auto;
+  transform: translateY(0);
+}

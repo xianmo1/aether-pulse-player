@@ -212,36 +212,31 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 发布安全加固 + 局域网同步四项防御 + 离线音频缓存
+          name: Aether Pulse ${{ github.ref_name }} — 9:16 歌词短视频导出 · 壁纸模式 · 分享卡片 · 本地每日推荐
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 先堵口，再长肉：发布安全 · 同步加固 · 离线缓存
+            ### Aether Pulse ${{ github.ref_name }} — 让好看被看见：创作工坊 · 壁纸屏保 · 本地留存闭环
 
-            #### 一、发布安全与同步通道加固（P0）
-            - **移除 Android 签名硬编码兜底**：彻底删除 `release.yml` 与 `build.gradle` 中的默认密钥兜底及临时自签生成逻辑；当 `ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASS / ANDROID_KEY_ALIAS / ANDROID_KEY_PASS` 任意缺失时，CI 直接报错终止并明确输出缺失项名称；自 `v1.6.0` 起使用持久化固定签名密钥，保障后续版本无损覆盖升级。
-            - **局域网同步四项加固**：
-              1. 临时会话令牌由 6 字节升级至 **16 字节（128 位 / 32 位十六进制）**；
-              2. 移除 `Access-Control-Allow-Origin: *` 跨域通配响应头；
-              3. **POST 导入前桌面端强制弹窗确认**（展示来源设备 IP 与歌单/收藏/历史数量），防止链接被转发后静默覆盖数据；
-              4. **失败限速与会话级 IP 封禁**：同一 IP 连续 10 次 `403` 后封禁至当前同步会话结束；UI 及扫码页均加入「仅在可信 Wi-Fi 使用，公共网络有嗅探风险」提示。
+            #### 一、视觉产品化三大核心功能（P0）
+            - **9:16 歌词短视频一键导出（创作分享工坊）**：将 WebGL2 星芒粒子、动态专辑封面、逐字浮动歌词与 WebAudio 实况音轨实时合成为 15–30 秒竖屏短视频（`720×1280` / `1080×1920`、`30fps`、体积 `< 50 MB`、歌词同步误差 `< 100 ms`），支持 MP4/WebM 输出与开关水印，可直接分享至抖音 / B站 / 小红书。
+            - **一键壁纸 / 屏保模式**：顶栏按钮、系统托盘或快捷键 `W` 毫秒级进入/退出全屏纯净粒子与浮动歌词舞台（`Esc` 退出）；自动启用低功耗帧率限频（`30fps` / 省电 `24fps`）与系统休眠/锁屏暂停恢复机制，长期挂机不崩溃、不烧卡。
+            - **液态玻璃分享卡片（PNG）**：一键生成 `1080×1520` 液态玻璃歌词海报（封面 + 可编辑金句 + 官方 Release 扫码二维码），完整支持 **实时预览 / 保存 PNG / 一键复制到剪贴板**。
 
-            #### 二、留存核心功能：全端离线音频缓存（P1）
-            - **已播歌曲自动缓存 + 离线优先播放**：桌面端写入本机用户目录 LRU 文件缓存（支持 HTTP 206 拖拽、封面与歌词离线回落），Android / iOS / 鸿蒙直连端接入浏览器 IndexedDB Blob 缓存，断网/飞行模式下仍可直接播放已缓存曲目。
-            - **缓存管理页（`我的 → 离线缓存`）**：支持一键开关播放自动缓存、可调容量上限（`128 MB ~ 4 GB`，超出后按最近最少播放自动淘汰）、已缓存标识、搜索筛选、单曲删除与一键清空。
-
-            #### 三、质量与安全测试深化（P2）
-            - **本地音频标签解析器畸形文件 Fuzz 加固**：加固自写 MP3 ID3v2 / FLAC / MP4 / WAV 二进制解析器的嵌套深度、超大字段、零长原子与迭代上限，新增畸形/随机样本 Fuzz 测试。
-            - 自动化 `node:test` 测试集由 20 项扩展至 **25 项（9 大测试套件）**。
+            #### 二、本地优先留存能力与透明度（P1）
+            - **本地每日推荐 / 私人 FM**：完全基于本机播放历史、红心收藏、自建歌单与本地曲库在设备端生成每日推荐与一键私人 FM 连播（零账号、零云端上报）。
+            - **标准歌单导入导出（`.m3u` / `.m3u8` / `.json`）**：支持与 VLC / Foobar2000 等播放器双向互通导出/导入（严禁包含任何平台凭据）。
+            - **默认关闭的脱敏崩溃诊断**：侧边视觉面板提供显式开关（默认关闭，绝不静默上报）；主动开启后自动脱敏本机路径与 Cookie/Token，仅在用户主动点击时打开预填 GitHub Issue 页面。
+            - **自动化测试持续深化**：`node:test` 单元测试从 25 项扩展至 **38 项（13 大测试套件）**，`README.md` 首屏新增 9:16 动画预览 GIF。
 
             ### 各平台支持分级与下载说明
             **主力维护端（每版完整回归验证）**：
-            - **Windows x64**：`Aether-Pulse-Setup-1.6.0.exe`（安装版）或 `Aether-Pulse-Portable-1.6.0.exe`（便携版）。开源未购置商业代码签名证书，SmartScreen 提示点「更多信息 → 仍要运行」即可。
-            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：`Aether-Pulse-Android-HarmonyOS-1.6.0.apk`（自 v1.6.0 起启用固定持久化签名密钥；若从旧版临时签名升级提示签名不一致，卸载旧版一次后重装即可，后续版本均可无损覆盖更新）。
+            - **Windows x64**：`Aether-Pulse-Setup-1.7.0.exe`（安装版）或 `Aether-Pulse-Portable-1.7.0.exe`（便携版）。开源未购置商业代码签名证书，SmartScreen 提示点「更多信息 → 仍要运行」即可。
+            - **Android 8+ & 华为/荣耀 鸿蒙 2 / 3 / 4**：`Aether-Pulse-Android-HarmonyOS-1.7.0.apk`（延续 v1.6.0 固定持久化签名密钥，可从 v1.6.0 无损覆盖升级）。
 
             **社区实验档（CI 持续自动构建）**：
-            - **Linux x64**：`Aether-Pulse-1.6.0-linux-x86_64.AppImage`（赋予执行权限 `chmod +x` 后直接运行）。
-            - **iOS / iPadOS**：`Aether-Pulse-iOS-1.6.0-unsigned.ipa`（通过 SideStore / AltStore / Sideloadly / TrollStore 侧载或同 ID 覆盖更新）。
-            - **macOS**：M1–M4 下载 `Aether-Pulse-1.6.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.6.0-mac-x64.dmg`（未公证需执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
-            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：`Aether-Pulse-HarmonyOS-NEXT-Project-1.6.0.zip`（DevEco Studio 源码工程）。
+            - **Linux x64**：`Aether-Pulse-1.7.0-linux-x86_64.AppImage`（赋予执行权限 `chmod +x` 后直接运行）。
+            - **iOS / iPadOS**：`Aether-Pulse-iOS-1.7.0-unsigned.ipa`（通过 SideStore / AltStore / Sideloadly / TrollStore 侧载或同 ID 覆盖更新）。
+            - **macOS**：M1–M4 下载 `Aether-Pulse-1.7.0-mac-arm64.dmg`（或 `.zip`），Intel Mac 下载 `Aether-Pulse-1.7.0-mac-x64.dmg`（未公证需执行 `xattr -cr "/Applications/Aether Pulse.app"`）。
+            - **纯血鸿蒙 HarmonyOS NEXT（5.0+）**：`Aether-Pulse-HarmonyOS-NEXT-Project-1.7.0.zip`（DevEco Studio 源码工程）。
             - **完整性校验清单**：`SHA256SUMS.txt`（内置全部产物的官方 SHA-256 摘要）。
           files: release-assets/*

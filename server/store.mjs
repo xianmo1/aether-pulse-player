@@ -153,6 +153,7 @@ export const DEFAULT_STATE = {
     loudnessNorm: false,
     offlineCacheEnabled: true,
     offlineCacheMaxMb: 512,
+    crashReportEnabled: false,
   },
 };
 

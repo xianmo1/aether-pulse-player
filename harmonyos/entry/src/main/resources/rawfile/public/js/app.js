@@ -16,6 +16,14 @@ import {
 } from './runtime-config.js';
 import { createMobileDirectEngine } from './mobile-direct-engine.js';
 import { initInAppUpdater } from './updater-ui.js';
+import { createVisualStudio, selectShareQuoteLines } from './visual-studio.js';
+import {
+  exportPlaylistToM3u,
+  parseM3uPlaylist,
+  exportPlaylistToJson,
+  parsePortablePlaylistJson,
+} from './playlist-io.js';
+import { createCrashDiagnostics } from './crash-diagnostics.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -208,6 +216,14 @@ const state = {
     loaded: false,
   },
   cachedKeys: new Set(),
+  fmTracks: [],
+  fmLoaded: false,
+  fmSalt: 0,
+  wallpaperMode: false,
+  wallpaperIdleTimer: null,
+  wallpaperPrevTier: null,
+  powerPaused: false,
+  lastRenderTickAt: 0,
   performanceTier: 'auto',
   activeCustomId: null,
   plMode: 'discover',
@@ -918,6 +934,7 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
           <span class="track-title-text">${escapeHtml(t.title)}</span>
           ${t.vip ? '<span class="vip-tag" title="受限曲目，播放时将自动尝试匹配可用音源">受限</span>' : isFreeTag ? '<span class="free-tag">开放</span>' : ''}
           ${isCached ? '<span class="cached-tag" title="已离线缓存，断网也可播放">已缓存</span>' : ''}
+          ${t.recommendReason ? `<span class="fm-reason-tag">${escapeHtml(t.recommendReason)}</span>` : ''}
         </div>
         <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}${sizeText ? ' · ' + sizeText : ''}</div>
       </div>
@@ -1373,12 +1390,24 @@ function renderCustomPlaylistsView() {
         <div class="cb-actions" id="customBannerActions">
           <button type="button" class="mini-btn accent" id="btnPlayCustomAll">▶ 播放全部</button>
           <button type="button" class="mini-btn" id="btnAddPlayingToCustom">＋ 加入正在播放</button>
+          <button type="button" class="mini-btn" id="btnExportCustomM3u" title="导出标准 M3U8 播放列表文件">导出 M3U</button>
+          <button type="button" class="mini-btn" id="btnExportCustomJson" title="导出通用 JSON 歌单文件（不含凭据）">导出 JSON</button>
           <button type="button" class="mini-btn" id="btnRenameCustom">✎ 重命名</button>
           <button type="button" class="mini-btn danger" id="btnDeleteCustom">删除</button>
         </div>
       </div>
     `;
     $('btnPlayCustomAll')?.addEventListener('click', () => playTrackCollection(tracks, 0, active.name));
+    $('btnExportCustomM3u')?.addEventListener('click', () => {
+      const m3u = exportPlaylistToM3u(active);
+      downloadTextFile(`${active.name || 'playlist'}.m3u8`, m3u, 'audio/x-mpegurl;charset=utf-8');
+      showToast(`已导出标准 M3U8 歌单：${active.name}`);
+    });
+    $('btnExportCustomJson')?.addEventListener('click', () => {
+      const json = JSON.stringify(exportPlaylistToJson(active), null, 2);
+      downloadTextFile(`${active.name || 'playlist'}.json`, json, 'application/json;charset=utf-8');
+      showToast(`已导出通用 JSON 歌单：${active.name}`);
+    });
     $('btnAddPlayingToCustom')?.addEventListener('click', async () => {
       const cur = state.queue[state.currentIndex];
       if (!cur) return showToast('当前没有正在播放的曲目');
@@ -1701,15 +1730,17 @@ function renderHistoryList() {
 }
 
 function switchMyLibraryView(view = 'playlists') {
-  state.myView = ['playlists', 'favorites', 'history', 'local', 'cache'].includes(view) ? view : 'playlists';
+  state.myView = ['playlists', 'fm', 'favorites', 'history', 'local', 'cache'].includes(view) ? view : 'playlists';
   document.querySelectorAll('#myLibrarySwitch [data-my-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.myView === state.myView);
   });
   if ($('myPlaylistsView')) $('myPlaylistsView').hidden = state.myView !== 'playlists';
+  if ($('myFmView')) $('myFmView').hidden = state.myView !== 'fm';
   if ($('myFavoritesView')) $('myFavoritesView').hidden = state.myView !== 'favorites';
   if ($('myHistoryView')) $('myHistoryView').hidden = state.myView !== 'history';
   if ($('myLocalView')) $('myLocalView').hidden = state.myView !== 'local';
   if ($('myCacheView')) $('myCacheView').hidden = state.myView !== 'cache';
+  if (state.myView === 'fm' && !state.fmLoaded) loadDailyRecommendations({ refresh: false });
   if (state.myView === 'favorites') renderFavoritesList();
   if (state.myView === 'history') renderHistoryList();
   if (state.myView === 'local') {
@@ -1719,6 +1750,204 @@ function switchMyLibraryView(view = 'playlists') {
   if (state.myView === 'cache') {
     loadOfflineCacheStatus();
   }
+}
+
+function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
+  const safeName = String(filename || 'export.txt').replace(/[\\/:*?"<>|]+/g, '_');
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+async function importStandardPlaylistFile(file) {
+  try {
+    const text = await file.text();
+    const baseName = String(file.name || '导入歌单').replace(/\.[^.]+$/, '');
+    const lower = String(file.name || '').toLowerCase();
+    const parsed = lower.endsWith('.json')
+      ? parsePortablePlaylistJson(text, baseName)
+      : parseM3uPlaylist(text, baseName);
+    if (!parsed.tracks || !parsed.tracks.length) {
+      return showToast('未在文件中解析到有效曲目');
+    }
+    const created = await createCustomPlaylist(parsed.name || baseName, parsed.tracks);
+    if (created) {
+      showToast(`已成功导入「${created.name}」（共 ${created.tracks?.length || parsed.tracks.length} 首）`);
+    }
+  } catch (err) {
+    showToast(`导入歌单失败: ${err.message || '请确认为标准 M3U / M3U8 或 JSON 歌单文件'}`);
+  }
+}
+
+async function loadDailyRecommendations({ refresh = false } = {}) {
+  if (refresh) state.fmSalt += 1;
+  const metaEl = $('fmMetaText');
+  const listEl = $('fmTracksList');
+  if (metaEl) metaEl.textContent = '正在基于本机听歌偏好生成每日推荐...';
+  if (listEl) listEl.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">正在本机计算私人 FM 歌单...</div>';
+  try {
+    const qs = state.fmSalt > 0 ? `?salt=${state.fmSalt}` : '';
+    const res = await fetch(`/api/recommend/daily${qs}`).then((r) => r.json());
+    if (res.error) throw new Error(res.error);
+    state.fmTracks = Array.isArray(res.tracks) ? res.tracks : [];
+    state.fmLoaded = true;
+    if (metaEl) {
+      metaEl.textContent = res.basedOnLocalHistory && res.topArtists?.length
+        ? `基于本机常听（${res.topArtists.slice(0, 3).join(' / ')}）生成 · 零账号隐私推荐`
+        : '今日无损精选（多听几首后将自动基于本机历史定制私人 FM）';
+    }
+    if (listEl) renderTrackRows(listEl, state.fmTracks, { replaceQueue: true });
+  } catch (err) {
+    if (metaEl) metaEl.textContent = `加载每日推荐失败: ${err.message}`;
+  }
+}
+
+// ==================== VISUAL STUDIO (9:16 LYRIC VIDEO + SHARE CARD PNG) & WALLPAPER MODE ====================
+const visualStudio = createVisualStudio({
+  glCanvas,
+  vfxCanvas,
+  getTrack: () => state.queue[state.currentIndex],
+  getCoverElement: () => $('stageCoverImg'),
+  getPaletteHex: () => {
+    if (state.colorTheme !== 'auto') {
+      const theme = COLOR_THEMES.find((t) => t.id === state.colorTheme);
+      if (theme?.hex) return theme.hex;
+    }
+    return state.coverPalette?.hex || ['#52dbff', '#9473ff', '#f28fe0'];
+  },
+  getLyricSnapshot: (t) => lyrics.getActiveSnapshot(t),
+  getCurrentTime: () => audio.getCurrentTime(),
+  getRecordableAudioStream: () => audio.getRecordableAudioStream(),
+  ensurePlaying: () => {
+    if (!audio.isPlaying()) togglePlay();
+  },
+  showToast,
+});
+
+const crashDiagnostics = createCrashDiagnostics({
+  getVersion: () => '1.7.0',
+  getPlatform: () => (window.aetherDesktop?.isDesktop ? `desktop-${window.aetherDesktop.platform}` : navigator.platform || 'web'),
+  onReportRecorded: (_entry, all) => {
+    if ($('crashReportCount')) $('crashReportCount').textContent = `已开启（本地 ${all.length} 条）`;
+  },
+});
+crashDiagnostics.installGlobalListeners();
+
+function applyCrashReportUI(enabled) {
+  const on = Boolean(enabled);
+  crashDiagnostics.setEnabled(on);
+  if ($('chkCrashReport')) $('chkCrashReport').checked = on;
+  if ($('crashReportBar')) $('crashReportBar').hidden = !on;
+  if ($('crashReportCount')) $('crashReportCount').textContent = `已开启（本地 ${crashDiagnostics.getReports().length} 条）`;
+}
+
+function switchStudioTab(tab = 'video') {
+  const clean = tab === 'card' ? 'card' : 'video';
+  document.querySelectorAll('#studioTabSwitch [data-studio-tab]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.studioTab === clean);
+  });
+  if ($('studioPaneVideo')) $('studioPaneVideo').hidden = clean !== 'video';
+  if ($('studioPaneCard')) $('studioPaneCard').hidden = clean !== 'card';
+  if (clean === 'card') {
+    refreshShareCardPreview();
+  } else if (!visualStudio.isRecording()) {
+    visualStudio.drawVideoFrame({});
+    const prev = $('videoPreviewCanvas');
+    if (prev) {
+      const ctx = prev.getContext('2d');
+      ctx?.drawImage(visualStudio.compositor, 0, 0, prev.width, prev.height);
+    }
+  }
+}
+
+function populateDefaultShareQuote() {
+  const snap = lyrics.getActiveSnapshot(audio.getCurrentTime());
+  const picked = selectShareQuoteLines(snap.allLines, Math.max(0, snap.activeIndex), 4);
+  const track = state.queue[state.currentIndex];
+  const fallback = track ? `${track.title} — ${track.artist}\n星海入耳，液态成镜。` : '每一记鼓点，都化作漫天通透星芒。';
+  if ($('shareQuoteInput')) {
+    $('shareQuoteInput').value = picked.length ? picked.join('\n') : fallback;
+  }
+}
+
+function refreshShareCardPreview() {
+  const canvas = $('shareCardCanvas');
+  if (!canvas) return;
+  const quoteText = $('shareQuoteInput')?.value || '';
+  const showWatermark = $('chkCardWatermark')?.checked !== false;
+  visualStudio.renderShareCardToCanvas(canvas, { quoteText, showWatermark });
+}
+
+function openStudioModal(initialTab = 'video') {
+  const modal = $('studioModal');
+  if (!modal) return;
+  populateDefaultShareQuote();
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  switchStudioTab(initialTab);
+}
+
+function closeStudioModal() {
+  if (visualStudio.isRecording()) {
+    visualStudio.stopVideoRecording();
+  }
+  const modal = $('studioModal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+function resetWallpaperIdleTimer() {
+  if (!state.wallpaperMode) return;
+  document.body.classList.remove('wp-cursor-idle');
+  clearTimeout(state.wallpaperIdleTimer);
+  state.wallpaperIdleTimer = setTimeout(() => {
+    if (state.wallpaperMode) document.body.classList.add('wp-cursor-idle');
+  }, 2400);
+}
+
+async function setWallpaperMode(enabled) {
+  const next = Boolean(enabled);
+  if (next === state.wallpaperMode) return;
+  state.wallpaperMode = next;
+  document.body.classList.toggle('wallpaper-mode', next);
+  $('btnWallpaperMode')?.classList.toggle('active', next);
+
+  if (next) {
+    closeDrawer();
+    state.wallpaperPrevTier = state.performanceTier;
+    // Automatically step down GPU draw load in wallpaper/screensaver mode for low background CPU/GPU
+    if (state.performanceTier === 'ultra' || state.performanceTier === 'auto') {
+      applyPerformanceTier('balanced', { persist: false, announce: false });
+    }
+    resetWallpaperIdleTimer();
+    if (window.aetherDesktop?.setWallpaperMode) {
+      await window.aetherDesktop.setWallpaperMode(true).catch(() => {});
+    } else if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    showToast('已进入全屏壁纸模式（自动低功耗稳帧 · 按 ESC 或 W 退出）');
+  } else {
+    clearTimeout(state.wallpaperIdleTimer);
+    document.body.classList.remove('wp-cursor-idle');
+    if (state.wallpaperPrevTier) {
+      applyPerformanceTier(state.wallpaperPrevTier, { persist: false, announce: false });
+      state.wallpaperPrevTier = null;
+    }
+    if (window.aetherDesktop?.setWallpaperMode) {
+      await window.aetherDesktop.setWallpaperMode(false).catch(() => {});
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    showToast('已退出壁纸模式');
+  }
+  setTimeout(updateHaloAnchorFromCover, 120);
 }
 
 // ==================== OFFLINE AUDIO CACHE (Auto-Cache Played Tracks + LRU Management) ====================
@@ -2190,7 +2419,7 @@ function updateLanSyncHostUI(info) {
     state.lanSyncExpiresAt = Number(info.expiresAt || Date.now() + 300000);
     if (canvas) {
       try {
-        renderQrToCanvas(canvas, info.syncUrl, 176);
+        renderQrToCanvas(canvas, info.syncUrl, { size: 176 });
         canvas.hidden = false;
         if (placeholder) placeholder.hidden = true;
       } catch {
@@ -2483,6 +2712,7 @@ function applyServerState(srv) {
       audio.setLoudnessNormalization(p.loudnessNorm);
       if ($('chkLoudnessNorm')) $('chkLoudnessNorm').checked = p.loudnessNorm;
     }
+    applyCrashReportUI(Boolean(p.crashReportEnabled));
   }
   const secBadge = $('secretStorageBadge');
   if (secBadge) {
@@ -3110,6 +3340,22 @@ function bindEvents() {
       else if (cmd === 'next') playNext(false);
       else if (cmd === 'prev') playPrev();
       else if (cmd === 'checkUpdate') inAppUpdater?.checkNow();
+      else if (cmd === 'toggleWallpaperMode') setWallpaperMode(!state.wallpaperMode);
+    });
+    window.aetherDesktop.onPowerState?.((phase) => {
+      if (phase === 'paused') {
+        state.powerPaused = true;
+      } else if (phase === 'resumed') {
+        state.powerPaused = false;
+        lastTime = performance.now();
+        try {
+          particles.resize();
+          vfx.resize();
+        } catch {
+          // ignore resize on wake
+        }
+        if (pageVisible && !rafId) scheduleNextFrame();
+      }
     });
   }
 
@@ -3690,6 +3936,134 @@ function bindEvents() {
   $('btnClearOfflineCache')?.addEventListener('click', () => clearAllOfflineCache());
   $('cacheSearchInput')?.addEventListener('input', () => renderOfflineCacheView());
 
+  // M3U / JSON Playlist Import & Local Daily Recommend / Private FM
+  $('btnImportPlaylistFile')?.addEventListener('click', () => $('playlistIoFileInput')?.click());
+  $('playlistIoFileInput')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) importStandardPlaylistFile(file);
+    e.target.value = '';
+  });
+  $('btnPlayPrivateFm')?.addEventListener('click', async () => {
+    if (!state.fmTracks.length) await loadDailyRecommendations({ refresh: false });
+    if (state.fmTracks.length) playTrackCollection(state.fmTracks, 0, '私人 FM · 本地推荐');
+  });
+  $('btnRefreshFm')?.addEventListener('click', () => loadDailyRecommendations({ refresh: true }));
+
+  // Visual Creation & Sharing Studio (9:16 Lyric Video + Share Card PNG)
+  $('btnOpenStudio')?.addEventListener('click', () => openStudioModal('video'));
+  $('btnStageStudio')?.addEventListener('click', () => openStudioModal('card'));
+  $('btnCloseStudio')?.addEventListener('click', () => closeStudioModal());
+  $('studioModal')?.addEventListener('click', (e) => {
+    if (e.target === $('studioModal')) closeStudioModal();
+  });
+  $('studioTabSwitch')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-studio-tab]');
+    if (btn) switchStudioTab(btn.dataset.studioTab);
+  });
+  $('btnStartVideoRec')?.addEventListener('click', () => {
+    const dur = Number($('videoDurationSelect')?.value || 15);
+    const res = $('videoResSelect')?.value || '720p';
+    const wm = $('chkVideoWatermark')?.checked !== false;
+    const prevCanvas = $('videoPreviewCanvas');
+    const vidEl = $('videoExportPreview');
+    if (vidEl) vidEl.hidden = true;
+    if (prevCanvas) prevCanvas.hidden = false;
+    if ($('btnDownloadVideo')) $('btnDownloadVideo').hidden = true;
+    if ($('btnStartVideoRec')) $('btnStartVideoRec').hidden = true;
+    if ($('btnStopVideoRec')) $('btnStopVideoRec').hidden = false;
+    if ($('studioRecBadge')) $('studioRecBadge').hidden = false;
+    if ($('videoRecProgressBox')) $('videoRecProgressBox').hidden = false;
+
+    visualStudio.startVideoRecording({
+      durationSec: dur,
+      resolution: res,
+      showWatermark: wm,
+      previewCanvas: prevCanvas,
+      onProgress: ({ elapsedSec, durationSec, pct }) => {
+        const s = String(Math.floor(elapsedSec)).padStart(2, '0');
+        const d = String(Math.floor(durationSec)).padStart(2, '0');
+        if ($('studioRecBadge')) $('studioRecBadge').textContent = `● REC 00:${s}`;
+        if ($('videoRecStatusText')) $('videoRecStatusText').textContent = `正在实时合成 9:16 歌词视频 (00:${s} / 00:${d})...`;
+        if ($('videoRecPct')) $('videoRecPct').textContent = `${Math.round(pct)}%`;
+        if ($('videoRecProgressFill')) $('videoRecProgressFill').style.width = `${pct.toFixed(1)}%`;
+      },
+      onComplete: ({ url, size, ext, fileName, elapsedSec }) => {
+        if ($('btnStartVideoRec')) $('btnStartVideoRec').hidden = false;
+        if ($('btnStopVideoRec')) $('btnStopVideoRec').hidden = true;
+        if ($('studioRecBadge')) $('studioRecBadge').hidden = true;
+        if ($('videoRecPct')) $('videoRecPct').textContent = '100%';
+        if ($('videoRecProgressFill')) $('videoRecProgressFill').style.width = '100%';
+        const mb = (size / (1024 * 1024)).toFixed(2);
+        if ($('videoRecStatusText')) $('videoRecStatusText').textContent = `导出完成：${mb} MB · ${ext.toUpperCase()} (${elapsedSec.toFixed(1)}s)`;
+        if ($('videoExportMeta')) $('videoExportMeta').textContent = `已生成 ${fileName}（${mb} MB，可直接发布抖音 / B站）`;
+        if (prevCanvas) prevCanvas.hidden = true;
+        if (vidEl) {
+          vidEl.src = url;
+          vidEl.hidden = false;
+        }
+        const dl = $('btnDownloadVideo');
+        if (dl) {
+          dl.href = url;
+          dl.download = fileName;
+          dl.hidden = false;
+        }
+        showToast(`9:16 歌词视频导出完成（${mb} MB · ${ext.toUpperCase()}）`);
+      },
+      onError: (err) => {
+        if ($('btnStartVideoRec')) $('btnStartVideoRec').hidden = false;
+        if ($('btnStopVideoRec')) $('btnStopVideoRec').hidden = true;
+        if ($('studioRecBadge')) $('studioRecBadge').hidden = true;
+        showToast(`视频录制失败: ${err?.message || err}`);
+      },
+    });
+  });
+  $('btnStopVideoRec')?.addEventListener('click', () => visualStudio.stopVideoRecording());
+  $('btnPickCurrentLyrics')?.addEventListener('click', () => {
+    populateDefaultShareQuote();
+    refreshShareCardPreview();
+  });
+  $('shareQuoteInput')?.addEventListener('input', () => refreshShareCardPreview());
+  $('chkCardWatermark')?.addEventListener('change', () => refreshShareCardPreview());
+  $('btnGenShareCard')?.addEventListener('click', () => {
+    refreshShareCardPreview();
+    showToast('已重新生成高清分享卡片');
+  });
+  $('btnSaveShareCard')?.addEventListener('click', () => {
+    refreshShareCardPreview();
+    visualStudio.saveShareCardPng($('shareCardCanvas'));
+  });
+  $('btnCopyShareCard')?.addEventListener('click', async () => {
+    refreshShareCardPreview();
+    try {
+      await visualStudio.copyShareCardToClipboard($('shareCardCanvas'));
+    } catch (err) {
+      showToast(err?.message || '复制失败，请点击保存 PNG');
+    }
+  });
+
+  // Wallpaper / Screensaver Mode & Lock-screen WebGL resilience
+  $('btnWallpaperMode')?.addEventListener('click', () => setWallpaperMode(!state.wallpaperMode));
+  $('wallpaperExitBtn')?.addEventListener('click', () => setWallpaperMode(false));
+  window.addEventListener('pointermove', () => resetWallpaperIdleTimer(), { passive: true });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && state.wallpaperMode && !window.aetherDesktop?.isDesktop) {
+      setWallpaperMode(false);
+    }
+  });
+
+  // Opt-In Crash Diagnostics (Strictly OFF by default)
+  $('chkCrashReport')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    applyCrashReportUI(on);
+    savePreferencesPatch({ crashReportEnabled: on });
+    showToast(on ? '已开启崩溃诊断（仅本机脱敏记录，需手动点击才跳转反馈）' : '已关闭崩溃诊断记录');
+  });
+  $('btnOpenCrashIssue')?.addEventListener('click', () => {
+    const url = crashDiagnostics.buildLatestIssueUrl();
+    if (window.aetherDesktop?.openExternal) window.aetherDesktop.openExternal(url);
+    else window.open(url, '_blank', 'noopener');
+  });
+
   $('localFileInput').addEventListener('change', (e) => ingestLocalFiles(e.target.files));
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => {
@@ -3708,6 +4082,10 @@ function bindEvents() {
       if (preset) setPresetUI(preset.id);
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
+    } else if (e.key.toLowerCase() === 'w') {
+      setWallpaperMode(!state.wallpaperMode);
+    } else if (e.key === 'Escape' && state.wallpaperMode) {
+      setWallpaperMode(false);
     } else if (e.key === 'ArrowRight') {
       audio.seek(audio.getCurrentTime() + 5);
     } else if (e.key === 'ArrowLeft') {
@@ -3741,7 +4119,16 @@ if (typeof document !== 'undefined') {
 
 function frame(now) {
   rafId = 0;
-  if (!pageVisible) return;
+  if (!pageVisible || state.powerPaused) return;
+  // Low-power FPS throttle in Wallpaper/Screensaver mode (30fps balanced / 24fps eco)
+  if (state.wallpaperMode && !visualStudio.isRecording()) {
+    const minIntervalMs = state.performanceTier === 'eco' ? 42 : 33;
+    if (now - state.lastRenderTickAt < minIntervalMs) {
+      scheduleNextFrame();
+      return;
+    }
+  }
+  state.lastRenderTickAt = now;
   const dt = Math.min(0.08, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
 
@@ -3794,6 +4181,9 @@ function frame(now) {
 
     particles.render(dt, metrics);
     vfx.render(dt, metrics);
+    if (visualStudio.isRecording()) {
+      visualStudio.drawVideoFrame(metrics);
+    }
 
     const cur = audio.getCurrentTime();
     const track = state.queue[state.currentIndex];
