@@ -2,6 +2,14 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.4] - 2026-12-27
+### Smart Queue Operations (Play Next, Reorder, Dedupe & Artist-Spread Smart Shuffle)
+- **Intelligent Queue Engine (`public/js/queue-ops.js`)**:
+  - **Play Next (`⏭` button)**: Insert any track from Search, Charts, Albums, or Playlists immediately after the currently playing song without clearing the queue or creating duplicates.
+  - **Queue Reorder & Dedupe (`↑ / ↓` + `#btnDedupeQueue`)**: Move tracks up/down in `#pane-queue` and one-click remove duplicates while accurately preserving `currentIndex`.
+  - **Artist-Spread Smart Shuffle (`#btnSmartShuffleQueue`)**: Pins the currently playing track at index 0 and distributes repeated artists evenly across the queue so the same artist rarely plays back-to-back.
+- **Unit Tests**: Added `tests/queue-ops.test.mjs` (**84 passing `node:test` tests across 31 suites**).
+
 ## [1.9.3] - 2026-12-27
 ### On-Device Listening Insights Dashboard & Keyboard Shortcut Cheatsheet (Hotkey `?`)
 - **Pure On-Device Listening Insights (`public/js/listening-stats.js`)**: Computes total plays, estimated listening minutes, favorite count, top 5 artists, and peak listening period (`深夜星河党 / 清晨微光党 / 午后律动党 / 黄昏沉浸党`) strictly from local play history with zero cloud tracking.

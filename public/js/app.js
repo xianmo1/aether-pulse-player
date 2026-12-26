@@ -35,6 +35,12 @@ import {
 } from './eq-profiles.js';
 import { ABLoopController, LyricOffsetManager } from './playback-tools.js';
 import { KEYBOARD_SHORTCUTS, computeLocalListeningInsights } from './listening-stats.js';
+import {
+  insertTrackPlayNext,
+  moveQueueItem,
+  dedupeQueue,
+  smartShuffleQueue,
+} from './queue-ops.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1019,7 +1025,7 @@ function playTrackCollection(tracks, startIdx = 0, label = '') {
   if (label) showToast(`开始播放: ${label}（共 ${tracks.length} 首）`);
 }
 
-function renderTrackRows(container, tracks, { replaceQueue = false, customPlaylistId = null, cacheMode = false } = {}) {
+function renderTrackRows(container, tracks, { replaceQueue = false, customPlaylistId = null, cacheMode = false, queueMode = false } = {}) {
   container.innerHTML = '';
   if (!tracks || tracks.length === 0) {
     container.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">暂无曲目</div>';
@@ -1052,13 +1058,16 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
         <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}${sizeText ? ' · ' + sizeText : ''}</div>
       </div>
       <div class="track-actions">
-        ${hasAlbum && !cacheMode ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑">💿</button>' : ''}
+        ${hasAlbum && !cacheMode && !queueMode ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑">💿</button>' : ''}
+        ${!queueMode && !cacheMode ? '<button type="button" class="track-act-btn act-play-next" title="插队到下一首播放">⏭</button>' : ''}
         ${
-          cacheMode
-            ? '<button type="button" class="track-act-btn danger act-cache-del" title="删除该曲离线缓存">✕</button>'
-            : customPlaylistId
-              ? `${idx > 0 ? '<button type="button" class="track-act-btn act-up" title="上移">↑</button>' : ''}<button type="button" class="track-act-btn danger act-remove" title="从歌单移出">✕</button>`
-              : '<button type="button" class="track-act-btn act-add" title="添加到我的自定义歌单">＋</button>'
+          queueMode
+            ? `${idx > 0 ? '<button type="button" class="track-act-btn act-q-up" title="在队列中上移">↑</button>' : ''}${idx < tracks.length - 1 ? '<button type="button" class="track-act-btn act-q-down" title="在队列中下移">↓</button>' : ''}`
+            : cacheMode
+              ? '<button type="button" class="track-act-btn danger act-cache-del" title="删除该曲离线缓存">✕</button>'
+              : customPlaylistId
+                ? `${idx > 0 ? '<button type="button" class="track-act-btn act-up" title="上移">↑</button>' : ''}<button type="button" class="track-act-btn danger act-remove" title="从歌单移出">✕</button>`
+                : '<button type="button" class="track-act-btn act-add" title="添加到我的自定义歌单">＋</button>'
         }
       </div>
       <div class="track-dur">${formatTime(t.duration)}</div>
@@ -1075,6 +1084,28 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
     row.querySelector('.act-album')?.addEventListener('click', (e) => {
       e.stopPropagation();
       openAlbumDetail(t.platform, t.albumId);
+    });
+    row.querySelector('.act-play-next')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const res = insertTrackPlayNext(state.queue, state.currentIndex, t);
+      state.queue = res.queue;
+      state.currentIndex = res.currentIndex;
+      renderQueueList();
+      showToast(`已插队至下一首播放：${t.title}`);
+    });
+    row.querySelector('.act-q-up')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const res = moveQueueItem(state.queue, state.currentIndex, idx, idx - 1);
+      state.queue = res.queue;
+      state.currentIndex = res.currentIndex;
+      renderQueueList();
+    });
+    row.querySelector('.act-q-down')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const res = moveQueueItem(state.queue, state.currentIndex, idx, idx + 1);
+      state.queue = res.queue;
+      state.currentIndex = res.currentIndex;
+      renderQueueList();
     });
     row.querySelector('.act-add')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1108,7 +1139,7 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
 }
 
 function renderQueueList() {
-  renderTrackRows($('queueTracksList'), state.queue, { replaceQueue: false });
+  renderTrackRows($('queueTracksList'), state.queue, { replaceQueue: false, queueMode: true });
 }
 
 function escapeHtml(s) {
@@ -3315,6 +3346,21 @@ function bindEvents() {
   };
   $('btnSaveQueueAsCustom')?.addEventListener('click', saveCurrentQueue);
   $('btnQueueToCustom')?.addEventListener('click', saveCurrentQueue);
+  $('btnSmartShuffleQueue')?.addEventListener('click', () => {
+    if (state.queue.length <= 2) return showToast('队列曲目不足 3 首，无需打乱');
+    const res = smartShuffleQueue(state.queue, state.currentIndex);
+    state.queue = res.queue;
+    state.currentIndex = res.currentIndex;
+    renderQueueList();
+    showToast(`已按歌手打散智能随机重排队列（共 ${state.queue.length} 首）`);
+  });
+  $('btnDedupeQueue')?.addEventListener('click', () => {
+    const res = dedupeQueue(state.queue, state.currentIndex);
+    state.queue = res.queue;
+    state.currentIndex = res.currentIndex;
+    renderQueueList();
+    showToast(res.removedCount > 0 ? `已移除 ${res.removedCount} 首重复曲目` : '播放队列中暂无重复曲目');
+  });
 
   $('btnClosePicker')?.addEventListener('click', closePlaylistPicker);
   $('playlistPickerModal')?.addEventListener('click', (e) => {

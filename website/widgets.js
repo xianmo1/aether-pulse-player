@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.9.3',
+    version: 'v1.9.4',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '智能队列管理：下一首插队 + 上下排序 + 去重 + 歌手打散随机重排',
+    highlights: [
+      '搜索/榜单/专辑/歌单曲目新增「下一首插队」(⏭)，队列页新增单曲上下移、一键去重与歌手打散智能随机（避免同一歌手连播）',
+      '新增 queue-ops.test.mjs 队列算法测试，全项目自动化测试达 84 项（31 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.9.3',
+    date: '2026-12-27',
     title: '纯本机听歌统计报告 + 全快捷键速查玻璃浮窗（按 ? 一键唤出）',
     highlights: [
       '零云端上报纯本地统计累计聆听次数、估算时长、红心收藏、活跃时段画像与 Top 5 最常聆听歌手',
