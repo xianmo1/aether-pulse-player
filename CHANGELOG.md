@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.9] - 2026-12-27
+### Calibrated Bilingual .LRC / .SRT Subtitle Exporter & Poetic Quote Auto-Highlighter
+- **Subtitle Exporter & Quote Scorer (`public/js/lyric-exporter.js` + `app.js`, `#btnExportLrc`, `#btnExportSrt`)**: One-click export of the active song's synced bilingual lyrics to standard `.lrc` or video-editor `.srt` (CapCut / Jianying / Premiere ready) with the user's calibrated `±0.25s` per-track offset baked directly into timestamps, plus automatic poetic chorus quote scoring that filters out lyricist/composer credit lines.
+- **Unit Tests**: Added `tests/lyric-exporter.test.mjs` verifying LRC/SRT timestamp formatting, offset baking without negative drift, bilingual cues, and credit-filtering quote scoring (**119 passing `node:test` tests across 46 suites**).
+
 ## [2.0.8] - 2026-12-27
 ### Interactive Web MIDI Hardware Keyboard & Controller Particle Stage Bridge
 - **Web MIDI Stage Bridge (`public/js/midi-bridge.js` + `app.js`, `#chkMidiStage`)**: Connect USB or Bluetooth MIDI keyboards, drum pads, and controllers via `navigator.requestMIDIAccess({ sysex: false })` to trigger pitch-mapped, velocity-scaled 89K+ WebGL2 starbursts, high-velocity triadic color shifts, CC1 mod-wheel particle density control, and CC7 master volume control with hot-plug support.

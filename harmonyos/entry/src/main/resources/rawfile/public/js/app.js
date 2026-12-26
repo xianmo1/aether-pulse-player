@@ -49,6 +49,7 @@ import {
 import { StageSyncBridge } from './stage-sync-bridge.js';
 import { HARMONY_MODES, generateHarmoniousPalette, buildCustomPaletteFromHex } from './palette-studio.js';
 import { WebMidiStageBridge } from './midi-bridge.js';
+import { exportLyricsToLrc, exportLyricsToSrt, selectBestPoeticLyricQuote } from './lyric-exporter.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4329,6 +4330,41 @@ function bindEvents() {
     syncLyricOffsetBadge();
     showToast('已重置当前曲目歌词偏移为 0.0s');
   });
+
+  const downloadSubtitleFile = (format) => {
+    const track = state.queue[state.currentIndex];
+    const lines = lyricsEngine.lines || [];
+    if (!lines.length) {
+      showToast('当前曲目暂无可导出的时间轴歌词');
+      return;
+    }
+    const offsetSec = track?.uid ? lyricOffsets.getOffset(track.uid) : 0;
+    const baseName = String(track?.title || 'Aether-Pulse-Lyrics').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 64);
+    const content =
+      format === 'srt'
+        ? exportLyricsToSrt(lines, { offsetSec, includeTranslation: true })
+        : exportLyricsToLrc(lines, {
+            title: track?.title || '',
+            artist: track?.artist || '',
+            album: track?.album || '',
+            offsetSec,
+            includeTranslation: true,
+          });
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${baseName}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+    const peakQuote = selectBestPoeticLyricQuote(lines, 1)[0];
+    showToast(
+      `已导出双语 .${format.toUpperCase()}（已烘焙 ${offsetSec >= 0 ? '+' : ''}${offsetSec.toFixed(2)}s 校准）${peakQuote ? ` · 金句：「${peakQuote.slice(0, 14)}」` : ''}`
+    );
+  };
+  $('btnExportLrc')?.addEventListener('click', () => downloadSubtitleFile('lrc'));
+  $('btnExportSrt')?.addEventListener('click', () => downloadSubtitleFile('srt'));
 
   // Playback Speed, Smooth Fade, Sleep Timer & Loudness Normalization
   $('speedSelect')?.addEventListener('change', (e) => {

@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.0.8',
+    version: 'v2.0.9',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '一键导出双语 .LRC / 剪映 .SRT 字幕（烘焙 ±0.25s 校准偏移）+ 副歌金句智能提炼',
+    highlights: [
+      '歌词面板新增「导出 LRC」与「导出 SRT」按钮，自动烘焙逐曲手动校准后的 ±0.25s 时间轴偏移与双语译文，直接拖入剪映 / CapCut / Premiere 即可制作歌词大片',
+      '内置副歌金句智能打分器（自动过滤作词/作曲/编曲元信息），全项目自动化测试达 119 项（46 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.0.8',
+    date: '2026-12-27',
     title: 'Web MIDI 硬件键盘 / 打击垫舞台联控：实时弹奏触发 89K+ 星芒爆发与调制轮操控',
     highlights: [
       '支持接入 USB / 蓝牙 MIDI 键盘与打击垫（#chkMidiStage）：音高映射空间位置、力度控制八芒星爆发与强击三色星云变幻，CC1 调制轮直控粒子密度，支持热插拔',
