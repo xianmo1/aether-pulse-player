@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.6] - 2026-12-27
+### Pomodoro Focus / Study Timer with Crystal Chime & Live v1.9.0 SHA-256 Sync
+- **Focus Pomodoro Engine (`public/js/focus-timer.js`)**: Added `15/3 冲刺 · 25/5 番茄 · 45/10 深度` study/focus timer right below the ambient soundscape mixer, with a zero-asset pure WebAudio liquid-glass crystal triad chime (`playFocusCrystalChime`) and particle burst on phase completion.
+- **Live v1.9.0 Milestone Manifest Sync (`website/version.json`)**: Synced all 10 live SHA-256 digests and exact file sizes from the published full-platform `v1.9.0` Milestone Release.
+- **Unit Tests**: Added `tests/focus-timer.test.mjs` verifying `MM:SS` formatting, phase transitions (`focus -> break -> focus`), and cycle counters (**88 passing `node:test` tests across 33 suites**).
+
 ## [1.9.5] - 2026-12-27
 ### Zero-Asset Procedural Ambient Soundscape Mixer (Rain / Cosmic Wind / Vinyl Crackle / Fireplace)
 - **Procedural Ambient Soundscape Engine (`public/js/ambient-mixer.js` + `audio-engine.js`)**: Pure real-time WebAudio noise synthesis (`generatePinkNoiseSamples`, `generateBrownNoiseSamples`, `generateVinylCrackleSamples`) with **0 KB external audio assets**, letting users layer any combination of `窗外细雨 / 深空星风 / 黑胶底噪 / 壁炉微火` underneath music or solo for focus & sleep.

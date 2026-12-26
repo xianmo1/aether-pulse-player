@@ -41,6 +41,11 @@ import {
   dedupeQueue,
   smartShuffleQueue,
 } from './queue-ops.js';
+import {
+  FOCUS_PRESETS,
+  FocusPomodoroTimer,
+  playFocusCrystalChime,
+} from './focus-timer.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -191,6 +196,8 @@ const choreographer = new StageChoreographer({ switchCooldownMs: 7500 });
 const tapTempo = new TapTempoTracker();
 const abLoop = new ABLoopController();
 const lyricOffsets = new LyricOffsetManager();
+const focusTimer = new FocusPomodoroTimer();
+let focusTimerInterval = null;
 const CUSTOM_EQ_KEY = 'aether_custom_eq_profiles_v1';
 const LYRIC_OFFSET_KEY = 'aether_lyric_offsets_v1';
 try {
@@ -4120,6 +4127,45 @@ function bindEvents() {
     btn.classList.toggle('active', lv > 0.01);
     const label = AMBIENT_CHANNELS[id]?.label || id;
     showToast(lv > 0.01 ? `已叠加氛围音景：${label}（零外链实时合成）` : `已关闭氛围音景：${label}`);
+  });
+  $('focusTimerPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-focus]');
+    if (!btn) return;
+    const mode = btn.dataset.focus;
+    const badge = $('focusTimerBadge');
+    clearInterval(focusTimerInterval);
+    focusTimerInterval = null;
+    document.querySelectorAll('#focusTimerPills [data-focus]').forEach((b) => b.classList.remove('active'));
+    if (mode === 'stop') {
+      focusTimer.stop();
+      if (badge) badge.hidden = true;
+      showToast('番茄专注计时已停止');
+      return;
+    }
+    const snap = focusTimer.start(mode);
+    btn.classList.add('active');
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = `专注 ${snap.formatted}`;
+    }
+    audio.ensureContext();
+    showToast(`已开启番茄专注：${FOCUS_PRESETS[mode]?.label || mode}（结束将响起空灵水晶提示音）`);
+    focusTimerInterval = setInterval(() => {
+      const next = focusTimer.tick(1);
+      if (badge) {
+        badge.textContent = `${next.phase === 'break' ? '休息' : '专注'} ${next.formatted}`;
+      }
+      if (next.transitioned) {
+        audio.ensureContext();
+        playFocusCrystalChime(audio.ctx, audio.masterGain, next.event);
+        particles.triggerBurst(0, 0, 1.5);
+        showToast(
+          next.event === 'focus_complete'
+            ? `已完成第 ${next.completedFocusCycles} 轮专注！进入休息 ${next.formatted}`
+            : `休息结束，开启新一轮专注 ${next.formatted}`
+        );
+      }
+    }, 1000);
   });
   $('eqBandsGrid')?.addEventListener('input', (e) => {
     const slider = e.target.closest('.eq-band-slider');
