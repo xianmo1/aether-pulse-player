@@ -1,7 +1,7 @@
 import { WebGLParticleEngine, PARTICLE_PRESETS, COLOR_THEMES } from './particle-engine.js';
 import { KineticOverlay } from './kinetic-overlay.js';
 import { FloatingLyricsEngine } from './lyrics-engine.js';
-import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, SPATIAL_PRESETS, extractPaletteFromCover } from './audio-engine.js';
+import { AudioEngine, DEMO_TRACKS, EQ_PRESETS, SPATIAL_PRESETS, AMBIENT_CHANNELS, extractPaletteFromCover } from './audio-engine.js';
 import { renderQrToCanvas } from './qrcode-mini.js';
 import {
   DEFAULT_PUBLIC_GATEWAY,
@@ -4111,6 +4111,15 @@ function bindEvents() {
     });
     savePreferencesPatch({ spatialMode: sp.mode });
     showToast(`3D 空间声场：${SPATIAL_PRESETS[sp.mode]?.label || '原声'}`);
+  });
+  $('ambientMixerPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ambient]');
+    if (!btn) return;
+    const id = btn.dataset.ambient;
+    const lv = audio.toggleAmbientChannel(id);
+    btn.classList.toggle('active', lv > 0.01);
+    const label = AMBIENT_CHANNELS[id]?.label || id;
+    showToast(lv > 0.01 ? `已叠加氛围音景：${label}（零外链实时合成）` : `已关闭氛围音景：${label}`);
   });
   $('eqBandsGrid')?.addEventListener('input', (e) => {
     const slider = e.target.closest('.eq-band-slider');

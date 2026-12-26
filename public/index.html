@@ -114,7 +114,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.9.4</span>
+        <span id="updateBtnLabel">v1.9.5</span>
       </button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
         ? 统计
@@ -279,6 +279,13 @@
         <button type="button" class="fx-pill" data-spatial="theater">剧场</button>
         <button type="button" class="fx-pill" data-spatial="nebula_hall">星云厅</button>
         <button type="button" class="fx-pill" data-spatial="orbit_8d">8D环绕</button>
+      </div>
+      <div class="rail-label" style="margin-top:7px;"><span>氛围白噪音叠音（可多选）</span></div>
+      <div class="perf-tier-row" id="ambientMixerPills">
+        <button type="button" class="fx-pill" data-ambient="rain">细雨</button>
+        <button type="button" class="fx-pill" data-ambient="cosmic_wind">星风</button>
+        <button type="button" class="fx-pill" data-ambient="vinyl">黑胶</button>
+        <button type="button" class="fx-pill" data-ambient="fireplace">柴火</button>
       </div>
       <details class="eq-bands-details">
         <summary>微调 5 段均衡器 (-12 ~ +12 dB)</summary>
@@ -1026,7 +1033,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.9.4</strong>
+          <strong id="updCurrentVer">v1.9.5</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1066,7 +1073,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v1.9.4) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v1.9.5) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1087,7 +1094,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.4) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.5) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

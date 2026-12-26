@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.9.4',
+    version: 'v1.9.5',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '零素材纯算法氛围白噪音叠音台（细雨 / 星风 / 黑胶底噪 / 壁炉微火）',
+    highlights: [
+      '0 KB 外部音频素材，纯数学实时合成 7 阶粉红噪声细雨、布朗噪声星风、黑胶微爆音与壁炉火声，支持多通道自由叠加陪伴学习/助眠',
+      '新增 ambient-mixer.test.mjs 声学频谱倾斜度与脉冲测试，全项目自动化测试达 86 项（32 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.9.4',
+    date: '2026-12-27',
     title: '智能队列管理：下一首插队 + 上下排序 + 去重 + 歌手打散随机重排',
     highlights: [
       '搜索/榜单/专辑/歌单曲目新增「下一首插队」(⏭)，队列页新增单曲上下移、一键去重与歌手打散智能随机（避免同一歌手连播）',

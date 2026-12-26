@@ -105,8 +105,9 @@ import {
   createRoomImpulseBuffer,
 } from './spatial-audio.js';
 import { LiveMicAudioInput } from './live-mic-input.js';
+import { AMBIENT_CHANNELS, AmbientSoundscapeMixer } from './ambient-mixer.js';
 
-export { SPATIAL_PRESETS };
+export { SPATIAL_PRESETS, AMBIENT_CHANNELS };
 
 export const DEMO_TRACKS = [
   {
@@ -535,6 +536,7 @@ export class AudioEngine {
     this.irCache = new Map();
     this.spatialNodes = null;
     this.micInput = new LiveMicAudioInput({ sensitivity: 1.4 });
+    this.ambientMixer = new AmbientSoundscapeMixer();
     this.eqPreset = 'flat';
     this.eqGains = [0, 0, 0, 0, 0];
     this.sleepEndAt = 0;
@@ -681,6 +683,7 @@ export class AudioEngine {
       this.fadeGain.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
+      this.ambientMixer.attach(this.ctx, this.masterGain);
 
       this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
       this.mediaSource.connect(this.inputBus);
@@ -776,6 +779,16 @@ export class AudioEngine {
 
   isMicActive() {
     return Boolean(this.micInput?.active);
+  }
+
+  toggleAmbientChannel(id) {
+    this.ensureContext();
+    return this.ambientMixer.toggle(id);
+  }
+
+  setAmbientLevel(id, level) {
+    this.ensureContext();
+    return this.ambientMixer.setLevel(id, level);
   }
 
   setEqPreset(presetId) {

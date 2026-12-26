@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.5] - 2026-12-27
+### Zero-Asset Procedural Ambient Soundscape Mixer (Rain / Cosmic Wind / Vinyl Crackle / Fireplace)
+- **Procedural Ambient Soundscape Engine (`public/js/ambient-mixer.js` + `audio-engine.js`)**: Pure real-time WebAudio noise synthesis (`generatePinkNoiseSamples`, `generateBrownNoiseSamples`, `generateVinylCrackleSamples`) with **0 KB external audio assets**, letting users layer any combination of `窗外细雨 / 深空星风 / 黑胶底噪 / 壁炉微火` underneath music or solo for focus & sleep.
+- **Unit Tests**: Added `tests/ambient-mixer.test.mjs` verifying pink vs. brown spectral smoothness tilt and vinyl impulse crackle sparsity (**86 passing `node:test` tests across 32 suites**).
+
 ## [1.9.4] - 2026-12-27
 ### Smart Queue Operations (Play Next, Reorder, Dedupe & Artist-Spread Smart Shuffle)
 - **Intelligent Queue Engine (`public/js/queue-ops.js`)**:
