@@ -15,6 +15,7 @@ export const KEYBOARD_SHORTCUTS = [
   { key: 'A', label: '极光幕布（三重磁力线频谱极光丝幕）' },
   { key: 'H', label: '星沙漏斗（双曲面晶莹沙漏与倾泻星沙流）' },
   { key: 'E', label: '星弦竖琴（24 根实时频谱驻波振动竖琴弦）' },
+  { key: 'O', label: '星象浑天仪（四重嵌套三维星刻环与太阳核心）' },
   { key: 'W / Esc', label: '进入 / 退出一键全屏壁纸模式' },
   { key: 'C', label: '壁纸模式下切换 Apple 锁屏时钟' },
   { key: 'Z', label: '沉浸纯净模式（隐藏四周面板）' },

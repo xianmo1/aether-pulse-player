@@ -4817,6 +4817,8 @@ function bindEvents() {
       setPresetUI('hourglass');
     } else if (e.key.toLowerCase() === 'e') {
       setPresetUI('harp');
+    } else if (e.key.toLowerCase() === 'o') {
+      setPresetUI('astrolabe');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

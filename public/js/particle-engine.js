@@ -31,6 +31,7 @@ export const PARTICLE_PRESETS = [
   { id: 'aurora_curtain', index: 16, name: '极光幕布', en: 'AURORAL CURTAIN' },
   { id: 'hourglass', index: 17, name: '星沙漏斗', en: 'STARLIGHT HOURGLASS' },
   { id: 'harp', index: 18, name: '星弦竖琴', en: 'CELESTIAL HARP' },
+  { id: 'astrolabe', index: 19, name: '星象浑天仪', en: 'CELESTIAL ASTROLABE' },
 ];
 
 export const COLOR_THEMES = [
@@ -579,6 +580,34 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
     }
     p.xz = rot2(sin(t * 0.22) * 0.26) * p.xz;
     return p;
+  } else if (preset == 19) {
+    // 19: CELESTIAL ASTROLABE ARMILLARY SPHERE — 4 nested 3D gimbaled astronomical rings + zodiac ticks + solar core
+    if (layer < 0.20) {
+      float theta = ang + t * 0.5;
+      float phi = acos(clamp(elev * 2.0 - 1.0, -1.0, 1.0));
+      float r = (0.28 + r0 * 0.34) * (1.0 + uBass * 0.38 + uBeat * 0.24);
+      return vec3(r * sin(phi) * cos(theta), r * cos(phi), r * sin(phi) * sin(theta));
+    } else if (layer < 0.90) {
+      float rIdx = floor(((layer - 0.20) / 0.70) * 4.0);
+      float rad = (1.25 + rIdx * 0.36) * (1.0 + uBass * 0.10 + specVal * 0.09);
+      float tickCluster = floor(r0 * 12.0) / 12.0 * TAU;
+      float a = mix(ang, tickCluster, step(0.84, elev) * 0.85);
+      float bandY = (elev - 0.5) * 0.085;
+      vec3 p = vec3(cos(a) * rad, bandY, sin(a) * rad);
+      float sx = (rIdx < 0.5) ? 0.22 : ((rIdx < 1.5) ? -0.30 : ((rIdx < 2.5) ? 0.38 : -0.14));
+      float sy = (rIdx < 0.5) ? 0.42 : ((rIdx < 1.5) ? 0.18 : ((rIdx < 2.5) ? -0.26 : 0.32));
+      float sz = (rIdx < 0.5) ? 0.12 : ((rIdx < 1.5) ? 0.36 : ((rIdx < 2.5) ? 0.14 : -0.28));
+      p.yz = rot2(t * sx + rIdx * 0.6) * p.yz;
+      p.xz = rot2(t * sy) * p.xz;
+      p.xy = rot2(t * sz + rIdx * 0.4) * p.xy;
+      return p;
+    } else {
+      float orbIdx = floor(fract(phase * 9.1) * 4.0);
+      float orbA = t * (0.55 - orbIdx * 0.10) + orbIdx * 1.57;
+      float orbR = 2.48;
+      vec3 c = vec3(cos(orbA) * orbR, sin(orbA * 2.0) * 0.28, sin(orbA) * orbR);
+      return c + vec3(cos(ang), elev - 0.5, sin(ang)) * (0.08 + r0 * 0.08);
+    }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
     float heightCycle = fract(r0 - t * (0.065 + uMid * 0.06));

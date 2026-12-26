@@ -12,8 +12,8 @@ import { SCENE_PRESETS, sanitizeSceneConfig } from '../public/js/scene-presets.j
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('v2.0.0 full-ecosystem parity & cross-platform integrity suite', () => {
-  it('verifies all 19 GPU particle universes are wired into index.html and scene sanitizer', () => {
-    assert.equal(PARTICLE_PRESETS.length, 19);
+  it('verifies all 20 GPU particle universes are wired into index.html and scene sanitizer', () => {
+    assert.equal(PARTICLE_PRESETS.length, 20);
     const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
     for (const p of PARTICLE_PRESETS) {
       assert.ok(html.includes(`data-preset="${p.id}"`), `missing preset button ${p.id} in public/index.html`);
@@ -53,9 +53,9 @@ describe('v2.0.0 full-ecosystem parity & cross-platform integrity suite', () => 
     assert.ok(sw.includes(`aether-pulse-web-v${pkgVer}`), `website/sw.js cache version mismatch vs ${pkgVer}`);
   });
 
-  it('verifies Website 2.0 exposes all 15 interactive formations and zero broken local scripts', () => {
+  it('verifies Website 2.0 exposes all 16 interactive formations and zero broken local scripts', () => {
     const webHtml = fs.readFileSync(path.join(ROOT, 'website', 'index.html'), 'utf8');
-    for (let i = 1; i <= 15; i++) {
+    for (let i = 1; i <= 16; i++) {
       assert.ok(webHtml.includes(`data-form="${i}"`), `missing website formation #${i}`);
     }
     assert.ok(webHtml.includes('manifest.webmanifest'));

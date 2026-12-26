@@ -233,7 +233,7 @@ drawGlassRect(48, 62, 650, 506, 36, [12, 18, 38], 0.58, 0.42);
 
 // Top Badge Pill
 drawGlassRect(88, 102, 424, 42, 21, [20, 36, 68], 0.65, 0.48);
-drawText('OPEN SOURCE MUSIC PLAYER · V2.1', 110, 117, 2, [132, 232, 255], 0.96);
+drawText('OPEN SOURCE MUSIC PLAYER · V2.2', 110, 117, 2, [132, 232, 255], 0.96);
 
 // Main Brand Title
 drawText('AETHER PULSE', 88, 178, 7, [248, 252, 255], 0.99, [88, 224, 255]);

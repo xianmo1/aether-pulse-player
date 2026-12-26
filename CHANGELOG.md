@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.0] - 2026-12-27
+### Major Milestone: 20 GPU Particle Universes (Celestial Astrolabe Armillary Sphere `星象浑天仪`), 140 Automated Tests & V2.2 Refresh
+- **20th GPU Particle Universe (`public/js/astrolabe-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `星象浑天仪` (`astrolabe`, Hotkey `O` in Player & Formation `#16` in Website 2.0): 4 nested 3D gimbaled celestial rings (Equatorial, Ecliptic, Meridian, Horizon) with 12 zodiac star-tick clusters, a pulsing central solar core, and 4 orbiting planetary pearls, wired into the Chorus Drop choreographer pool and `AETHER1:` scene codes.
+- **V2.2 Ecosystem Docs, OG Card & Live `v2.1.3` SHA-256 Sync**: Refreshed `README.md` (`v2.2.0`), regenerated `website/assets/og-card.png` (`V2.2`), and synced all 10 live-verified `v2.1.3` SHA-256 digests into `website/version.json`.
+- **140 Automated Tests Milestone**: Added `tests/astrolabe-math.test.mjs` and updated `tests/v2-ecosystem-e2e.test.mjs` to enforce all 20 GPU particle universes and 16 interactive website formations (**140 passing `node:test` tests across 56 suites**).
+
 ## [2.1.7] - 2026-12-27
 ### 19th GPU Particle Universe: Celestial Standing-Wave Harp (星弦竖琴)
 - **Celestial Harp Vertex Shader & Standing-Wave Physics (`public/js/harp-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 19th WebGL2 GPU particle universe (`星弦竖琴`, Hotkey `E` in Player & Formation `#15` in Website 2.0): a curved concert crystal harp arch holding 24 luminous vertical strings mapped 1:1 to real FFT frequency bins, each vibrating in genuine fundamental + 2nd-harmonic standing waves with strictly pinned endpoints!
