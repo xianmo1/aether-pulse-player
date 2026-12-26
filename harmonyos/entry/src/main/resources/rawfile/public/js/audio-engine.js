@@ -109,6 +109,7 @@ import { AMBIENT_CHANNELS, AmbientSoundscapeMixer } from './ambient-mixer.js';
 import { VOCAL_MODES, resolveVocalMode, computeCombinedMsGains } from './vocal-isolator.js';
 import { TAPE_MODES, resolveTapeMode, computeSemitoneShiftFromRate } from './tape-fx.js';
 import { BASS_EXCITER_DEFAULTS, buildSubHarmonicCurve, buildMasteringSoftClipCurve } from './bass-exciter.js';
+import { BINAURAL_MODES, BinauralBeatEngine } from './binaural-beats.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -547,6 +548,7 @@ export class AudioEngine {
     this.spatialNodes = null;
     this.micInput = new LiveMicAudioInput({ sensitivity: 1.4 });
     this.ambientMixer = new AmbientSoundscapeMixer();
+    this.binauralEngine = new BinauralBeatEngine();
     this.eqPreset = 'flat';
     this.eqGains = [0, 0, 0, 0, 0];
     this.sleepEndAt = 0;
@@ -753,6 +755,7 @@ export class AudioEngine {
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.ambientMixer.attach(this.ctx, this.masterGain);
+      this.binauralEngine.attach(this.ctx, this.masterGain);
 
       this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
       this.mediaSource.connect(this.inputBus);
@@ -894,6 +897,11 @@ export class AudioEngine {
   setAmbientLevel(id, level) {
     this.ensureContext();
     return this.ambientMixer.setLevel(id, level);
+  }
+
+  setBinauralMode(modeId) {
+    this.ensureContext();
+    return this.binauralEngine.setMode(modeId);
   }
 
   setEqPreset(presetId) {

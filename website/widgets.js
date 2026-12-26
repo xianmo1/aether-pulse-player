@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.1.3',
+    date: '2026-12-27',
+    tag: '50 套件里程碑',
+    title: '零素材立体声「双耳脑波节拍」（α 专注 / θ 冥想 / δ 深眠 / γ 敏锐）',
+    highlights: [
+      '基于纯 Web Audio 双声道独立正弦载波合成左右耳频差节拍（10Hz α / 6Hz θ / 2.5Hz δ / 40Hz γ），可与任意曲目、细雨星风白噪音及呼吸引导自由叠加',
+      '新增 binaural-beats.test.mjs 频差精度与静音保护测试，全项目正式突破 50 大测试套件（127 项单元测试 100% 全绿）',
+    ],
+  },
+  {
     version: 'v2.1.2',
     date: '2026-12-27',
-    tag: '最新正式版',
     title: '正念呼吸引导「星云同频」（4-4-4-4 方块 / 4-7-8 助眠 / 5.5s 心率共振）',
     highlights: [
       '侧边栏新增三档正念呼吸引导，以平滑余弦曲线驱动 89,000+ 星云粒子随吸气缓缓舒展、屏息微光凝滞、呼气温柔归海，搭配细雨/星风白噪音打造沉浸冥想助眠空间',

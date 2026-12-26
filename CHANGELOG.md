@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.3] - 2026-12-27
+### Zero-Asset Stereo Binaural Brainwave Beat Synthesizer (50 Test Suites Milestone)
+- **Binaural Beat Synthesizer (`public/js/binaural-beats.js` + `audio-engine.js` + `app.js`, `#binauralModePills`)**: Pure Web Audio left/right stereo sine-carrier generator delivering gentle `α 10Hz` Focus, `θ 6Hz` Meditation, `δ 2.5Hz` Deep Sleep, and `γ 40Hz` Alertness brainwave beats seamlessly beneath any music or ambient soundscape (headphones recommended, zero external audio assets).
+- **50 Test Suites Milestone**: Added `tests/binaural-beats.test.mjs` verifying symmetric L/R carrier frequency offsets, subtle gain caps, and clean silent fallback (**127 passing `node:test` tests across 50 suites**).
+
 ## [2.1.2] - 2026-12-27
 ### Mindful Breathing Coach & Particle Nebula Expansion Synchronizer
 - **Mindful Breathing Coach (`public/js/breathing-guide.js` + `app.js`, `#breathingModePills`)**: Added 3 evidence-based guided breathing rhythms (`4-4-4-4` Box Focus, `4-7-8` Deep Sleep Relaxation, and `5.5s` Coherent Heart-Rate Resonance) that smoothly expand and contract the 89K+ WebGL2 particle nebula in raised-cosine phase sync with inhale/hold/exhale guidance — ideal alongside rain/cosmic-wind ambient soundscapes and Pomodoro focus sessions.

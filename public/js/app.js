@@ -51,6 +51,7 @@ import { HARMONY_MODES, generateHarmoniousPalette, buildCustomPaletteFromHex } f
 import { WebMidiStageBridge } from './midi-bridge.js';
 import { exportLyricsToLrc, exportLyricsToSrt, selectBestPoeticLyricQuote } from './lyric-exporter.js';
 import { BREATHING_PRESETS, BreathingCoachController } from './breathing-guide.js';
+import { BINAURAL_MODES } from './binaural-beats.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4204,6 +4205,18 @@ function bindEvents() {
     const semiTxt = res.semitones ? ` (${res.semitones > 0 ? '+' : ''}${res.semitones} 半音)` : '';
     showToast(`磁带风格已切换：${TAPE_MODES[res.mode]?.label || '原速原调'}${semiTxt}`);
   });
+  $('binauralModePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-binaural]');
+    if (!btn) return;
+    const mode = btn.dataset.binaural;
+    const spec = audio.setBinauralMode(mode);
+    document.querySelectorAll('#binauralModePills [data-binaural]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.binaural === spec.mode);
+    });
+    const meta = BINAURAL_MODES[spec.mode] || BINAURAL_MODES.off;
+    showToast(spec.mode === 'off' ? '已关闭双耳脑波节拍' : `双耳脑波已开启：${meta.desc}（L ${spec.leftHz}Hz / R ${spec.rightHz}Hz）`);
+  });
+
   const breathingCoach = new BreathingCoachController();
   $('breathingModePills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-breath]');
