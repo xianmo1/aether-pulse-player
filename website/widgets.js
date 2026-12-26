@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.2.5',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '发烧级 ReplayGain 峰值保护响度归一 + 同步 v2.1.7 全端 SHA-256 校验',
+    highlights: [
+      '新增 replaygain.js 标准 ReplayGain 增益与峰值标签解析，并在音频输入总线执行 ≤0.99 峰值防削波响度归一，保障本地无损曲库跨专辑听感均衡零破音',
+      '同步实测发布的 v2.1.7（含 19 宇宙/BS2B 串音/双耳脑波/手机端陀螺仪）全 6 端官方 SHA-256 校验至官网下载中心，全项目测试达 152 项（61 大套件全绿）',
+    ],
+  },
+  {
     version: 'v2.2.4',
     date: '2026-12-27',
-    tag: '150 测试里程碑',
     title: '哈曼目标耳机/扬声器「设备声学补偿 AutoEQ」+ 150 项自动化测试（60 大套件全绿）',
     highlights: [
       'EQ 面板新增 5 套热门设备声学补偿曲线（AirPods Pro 2 / Sony XM4-5 祛闷 / 开放式大耳补潜 / 轻薄本外放 / 车载抗路噪），一键贴合哈曼曲线自然听感',

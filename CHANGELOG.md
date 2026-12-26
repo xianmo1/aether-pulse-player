@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.5] - 2026-12-27
+### Audiophile ReplayGain Tag Parser, Peak-Protected Loudness Normalization & Live v2.1.7 SHA-256 Sync
+- **ReplayGain Normalizer (`public/js/replaygain.js` + `audio-engine.js`)**: Added standard `REPLAYGAIN_TRACK_GAIN` / `REPLAYGAIN_TRACK_PEAK` tag parsing and peak-protected linear gain calculation (`linearGain * peak <= 0.99`) so audiophile local FLAC/MP3 collections maintain silky uniform loudness with zero inter-sample digital clipping.
+- **Website Live Manifest Sync (`website/version.json`)**: Synced all 10 verified live-published `v2.1.7` SHA-256 digests and exact byte sizes from GitHub Releases directly into the Website 2.0 zero-proxy China download center.
+- **Unit Tests**: Added `tests/replaygain.test.mjs` verifying dB/peak parsing, loud-master attenuation, ceiling peak-limiting, and unity fallback (**152 passing `node:test` tests across 61 suites**).
+
 ## [2.2.4] - 2026-12-27
 ### Harman-Target Headphone & Speaker AutoEQ Compensation Profiles (150 Tests / 60 Suites Milestone)
 - **Headphone AutoEQ Engine (`public/js/headphone-autoeq.js` + `app.js`, `#autoEqSelect`)**: Added 5 acoustic hardware compensation profiles tailored to common listener gear (`AirPods Pro 2 空间通透` / `Sony XM4/5 祛闷提亮` / `开放式大耳补潜低频` / `轻薄本外放增强` / `车载抗路噪补偿`) with bounded `[-12, +12] dB` blending onto the 5-band parametric EQ.

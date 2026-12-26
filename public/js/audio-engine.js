@@ -111,6 +111,7 @@ import { TAPE_MODES, resolveTapeMode, computeSemitoneShiftFromRate } from './tap
 import { BASS_EXCITER_DEFAULTS, buildSubHarmonicCurve, buildMasteringSoftClipCurve } from './bass-exciter.js';
 import { BINAURAL_MODES, BinauralBeatEngine } from './binaural-beats.js';
 import { CROSSFEED_PRESETS, resolveCrossfeedPreset, computeCrossfeedMetrics } from './crossfeed-dsp.js';
+import { computeReplayGainLinear } from './replaygain.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -542,6 +543,7 @@ export class AudioEngine {
     this.preservesPitch = true;
     this.bassExciterEnabled = false;
     this.crossfeedMode = 'off';
+    this.replayGainLinear = 1.0;
     this.tapeWarmthFilter = null;
     this.bassExciterNodes = null;
     this.crossfeedNodes = null;
@@ -832,6 +834,21 @@ export class AudioEngine {
   setLoudnessNormalization(enabled) {
     this.loudnessNorm = Boolean(enabled);
     this.applyLoudnessParams();
+  }
+
+  applyTrackReplayGain(meta = {}) {
+    const res = computeReplayGainLinear({
+      trackGainDb: meta?.replayGainTrackDb,
+      albumGainDb: meta?.replayGainAlbumDb,
+      trackPeak: meta?.replayGainTrackPeak,
+      albumPeak: meta?.replayGainAlbumPeak,
+      preventClipping: true,
+    });
+    this.replayGainLinear = res.linearGain;
+    if (this.inputBus && this.ctx) {
+      this.inputBus.gain.setTargetAtTime(this.replayGainLinear, this.ctx.currentTime || 0, 0.04);
+    }
+    return res;
   }
 
   setBassExciter(enabled) {
