@@ -114,7 +114,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.7.5</span>
+        <span id="updateBtnLabel">v1.7.6</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -159,9 +159,13 @@
     <div class="rail-divider"></div>
 
     <div class="rail-section">
-      <div class="rail-label">主题色</div>
+      <div class="rail-label">
+        <span>主题色</span>
+        <span id="moodLiveBadge" class="mood-live-badge" hidden></span>
+      </div>
       <div class="theme-dots" id="themeSwatches">
         <button class="theme-dot active" data-theme="auto" title="跟随封面">封面</button>
+        <button class="theme-dot" data-theme="mood" title="情绪配色：按实时 BPM 与调性明暗自动匹配色板">情绪</button>
         <button class="theme-dot" data-theme="cyber" title="冰晶极光" style="--swatch:linear-gradient(135deg,#52dbff,#f28fe0)"></button>
         <button class="theme-dot" data-theme="solaris" title="琥珀琉璃" style="--swatch:linear-gradient(135deg,#ffb866,#f56ba3)"></button>
         <button class="theme-dot" data-theme="aurora" title="翡翠雾光" style="--swatch:linear-gradient(135deg,#3df0d1,#52a8ff)"></button>
@@ -938,7 +942,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.7.5</strong>
+          <strong id="updCurrentVer">v1.7.6</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">

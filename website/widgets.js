@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.7.5',
+    version: 'v1.7.6',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '情绪配色按 BPM / 调性自适应 · 实时节拍与频谱明暗驱动全站色板',
+    highlights: [
+      '新增 mood-palette.js 实时鼓点 IOI 核投票测速（62–178 BPM）与频谱明暗大/小调估计，自动匹配 6 套情绪液态玻璃色板',
+      '播放器新增「情绪」主题色与实时 BPM 情绪胶囊，官网首屏同步支持按实时节拍动态切换情绪配色（53 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.7.5',
+    date: '2026-12-27',
     title: '鼠标引力漩涡 · 长按蓄力奇点 · 点击八芒星爆发',
     highlights: [
       '新增 PointerGravityField 交互物理：光标划过卷起速度感应引力漩涡、悬停 0.3s 锁环绕行、长按蓄力向心坍缩并在松手瞬间释放 2.5x 超新星爆发',

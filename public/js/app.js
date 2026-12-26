@@ -24,6 +24,7 @@ import {
   parsePortablePlaylistJson,
 } from './playlist-io.js';
 import { createCrashDiagnostics } from './crash-diagnostics.js';
+import { MoodPaletteTracker } from './mood-palette.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -169,6 +170,7 @@ const vfx = new KineticOverlay(vfxCanvas, {
   maxDpr: MOBILE_GPU_BUDGET.maxDpr,
   mobileLight: IS_ANDROID_OR_HARMONY,
 });
+const moodTracker = new MoodPaletteTracker({ switchCooldownMs: 2200 });
 
 const state = {
   searchPlatform: 'all',
@@ -518,6 +520,18 @@ function applyColorTheme(themeId) {
   document.querySelectorAll('#themeSwatches .theme-dot').forEach((b) => {
     b.classList.toggle('active', b.dataset.theme === themeId);
   });
+  const badge = $('moodLiveBadge');
+  if (themeId === 'mood') {
+    const m = moodTracker.currentMood;
+    if (m) applyPalette({ rgb: m.rgb, hex: m.hex });
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = `${moodTracker.bpm} BPM · ${m.label}`;
+    }
+    showToast(`情绪配色已开启：${moodTracker.bpm} BPM · ${m.label} (${m.modeLabel})`);
+    return;
+  }
+  if (badge) badge.hidden = true;
   if (themeId === 'auto') {
     if (state.coverPalette) applyPalette(state.coverPalette);
     return;
@@ -1818,6 +1832,9 @@ const visualStudio = createVisualStudio({
   getTrack: () => state.queue[state.currentIndex],
   getCoverElement: () => $('stageCoverImg'),
   getPaletteHex: () => {
+    if (state.colorTheme === 'mood' && moodTracker.currentMood?.hex) {
+      return moodTracker.currentMood.hex;
+    }
     if (state.colorTheme !== 'auto') {
       const theme = COLOR_THEMES.find((t) => t.id === state.colorTheme);
       if (theme?.hex) return theme.hex;
@@ -4163,6 +4180,23 @@ function frame(now) {
 
   try {
     const metrics = audio.getMetrics(dt);
+
+    // v1.7.6 Real-time BPM & Spectral Tonal Mood Emotion Palette Tracking
+    const moodSnap = moodTracker.update(now, {
+      beat: Boolean(metrics.beat),
+      bins64: metrics.bins64,
+      energy: metrics.energy,
+    });
+    if (state.colorTheme === 'mood') {
+      if (moodSnap.changed) {
+        applyPalette({ rgb: moodSnap.mood.rgb, hex: moodSnap.mood.hex });
+      }
+      const badge = $('moodLiveBadge');
+      if (badge) {
+        badge.hidden = false;
+        badge.textContent = `${moodSnap.bpm} BPM · ${moodSnap.mood.label}`;
+      }
+    }
 
     // Smooth Fluid Drum-Beat Feedback (Zero Harsh Flicker!)
     if (metrics.beat) {

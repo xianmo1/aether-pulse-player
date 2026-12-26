@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.7.6] - 2026-12-27
+### Emotion Auto-Palette by Real-Time BPM & Tonal Mode (情绪配色按 BPM/调性)
+- **Onset BPM & Spectral Mode Engine (`public/js/mood-palette.js`)**: Added octave-folded inter-onset interval kernel voting BPM detector (`estimateBpmFromOnsets`, 62–178 BPM) and FFT spectral centroid / major-vs-minor brightness analyzer (`estimateSpectralMode`), mapping live music into 6 emotional Liquid Glass palettes (`燃情高能 / 赛博暗涌 / 明媚暖阳 / 忧郁深海 / 治愈空灵 / 律动霓虹`) with smooth 2.2s hysteresis.
+- **Player & Website 2.0 Integration**: Added `情绪` swatch + real-time BPM/Mood badge (`#moodLiveBadge`) in Player `#themeSwatches`, and live `情绪配色` toggle in Website 2.0 Hero Dock.
+- **Unit Tests**: Added `tests/mood-palette.test.mjs` (53 passing `node:test` tests).
+
 ## [1.7.5] - 2026-12-27
 ### Interactive Pointer Gravity Vortex, Hold-to-Charge Singularity & Click Starburst
 - **Pointer Gravity Physics (`public/js/pointer-gravity.js`)**: Unified velocity-aware tangential gravity vortex, hover dwell orbital ring (>300ms stillness locks surrounding particles into a rotating ring), and hold-to-charge singularity collapse that unleashes an amplified supernova explosion on release across both Player and Website 2.0.

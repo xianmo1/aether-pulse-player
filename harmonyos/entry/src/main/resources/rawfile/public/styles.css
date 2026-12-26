@@ -2337,3 +2337,15 @@ body.wallpaper-mode:not(.wp-cursor-idle) .wallpaper-exit-btn {
   pointer-events: auto;
   transform: translateY(0);
 }
+
+/* v1.7.6 Live BPM / Mood Palette Badge */
+.mood-live-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(82, 219, 255, 0.16);
+  border: 1px solid rgba(82, 219, 255, 0.42);
+  color: #bfefff;
+  letter-spacing: 0.02em;
+}

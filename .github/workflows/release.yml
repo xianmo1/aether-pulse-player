@@ -76,7 +76,18 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
-          npm run build:mac
+          sudo mdutil -a -i off || true
+          for attempt in 1 2 3; do
+            echo "macOS build attempt $attempt/3..."
+            if npm run build:mac; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            hdiutil info | grep '/dev/disk' | awk '{print $1}' | xargs -I{} hdiutil detach -force {} 2>/dev/null || true
+            sleep 5
+          done
           ls -lh dist/
       - name: Upload macOS Artifacts
         uses: actions/upload-artifact@v4
@@ -212,12 +223,12 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 鼠标引力漩涡 · 长按蓄力奇点 · 点击八芒星爆发
+          name: Aether Pulse ${{ github.ref_name }} — 情绪配色（按实时 BPM 与调性自适应）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 鼠标引力与点击星芒爆发
+            ### Aether Pulse ${{ github.ref_name }} — 情绪配色按 BPM / 调性
 
-            - **全端交互鼠标引力场（`pointer-gravity.js`）**：光标移动卷起速度感应漩涡、停驻 0.3s 粒子自动成环绕行、长按舞台聚拢蓄力奇点并在松手时释放 2.5x 超新星冲击波。
-            - **点击八芒棱镜星芒爆发（`kinetic-overlay.js`）**：任意点击空白舞台即时绽放八芒棱镜耀斑、折射水波环与珠光微粒；移动端同步支持触摸星尘拖尾。
-            - **自动化测试扩充至 49 项**；`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
+            - **实时 BPM 与调性情绪配色引擎（`mood-palette.js`）**：基于鼓点 IOI 倍频折叠核投票实时估算播放曲目 BPM（62–178 BPM）与频谱明暗/大小调倾向，自动在「燃情高能 / 赛博暗涌 / 明媚暖阳 / 忧郁深海 / 治愈空灵 / 律动霓虹」6 套情绪色板之间平滑流转并实时显示当前 BPM 与情绪标签。
+            - **播放器与官网双端同步**：侧边主题色新增「情绪」选项，官网首屏同步支持一键开启实时 BPM 情绪配色。
+            - **自动化测试扩充至 53 项**；`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
           files: release-assets/*
