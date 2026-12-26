@@ -57,6 +57,7 @@ import { computeSmartCrossfadePlan } from './dj-transition.js';
 import { findChorusAnchor } from './lyric-search.js';
 import { spectrumBinsToChroma12, estimateMusicalKey } from './key-estimator.js';
 import { resolveAutoEqProfile, blendAutoEqWithUserEq } from './headphone-autoeq.js';
+import { mergeCrossPlatformTracks } from './track-matcher.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -134,6 +135,27 @@ const _mobileDirectEngine = createMobileDirectEngine({
   getLocalProxyBase: getNativeLocalProxyBase,
 });
 
+function formatReadableFetchError(err) {
+  const raw = String(err?.message || err || '网络请求异常').trim();
+  if (/expected pattern|unexpected token|json parse error|unexpected end of json/i.test(raw)) {
+    return '服务响应格式异常或远程网关已失效（已支持一键切回手机免服务器直连）';
+  }
+  return raw;
+}
+
+async function parseJsonResponseSafe(resp) {
+  const text = await resp.text();
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(
+      resp.status >= 400
+        ? `接口返回异常页面 (HTTP ${resp.status})`
+        : '接口返回非 JSON 数据（可能是远程网关地址配置有误）'
+    );
+  }
+}
+
 window.fetch = async (input, init) => {
   if (typeof input === 'string' && input.startsWith('/api/')) {
     if (shouldUseMobileDirectMode()) {
@@ -146,7 +168,23 @@ window.fetch = async (input, init) => {
       headers.set('X-Aether-Session', getOrCreateSessionId());
     }
     nextInit.headers = headers;
-    return _origFetch(apiUrl(input), nextInit);
+    try {
+      const targetUrl = apiUrl(input);
+      const resp = await _origFetch(targetUrl, nextInit);
+      const ct = String(resp.headers?.get?.('content-type') || '').toLowerCase();
+      if (isNativeCapacitorApp() && (!resp.ok || (ct && !ct.includes('json') && !ct.includes('octet-stream') && !ct.includes('audio') && !ct.includes('image')))) {
+        // Stale or unreachable custom gateway on mobile -> seamlessly recover via built-in Direct Mobile Engine!
+        await _mobileProxyReady;
+        return _mobileDirectEngine.handleApiRequest(input, init);
+      }
+      return resp;
+    } catch (gatewayErr) {
+      if (isNativeCapacitorApp()) {
+        await _mobileProxyReady;
+        return _mobileDirectEngine.handleApiRequest(input, init);
+      }
+      throw gatewayErr;
+    }
   }
   return _origFetch(input, init);
 };
@@ -1215,9 +1253,14 @@ async function runSearch(query) {
   $('searchResultsList').innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">正在跨平台高速查询...</div>';
   if ($('albumSearchInput')) $('albumSearchInput').value = q;
   try {
-    const res = await fetch(
+    const resp = await fetch(
       `/api/search?q=${encodeURIComponent(q)}&platform=${state.searchPlatform}&limit=15`
-    ).then((r) => r.json());
+    );
+    const res = await parseJsonResponseSafe(resp);
+    if (res?.error && !Array.isArray(res?.tracks)) {
+      throw new Error(res.error);
+    }
+    const tracks = Array.isArray(res?.tracks) ? res.tracks : [];
     const kwC = res.counts?.kuwo || 0;
     const audC = res.counts?.audius || 0;
     const ncmC = res.counts?.netease || 0;
@@ -1229,10 +1272,27 @@ async function runSearch(query) {
     if (ncmC) parts.push(`网易云 ${ncmC}`);
     if (qqC) parts.push(`QQ ${qqC}`);
     if (kgC) parts.push(`酷狗 ${kgC}`);
-    $('searchMeta').textContent = `共找到 ${res.tracks.length} 首（${parts.join(' · ') || '全平台'}）· 免登录直接播完整版`;
-    renderTrackRows($('searchResultsList'), res.tracks, { replaceQueue: false });
+    $('searchMeta').textContent = `共找到 ${tracks.length} 首（${parts.join(' · ') || '全平台'}）· 免登录直接播完整版`;
+    renderTrackRows($('searchResultsList'), tracks, { replaceQueue: false });
   } catch (err) {
-    $('searchMeta').textContent = `检索异常: ${err.message}`;
+    const friendly = formatReadableFetchError(err);
+    $('searchMeta').textContent = `检索异常: ${friendly}`;
+    const hasCustomGateway = Boolean(getGatewayBase());
+    $('searchResultsList').innerHTML = `
+      <div class="pane-hint" style="padding:18px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div>${escapeHtml(friendly)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button type="button" class="mini-btn accent" id="btnRetrySearch">🔄 重新搜索</button>
+          ${hasCustomGateway && isNativeCapacitorApp() ? '<button type="button" class="mini-btn" id="btnResetDirectSearch">📱 切回手机直连</button>' : ''}
+        </div>
+      </div>
+    `;
+    $('btnRetrySearch')?.addEventListener('click', () => runSearch(q));
+    $('btnResetDirectSearch')?.addEventListener('click', () => {
+      try { localStorage.removeItem(GATEWAY_KEY); } catch {}
+      showToast('已清除失效远程网关，切回手机免服务器直连');
+      runSearch(q);
+    });
   }
 }
 
@@ -3396,11 +3456,26 @@ function bindEvents() {
     showToast(`已按歌手打散智能随机重排队列（共 ${state.queue.length} 首）`);
   });
   $('btnDedupeQueue')?.addEventListener('click', () => {
-    const res = dedupeQueue(state.queue, state.currentIndex);
-    state.queue = res.queue;
-    state.currentIndex = res.currentIndex;
+    const curTrack = state.queue[state.currentIndex];
+    const exactRes = dedupeQueue(state.queue, state.currentIndex);
+    const merged = mergeCrossPlatformTracks(exactRes.queue);
+    const totalRemoved = exactRes.removedCount + merged.mergedCount;
+    state.queue = merged.tracks;
+    if (curTrack) {
+      const nextIdx = state.queue.findIndex(
+        (t) =>
+          (t.uid && t.uid === curTrack.uid) ||
+          (Array.isArray(t.alternateSources) && t.alternateSources.some((a) => a.uid === curTrack.uid)) ||
+          (t.title === curTrack.title && t.artist === curTrack.artist)
+      );
+      state.currentIndex = nextIdx >= 0 ? nextIdx : Math.min(exactRes.currentIndex, Math.max(0, state.queue.length - 1));
+    }
     renderQueueList();
-    showToast(res.removedCount > 0 ? `已移除 ${res.removedCount} 首重复曲目` : '播放队列中暂无重复曲目');
+    showToast(
+      totalRemoved > 0
+        ? `已跨平台去重移除 ${totalRemoved} 首重复曲目（附带 ${merged.mergedCount} 个备选镜像源）`
+        : '播放队列中暂无重复曲目'
+    );
   });
 
   $('btnClosePicker')?.addEventListener('click', closePlaylistPicker);

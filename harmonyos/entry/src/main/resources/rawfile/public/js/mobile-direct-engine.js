@@ -26,7 +26,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '2.2.5';
+const MOBILE_APP_VERSION = '2.2.6';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -225,7 +225,28 @@ export function createMobileDirectEngine({
       return customTransport({ url, method, headers, body, binary, followRedirects, timeoutMs });
     }
 
-    // 1. HarmonyOS NEXT ArkTS native HTTP bridge
+    // 1. iOS WKScriptMessageHandler zero-socket native URLSession bridge (immune to background socket kills!)
+    if (typeof window !== 'undefined' && window.__AetherIOSHttp?.request) {
+      try {
+        const rawResp = await window.__AetherIOSHttp.request(
+          JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs })
+        );
+        const parsed = typeof rawResp === 'string' ? JSON.parse(rawResp) : rawResp;
+        if (parsed?.error) throw new Error(parsed.error);
+        return {
+          status: Number(parsed?.status || 200),
+          headers: parsed?.headers || {},
+          setCookies: Array.isArray(parsed?.setCookies) ? parsed.setCookies : [],
+          text: parsed?.text || '',
+          base64: parsed?.base64 || '',
+        };
+      } catch (iosErr) {
+        // Fall through to loopback proxy if available; otherwise propagate error
+        if (!getLocalProxyBase()) throw iosErr;
+      }
+    }
+
+    // 2. HarmonyOS NEXT ArkTS native HTTP bridge
     if (typeof window !== 'undefined' && window.__AetherHarmonyHttp?.request) {
       const rawResp = await window.__AetherHarmonyHttp.request(
         JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs })
@@ -241,7 +262,7 @@ export function createMobileDirectEngine({
       };
     }
 
-    // 2. Android / iOS built-in native localhost loopback proxy (127.0.0.1:3921+)
+    // 3. Android / iOS built-in native localhost loopback proxy (127.0.0.1:3921+)
     const proxyBase = getLocalProxyBase();
     if (proxyBase) {
       const r = await rawFetch(`${proxyBase}/native/http`, {
@@ -249,7 +270,14 @@ export function createMobileDirectEngine({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs }),
       });
-      const json = await r.json();
+      const rawText = await r.text();
+      let json = null;
+      try {
+        json = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        throw new Error(`本地直连代理返回异常数据 (HTTP ${r.status})，请重试或重启应用`);
+      }
+      if (!json) throw new Error(`本地直连代理返回空响应 (HTTP ${r.status})`);
       if (json?.error) throw new Error(json.error);
       return {
         status: Number(json?.status || r.status),

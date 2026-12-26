@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.2.5',
+    version: 'v2.2.6',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: 'iOS 原生直连 HTTP 桥修复搜索异常 + 手机端播放器排版精修 + 跨平台模糊去重',
+    highlights: [
+      'iOS 新增零端口 WKScriptMessageHandler 原生 URLSession HTTP 桥并自动恢复后台代理，彻底根治 WebKit「The string did not match the expected pattern」检索报错与加载卡死',
+      '精修手机端顶部栏/封面单行药丸按钮/音质弹窗避让进度条与防透字/底部安全 Toast 及 Android/鸿蒙暗色 NoActionBar；队列去重升级跨平台模糊匹配并挂载备选镜像源（158 项测试 / 63 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.2.5',
+    date: '2026-12-27',
+    tag: '发烧音频',
     title: '发烧级 ReplayGain 峰值保护响度归一 + 同步 v2.1.7 全端 SHA-256 校验',
     highlights: [
       '新增 replaygain.js 标准 ReplayGain 增益与峰值标签解析，并在音频输入总线执行 ≤0.99 峰值防削波响度归一，保障本地无损曲库跨专辑听感均衡零破音',

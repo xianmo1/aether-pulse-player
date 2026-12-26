@@ -180,6 +180,11 @@ final class LocalMediaProxy {
     private var listener: NWListener?
     private(set) var boundPort: UInt16 = 0
 
+    var baseUrl: String {
+        let port = boundPort > 0 ? boundPort : 3921
+        return "http://127.0.0.1:\(port)"
+    }
+
     private let defaultUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     private let allowedSuffixes = [
         "163.com", "126.net", "qq.com", "gtimg.cn", "qlogo.cn",
@@ -204,8 +209,23 @@ final class LocalMediaProxy {
     private let noRedirectDelegate = NoRedirectDelegate()
 
     func start() {
-        guard listener == nil else { return }
-        tryStart(port: 3921)
+        queue.async { [weak self] in
+            guard let self = self, self.listener == nil else { return }
+            self.tryStart(port: 3921)
+        }
+    }
+
+    func ensureRunning() {
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            if let l = self.listener, l.state == .ready || l.state == .setup || l.state == .waiting {
+                return
+            }
+            self.listener?.cancel()
+            self.listener = nil
+            self.boundPort = 0
+            self.tryStart(port: 3921)
+        }
     }
 
     private func tryStart(port: UInt16) {
@@ -398,12 +418,11 @@ final class LocalMediaProxy {
         )
     }
 
-    private func handleNativeHttp(connection: NWConnection, body: Data) {
-        guard let obj = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
-              let targetUrl = obj["url"] as? String,
+    func performNativeHttp(payload obj: [String: Any], completion: @escaping ([String: Any]) -> Void) {
+        guard let targetUrl = obj["url"] as? String,
               isAllowedUrl(targetUrl),
               let url = URL(string: targetUrl) else {
-            sendJSON(connection: connection, status: 403, object: ["error": "Invalid or disallowed upstream URL"])
+            completion(["error": "Invalid or disallowed upstream URL"])
             return
         }
 
@@ -425,11 +444,10 @@ final class LocalMediaProxy {
         }
 
         let session = makeSession(followRedirects: followRedirects, timeoutSec: timeoutSec)
-        let task = session.dataTask(with: req) { [weak self] data, response, error in
+        let task = session.dataTask(with: req) { data, response, error in
             defer { session.finishTasksAndInvalidate() }
-            guard let self = self else { return }
             if let error = error {
-                self.sendJSON(connection: connection, status: 200, object: ["error": error.localizedDescription])
+                completion(["error": error.localizedDescription])
                 return
             }
             let httpResp = response as? HTTPURLResponse
@@ -465,12 +483,26 @@ final class LocalMediaProxy {
                 payload["text"] = ""
                 payload["base64"] = respData.base64EncodedString()
             } else {
-                payload["text"] = String(data: respData, encoding: .utf8) ?? ""
+                payload["text"] = String(data: respData, encoding: .utf8)
+                    ?? String(data: respData, encoding: .isoLatin1)
+                    ?? ""
                 payload["base64"] = ""
             }
-            self.sendJSON(connection: connection, status: 200, object: payload)
+            completion(payload)
         }
         task.resume()
+    }
+
+    private func handleNativeHttp(connection: NWConnection, body: Data) {
+        guard let obj = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else {
+            sendJSON(connection: connection, status: 400, object: ["error": "Invalid JSON request body"])
+            return
+        }
+        performNativeHttp(payload: obj) { [weak self] result in
+            guard let self = self else { return }
+            let status = (result["error"] as? String) == "Invalid or disallowed upstream URL" ? 403 : 200
+            self.sendJSON(connection: connection, status: status, object: result)
+        }
     }
 
     /// Cap open-ended audio Range requests (e.g. `bytes=0-`) to 1.5MB chunks so 55MB FLAC starts instantly on iPhone!
@@ -611,6 +643,20 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Start built-in standalone loopback HTTP & chunked FLAC audio proxy
         LocalMediaProxy.shared.start()
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            LocalMediaProxy.shared.ensureRunning()
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            LocalMediaProxy.shared.ensureRunning()
+        }
 
         // Enable native iOS background & lock-screen audio playback (ignores hardware silent switch)
         do {

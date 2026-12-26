@@ -44,6 +44,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
 
 html, body {
   width: 100%;
@@ -1428,7 +1429,12 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   .header-actions { gap: 4px; flex: 1; justify-content: flex-end; min-width: 0; }
   .pill-btn { height: 28px; padding: 0 7.5px; font-size: 10.5px; gap: 3.5px; white-space: nowrap; }
   #accountBtnLabel { max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #btnPipLyrics, #btnZenMode { display: none; }
+  #btnPipLyrics,
+  #btnZenMode,
+  #btnOpenStudio,
+  #btnWallpaperMode,
+  #btnOpenStageWindow,
+  #btnInsightsModal { display: none !important; }
   .update-pill-btn:not(.has-update) { display: none; }
   .update-banner {
     top: calc(114px + var(--safe-top));
@@ -1443,12 +1449,13 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   /* Keep Mobile Toast Cleanly Above Bottom Dock (Zero Top-Bar Overlap / Clipping!) */
   .toast {
     top: auto;
-    bottom: calc(112px + var(--safe-bottom));
+    bottom: calc(122px + var(--safe-bottom));
     max-width: calc(100vw - 28px);
     text-align: center;
     font-size: 12px;
     padding: 8px 15px;
     transform: translate(-50%, 14px);
+    z-index: 60;
   }
   .toast.show { transform: translate(-50%, 0); }
 
@@ -1479,7 +1486,7 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
     aspect-ratio: 1 / 1.02;
     border-radius: 23px;
   }
-  .cover-meta { padding: 12px 13px 12px; }
+  .cover-meta { padding: 12px 12px 11px; }
   .cover-meta-title { font-size: 16px; }
   .cover-meta-artist { font-size: 12px; }
   .cover-meta-album { display: none; }
@@ -1487,16 +1494,22 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
     margin-top: 8px;
     display: flex;
     flex-wrap: nowrap;
-    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
     width: 100%;
+    padding-bottom: 1px;
   }
+  .cover-meta-actions::-webkit-scrollbar { display: none; }
+  #btnStageStudio { display: none; }
   .cover-ghost-btn {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 5.5px 6px;
-    font-size: 10.5px;
-    line-height: 1.2;
+    flex: 1 0 auto;
+    min-height: 30px;
+    padding: 5px 9px;
+    font-size: 11px;
+    line-height: 1.15;
     white-space: nowrap;
+    word-break: keep-all;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
@@ -1570,13 +1583,23 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   .vol-icon, .vol-range { display: none; }
   .ctrl-icon, .ctrl-btn { width: 34px; height: 34px; font-size: 13.5px; }
   .ctrl-btn.play-main { width: 44px; height: 44px; font-size: 17px; }
-  .quality-pill-btn { height: 30px; padding: 0 10px; font-size: 11px; }
+  .quality-wrap { position: static; }
+  .quality-pill-btn { height: 32px; padding: 0 11px; font-size: 11px; }
   .quality-popover {
-    width: min(260px, calc(100vw - 32px));
-    max-height: 52vh;
+    position: absolute;
+    width: min(272px, calc(100vw - 28px));
+    max-height: 56vh;
     overflow-y: auto;
-    right: 0;
-    bottom: calc(100% + 10px);
+    right: 8px;
+    bottom: calc(100% + 12px);
+    background: linear-gradient(155deg, rgba(16, 22, 42, 0.96), rgba(9, 13, 28, 0.97));
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    z-index: 55;
+  }
+  .quality-popover .q-option {
+    min-height: 44px;
+    padding: 9px 12px;
   }
 
   .platform-cards { grid-template-columns: 1fr; }
@@ -1607,7 +1630,12 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   .search-box { order: 0; flex: 1; height: 32px; max-width: 440px; }
   .brand-sub { display: none; }
   .mobile-only-btn { display: inline-flex; }
-  #btnPipLyrics, #btnZenMode { display: none; }
+  #btnPipLyrics,
+  #btnZenMode,
+  #btnOpenStudio,
+  #btnWallpaperMode,
+  #btnOpenStageWindow,
+  #btnInsightsModal { display: none !important; }
   .fx-rail {
     top: auto;
     left: calc(14px + var(--safe-left));

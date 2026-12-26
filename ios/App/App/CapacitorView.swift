@@ -67,17 +67,52 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
             ucc.add(proxy, name: "aetherIOS")
 
             let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.2"
+            let proxyBase = LocalMediaProxy.shared.baseUrl
             let bootstrapJS = """
             (function() {
               window.__AETHER_IOS_NATIVE__ = true;
               window.__AETHER_IOS_VERSION__ = '\(ver)';
+              window.__AETHER_LOCAL_PROXY__ = '\(proxyBase)';
+              var pendingHttp = Object.create(null);
+              var httpSeq = 0;
               function post(action, payload) {
                 try {
                   window.webkit.messageHandlers.aetherIOS.postMessage({ action: action, payload: payload || {} });
                 } catch (e) {}
               }
+              window.__aetherIOSHttpResolve = function(id, respObj) {
+                var entry = pendingHttp[id];
+                if (!entry) return;
+                delete pendingHttp[id];
+                clearTimeout(entry.timer);
+                entry.resolve(respObj);
+              };
+              window.__AetherIOSHttp = {
+                request: function(reqJson) {
+                  return new Promise(function(resolve, reject) {
+                    var id = 'ios_http_' + (++httpSeq);
+                    var timer = setTimeout(function() {
+                      if (!pendingHttp[id]) return;
+                      delete pendingHttp[id];
+                      reject(new Error('iOS 原生网络请求超时，请检查网络连接'));
+                    }, 30000);
+                    pendingHttp[id] = { resolve: resolve, reject: reject, timer: timer };
+                    try {
+                      window.webkit.messageHandlers.aetherIOS.postMessage({
+                        action: 'httpRequest',
+                        payload: { id: id, reqJson: String(reqJson || '{}') }
+                      });
+                    } catch (e) {
+                      delete pendingHttp[id];
+                      clearTimeout(timer);
+                      reject(e);
+                    }
+                  });
+                }
+              };
               window.AetherIOS = {
                 getAppVersion: function() { return window.__AETHER_IOS_VERSION__ || '\(ver)'; },
+                getProxyBase: function() { return window.__AETHER_LOCAL_PROXY__ || '\(proxyBase)'; },
                 setLandscapeImmersive: function(enabled) { post('landscape', { enabled: Boolean(enabled) }); },
                 syncNowPlaying: function(meta) { post('nowPlaying', meta || {}); },
                 haptic: function(style) { post('haptic', { style: style || 'light' }); },
@@ -110,8 +145,35 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
             if let url = payload["url"] as? String {
                 AetherIOSController.shared.openExternal(url)
             }
+        case "httpRequest":
+            guard let reqId = payload["id"] as? String,
+                  let reqJson = payload["reqJson"] as? String,
+                  let reqData = reqJson.data(using: .utf8),
+                  let reqObj = (try? JSONSerialization.jsonObject(with: reqData)) as? [String: Any] else {
+                if let reqId = payload["id"] as? String {
+                    resolveIOSHttp(id: reqId, result: ["error": "无效的原生请求参数"])
+                }
+                return
+            }
+            LocalMediaProxy.shared.ensureRunning()
+            LocalMediaProxy.shared.performNativeHttp(payload: reqObj) { [weak self] result in
+                self?.resolveIOSHttp(id: reqId, result: result)
+            }
         default:
             break
+        }
+    }
+
+    private func resolveIOSHttp(id: String, result: [String: Any]) {
+        let jsonData = (try? JSONSerialization.data(withJSONObject: result, options: [])) ?? Data("{\"error\":\"JSON encode failed\"}".utf8)
+        let jsonStr = String(data: jsonData, encoding: .utf8) ?? "{\"error\":\"UTF8 decode failed\"}"
+        let safeId = id.replacingOccurrences(of: "'", with: "")
+        let proxyBase = LocalMediaProxy.shared.baseUrl
+        DispatchQueue.main.async { [weak self] in
+            self?.webView?.evaluateJavaScript(
+                "window.__AETHER_LOCAL_PROXY__='\(proxyBase)';window.__aetherIOSHttpResolve&&window.__aetherIOSHttpResolve('\(safeId)',\(jsonStr));",
+                completionHandler: nil
+            )
         }
     }
 }

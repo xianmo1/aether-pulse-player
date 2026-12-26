@@ -12,15 +12,24 @@ export function normalizeGatewayUrl(raw) {
     .trim()
     .replace(/：/g, ':')
     .replace(/／/g, '/')
-    .replace(/\s+/g, '')
     .replace(/\/+$/, '');
   if (!s) return '';
+  // Reject whitespace, control chars, or non-ASCII characters so Safari/WKWebView fetch() never throws "The string did not match the expected pattern."
+  if (/[\s\r\n]|[^\x21-\x7E]/.test(s)) return '';
   if (!/^https?:\/\//i.test(s)) {
     const isLocalOrIp =
       /^(localhost|\d{1,3}(?:\.\d{1,3}){3}|\[::1\]|[^/]+\.local)(:\d+)?(\/|$)/i.test(s);
     s = `${isLocalOrIp ? 'http://' : 'https://'}${s}`;
   }
-  return s.replace(/\/+$/, '');
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    if (!parsed.hostname || !/^[a-z0-9.\-:\[\]]+$/i.test(parsed.hostname)) return '';
+    if (parsed.hostname !== 'localhost' && !parsed.hostname.includes('.') && !parsed.hostname.startsWith('[')) return '';
+    return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
 }
 
 export function isNativeCapacitorApp() {
@@ -32,6 +41,10 @@ export function isNativeCapacitorApp() {
       proto === 'resource:' ||
       proto === 'file:' ||
       Boolean(window.__AETHER_HARMONY__) ||
+      Boolean(window.__AETHER_IOS_NATIVE__) ||
+      Boolean(window.__AetherIOSHttp?.request) ||
+      Boolean(window.AetherIOS) ||
+      Boolean(window.webkit?.messageHandlers?.aetherIOS) ||
       Boolean(window.AetherNative?.getProxyBase) ||
       Boolean(window.Capacitor?.isNativePlatform?.())
     );
@@ -65,6 +78,11 @@ export function getNativeLocalProxyBase() {
       detectedLocalProxyBase = String(androidBase).replace(/\/+$/, '');
       return detectedLocalProxyBase;
     }
+    const iosBase = window.AetherIOS?.getProxyBase?.();
+    if (iosBase) {
+      detectedLocalProxyBase = String(iosBase).replace(/\/+$/, '');
+      return detectedLocalProxyBase;
+    }
     if (window.__AETHER_LOCAL_PROXY__) {
       detectedLocalProxyBase = String(window.__AETHER_LOCAL_PROXY__).replace(/\/+$/, '');
       return detectedLocalProxyBase;
@@ -88,23 +106,31 @@ export async function ensureLocalProxyReady(rawFetch = (...a) => globalThis.fetc
     const u = `http://127.0.0.1:${p}`;
     if (!candidates.includes(u)) candidates.push(u);
   }
-  const deadline = Date.now() + 1400;
-  while (Date.now() < deadline) {
-    for (const base of candidates) {
-      try {
-        const r = await rawFetch(`${base}/api/health`);
-        if (r.ok) {
-          detectedLocalProxyBase = base;
-          try { window.__AETHER_LOCAL_PROXY__ = base; } catch {}
-          return base;
+  // When iOS WKScriptMessageHandler bridge is already present, probe audio proxy quickly in background without blocking API startup
+  const probeLoop = async (timeoutMs) => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      for (const base of candidates) {
+        try {
+          const r = await rawFetch(`${base}/api/health`);
+          if (r.ok) {
+            detectedLocalProxyBase = base;
+            try { window.__AETHER_LOCAL_PROXY__ = base; } catch {}
+            return base;
+          }
+        } catch {
+          // retry shortly while NWListener/ServerSocket binds on cold launch
         }
-      } catch {
-        // retry shortly while NWListener/ServerSocket binds on cold launch
       }
+      await new Promise((r) => setTimeout(r, 90));
     }
-    await new Promise((r) => setTimeout(r, 90));
+    return getNativeLocalProxyBase();
+  };
+  if (typeof window !== 'undefined' && window.__AetherIOSHttp?.request) {
+    probeLoop(2400).catch(() => {});
+    return initial || 'http://127.0.0.1:3921';
   }
-  return getNativeLocalProxyBase();
+  return probeLoop(1400);
 }
 
 export function resolveMediaBase() {

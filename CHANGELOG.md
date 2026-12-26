@@ -2,6 +2,14 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.6] - 2026-12-27
+### iOS Native HTTP Bridge & Search Pattern-Error Fix, Mobile UI Polish & Cross-Platform Fuzzy Queue Deduplicator
+- **iOS Zero-Socket Native `URLSession` HTTP Bridge (`ios/App/App/CapacitorView.swift` + `AppDelegate.swift` + `public/js/mobile-direct-engine.js`)**: Added `window.__AetherIOSHttp` backed directly by Swift `WKScriptMessageHandler` + `URLSession` (immune to iOS background `NWListener` kills & port conflicts), auto-restarts `LocalMediaProxy` on `willEnterForeground`/`didBecomeActive`, exposes real bound port via `AetherIOS.getProxyBase()`, and adds lossy Latin-1 decoding fallback.
+- **Zero-Crash Search & Gateway Recovery (`public/js/runtime-config.js` + `public/js/app.js`)**: Hardened `normalizeGatewayUrl()` to reject malformed/non-ASCII URLs cleanly, added automatic fallback to the built-in Direct Mobile Engine when a stale custom gateway fails or returns HTML, added `parseJsonResponseSafe` + friendly Chinese error recovery (`🔄 重新搜索` / `📱 切回手机直连`) so iOS WebKit never shows raw `The string did not match the expected pattern.` or hangs on `正在跨平台高速查询...`.
+- **Mobile App UI Overhaul & Android/HarmonyOS Chrome Guard (`public/styles.css` + `MainActivity.java` + `values-night/styles.xml`)**: Enforced global `[hidden] { display: none !important; }`, hid desktop-only header pills on phones, refactored mobile album cover action buttons into a crisp single-row non-wrapping pill bar (`word-break: keep-all`), anchored the Quality Popover cleanly above the entire `.player-dock` with high-contrast dark frost (eliminating progress-bar overlap and lyric ghosting), pinned mobile toasts safely above the bottom dock, and reinforced `NoActionBar` dark edge-to-edge chrome on Android/HarmonyOS dark themes.
+- **Cross-Platform Fuzzy Queue Deduplicator (`public/js/track-matcher.js` + `app.js`, `#btnDedupeQueue`)**: Normalizes track titles & artists (stripping `(Live)/(Remastered)` suffixes) with Dice bigram similarity to merge duplicate songs across NetEase / QQ / KuGou / Kuwo / Audius while attaching failover `alternateSources`.
+- **Unit Tests**: Added `tests/track-matcher.test.mjs` and `tests/mobile-resilience.test.mjs` (**158 passing `node:test` tests across 63 suites**).
+
 ## [2.2.5] - 2026-12-27
 ### Audiophile ReplayGain Tag Parser, Peak-Protected Loudness Normalization & Live v2.1.7 SHA-256 Sync
 - **ReplayGain Normalizer (`public/js/replaygain.js` + `audio-engine.js`)**: Added standard `REPLAYGAIN_TRACK_GAIN` / `REPLAYGAIN_TRACK_PEAK` tag parsing and peak-protected linear gain calculation (`linearGain * peak <= 0.99`) so audiophile local FLAC/MP3 collections maintain silky uniform loudness with zero inter-sample digital clipping.
