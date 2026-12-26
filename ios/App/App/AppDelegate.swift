@@ -218,8 +218,13 @@ final class LocalMediaProxy {
     func ensureRunning() {
         queue.async { [weak self] in
             guard let self = self else { return }
-            if let l = self.listener, l.state == .ready || l.state == .setup || l.state == .waiting {
-                return
+            if let l = self.listener {
+                switch l.state {
+                case .ready, .setup, .waiting:
+                    return
+                default:
+                    break
+                }
             }
             self.listener?.cancel()
             self.listener = nil

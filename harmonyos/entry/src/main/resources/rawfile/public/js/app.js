@@ -78,6 +78,7 @@ import { TrailingSilenceTrimmer } from './silence-trimmer.js';
 import { curateSmartMix } from './smart-curator.js';
 import { synthesizeMusicalWaveform, renderWaveformCanvas } from './waveform-peaks.js';
 import { QueueUndoStack, formatTracklistMarkdown } from './queue-history.js';
+import { buildListeningPersona, formatPersonaShareText } from './taste-card.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -308,10 +309,23 @@ function openInsightsModal() {
   });
   const statsEl = $('insightsStatsBody');
   if (statsEl) {
+    const persona = buildListeningPersona({
+      history: state.history,
+      favorites: state.favorites,
+      customPlaylists: state.customPlaylists,
+      peakPeriod: stats.peakPeriod,
+    });
     const topHtml = stats.topArtists.length
       ? stats.topArtists.map((a, i) => `<span class="fx-pill" style="cursor:default;">#${i + 1} ${escapeHtml(a.name)} (${a.score})</span>`).join(' ')
       : '<span style="opacity:0.65;">播放几首歌曲后，这里将生成你的本机专属歌手排行</span>';
     statsEl.innerHTML = `
+      <div class="glass-panel" style="padding:12px 14px;border-radius:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:15px;font-weight:700;">${escapeHtml(persona.archetype.title)} <span style="font-size:10px;opacity:0.68;letter-spacing:0.06em;">${escapeHtml(persona.archetype.badge)}</span></div>
+          <div style="font-size:11.5px;opacity:0.78;margin-top:3px;">${escapeHtml(persona.archetype.tagline)} · 多元度 ${persona.diversityScore}/100</div>
+        </div>
+        <button type="button" class="mini-btn accent" id="btnCopyPersonaCard">📋 复制人格档案</button>
+      </div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;text-align:center;">
         <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.totalPlays}</strong><span style="font-size:11px;opacity:0.72;">累计聆听次</span></div>
         <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.estimatedMinutes}m</strong><span style="font-size:11px;opacity:0.72;">估算时长</span></div>
@@ -321,6 +335,15 @@ function openInsightsModal() {
       <div style="font-size:12px;opacity:0.8;margin-bottom:6px;">本机最常聆听歌手（纯本地计算 · 零云端上报）：</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">${topHtml}</div>
     `;
+    $('btnCopyPersonaCard')?.addEventListener('click', async () => {
+      const txt = formatPersonaShareText(persona, { topArtist: stats.topArtists[0]?.name || '' });
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('已复制我的星云听歌人格档案，快去分享吧 ✨');
+      } catch {
+        showToast('剪贴板写入受限，请稍后重试');
+      }
+    });
   }
   const keysEl = $('insightsShortcutsBody');
   if (keysEl) {

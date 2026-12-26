@@ -73,6 +73,7 @@ it('iOS Swift native bridge, Android NoActionBar dark chrome & mobile player CSS
   const appJs = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
 
   assert.match(appDelegate, /func ensureRunning\(\)/);
+  assert.doesNotMatch(appDelegate, /==\s*\.waiting\b/, 'NWListener.State.waiting has an associated NWError and must be matched via switch');
   assert.match(appDelegate, /willEnterForegroundNotification/);
   assert.match(appDelegate, /func performNativeHttp\(/);
   assert.match(capView, /window\.__AetherIOSHttp\s*=/);

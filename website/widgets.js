@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.5.2',
+    version: 'v2.5.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '零云端「星云听歌人格档案」年度报告卡片 · 80 大测试套件里程碑',
+    highlights: [
+      '「? 统计」升级本机年度听歌人格引擎（taste-card.js）：纯设备端推导 4 类听歌人格（深夜星海漫游者 / 单曲循环收藏家 / 全能跨平台猎手 / 液态玻璃策展人）与曲风多元度并支持一键复制分享',
+      '新增 taste-card.test.mjs 单元测试，全项目正式突破 207 项自动化测试与 80 大套件 100% 全绿',
+    ],
+  },
+  {
+    version: 'v2.5.2',
+    date: '2026-12-27',
+    tag: '队列增强',
     title: '播放队列 20 步撤销快照栈 + 一键复制 Markdown 曲目清单',
     highlights: [
       '队列面板新增「↩ 撤销」与「📋 复制清单」：智能打乱或跨平台去重前自动留存不可变快照一键无损回退，并支持一键导出带时长与来源平台的标准 Markdown 歌单',

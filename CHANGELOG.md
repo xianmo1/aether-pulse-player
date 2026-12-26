@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.5.3] - 2026-12-27
+### Zero-Cloud Listening Wrapped Music Persona Card (80 Test Suites Milestone · Batch E Cycle 3)
+- **Zero-Cloud Listening Persona (`public/js/taste-card.js` + `public/js/app.js`, `#insightsModal`)**: Upgraded the local listening insights modal (`?`) with an on-device **星云听歌人格档案** (4 archetypes: `深夜星海漫游者`, `单曲循环收藏家`, `全能跨平台猎手`, `液态玻璃策展人`), diversity index (`0–100`), and 1-click copyable share summary (`#btnCopyPersonaCard`) computed 100% locally with zero telemetry.
+- **iOS Xcode 16.4 Release Build Fix (`ios/App/App/AppDelegate.swift`)**: Fixed Swift `NWListener.State.waiting(NWError)` enum matching inside `LocalMediaProxy.ensureRunning()` (switched from `== .waiting` to pattern `switch`), restoring 100% green 6-platform GitHub Actions builds including the new iOS zero-socket HTTP bridge IPA!
+- **80 Test Suites Milestone**: Added `tests/taste-card.test.mjs` verifying all 4 archetype classifiers, diversity bounds, and formatted persona share copy (**207 passing `node:test` tests across 80 suites**).
+
 ## [2.5.2] - 2026-12-27
 ### Playback Queue Undo Snapshot Stack & One-Click Markdown Tracklist Exporter (Batch E Cycle 3)
 - **Queue Undo Stack & Tracklist Markdown (`public/js/queue-history.js` + `public/index.html` + `public/js/app.js`)**: Added a 20-step immutable `QueueUndoStack` wired into `#btnUndoQueue` (`↩ 撤销`) so accidental smart shuffles or cross-platform dedupes can be reversed cleanly in 1 click, plus `#btnCopyQueueMd` (`📋 复制清单`) to export clean numbered Markdown tracklists with durations & platform badges.
