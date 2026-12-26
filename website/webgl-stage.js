@@ -10,7 +10,7 @@
 // 5. Day/Night & Four-Seasons / Holiday Atmosphere (Dawn Mist Blue, Afternoon Gold, Dusk Rose,
 //    Deep Space Violet, Christmas/Winter Snow, Spring Festival Red-Gold, Sakura Spring, Summer Aurora, Autumn Amber)
 
-import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.2.2';
+import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.2.3';
 
 const NEBULA_VERT = `#version 300 es
 precision highp float;
@@ -598,7 +598,7 @@ void main() {
     pos = vec3(sx, sy, sz);
   }
 
-  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering + v2.2.2 Gyro Liquid Tilt Flow
+  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering + v2.2.3 Gyro Liquid Tilt Flow
   float pLen = length(pos) + 0.001;
   float well = 1.0 / (0.7 + pLen * pLen * 0.45);
   pos += (pos / pLen) * (uGravityRecoil * (0.24 + 0.14 * aSeed.w) - uGravityPull * 0.22 * well);

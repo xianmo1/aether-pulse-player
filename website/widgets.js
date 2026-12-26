@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.2.2',
+    version: 'v2.2.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '实时乐理调性识别与 Camelot 和声混音轮（Krumhansl-Schmuckler 12 半音色度分析）',
+    highlights: [
+      '实时将 Web Audio FFT 频谱映射为 12 半音色度向量并执行 Krumhansl-Schmuckler 大小调相关性识别，在遥测 HUD（快捷键 I）实时显示当前曲目调式与 DJ Camelot 编码（如 KEY Am (8A) / KEY C (8B)）',
+      '新增 key-estimator.test.mjs 大小调识别与 440Hz 音高投影测试，全项目自动化测试突破 147 项（59 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.2.2',
+    date: '2026-12-27',
     title: '一键「跳至副歌」高潮锚点智能定位 + 双语歌词关键词检索',
     highlights: [
       '音效歌词栏新增「跳至副歌」按钮（#btnJumpChorus）：自动识别全曲重复高频副歌段（过滤词曲制作人元信息，纯音乐自动落至 35% 黄金段落）并一键跳转，录屏 9:16 歌词大片零等待',

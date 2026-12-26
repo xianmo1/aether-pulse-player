@@ -55,6 +55,7 @@ import { BINAURAL_MODES } from './binaural-beats.js';
 import { AudioTelemetryMeter } from './audio-meter.js';
 import { computeSmartCrossfadePlan } from './dj-transition.js';
 import { findChorusAnchor } from './lyric-search.js';
+import { spectrumBinsToChroma12, estimateMusicalKey } from './key-estimator.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4946,6 +4947,9 @@ function frame(now) {
       if (state.telemetryHudVisible && $('telemetryHud')) {
         const curPreset = PARTICLE_PRESETS[state.currentPresetIdx]?.name || '星云';
         const meterSnap = audioMeter.update(0.5, metrics);
+        const keySnap = audio.freqData
+          ? estimateMusicalKey(spectrumBinsToChroma12(audio.freqData, audio.ctx?.sampleRate || 48000, audio.analyser?.fftSize || 1024))
+          : { key: '--', camelot: '--' };
         const baseHud = formatTelemetryHud({
           fps: state.fps,
           activeParticles: particles.activeParticles,
@@ -4957,7 +4961,8 @@ function frame(now) {
           prismOn: particles.prismBloomEnabled,
           sectionLabel: state.autoCruise ? choreographer.section : '',
         });
-        $('telemetryHud').textContent = `${baseHud} · ${meterSnap.rmsDb} dBFS (PK ${meterSnap.peakDb}) · ${meterSnap.balance.tag}`;
+        const keyTag = keySnap.key !== '--' ? ` · KEY ${keySnap.key} (${keySnap.camelot})` : '';
+        $('telemetryHud').textContent = `${baseHud}${keyTag} · ${meterSnap.rmsDb} dBFS (PK ${meterSnap.peakDb}) · ${meterSnap.balance.tag}`;
       }
     }
     if (state.colorTheme === 'mood') {

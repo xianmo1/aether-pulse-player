@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.3] - 2026-12-27
+### Real-Time Musical Key Signature & Camelot DJ Wheel Estimator (Krumhansl-Schmuckler MIR)
+- **Live Musical Key & Camelot Estimator (`public/js/key-estimator.js` + `app.js`)**: Projects live Web Audio FFT spectrum bins into a 12-semitone chromagram and runs Krumhansl-Schmuckler Major/Minor pitch-class profile correlation to display live musical key signatures and Camelot harmonic mixing codes (e.g. `KEY Am (8A)` / `KEY C (8B)`) directly in the Telemetry HUD (`I`).
+- **Unit Tests**: Added `tests/key-estimator.test.mjs` verifying C Major (`8B`) & A Minor (`8A`) correlation detection, exact 440 Hz -> A pitch-class projection, and silent-frame guards (**147 passing `node:test` tests across 59 suites**).
+
 ## [2.2.2] - 2026-12-27
 ### 1-Click Smart Chorus Anchor Jump & Bilingual Lyric Keyword Search
 - **Smart Chorus Anchor & Lyric Search (`public/js/lyric-search.js` + `app.js`, `#btnJumpChorus`)**: Automatically detects the first occurrence of the song's primary repeated chorus hook (filtering out composer/lyricist credits and falling back cleanly to the 35% golden-section mark on instrumental tracks) so users can jump straight to the chorus in 1 click for instant 9:16 lyric video recording or A-B practice looping.
