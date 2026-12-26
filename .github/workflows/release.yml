@@ -212,13 +212,12 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 粒子歌词成形（汉字轮廓聚集与星尘散开）
+          name: Aether Pulse ${{ github.ref_name }} — 封面点阵重构（3D RGB 专辑点云）+ 粒子歌词成形
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 粒子歌词成形
+            ### Aether Pulse ${{ github.ref_name }} — 封面点阵重构
 
-            - **粒子歌词成形（WebGL2 GPU）**：基于黄金比例均匀笔划采样（`particle-morph-sampler.js`）与动态 GPU 顶点形态缓冲，当前演唱的中文/英文歌词实时由星芒粒子汇聚成形、随底鼓柔和呼吸，并在换句前爆发为星尘散回宇宙。
-            - **播放器与官网双端同步**：桌面/移动端侧边视觉面板与官网首屏舞台均支持一键切换「词形」开关。
-            - **完整继承 v1.7.0 全量特性**：9:16 歌词短视频导出、壁纸模式、分享卡片 PNG、本地每日推荐/FM、M3U8/JSON 歌单互转、离线缓存、128 位局域网同步与持久化 Android 签名；自动化测试扩充至 **41 项**。
+            - **专辑封面 3D 真彩点阵重构**：新增 WebGL2 独立点云坐标与真彩缓冲（`aCloudPos` / `aCloudColor`），按像素亮度自动沿 Z 轴浮雕拉伸，将当前播放专辑封面重构为随鼓点呼吸的 3D 星芒点云（侧边栏「封面点阵」或快捷键 `9`）。
+            - **完整继承 v1.7.1**：粒子歌词成形（汉字轮廓聚集与散开）、9:16 歌词视频导出、壁纸模式、分享卡片、本地每日推荐/FM、离线缓存与 43 项自动化单元测试。
             - **完整性校验清单**：`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
           files: release-assets/*

@@ -611,6 +611,9 @@ function updateNowPlayingUI(track, qualityText = '') {
   const stageImg = $('stageCoverImg');
   const dockImg = $('dockCoverImg');
   if (stageImg) {
+    stageImg.onload = () => {
+      particles.updateCoverPointCloud(stageImg, state.coverPalette?.hex);
+    };
     stageImg.onerror = () => { stageImg.onerror = null; stageImg.src = DEMO_TRACKS[0].cover; };
     stageImg.src = coverSrc;
   }
@@ -4083,7 +4086,7 @@ function bindEvents() {
     if (e.code === 'Space') {
       e.preventDefault();
       togglePlay();
-    } else if (e.key >= '1' && e.key <= '8') {
+    } else if (e.key >= '1' && e.key <= '9') {
       const preset = PARTICLE_PRESETS[Number(e.key) - 1];
       if (preset) setPresetUI(preset.id);
     } else if (e.key.toLowerCase() === 'z') {

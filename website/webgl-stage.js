@@ -112,7 +112,9 @@ precision highp float;
 
 layout(location = 0) in vec4 aSeed;   // r0, ang, elev, layer
 layout(location = 1) in vec2 aExtra;  // sizeSeed, phase
-layout(location = 2) in vec4 aMorphTarget; // xyz = Chinese lyric contour / point cloud, w = active flag
+layout(location = 2) in vec4 aMorphTarget; // xyz = Chinese lyric contour, w = active flag
+layout(location = 3) in vec4 aCloudPos;    // xyz = 3D RGB cover point cloud, w = active flag
+layout(location = 4) in vec4 aCloudColor;  // rgb = cover pixel color, a = luma
 
 uniform vec2 uRes;
 uniform float uTime;
@@ -138,6 +140,8 @@ out float vColorMix;
 out float vAlpha;
 out float vDepth;
 out float vSpark;
+out vec3 vCloudColor;
+out float vCloudMix;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -267,14 +271,29 @@ vec3 formationPos(int f, vec4 seed, vec2 extra, float t, float specVal) {
   return p;
 }
 
+vec3 coverCloudPos(vec4 cloudPos, vec4 seed, float t, float specVal) {
+  if (cloudPos.w > 0.5) {
+    vec3 p = cloudPos.xyz;
+    p.z += sin(t * 1.9 + p.x * 2.4 + p.y * 2.1) * 0.05 + specVal * 0.30 + uBass * 0.20;
+    p.xz = rot2(sin(t * 0.35) * 0.22) * p.xz;
+    return p;
+  }
+  float rad = 2.0 + seed.x * 1.2 + specVal * 0.28;
+  float a = seed.y + t * 0.25;
+  return vec3(cos(a) * rad, sin(a) * rad * 0.85, (seed.z - 0.5) * 0.8 - 0.4);
+}
+
 void main() {
   int specIdx = int(clamp(floor(aSeed.x * 31.0), 0.0, 31.0));
   float specVal = uSpectrum[specIdx];
 
-  vec3 pA = formationPos(int(uFormA), aSeed, aExtra, uTime, specVal);
-  vec3 pB = formationPos(int(uFormB), aSeed, aExtra, uTime, specVal);
+  int fA = int(uFormA);
+  int fB = int(uFormB);
+  vec3 pA = (fA == 5) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal);
+  vec3 pB = (fB == 5) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal);
   float m = smoothstep(0.0, 1.0, uMorph);
   vec3 pos = mix(pA, pB, m);
+  float cloudBlend = mix(float(fA == 5), float(fB == 5), m) * step(0.5, aCloudPos.w);
 
   // v1.7.1 Lyric Chinese Contour Particle Sculpting (Gather -> Hold -> Stardust Scatter)
   float isSculpted = step(0.5, aMorphTarget.w) * uSculptStrength;
@@ -351,7 +370,9 @@ void main() {
 
   vColorMix = clamp(aSeed.w * 0.85 + specVal * 0.35 + burstFlash * 0.5, 0.0, 1.0);
   vDepth = clamp((pos.z + 2.2) / 4.4, 0.15, 1.0);
-  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45 + isSculpted * 0.42) * (0.75 + 0.25 * aExtra.x);
+  vCloudColor = aCloudColor.rgb;
+  vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
+  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45 + isSculpted * 0.42 + cloudBlend * 0.35) * (0.75 + 0.25 * aExtra.x);
   vSpark = step(0.93, aExtra.x) + burstFlash * 0.7 + isSculpted * 0.35;
 }
 `;
@@ -363,6 +384,8 @@ in float vColorMix;
 in float vAlpha;
 in float vDepth;
 in float vSpark;
+in vec3 vCloudColor;
+in float vCloudMix;
 
 uniform vec3 uColorA;
 uniform vec3 uColorB;
@@ -388,7 +411,8 @@ void main() {
   vec3 col = vColorMix < 0.5
     ? mix(uColorA, uColorB, vColorMix * 2.0)
     : mix(uColorB, uColorC, (vColorMix - 0.5) * 2.0);
-  col = mix(col, vec3(0.96, 0.99, 1.0), core * 0.65);
+  col = mix(col, vCloudColor, clamp(vCloudMix * 0.94, 0.0, 1.0));
+  col = mix(col, vec3(0.96, 0.99, 1.0), core * (0.65 - vCloudMix * 0.42));
 
   float intensity = (core + halo + flare) * vAlpha;
   fragColor = vec4(col * intensity, intensity);
@@ -517,7 +541,10 @@ export class WebGLStageEngine {
     this.sculptDisperse = 0;
     this.sculptTargetDisperse = 0;
     this.morphTargetData = new Float32Array(this.particleCount * 4);
+    this.cloudPosData = new Float32Array(this.particleCount * 4);
+    this.cloudColData = new Float32Array(this.particleCount * 4);
     this._sculptCanvas = null;
+    this._cloudCanvas = null;
 
     this.ready = false;
     this.fallback2d = null;
@@ -601,6 +628,18 @@ export class WebGLStageEngine {
       gl.bufferData(gl.ARRAY_BUFFER, this.morphTargetData, gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(2);
       gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
+
+      this.cloudPosBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.cloudPosData, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0);
+
+      this.cloudColBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudColBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.cloudColData, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
       gl.bindVertexArray(null);
 
       this.uNeb = {
@@ -694,10 +733,68 @@ export class WebGLStageEngine {
       this.manualFormation = null;
       return;
     }
-    this.manualFormation = Math.max(0, Math.min(4, Number(idxOrNull)));
+    this.manualFormation = Math.max(0, Math.min(6, Number(idxOrNull)));
     this.formA = this.manualFormation;
     this.formB = this.manualFormation;
     this.morph = 0;
+  }
+
+  updateCoverPointCloudFromDataUrl(dataUrl) {
+    if (!dataUrl || typeof Image === 'undefined' || typeof document === 'undefined') return;
+    const img = new Image();
+    img.onload = () => {
+      const S = 88;
+      if (!this._cloudCanvas) {
+        this._cloudCanvas = document.createElement('canvas');
+        this._cloudCanvas.width = S;
+        this._cloudCanvas.height = S;
+      }
+      const ctx = this._cloudCanvas.getContext('2d', { willReadFrequently: true });
+      ctx.clearRect(0, 0, S, S);
+      ctx.drawImage(img, 0, 0, S, S);
+      const data = ctx.getImageData(0, 0, S, S).data;
+      const hits = [];
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const i = (y * S + x) * 4;
+          const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (luma < 0.04) continue;
+          hits.push(x, y, r, g, b, luma);
+        }
+      }
+      const nHits = Math.floor(hits.length / 6);
+      if (!nHits) return;
+      const pos = this.cloudPosData;
+      const col = this.cloudColData;
+      pos.fill(0);
+      col.fill(0);
+      const count = Math.floor(this.particleCount * 0.74);
+      const golden = 0.61803398875;
+      for (let i = 0; i < count; i++) {
+        const pick = Math.floor(((i * golden) % 1) * nHits) * 6;
+        const off = i * 4;
+        pos[off + 0] = ((hits[pick] - S * 0.5) / (S * 0.5)) * 1.65;
+        pos[off + 1] = ((S * 0.5 - hits[pick + 1]) / (S * 0.5)) * 1.65;
+        pos[off + 2] = (hits[pick + 5] - 0.5) * 0.85 + 0.2;
+        pos[off + 3] = 1.0;
+        col[off + 0] = hits[pick + 2];
+        col[off + 1] = hits[pick + 3];
+        col[off + 2] = hits[pick + 4];
+        col[off + 3] = hits[pick + 5];
+      }
+      if (this.ready && this.gl && !this.gl.isContextLost()) {
+        if (this.cloudPosBuf) {
+          this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.cloudPosBuf);
+          this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, pos);
+        }
+        if (this.cloudColBuf) {
+          this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.cloudColBuf);
+          this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, col);
+        }
+      }
+    };
+    img.src = dataUrl;
   }
 
   setPalette(a, b, c) {

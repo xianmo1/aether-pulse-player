@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.7.1',
+    version: 'v1.7.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '封面点阵重构 · 89K+ 星芒粒子实时还原 3D 真彩专辑封面浮雕',
+    highlights: [
+      '新增专辑封面 RGB 真彩点云采样器与 WebGL2 独立颜色缓冲（aCloudPos / aCloudColor），高光区域沿 Z 轴立体浮雕凸起并随鼓点律动',
+      '播放器新增「封面点阵」星云形态（快捷键 9），官网首屏点击任意封面即可实时重构真彩 3D 点云，测试扩充至 43 项',
+    ],
+  },
+  {
+    version: 'v1.7.1',
+    date: '2026-12-27',
     title: '粒子歌词成形 · 星芒实时聚成歌词汉字轮廓并随换句散开',
     highlights: [
       '新增 GPU 粒子歌词成形引擎（particle-morph-sampler.js + WebGL2 aMorphTarget），32% 粒子聚成当前歌词汉字轮廓并随鼓点微颤，句末爆发为星尘散开',

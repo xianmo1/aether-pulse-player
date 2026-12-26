@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.7.2] - 2026-12-27
+### Album Cover 3D RGB Point-Cloud Reconstruction (封面点阵重构)
+- **3D Luminance-Relief RGB Point Cloud (`public/js/particle-morph-sampler.js` + `public/js/particle-engine.js`)**: Added `sampleImagePointCloud` / `sampleImageElementToPointCloud` and dedicated WebGL2 vertex buffers (`aCloudPos` + `aCloudColor`, locations 3 & 4) that reconstruct the active album artwork into a glowing 3D bas-relief point cloud where bright highlights extrude forward along Z and pulse with real-time FFT spectrum & drum beats.
+- **New `封面点阵` Preset (Hotkey `9`)**: Available in both Player `#presetPills` (auto-rebuilt on every track cover change with CORS-safe fallback) and Website 2.0 Hero Stage & Cruise Rail (clicking any of the 5 covers instantaneously rebuilds the 89K+ true-color 3D cover cloud).
+- **Unit Tests**: Added `tests/cover-pointcloud.test.mjs` verifying luminance Z-relief extrusion, true RGB channel fidelity, and empty-buffer safety (43 passing `node:test` tests).
+
 ## [1.7.1] - 2026-12-27
 ### Particle Lyric Chinese Contour Sculpting (粒子歌词成形)
 - **GPU Lyric Contour Sculpting (`public/js/particle-morph-sampler.js` + `public/js/particle-engine.js`)**: Added deterministic golden-ratio glyph pixel-mask sampling (`sampleMaskPoints`, `sampleLyricTextToBuffer`) and a dedicated WebGL2 morph target attribute (`aMorphTarget`) so 32–34% of live starlight particles smoothly gather into the crisp Chinese/Latin contour of the active lyric line (`0.0–0.22`), shimmer with kick beats during hold (`0.22–0.80`), and burst outward into cosmic stardust (`0.80–1.00`) right before forming the next line.

@@ -155,3 +155,150 @@ export function sampleLyricTextToBuffer(text, maxParticles, options = {}) {
   });
   return { ...res, text: clean };
 }
+
+/**
+ * Pure RGBA pixel -> 3D Luminance-Relief True-Color RGB Point Cloud sampler (v1.7.2).
+ * Usable in both Node.js tests and WebGL2 engines with zero DOM dependency.
+ * Returns { positions: Float32Array(maxParticles*4), colors: Float32Array(maxParticles*4), activeCount, sampledPixels }.
+ */
+export function sampleImagePointCloud(
+  rgba,
+  width,
+  height,
+  maxParticles,
+  {
+    cloudRatio = 0.74,
+    scale = 1.62,
+    reliefDepth = 0.82,
+    minLuma = 0.04,
+    step = 1,
+    vibrancy = 1.14,
+  } = {}
+) {
+  const positions = new Float32Array(maxParticles * 4);
+  const colors = new Float32Array(maxParticles * 4);
+  if (!rgba || width <= 0 || height <= 0 || maxParticles <= 0) {
+    return { positions, colors, activeCount: 0, sampledPixels: 0 };
+  }
+
+  const hits = [];
+  const s = Math.max(1, Math.floor(step));
+  for (let y = 0; y < height; y += s) {
+    for (let x = 0; x < width; x += s) {
+      const idx = (y * width + x) * 4;
+      const a = rgba[idx + 3] ?? 255;
+      if (a < 24) continue;
+      const r = rgba[idx] / 255;
+      const g = rgba[idx + 1] / 255;
+      const b = rgba[idx + 2] / 255;
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (luma < minLuma) continue;
+      hits.push(x, y, r, g, b, luma);
+    }
+  }
+
+  const hitCount = Math.floor(hits.length / 6);
+  if (hitCount === 0) {
+    return { positions, colors, activeCount: 0, sampledPixels: 0 };
+  }
+
+  const cloudCount = Math.max(
+    1,
+    Math.min(maxParticles, Math.floor(maxParticles * Math.max(0.1, Math.min(0.95, cloudRatio))))
+  );
+  const halfW = width * 0.5;
+  const halfH = height * 0.5;
+  const golden = 0.61803398875;
+
+  let rng = 2026172;
+  const jitter = () => {
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+    return rng / 4294967296 - 0.5;
+  };
+
+  for (let i = 0; i < cloudCount; i++) {
+    const pick = Math.floor(((i * golden) % 1) * hitCount) * 6;
+    const px = hits[pick + 0];
+    const py = hits[pick + 1];
+    const r0 = hits[pick + 2];
+    const g0 = hits[pick + 3];
+    const b0 = hits[pick + 4];
+    const luma = hits[pick + 5];
+
+    const nx = (px - halfW) / Math.max(1, halfW);
+    const ny = (halfH - py) / Math.max(1, halfH);
+    const avg = (r0 + g0 + b0) / 3;
+    const cr = Math.max(0, Math.min(1, avg + (r0 - avg) * vibrancy));
+    const cg = Math.max(0, Math.min(1, avg + (g0 - avg) * vibrancy));
+    const cb = Math.max(0, Math.min(1, avg + (b0 - avg) * vibrancy));
+
+    const off = i * 4;
+    positions[off + 0] = nx * scale + jitter() * 0.018;
+    positions[off + 1] = ny * scale + jitter() * 0.018;
+    positions[off + 2] = (luma - 0.5) * reliefDepth + 0.25;
+    positions[off + 3] = 1.0;
+
+    colors[off + 0] = cr;
+    colors[off + 1] = cg;
+    colors[off + 2] = cb;
+    colors[off + 3] = luma;
+  }
+
+  return { positions, colors, activeCount: cloudCount, sampledPixels: hitCount };
+}
+
+let _coverCloudCanvas = null;
+
+/**
+ * Browser helper: samples an <img> or <canvas> album cover into a 96x96 RGB bas-relief point cloud.
+ * Gracefully falls back to a synthesized iridescent gradient orb if image is cross-origin tainted.
+ */
+export function sampleImageElementToPointCloud(imgOrCanvas, maxParticles, options = {}) {
+  if (typeof document === 'undefined') {
+    return {
+      positions: new Float32Array(maxParticles * 4),
+      colors: new Float32Array(maxParticles * 4),
+      activeCount: 0,
+      sampledPixels: 0,
+    };
+  }
+  const S = options.gridSize || 96;
+  if (!_coverCloudCanvas) {
+    _coverCloudCanvas = document.createElement('canvas');
+  }
+  _coverCloudCanvas.width = S;
+  _coverCloudCanvas.height = S;
+  const ctx = _coverCloudCanvas.getContext('2d', { willReadFrequently: true });
+  ctx.clearRect(0, 0, S, S);
+
+  let drew = false;
+  if (imgOrCanvas) {
+    try {
+      const iw = imgOrCanvas.naturalWidth || imgOrCanvas.width || 0;
+      const ih = imgOrCanvas.naturalHeight || imgOrCanvas.height || 0;
+      if (iw > 0 && ih > 0) {
+        const crop = Math.min(iw, ih);
+        ctx.drawImage(imgOrCanvas, (iw - crop) / 2, (ih - crop) / 2, crop, crop, 0, 0, S, S);
+        // Probe readback to detect tainted canvas immediately
+        ctx.getImageData(0, 0, 1, 1);
+        drew = true;
+      }
+    } catch {
+      drew = false;
+    }
+  }
+
+  if (!drew) {
+    const pal = options.fallbackPalette || ['#52dbff', '#9473ff', '#f580db'];
+    const g = ctx.createRadialGradient(S * 0.5, S * 0.45, S * 0.06, S * 0.5, S * 0.5, S * 0.55);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, pal[0]);
+    g.addColorStop(0.72, pal[1]);
+    g.addColorStop(1, pal[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, S, S);
+  }
+
+  const imgData = ctx.getImageData(0, 0, S, S);
+  return sampleImagePointCloud(imgData.data, S, S, maxParticles, options);
+}

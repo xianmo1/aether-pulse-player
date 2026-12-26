@@ -1,6 +1,10 @@
 // Aether Pulse — WebGL2 120,000+ Silky Liquid-Flow GPU Particle & Iridescent Glass Caustics Engine
 // Zero harsh flicker / zero strobe: smooth hydrodynamic bass ripples & luminous silk flow
-import { computeLyricMorphPhase, sampleLyricTextToBuffer } from './particle-morph-sampler.js';
+import {
+  computeLyricMorphPhase,
+  sampleLyricTextToBuffer,
+  sampleImageElementToPointCloud,
+} from './particle-morph-sampler.js';
 
 export const PARTICLE_PRESETS = [
   { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
@@ -11,6 +15,7 @@ export const PARTICLE_PRESETS = [
   { id: 'blackhole', index: 5, name: '引力透镜', en: 'LENS ORBIT' },
   { id: 'phoenix', index: 6, name: '流光星翼', en: 'LIGHT WINGS' },
   { id: 'sakura', index: 7, name: '琉璃花雨', en: 'GLASS PETALS' },
+  { id: 'covercloud', index: 8, name: '封面点阵', en: 'COVER MATRIX' },
 ];
 
 export const COLOR_THEMES = [
@@ -129,6 +134,8 @@ precision highp float;
 layout(location = 0) in vec4 aSeed;
 layout(location = 1) in vec2 aExtra;
 layout(location = 2) in vec4 aMorphTarget;
+layout(location = 3) in vec4 aCloudPos;
+layout(location = 4) in vec4 aCloudColor;
 
 uniform vec2 uResolution;
 uniform float uTime;
@@ -154,6 +161,8 @@ out float vAlpha;
 out float vGlassSheen;
 out float vDepth;
 out float vPetal;
+out vec3 vCloudColor;
+out float vCloudMix;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -332,6 +341,18 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
   }
 }
 
+vec3 coverCloudPos(vec4 cloudPos, vec4 seed, float t, float specVal) {
+  if (cloudPos.w > 0.5) {
+    vec3 p = cloudPos.xyz;
+    p.z += sin(t * 1.9 + p.x * 2.4 + p.y * 2.1) * 0.05 + specVal * 0.34 + uBass * 0.22;
+    return p;
+  }
+  // Framing orbital cosmic ring around the reconstructed 3D cover matrix
+  float rad = 2.05 + seed.x * 1.15 + specVal * 0.28;
+  float a = seed.y + t * 0.26;
+  return vec3(cos(a) * rad, sin(a) * rad * 0.85, (seed.z - 0.5) * 0.85 - 0.35);
+}
+
 void main() {
   int binIdx = clamp(int(aExtra.x * 63.0), 0, 63);
   float specVal = uSpectrum[binIdx];
@@ -340,9 +361,10 @@ void main() {
   int pTo = int(floor(uToPreset + 0.5));
   float m = smoothstep(0.0, 1.0, uMorph);
 
-  vec3 posA = formationPos(pFrom, aSeed, aExtra, uTime, specVal);
-  vec3 posB = (pFrom == pTo) ? posA : formationPos(pTo, aSeed, aExtra, uTime, specVal);
+  vec3 posA = (pFrom == 8) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(pFrom, aSeed, aExtra, uTime, specVal);
+  vec3 posB = (pFrom == pTo) ? posA : ((pTo == 8) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(pTo, aSeed, aExtra, uTime, specVal));
   vec3 pos = mix(posA, posB, m);
+  float cloudBlend = mix(float(pFrom == 8), float(pTo == 8), m) * step(0.5, aCloudPos.w);
 
   // Smooth hydrodynamic drum-beat swell (strong tactile feel, zero harsh strobe!)
   float smoothKick = smoothstep(0.0, 1.4, uBeat) * 1.0;
@@ -417,8 +439,10 @@ void main() {
   // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
   vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30 + isSculpted * 0.42;
   vDepth = clamp(1.0 - (zDist - 1.2) / 6.2, 0.20, 1.0);
-  vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted);
-  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46) * vDepth, 0.06, 0.98);
+  vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted) * (1.0 - cloudBlend);
+  vCloudColor = aCloudColor.rgb;
+  vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
+  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46 + cloudBlend * (0.28 + aCloudColor.a * 0.38)) * vDepth, 0.06, 0.98);
 }
 `;
 
@@ -430,6 +454,8 @@ in float vAlpha;
 in float vGlassSheen;
 in float vDepth;
 in float vPetal;
+in vec3 vCloudColor;
+in float vCloudMix;
 
 uniform vec3 uColorA;
 uniform vec3 uColorB;
@@ -467,7 +493,8 @@ void main() {
 
   vec3 col = mix(uColorA, uColorB, smoothstep(0.0, 0.62, vColorMix));
   col = mix(col, uColorC, smoothstep(0.55, 1.0, vColorMix));
-  col = mix(col, vec3(1.0, 0.99, 1.0), core * 0.82 + flare * 0.55);
+  col = mix(col, vCloudColor, clamp(vCloudMix * 0.94, 0.0, 1.0));
+  col = mix(col, vec3(1.0, 0.99, 1.0), core * (0.82 - vCloudMix * 0.48) + flare * 0.55);
 
   float intensity = (halo * 0.46 + core * 0.90 + flare) * vAlpha;
   fragColor = vec4(col * intensity, intensity);
@@ -547,6 +574,9 @@ export class WebGLParticleEngine {
     this.sculptDisperse = 0;
     this.sculptTargetDisperse = 0;
     this.morphTargetData = new Float32Array(maxParticles * 4);
+    // v1.7.2 Album Cover RGB Point-Cloud buffers
+    this.cloudPosData = new Float32Array(maxParticles * 4);
+    this.cloudColData = new Float32Array(maxParticles * 4);
 
     if (this.canvas) {
       this.canvas.addEventListener('webglcontextlost', (e) => {
@@ -609,6 +639,18 @@ export class WebGLParticleEngine {
     gl.bufferData(gl.ARRAY_BUFFER, this.morphTargetData, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
+
+    this.cloudPosBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, this.cloudPosData, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0);
+
+    this.cloudColBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, this.cloudColData, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
 
     gl.bindVertexArray(null);
 
@@ -766,6 +808,29 @@ export class WebGLParticleEngine {
     const env = computeLyricMorphPhase(lineProgress);
     this.sculptTargetStrength = env.strength;
     this.sculptTargetDisperse = env.disperse;
+  }
+
+  updateCoverPointCloud(imgOrCanvas, fallbackPalette = null) {
+    const res = sampleImageElementToPointCloud(imgOrCanvas, this.maxParticles, {
+      gridSize: 96,
+      cloudRatio: 0.74,
+      scale: 1.66,
+      reliefDepth: 0.85,
+      fallbackPalette,
+    });
+    this.cloudPosData = res.positions;
+    this.cloudColData = res.colors;
+    if (this.ready && this.gl && !this.gl.isContextLost()) {
+      if (this.cloudPosBuf) {
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.cloudPosBuf);
+        this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.cloudPosData);
+      }
+      if (this.cloudColBuf) {
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.cloudColBuf);
+        this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.cloudColData);
+      }
+    }
+    return res.activeCount;
   }
 
   render(dt, audio) {
