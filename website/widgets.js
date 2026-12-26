@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.8.4',
+    version: 'v1.8.5',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '官网支持拖入本地歌曲（MP3/FLAC/WAV + .lrc）零上传直驱 89K+ 粒子舞台',
+    highlights: [
+      '访客可直接将电脑/手机里的任意本地歌曲（可同时附带 .lrc 歌词与专辑图片）拖入官网，零上传纯浏览器 WebAudio FFT 驱动 89K+ 粒子、3D 声波地形、星云大厅混响与 9:16 实况短视频录制',
+      '同步最新全平台正式发行包实测 SHA-256 校验摘要至官网下载中心，并扩充至 66 项自动化单元测试（24 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.8.4',
+    date: '2026-12-27',
     title: 'WebGL2 玻璃棱镜色散与柔焦辉光后处理 + 实时性能遥测 HUD',
     highlights: [
       '升级 WebGL2 双帧缓冲最终合成着色器：底鼓敲击时以软拐点触发细微径向光学玻璃色散与四点星芒柔焦辉光（零频闪），播放器与官网主舞台同步生效',

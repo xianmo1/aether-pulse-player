@@ -212,12 +212,19 @@ export class WebsiteAudioSynth {
     this._timer = null;
     this._lastTick = performance.now();
     this._beatDecay = 0;
+    this._prevBass = 0;
+    this.localAudioMode = false;
+    this.localAudioEl = null;
+    this.localSource = null;
+    this.localObjectUrl = null;
+    this.localTrackMeta = null;
     this.bins32 = new Float32Array(32);
     this.onTrackChange = null;
     this.onPlayStateChange = null;
   }
 
   get currentTrack() {
+    if (this.localAudioMode && this.localTrackMeta) return this.localTrackMeta;
     return DEMO_WORLDS[this.trackIndex] || DEMO_WORLDS[0];
   }
 
@@ -447,10 +454,100 @@ export class WebsiteAudioSynth {
     this._step++;
   }
 
+  async loadLocalAudioFile(file, { title = '', artist = '', lyrics = [] } = {}) {
+    this._ensureCtx();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      await this.ctx.resume().catch(() => {});
+    }
+    clearInterval(this._timer);
+    this._timer = null;
+
+    if (!this.localAudioEl) {
+      this.localAudioEl = new Audio();
+      this.localAudioEl.crossOrigin = 'anonymous';
+      this.localAudioEl.loop = true;
+      this.localAudioEl.preload = 'auto';
+      if (this.ctx && this.dryBus) {
+        this.localSource = this.ctx.createMediaElementSource(this.localAudioEl);
+        this.localSource.connect(this.dryBus);
+      }
+      this.localAudioEl.addEventListener('ended', () => {
+        this.isPlaying = false;
+        this.onPlayStateChange?.(false);
+      });
+    }
+
+    if (this.localObjectUrl) {
+      try { URL.revokeObjectURL(this.localObjectUrl); } catch {}
+    }
+    this.localObjectUrl = URL.createObjectURL(file);
+    this.localAudioEl.src = this.localObjectUrl;
+    this.localAudioEl.currentTime = 0;
+    this.localAudioMode = true;
+
+    const baseWorld = DEMO_WORLDS[this.trackIndex] || DEMO_WORLDS[0];
+    this.localTrackMeta = {
+      id: 'local-user-audio',
+      title: title || file.name || '本地音频',
+      artist: artist || '本地直读 · 零上传 WebAudio',
+      quality: 'LOCAL FFT',
+      bpm: 116,
+      duration: 180,
+      hex: baseWorld.hex,
+      rgb: baseWorld.rgb,
+      lyrics: lyrics.length
+        ? lyrics
+        : [
+            { t: 0, text: title || '本地音频实时声场', sub: 'Zero-Upload Browser WebAudio FFT · 89K+ GPU Particles' },
+            { t: 10, text: '拖入同名 .lrc 歌词文件即可同步汉字粒子成形', sub: 'Drop a matching .lrc file anytime for live lyric sculpting' },
+          ],
+    };
+    this.localAudioEl.onloadedmetadata = () => {
+      if (Number.isFinite(this.localAudioEl.duration) && this.localAudioEl.duration > 1) {
+        this.localTrackMeta.duration = this.localAudioEl.duration;
+      }
+    };
+    this.elapsed = 0;
+    try {
+      await this.localAudioEl.play();
+      this.isPlaying = true;
+      this.onPlayStateChange?.(true);
+    } catch {
+      this.isPlaying = false;
+      this.onPlayStateChange?.(false);
+    }
+    return this.localTrackMeta;
+  }
+
+  setLocalLyrics(parsedLines = []) {
+    if (!parsedLines || !parsedLines.length) return false;
+    if (this.localAudioMode && this.localTrackMeta) {
+      this.localTrackMeta.lyrics = parsedLines;
+      return true;
+    }
+    return false;
+  }
+
+  exitLocalAudioMode() {
+    if (!this.localAudioMode) return;
+    this.localAudioMode = false;
+    if (this.localAudioEl) {
+      this.localAudioEl.pause();
+    }
+  }
+
   async play() {
     this._ensureCtx();
     if (this.ctx && this.ctx.state === 'suspended') {
       await this.ctx.resume().catch(() => {});
+    }
+    if (this.localAudioMode && this.localAudioEl) {
+      try {
+        await this.localAudioEl.play();
+        this.isPlaying = true;
+        this.onPlayStateChange?.(true);
+      } catch {}
+      return;
     }
     if (this.isPlaying) return;
     this.isPlaying = true;
@@ -463,6 +560,9 @@ export class WebsiteAudioSynth {
     this.isPlaying = false;
     clearInterval(this._timer);
     this._timer = null;
+    if (this.localAudioEl) {
+      this.localAudioEl.pause();
+    }
     this.onPlayStateChange?.(false);
   }
 
@@ -480,6 +580,7 @@ export class WebsiteAudioSynth {
   }
 
   selectTrack(index, { autoplay = false } = {}) {
+    this.exitLocalAudioMode();
     const safe = ((index % DEMO_WORLDS.length) + DEMO_WORLDS.length) % DEMO_WORLDS.length;
     this.trackIndex = safe;
     this.elapsed = 0;
@@ -494,7 +595,11 @@ export class WebsiteAudioSynth {
 
   seek(ratio) {
     const dur = this.currentTrack.duration || 48;
-    this.elapsed = Math.max(0, Math.min(dur, ratio * dur));
+    const target = Math.max(0, Math.min(dur, ratio * dur));
+    this.elapsed = target;
+    if (this.localAudioMode && this.localAudioEl && Number.isFinite(this.localAudioEl.duration)) {
+      this.localAudioEl.currentTime = Math.min(this.localAudioEl.duration - 0.1, target);
+    }
   }
 
   _restartSequencer() {
@@ -531,7 +636,14 @@ export class WebsiteAudioSynth {
     const stepDt = Math.min(0.1, (now - this._lastTick) / 1000);
     this._lastTick = now;
 
-    if (this.isPlaying) {
+    if (this.localAudioMode && this.localAudioEl) {
+      if (Number.isFinite(this.localAudioEl.currentTime)) {
+        this.elapsed = this.localAudioEl.currentTime;
+      }
+      if (Number.isFinite(this.localAudioEl.duration) && this.localAudioEl.duration > 1 && this.localTrackMeta) {
+        this.localTrackMeta.duration = this.localAudioEl.duration;
+      }
+    } else if (this.isPlaying) {
       this.elapsed = (this.elapsed + stepDt) % this.currentTrack.duration;
     } else {
       // Gentle ambient lyric showcase advance even before user unmutes (0.45x calm drift)
@@ -549,6 +661,13 @@ export class WebsiteAudioSynth {
       bass /= 6 * 255;
       mid /= 18 * 255;
       treble /= 40 * 255;
+      if (this.localAudioMode) {
+        const flux = bass - this._prevBass;
+        if (flux > 0.11 && bass > 0.32) {
+          this._beatDecay = Math.max(this._beatDecay, Math.min(1.0, bass * 1.15 + flux * 0.6));
+        }
+        this._prevBass = this._prevBass * 0.72 + bass * 0.28;
+      }
       for (let i = 0; i < 32; i++) {
         this.bins32[i] = this.freqBuf[i * 2] / 255;
       }

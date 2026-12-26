@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.5] - 2026-12-27
+### Website 2.0 Drop-Your-Own-Song Local Audio Visualizer & Verified Live SHA-256 Sync
+- **Zero-Upload Local Audio + LRC + Cover Drop Hub (`website/local-audio-helper.js` + `website/audio-synth.js`)**: Visitors can now click `导入本地歌曲试玩` or drag-and-drop any local `.mp3 / .flac / .wav / .ogg / .m4a` (optionally paired with `.lrc` lyrics and cover artwork!) directly onto Website 2.0 to drive all 89,000+ GPU particles, spectral-flux kick bursts, 3D Acoustic Wave Terrain, 3D Nebula Hall Spatial Reverb, Particle Lyric Contour Sculpting, and 10s 9:16 Live Video Recording completely locally with zero server upload.
+- **Live Verified Release Manifest Sync (`website/version.json`)**: Synced all 10 live SHA-256 digests and exact byte sizes from the published full-platform `v1.8.1` release assets.
+- **Unit Tests**: Added `tests/web-local-audio.test.mjs` covering file classification, filename artist/title parsing, and multi-timestamp/bilingual LRC parsing (66 passing `node:test` tests across 24 suites).
+
 ## [1.8.4] - 2026-12-27
 ### Beat-Reactive Chromatic Prism Bloom Post-FX & Live Telemetry HUD
 - **Chromatic Prism Dispersion & Optical Bloom (`public/js/prism-postfx.js` + WebGL2 FBO Composite)**: Upgraded the WebGL2 Ping-Pong FBO screen composite pass in both Player (`#chkPrismBloom`) and Website 2.0 with soft-knee beat-reactive radial chromatic glass dispersion (`<= 0.0072` UV, zero strobe) and a 4-tap silky starlight bloom kernel.
