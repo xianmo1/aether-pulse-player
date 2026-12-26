@@ -10,6 +10,8 @@
 // 5. Day/Night & Four-Seasons / Holiday Atmosphere (Dawn Mist Blue, Afternoon Gold, Dusk Rose,
 //    Deep Space Violet, Christmas/Winter Snow, Spring Festival Red-Gold, Sakura Spring, Summer Aurora, Autumn Amber)
 
+import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.0.6';
+
 const NEBULA_VERT = `#version 300 es
 precision highp float;
 const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
@@ -34,6 +36,7 @@ uniform float uTreble;
 uniform float uBeat;
 uniform vec2 uMouse;
 uniform float uDwell;
+uniform vec2 uGyro;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 uniform vec3 uColorC;
@@ -71,7 +74,7 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
-  vec2 uv = (vUv - 0.5) * aspect;
+  vec2 uv = (vUv - 0.5) * aspect + uGyro * vec2(0.18, -0.14);
   vec2 mouse = (uMouse - 0.5) * aspect;
 
   float t = uTime * 0.085;
@@ -131,6 +134,7 @@ uniform vec2 uMouseVel;   // cursor velocity for vortex swirl
 uniform float uMouseOn;
 uniform float uDwell;     // 0..1 hover dwell -> orbit ring
 uniform float uCharge;    // 0..1 hold-to-charge singularity collapse
+uniform vec2 uGyro;       // -1..1 gyroscope gravity tilt flow
 uniform float uSeason;    // 0 none, 1 snow, 2 lantern, 3 sakura
 uniform float uSculptStrength;
 uniform float uSculptDisperse;
@@ -448,10 +452,15 @@ void main() {
     pos = vec3(sx, sy, sz);
   }
 
-  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering
+  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering + v2.0.6 Gyro Liquid Tilt Flow
   float pLen = length(pos) + 0.001;
   float well = 1.0 / (0.7 + pLen * pLen * 0.45);
   pos += (pos / pLen) * (uGravityRecoil * (0.24 + 0.14 * aSeed.w) - uGravityPull * 0.22 * well);
+  if (length(uGyro) > 0.002) {
+    pos.xz = rot2(uGyro.x * 0.38) * pos.xz;
+    pos.yz = rot2(uGyro.y * 0.26) * pos.yz;
+    pos.xy += vec2(uGyro.x, -uGyro.y) * (0.22 + 0.16 * aSeed.w);
+  }
 
   // Perspective projection + 3-tier foreground bokeh / mid starlight / far parallax dust
   float aspect = uRes.x / max(uRes.y, 1.0);
@@ -460,7 +469,9 @@ void main() {
   float bokeh = smoothstep(2.45, 1.45, zDepth) * (1.0 - isSculpted) * (1.0 - cloudBlend);
   float farDust = smoothstep(4.75, 6.4, zDepth);
   float persp = 2.05 / max(0.65, zDepth);
-  vec2 ndc = vec2(pos.x * persp / aspect, pos.y * persp) + (uMouse - 0.5) * (bokeh * 0.14 - farDust * 0.05) * uMouseOn;
+  vec2 ndc = vec2(pos.x * persp / aspect, pos.y * persp)
+    + (uMouse - 0.5) * (bokeh * 0.14 - farDust * 0.05) * uMouseOn
+    + vec2(uGyro.x, -uGyro.y) * (0.08 + bokeh * 0.14 - farDust * 0.04);
 
   // === MOUSE & TOUCH GRAVITY PHYSICS (Vortex Swirl + Hover Orbit Ring) ===
   vec2 mouseNdc = uMouse * 2.0 - 1.0;
@@ -681,7 +692,25 @@ export class WebGLStageEngine {
     this.canvas = canvas;
     this.isMobile = window.innerWidth <= 768;
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
-    this.particleCount = this.reducedMotion ? 16000 : this.isMobile ? 24000 : 89000;
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches || false;
+    this.perfBudget = resolveParticleBudget({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      dpr: window.devicePixelRatio || 1,
+      cores: navigator.hardwareConcurrency || 4,
+      deviceMemory: navigator.deviceMemory || 4,
+      reducedMotion: this.reducedMotion,
+      coarsePointer,
+    });
+    this.particleCount = this.perfBudget.particleCount;
+    this.activeDrawCount = this.particleCount;
+    this.perfTierLabel = this.perfBudget.label;
+    this.dprCap = this.perfBudget.dprCap;
+    this.fpsGovernor = this.isMobile
+      ? new MobileFpsGovernor({ initialCount: this.particleCount, minCount: 8000 })
+      : null;
+    this.onPerformanceTierChange = null;
+    this.gyro = { x: 0, y: 0, tx: 0, ty: 0, active: false };
 
     this.time = 0;
     this.formA = 0;
@@ -731,7 +760,7 @@ export class WebGLStageEngine {
     this.gwDisp = 0;
     this.gwVel = 0;
     this.gwBass = 0;
-    this.fluidTrailsEnabled = !this.isMobile;
+    this.fluidTrailsEnabled = Boolean(this.perfBudget.fluidTrails);
     this.trailIdx = 0;
     this.trailReady = false;
     this.trailFbos = [null, null];
@@ -863,6 +892,7 @@ export class WebGLStageEngine {
         beat: gl.getUniformLocation(this.nebulaProg, 'uBeat'),
         mouse: gl.getUniformLocation(this.nebulaProg, 'uMouse'),
         dwell: gl.getUniformLocation(this.nebulaProg, 'uDwell'),
+        gyro: gl.getUniformLocation(this.nebulaProg, 'uGyro'),
         colA: gl.getUniformLocation(this.nebulaProg, 'uColorA'),
         colB: gl.getUniformLocation(this.nebulaProg, 'uColorB'),
         colC: gl.getUniformLocation(this.nebulaProg, 'uColorC'),
@@ -886,6 +916,7 @@ export class WebGLStageEngine {
         mouseOn: gl.getUniformLocation(this.partProg, 'uMouseOn'),
         dwell: gl.getUniformLocation(this.partProg, 'uDwell'),
         charge: gl.getUniformLocation(this.partProg, 'uCharge'),
+        gyro: gl.getUniformLocation(this.partProg, 'uGyro'),
         season: gl.getUniformLocation(this.partProg, 'uSeason'),
         sculptStrength: gl.getUniformLocation(this.partProg, 'uSculptStrength'),
         sculptDisperse: gl.getUniformLocation(this.partProg, 'uSculptDisperse'),
@@ -924,7 +955,8 @@ export class WebGLStageEngine {
   }
 
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+    this.isMobile = window.innerWidth <= 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.dprCap || (this.isMobile ? 1.35 : 2));
     const w = Math.max(1, Math.floor(window.innerWidth * dpr));
     const h = Math.max(1, Math.floor(window.innerHeight * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -935,6 +967,12 @@ export class WebGLStageEngine {
       this.gl.viewport(0, 0, w, h);
       this._ensureTrailBuffers(w, h);
     }
+  }
+
+  setGyroFlow(gx, gy, active = true) {
+    this.gyro.active = Boolean(active);
+    this.gyro.tx = this.gyro.active ? Math.max(-1, Math.min(1, Number(gx) || 0)) : 0;
+    this.gyro.ty = this.gyro.active ? Math.max(-1, Math.min(1, Number(gy) || 0)) : 0;
   }
 
   _ensureTrailBuffers(w, h) {
@@ -1188,6 +1226,23 @@ export class WebGLStageEngine {
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     this.time += safeDt * (0.9 + (audio.energy || 0) * 0.4);
 
+    if (this.fpsGovernor) {
+      const gov = this.fpsGovernor.recordFrame(safeDt);
+      if (gov.changed) {
+        this.activeDrawCount = Math.min(this.particleCount, gov.activeCount);
+        this.perfTierLabel = '移动省电降档';
+        this.onPerformanceTierChange?.({
+          activeDrawCount: this.activeDrawCount,
+          tierLabel: this.perfTierLabel,
+          fps: gov.fps,
+        });
+      }
+    }
+
+    const gyroLerp = Math.min(1, safeDt * 7.5);
+    this.gyro.x += (this.gyro.tx - this.gyro.x) * gyroLerp;
+    this.gyro.y += (this.gyro.ty - this.gyro.y) * gyroLerp;
+
     // Smooth palette & sky transitions
     const lerp = Math.min(1, safeDt * 2.8);
     for (const k of ['a', 'b', 'c']) {
@@ -1305,6 +1360,7 @@ export class WebGLStageEngine {
       gl.uniform1f(this.uPart.mouseOn, this.mouse.active);
       gl.uniform1f(this.uPart.dwell, this.mouse.dwell);
       gl.uniform1f(this.uPart.charge, this.mouse.charge);
+      if (this.uPart.gyro) gl.uniform2f(this.uPart.gyro, this.gyro.x, this.gyro.y);
       gl.uniform1f(this.uPart.season, this.season);
       gl.uniform1f(this.uPart.sculptStrength, this.sculptStrength);
       gl.uniform1f(this.uPart.sculptDisperse, this.sculptDisperse);
@@ -1320,7 +1376,7 @@ export class WebGLStageEngine {
       gl.uniform3fv(this.uPart.colA, this.palette.a);
       gl.uniform3fv(this.uPart.colB, this.palette.b);
       gl.uniform3fv(this.uPart.colC, this.palette.c);
-      gl.drawArrays(gl.POINTS, 0, this.particleCount);
+      gl.drawArrays(gl.POINTS, 0, Math.min(this.particleCount, this.activeDrawCount));
       gl.bindVertexArray(null);
     };
 
@@ -1336,6 +1392,7 @@ export class WebGLStageEngine {
       gl.uniform1f(this.uNeb.beat, beat);
       gl.uniform2f(this.uNeb.mouse, this.mouse.x, this.mouse.y);
       gl.uniform1f(this.uNeb.dwell, this.mouse.dwell);
+      if (this.uNeb.gyro) gl.uniform2f(this.uNeb.gyro, this.gyro.x, this.gyro.y);
       gl.uniform3fv(this.uNeb.colA, this.palette.a);
       gl.uniform3fv(this.uNeb.colB, this.palette.b);
       gl.uniform3fv(this.uNeb.colC, this.palette.c);

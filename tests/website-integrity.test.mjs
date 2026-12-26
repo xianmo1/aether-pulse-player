@@ -41,5 +41,13 @@ describe('website-integrity (v1.8.1) DOM hooks, local assets, SEO & manifest gua
     const mainJs = fs.readFileSync(path.join(WEB_DIR, 'main.js'), 'utf8');
     assert.equal((mainJs.match(/window\.addEventListener\('keydown'/g) || []).length, 1);
     assert.equal((mainJs.match(/serviceWorker\.register\(/g) || []).length, 1);
+
+    // Mobile responsive & gyroscope guard (v2.0.6)
+    const css = fs.readFileSync(path.join(WEB_DIR, 'styles.css'), 'utf8');
+    assert.ok(css.includes('[hidden] { display: none !important; }'), 'missing global [hidden] override guard');
+    assert.ok(css.includes('@media (max-width: 768px)'), 'missing mobile 768px breakpoint');
+    assert.ok(css.includes('min-height: 44px'), 'missing >=44px mobile touch target guarantee');
+    assert.ok(html.includes('id="btnWebGyro"'), 'missing gyroscope liquid flow button');
+    assert.ok(mainJs.includes('deviceorientation'), 'missing deviceorientation gyro listener');
   });
 });

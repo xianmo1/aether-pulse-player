@@ -2,6 +2,13 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.6] - 2026-12-27
+### Website 2.0 Mobile Overhaul (375px / 390px / 430px True-Device Verified), Adaptive Particle Tiering & Gyroscope Liquid Flow
+- **Mobile Single-Column Reflow & `>=44px` Touch Targets (`website/styles.css` + `website/index.html` + `website/widgets.js`)**: Rebuilt the mobile layout across Hero Stage, Liquid Glass Player Dock, 11-formation horizontal Cruise Pill Strip, Breathing Stats, 9:16 Video Wall, Download Center, Changelog, FAQ, CLI Helpers, and Footer for zero horizontal overflow, crisp high-contrast radial veils over WebGL2 stars, global `[hidden] { display: none !important; }` header occlusion fix, and **100% (`74/74`) interactive touch targets `>= 44px`** visually audited via screenshots at `375×812`, `390×844`, and `430×932`.
+- **Adaptive Mobile Particle Performance Tiering & FPS Auto-Downshift (`website/mobile-stage-utils.js` + `website/webgl-stage.js`)**: Automatically tiers particle counts & DPR caps by viewport, CPU cores, device RAM, and reduced-motion preference (`89K` Desktop Ultra -> `28K` Mobile High -> `18K` Mobile Balanced -> `12K` Mobile Eco) plus a live `MobileFpsGovernor` that smoothly downshifts draw count if mobile frame rates dip below `34 FPS`.
+- **Mobile Gyroscope Liquid Gravity Flow (`website/mobile-stage-utils.js` + `website/webgl-stage.js` + `website/main.js`)**: Wired `DeviceOrientationEvent` tilt sensors (with auto-calibration, deadzone filtering, landscape axis remapping, Android auto-activation, and iOS 13+ `requestPermission()` `#btnWebGyro` toggle) directly into WebGL2 `uGyro` shader uniforms & `.ambient-aurora` CSS parallax.
+- **Unit Tests**: Added `tests/mobile-stage-utils.test.mjs` and mobile CSS/DOM assertions in `tests/website-integrity.test.mjs` (**113 passing `node:test` tests across 43 suites**).
+
 ## [2.0.5] - 2026-12-27
 ### 14th GPU Particle Universe: Lorenz Strange Attractor Chaos Butterfly (混沌蝶影)
 - **Live GPU Lorenz Differential Flow & RK4 Math (`public/js/lorenz-attractor.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 14th WebGL2 GPU particle universe (`混沌蝶影`, Hotkey `X` in Player & Formation `#10` in Website 2.0): executes live Lorenz strange-attractor differential advection steps directly on the GPU vertex shader to sculpt swirling twin butterfly wings pulsing with kick beats!

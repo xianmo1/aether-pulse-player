@@ -514,7 +514,7 @@ export function initVideoWall(container, onSelectWorld) {
 
   WALL_DEMOS.forEach((demo) => {
     const card = document.createElement('article');
-    card.className = 'wall-card glass-card';
+    card.className = 'wall-card glass-surface';
     card.dataset.worldIndex = String(demo.worldIndex);
     card.innerHTML = `
       <div class="wall-stage">
@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.0.5',
+    version: 'v2.0.6',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '官网移动端深度重排（375/390/430px 真机逐屏校验）+ 性能分级降档 + 陀螺仪流动',
+    highlights: [
+      '全面重构手机端响应式排版：首屏舞台、液态玻璃控制条、11 形态横向巡游滑条、作品墙、下载中心与日志 FAQ 全部单列无横向滚动、无文字溢出遮挡，所有交互触摸目标 ≥44px',
+      '新增 mobile-stage-utils.js 硬件性能自适应粒子分级（桌面 89K / 移动高帧 28K / 均衡 18K / 流畅 12K）+ 帧率自动降档守护 + 手机陀螺仪液态重力流光（兼容 iOS 13+ 授权与 Android 自动启动）',
+    ],
+  },
+  {
+    version: 'v2.0.5',
+    date: '2026-12-27',
     title: '第 14 种星云形态「混沌蝶影」：GPU 实时洛伦兹混沌吸引子微分流线双翼',
     highlights: [
       '顶点着色器直接执行洛伦兹混沌微分方程流线推进，89,000+ 星芒化作双翼混沌蝴蝶随副歌鼓点飞舞（播放器快捷键 X / 官网巡游条「混沌蝶影」）',
