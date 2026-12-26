@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.0.6',
+    version: 'v2.0.7',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '心理声学亚谐波「低音激励」+ 母带软削波防破音 + v2.0.5 全端 SHA-256 同步',
+    highlights: [
+      '音频链路新增并行 <115Hz 亚谐波管感低音激励（2× 过采样 WaveShaper + 48Hz 去直流）与母带防削波软限幅，让轻薄本外放与入耳耳机也能听出饱满深潜重低音',
+      '同步全 6 端实测发布的 v2.0.5 SHA-256 摘要至官网零代理清单，全项目自动化测试达 115 项（44 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.0.6',
+    date: '2026-12-27',
     title: '官网移动端深度重排（375/390/430px 真机逐屏校验）+ 性能分级降档 + 陀螺仪流动',
     highlights: [
       '全面重构手机端响应式排版：首屏舞台、液态玻璃控制条、11 形态横向巡游滑条、作品墙、下载中心与日志 FAQ 全部单列无横向滚动、无文字溢出遮挡，所有交互触摸目标 ≥44px',

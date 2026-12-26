@@ -2913,6 +2913,10 @@ function applyServerState(srv) {
       audio.setLoudnessNormalization(p.loudnessNorm);
       if ($('chkLoudnessNorm')) $('chkLoudnessNorm').checked = p.loudnessNorm;
     }
+    if (typeof p.bassExciter === 'boolean') {
+      audio.setBassExciter(p.bassExciter);
+      if ($('chkBassExciter')) $('chkBassExciter').checked = p.bassExciter;
+    }
     if (typeof p.spatialMode === 'string') {
       const sp = audio.setSpatialMode(p.spatialMode);
       document.querySelectorAll('#spatialModePills [data-spatial]').forEach((b) => {
@@ -4372,6 +4376,12 @@ function bindEvents() {
     audio.setLoudnessNormalization(on);
     savePreferencesPatch({ loudnessNorm: on });
     showToast(on ? '已开启跨音源响度均衡' : '已关闭响度均衡');
+  });
+  $('chkBassExciter')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    audio.setBassExciter(on);
+    savePreferencesPatch({ bassExciter: on });
+    showToast(on ? '低音谐波激励已开启：小扬声器与耳机也能呈现饱满不破音的重低音' : '已关闭低音谐波激励');
   });
   $('chkMicStage')?.addEventListener('change', async (e) => {
     const want = Boolean(e.target.checked);

@@ -108,6 +108,7 @@ import { LiveMicAudioInput } from './live-mic-input.js';
 import { AMBIENT_CHANNELS, AmbientSoundscapeMixer } from './ambient-mixer.js';
 import { VOCAL_MODES, resolveVocalMode, computeCombinedMsGains } from './vocal-isolator.js';
 import { TAPE_MODES, resolveTapeMode, computeSemitoneShiftFromRate } from './tape-fx.js';
+import { BASS_EXCITER_DEFAULTS, buildSubHarmonicCurve, buildMasteringSoftClipCurve } from './bass-exciter.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -537,7 +538,10 @@ export class AudioEngine {
     this.vocalMode = 'off';
     this.tapeMode = 'normal';
     this.preservesPitch = true;
+    this.bassExciterEnabled = false;
     this.tapeWarmthFilter = null;
+    this.bassExciterNodes = null;
+    this.masterSoftClipper = null;
     this.spatialOrbitTime = 0;
     this.irCache = new Map();
     this.spatialNodes = null;
@@ -717,8 +721,35 @@ export class AudioEngine {
       this.tapeWarmthFilter.type = 'lowpass';
       this.tapeWarmthFilter.frequency.value = resolveTapeMode(this.tapeMode).warmLowpassHz;
 
+      // v2.0.7: Parallel Sub-Harmonic Psychoacoustic Bass Exciter (<115Hz -> asymmetric WaveShaper -> DC block) + Mastering Soft-Clipper
+      const excLp = this.ctx.createBiquadFilter();
+      excLp.type = 'lowpass';
+      excLp.frequency.value = BASS_EXCITER_DEFAULTS.crossoverHz;
+      excLp.Q.value = 0.707;
+      const excShaper = this.ctx.createWaveShaper();
+      excShaper.curve = buildSubHarmonicCurve(BASS_EXCITER_DEFAULTS.drive, 1025);
+      excShaper.oversample = '2x';
+      const excHp = this.ctx.createBiquadFilter();
+      excHp.type = 'highpass';
+      excHp.frequency.value = BASS_EXCITER_DEFAULTS.dcBlockHz;
+      const excWetGain = this.ctx.createGain();
+      excWetGain.gain.value = this.bassExciterEnabled ? BASS_EXCITER_DEFAULTS.wetMix : 0;
+
+      this.masterSoftClipper = this.ctx.createWaveShaper();
+      this.masterSoftClipper.curve = buildMasteringSoftClipCurve(1.15, 1025);
+      this.masterSoftClipper.oversample = '2x';
+
+      this.bassExciterNodes = { excLp, excShaper, excHp, excWetGain };
+
       this.fadeGain.connect(this.tapeWarmthFilter);
-      this.tapeWarmthFilter.connect(this.masterGain);
+      this.tapeWarmthFilter.connect(this.masterSoftClipper);
+      this.tapeWarmthFilter.connect(excLp);
+      excLp.connect(excShaper);
+      excShaper.connect(excHp);
+      excHp.connect(excWetGain);
+      excWetGain.connect(this.masterSoftClipper);
+
+      this.masterSoftClipper.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.ambientMixer.attach(this.ctx, this.masterGain);
@@ -765,6 +796,18 @@ export class AudioEngine {
   setLoudnessNormalization(enabled) {
     this.loudnessNorm = Boolean(enabled);
     this.applyLoudnessParams();
+  }
+
+  setBassExciter(enabled) {
+    this.bassExciterEnabled = Boolean(enabled);
+    if (this.bassExciterNodes?.excWetGain && this.ctx) {
+      this.bassExciterNodes.excWetGain.gain.setTargetAtTime(
+        this.bassExciterEnabled ? BASS_EXCITER_DEFAULTS.wetMix : 0,
+        this.ctx.currentTime || 0,
+        0.04
+      );
+    }
+    return this.bassExciterEnabled;
   }
 
   applySpatialParams() {

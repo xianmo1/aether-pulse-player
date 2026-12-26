@@ -237,7 +237,7 @@ public final class LocalMediaProxy {
             Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
 
             if ("/api/health".equals(path)) {
-                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"2.0.6\"}");
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"2.0.7\"}");
                 return;
             }
 

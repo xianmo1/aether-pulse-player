@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.7] - 2026-12-27
+### Psychoacoustic Sub-Harmonic Bass Exciter, Mastering Soft-Clipper & Live v2.0.5 SHA-256 Sync
+- **Sub-Harmonic Bass Exciter & Mastering Soft-Clipper (`public/js/bass-exciter.js` + `audio-engine.js`, `#chkBassExciter`)**: Added a parallel `<115 Hz` lowpass -> asymmetric tube-warm `WaveShaperNode` (2x oversampling) -> `48 Hz` DC-block highpass harmonic exciter plus an odd-symmetric mastering soft-clipper on the main output bus so laptop speakers & earbuds perceive rich sub-bass punch with zero digital clipping.
+- **Website Live Manifest Sync (`website/version.json`)**: Synced all 10 verified live-published `v2.0.5` binary SHA-256 checksums and exact byte sizes from GitHub Releases directly into the Website 2.0 zero-proxy China download manifest.
+- **Unit Tests**: Added `tests/bass-exciter.test.mjs` verifying zero-DC idle anchor, audible 2nd/3rd harmonic excitation, peak bounding, and monotonic soft-clipper symmetry (**115 passing `node:test` tests across 44 suites**).
+
 ## [2.0.6] - 2026-12-27
 ### Website 2.0 Mobile Overhaul (375px / 390px / 430px True-Device Verified), Adaptive Particle Tiering & Gyroscope Liquid Flow
 - **Mobile Single-Column Reflow & `>=44px` Touch Targets (`website/styles.css` + `website/index.html` + `website/widgets.js`)**: Rebuilt the mobile layout across Hero Stage, Liquid Glass Player Dock, 11-formation horizontal Cruise Pill Strip, Breathing Stats, 9:16 Video Wall, Download Center, Changelog, FAQ, CLI Helpers, and Footer for zero horizontal overflow, crisp high-contrast radial veils over WebGL2 stars, global `[hidden] { display: none !important; }` header occlusion fix, and **100% (`74/74`) interactive touch targets `>= 44px`** visually audited via screenshots at `375×812`, `390×844`, and `430×932`.
