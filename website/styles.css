@@ -1124,6 +1124,34 @@ body {
 }
 .site-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* v1.9.1 Fullscreen Cinema Particle Visualizer Mode */
+.cinema-exit-pill {
+  position: fixed;
+  top: 20px;
+  right: 22px;
+  z-index: 120;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  backdrop-filter: blur(18px);
+}
+body.cinema-mode .nav-shell,
+body.cinema-mode .hero-top-bar,
+body.cinema-mode .cover-world-wrap,
+body.cinema-mode .stage-player-dock,
+body.cinema-mode .scroll-down-cue,
+body.cinema-mode .scroll-cruise,
+body.cinema-mode .section,
+body.cinema-mode footer,
+body.cinema-mode .mini-player {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.35s ease;
+}
+body.cinema-mode {
+  overflow: hidden;
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1024px) {
   .video-wall-grid { grid-template-columns: repeat(3, 1fr); }

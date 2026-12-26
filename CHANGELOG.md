@@ -2,6 +2,13 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.1] - 2026-12-27
+### Custom Named 5-Band EQ Profiles, Interactive Tap-Tempo BPM & Website Fullscreen Cinema Mode
+- **Custom Named EQ Curve Manager (`public/js/eq-profiles.js`)**: Users can now save up to 8 named 5-band EQ profiles (`保存当前曲线`), recall them in one click, or delete profiles cleanly.
+- **Interactive Tap-Tempo BPM Tracker (Hotkey `T` / `#btnTapTempo`)**: Tap along with any song or live performance to compute an outlier-trimmed BPM (`50–210 BPM`) while firing synced beat bursts.
+- **Website 2.0 Fullscreen Cinema Visualizer Mode (`#btnWebCinema` / Hotkey `F` & `Esc`)**: Hides website chrome into a full-bleed 89K+ WebGL2 particle + 3D Floating Karaoke Lyrics showcase with a single translucent exit pill.
+- **Unit Tests**: Added `tests/eq-profiles.test.mjs` covering gain clamping, custom profile upsert/dedupe/cap/delete, and Tap-Tempo BPM accuracy & gap reset (**77 passing `node:test` tests across 28 suites**).
+
 ## [1.9.0] - 2026-12-27
 ### Milestone Release: 8D Binaural Spatial Orbit, Harmonic Reflection Ribbon & Full Ecosystem Polish
 - **8D Spatial Orbit Audio Mode (`public/js/spatial-audio.js` + `audio-engine.js`)**: Added `8D 环绕` (`orbit_8d`) spatial audio mode with smooth sinusoidal stereo head-orbit panning (`StereoPannerNode` + `computeOrbitPanAngle`) layered into the algorithmic Nebula Hall diffuse reverb tail, integrated into `#spatialModePills` and `AETHER1:` scene codes.

@@ -242,6 +242,6 @@ jobs:
                - 官网支持拖入本地 MP3/FLAC/WAV + `.lrc` 零上传直驱 89K+ 舞台、10s 9:16 实时直录、卡片 PNG 导出与 PWA 离线安装。
 
             #### 二、工程质量与完整性保障
-            - 自动化 `node:test` 测试集扩充至 **74 项（27 大测试套件）**；macOS DMG 打包接入 Spotlight 关闭与自动重试容错；Android 延续持久化固定签名密钥。
+            - 自动化 `node:test` 测试集扩充至 **77 项（28 大测试套件）**；新增命名自定义 5 段 EQ 曲线管理、节拍点测 BPM（快捷键 `T`）与官网全屏粒子剧场模式（快捷键 `F`）；macOS DMG 打包接入 Spotlight 关闭与自动重试容错；Android 延续持久化固定签名密钥。
             - **完整性校验清单**：`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
           files: release-assets/*

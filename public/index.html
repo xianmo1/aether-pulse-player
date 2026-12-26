@@ -114,7 +114,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.9.0</span>
+        <span id="updateBtnLabel">v1.9.1</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -286,6 +286,11 @@
           <label class="eq-band-row"><span>3.6kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="3" min="-12" max="12" step="0.5" value="0" /><em data-band-val="3">0</em></label>
           <label class="eq-band-row"><span>14kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="4" min="-12" max="12" step="0.5" value="0" /><em data-band-val="4">0</em></label>
         </div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="mini-btn" id="btnSaveEqProfile">保存当前曲线</button>
+          <button type="button" class="mini-btn" id="btnTapTempo" title="随节拍连点 3 次手动测速 BPM（快捷键 T）">节拍点测 (T)</button>
+        </div>
+        <div id="customEqProfilesRow" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;"></div>
       </details>
 
       <div class="audio-opts-grid">
@@ -1009,7 +1014,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.9.0</strong>
+          <strong id="updCurrentVer">v1.9.1</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1055,7 +1060,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.0) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.1) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

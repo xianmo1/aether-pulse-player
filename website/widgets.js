@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v1.9.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '自定义命名 5 段 EQ 曲线库 + 节拍点测 BPM + 官网全屏粒子剧场模式',
+    highlights: [
+      '播放器 EQ 面板新增最多 8 组命名自定义曲线保存/一键切换/删除，并新增交互式「节拍点测」(快捷键 T) 实时测算锁定 BPM 并联动粒子爆发',
+      '官网首屏新增「全屏剧场」纯净模式（快捷键 F 进入、Esc 退出），一键隐藏网页正文秒变全屏 89K+ 粒子与 3D 歌词舞台（77 项测试全绿）',
+    ],
+  },
+  {
     version: 'v1.9.0',
     date: '2026-12-27',
-    tag: '里程碑正式版',
     title: '8D 环绕立体声像 + 液态玻璃镜像声波丝带 + 全端生态里程碑',
     highlights: [
       '空间音频引擎升级 5 档模式，新增「8D 环绕」双耳平顺声像运镜（StereoPannerNode + 星云大厅混响尾韵），支持随 AETHER1 场景码一键分享',

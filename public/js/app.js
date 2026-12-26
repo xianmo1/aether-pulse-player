@@ -28,6 +28,11 @@ import { MoodPaletteTracker } from './mood-palette.js';
 import { formatTelemetryHud } from './prism-postfx.js';
 import { SCENE_PRESETS, encodeSceneCode, decodeSceneCode } from './scene-presets.js';
 import { StageChoreographer } from './stage-choreographer.js';
+import {
+  upsertCustomEqProfile,
+  removeCustomEqProfile,
+  TapTempoTracker,
+} from './eq-profiles.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -175,6 +180,29 @@ const vfx = new KineticOverlay(vfxCanvas, {
 });
 const moodTracker = new MoodPaletteTracker({ switchCooldownMs: 2200 });
 const choreographer = new StageChoreographer({ switchCooldownMs: 7500 });
+const tapTempo = new TapTempoTracker();
+const CUSTOM_EQ_KEY = 'aether_custom_eq_profiles_v1';
+
+function loadCustomEqProfiles() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_EQ_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function renderCustomEqProfiles() {
+  const row = $('customEqProfilesRow');
+  if (!row) return;
+  const list = loadCustomEqProfiles();
+  row.innerHTML = list
+    .map(
+      (p) =>
+        `<span style="display:inline-flex;align-items:center;gap:2px;"><button type="button" class="fx-pill" data-custom-eq-id="${p.id}" style="padding:3px 7px;font-size:11px;">${escapeHtml(p.name)}</button><button type="button" class="mini-btn" data-del-eq-id="${p.id}" title="删除" style="padding:2px 5px;">×</button></span>`
+    )
+    .join('');
+}
 
 const state = {
   searchPlatform: 'all',
@@ -3987,6 +4015,45 @@ function bindEvents() {
   $('eqBandsGrid')?.addEventListener('change', () => {
     savePreferencesPatch({ eqPreset: 'custom', eqGains: [...audio.eqGains] });
   });
+  renderCustomEqProfiles();
+  $('btnSaveEqProfile')?.addEventListener('click', () => {
+    const name = window.prompt('为当前 5 段 EQ 曲线命名（最多 18 字）：', '我的专属音效');
+    if (!name) return;
+    const { list, saved } = upsertCustomEqProfile(loadCustomEqProfiles(), name, audio.eqGains);
+    if (!saved) return;
+    try { localStorage.setItem(CUSTOM_EQ_KEY, JSON.stringify(list)); } catch {}
+    renderCustomEqProfiles();
+    showToast(`已保存自定义均衡器曲线：${saved.name}`);
+  });
+  $('customEqProfilesRow')?.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-del-eq-id]');
+    if (delBtn) {
+      const next = removeCustomEqProfile(loadCustomEqProfiles(), delBtn.dataset.delEqId);
+      try { localStorage.setItem(CUSTOM_EQ_KEY, JSON.stringify(next)); } catch {}
+      renderCustomEqProfiles();
+      showToast('已删除自定义 EQ 曲线');
+      return;
+    }
+    const loadBtn = e.target.closest('[data-custom-eq-id]');
+    if (!loadBtn) return;
+    const found = loadCustomEqProfiles().find((p) => p.id === loadBtn.dataset.customEqId);
+    if (!found) return;
+    audio.setEqGains(found.gains, 'custom');
+    syncEqUI('custom', found.gains);
+    savePreferencesPatch({ eqPreset: 'custom', eqGains: [...found.gains] });
+    showToast(`已应用自定义 EQ：${found.name}`);
+  });
+  const triggerTapTempo = () => {
+    const res = tapTempo.tap(performance.now());
+    particles.triggerBurst(0, 0, 1.05);
+    vfx.onBeat(0.9);
+    const btn = $('btnTapTempo');
+    if (btn) btn.textContent = res.bpm ? `节拍 ${res.bpm} BPM` : `点测中 (${res.taps})`;
+    if (res.locked) {
+      showToast(`手动节拍测速已锁定：${res.bpm} BPM`);
+    }
+  };
+  $('btnTapTempo')?.addEventListener('click', triggerTapTempo);
 
   // Playback Speed, Smooth Fade, Sleep Timer & Loudness Normalization
   $('speedSelect')?.addEventListener('change', (e) => {
@@ -4327,6 +4394,8 @@ function bindEvents() {
       if ($('chkTelemetryHud')) $('chkTelemetryHud').checked = state.telemetryHudVisible;
       if ($('telemetryHud')) $('telemetryHud').hidden = !state.telemetryHudVisible;
       showToast(state.telemetryHudVisible ? '实时渲染遥测 HUD 已开启（按 I 关闭）' : '已隐藏实时遥测 HUD');
+    } else if (e.key.toLowerCase() === 't') {
+      $('btnTapTempo')?.click();
     } else if (e.key === 'Escape' && state.wallpaperMode) {
       setWallpaperMode(false);
       updateWallpaperClockDisplay();

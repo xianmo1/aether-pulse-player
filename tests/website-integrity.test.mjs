@@ -36,5 +36,10 @@ describe('website-integrity (v1.8.1) DOM hooks, local assets, SEO & manifest gua
       assert.match(a.sha256, /^[a-f0-9]{64}$/);
       assert.ok(a.size > 1_000_000);
     }
+
+    // Regression guard: ensure keydown & SW registration are never accidentally duplicated inside animation loop()
+    const mainJs = fs.readFileSync(path.join(WEB_DIR, 'main.js'), 'utf8');
+    assert.equal((mainJs.match(/window\.addEventListener\('keydown'/g) || []).length, 1);
+    assert.equal((mainJs.match(/serviceWorker\.register\(/g) || []).length, 1);
   });
 });
