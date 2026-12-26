@@ -4583,6 +4583,8 @@ function bindEvents() {
     } else if (e.key === '0') {
       const preset = PARTICLE_PRESETS[9];
       if (preset) setPresetUI(preset.id);
+    } else if (e.key.toLowerCase() === 'q') {
+      setPresetUI('tesseract');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

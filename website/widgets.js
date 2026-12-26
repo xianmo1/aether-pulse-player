@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.9.6',
+    version: 'v1.9.7',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '第 11 种星云形态「4D 量子魔方」：真实四维超立方体 XW/YZ 超平面旋转透视投影',
+    highlights: [
+      '89,000+ GPU 粒子沿四维超立方体 32 条棱实时流动，并在 XW 与 YZ 超平面同步旋转后做四维到三维球极透视投影（播放器快捷键 Q / 官网巡游条「4D 魔方」）',
+      '同步接入智能乐段导播、AETHER1 场景码与四维拓扑几何单元测试，全项目自动化测试突破 90 项（34 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.9.6',
+    date: '2026-12-27',
     title: '番茄专注计时器（配空灵水晶和弦提示音）+ v1.9.0 全端校验同步',
     highlights: [
       '侧边栏新增 15/3、25/5、45/10 三档番茄专注计时，可搭配细雨/星风/黑胶白噪音沉浸学习，阶段完成自动响起纯合成水晶和弦提示音并绽放星芒',

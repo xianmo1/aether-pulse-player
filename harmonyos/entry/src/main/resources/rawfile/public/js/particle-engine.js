@@ -22,6 +22,7 @@ export const PARTICLE_PRESETS = [
   { id: 'sakura', index: 7, name: '琉璃花雨', en: 'GLASS PETALS' },
   { id: 'covercloud', index: 8, name: '封面点阵', en: 'COVER MATRIX' },
   { id: 'terrain', index: 9, name: '声波地形', en: 'WAVE TERRAIN' },
+  { id: 'tesseract', index: 10, name: '量子魔方', en: '4D TESSERACT' },
 ];
 
 export const COLOR_THEMES = [
@@ -341,6 +342,40 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float spread = 0.45 + rise * 2.2;
       float a = ang + t * 0.75;
       return vec3(cos(a) * spread * elev, mix(-1.4, 2.1, rise), sin(a) * spread * elev);
+    }
+  } else if (preset == 10) {
+    // 10: 4D TESSERACT — True 4D Hypercube (32 Edges) with XW & YZ Hyperplane Rotation -> 3D Stereographic Projection
+    if (layer < 0.78) {
+      float edgeF = floor((layer / 0.78) * 32.0);
+      int edge = clamp(int(edgeF), 0, 31);
+      int axis = edge / 8;
+      int bits = edge - axis * 8;
+      float s0 = (bits % 2 == 1) ? 1.0 : -1.0;
+      float s1 = ((bits / 2) % 2 == 1) ? 1.0 : -1.0;
+      float s2 = ((bits / 4) % 2 == 1) ? 1.0 : -1.0;
+      float u = r0 * 2.0 - 1.0;
+      float j = (elev - 0.5) * 0.045;
+      vec4 p4;
+      if (axis == 0) p4 = vec4(u, s0 + j, s1 + j, s2);
+      else if (axis == 1) p4 = vec4(s0 + j, u, s1 + j, s2);
+      else if (axis == 2) p4 = vec4(s0 + j, s1 + j, u, s2);
+      else p4 = vec4(s0 + j, s1 + j, s2, u);
+
+      float aXW = t * 0.46 + uBass * 0.32;
+      float aYZ = t * 0.29 + uMid * 0.22;
+      p4.xw = rot2(aXW) * p4.xw;
+      p4.yz = rot2(aYZ) * p4.yz;
+      p4.xz = rot2(t * 0.21) * p4.xz;
+
+      float proj = 2.38 / max(0.55, 3.1 - p4.w);
+      return p4.xyz * proj * (1.0 + specVal * 0.16);
+    } else {
+      // Orbiting quantum core inside the 4D hypercube
+      float a = ang + t * 0.82;
+      float rad = 0.32 + r0 * 0.52 + specVal * 0.22;
+      vec3 p = vec3(cos(a) * rad, (elev - 0.5) * 0.85, sin(a) * rad);
+      p.xy = rot2(t * 0.4) * p.xy;
+      return p;
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze

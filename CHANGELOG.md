@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.7] - 2026-12-27
+### 11th GPU Particle Universe: 4D Hypercube Tesseract Projection (量子魔方)
+- **4D Tesseract Vertex Shader & Math (`public/js/hypercube-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 11th WebGL2 GPU particle universe (`量子魔方`, Hotkey `Q` in Player & Formation `#7` in Website 2.0): closed-form 32-edge 4D hypercube rotated simultaneously in the `XW` and `YZ` hyperplanes and stereographically projected into 3D space with audio-reactive spectrum swelling and an inner quantum core.
+- **Full Ecosystem Integration**: Registered `tesseract` across `SCENE_PRESETS` / `AETHER1:` scene codes, `StageChoreographer` buildup choreography, and `?` shortcut cheatsheet.
+- **Unit Tests**: Added `tests/hypercube-math.test.mjs` verifying all 32 unique 1-bit-flip 4D edges and bounded finite stereographic 4D->3D projection (**90 passing `node:test` tests across 34 suites**).
+
 ## [1.9.6] - 2026-12-27
 ### Pomodoro Focus / Study Timer with Crystal Chime & Live v1.9.0 SHA-256 Sync
 - **Focus Pomodoro Engine (`public/js/focus-timer.js`)**: Added `15/3 冲刺 · 25/5 番茄 · 45/10 深度` study/focus timer right below the ambient soundscape mixer, with a zero-asset pure WebAudio liquid-glass crystal triad chime (`playFocusCrystalChime`) and particle burst on phase completion.

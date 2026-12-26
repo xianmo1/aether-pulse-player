@@ -306,6 +306,33 @@ vec3 terrainPos(vec4 seed, vec2 extra, float t, out float outElev) {
   return p;
 }
 
+vec3 tesseractPos(vec4 seed, float t, float specVal) {
+  float layer = seed.w;
+  if (layer < 0.78) {
+    int edge = clamp(int(floor((layer / 0.78) * 32.0)), 0, 31);
+    int axis = edge / 8;
+    int bits = edge - axis * 8;
+    float s0 = (bits % 2 == 1) ? 1.0 : -1.0;
+    float s1 = ((bits / 2) % 2 == 1) ? 1.0 : -1.0;
+    float s2 = ((bits / 4) % 2 == 1) ? 1.0 : -1.0;
+    float u = seed.x * 2.0 - 1.0;
+    float j = (seed.z - 0.5) * 0.045;
+    vec4 p4;
+    if (axis == 0) p4 = vec4(u, s0 + j, s1 + j, s2);
+    else if (axis == 1) p4 = vec4(s0 + j, u, s1 + j, s2);
+    else if (axis == 2) p4 = vec4(s0 + j, s1 + j, u, s2);
+    else p4 = vec4(s0 + j, s1 + j, s2, u);
+    p4.xw = rot2(t * 0.45 + uBass * 0.30) * p4.xw;
+    p4.yz = rot2(t * 0.28 + uMid * 0.20) * p4.yz;
+    p4.xz = rot2(t * 0.20) * p4.xz;
+    float proj = 2.35 / max(0.55, 3.1 - p4.w);
+    return p4.xyz * proj * (1.0 + specVal * 0.16);
+  }
+  float a = seed.y + t * 0.8;
+  float r = 0.32 + seed.x * 0.52 + specVal * 0.2;
+  return vec3(cos(a) * r, (seed.z - 0.5) * 0.8, sin(a) * r);
+}
+
 void main() {
   int specIdx = int(clamp(floor(aSeed.x * 31.0), 0.0, 31.0));
   float specVal = uSpectrum[specIdx];
@@ -316,10 +343,10 @@ void main() {
   float terrB = 0.0;
   vec3 pA = (fA == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : formationPos(fA, aSeed, aExtra, uTime, specVal));
+    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : ((fA == 7) ? tesseractPos(aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal)));
   vec3 pB = (fB == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : formationPos(fB, aSeed, aExtra, uTime, specVal));
+    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : ((fB == 7) ? tesseractPos(aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal)));
   float m = smoothstep(0.0, 1.0, uMorph);
   vec3 pos = mix(pA, pB, m);
   float cloudBlend = mix(float(fA == 5), float(fB == 5), m) * step(0.5, aCloudPos.w);
