@@ -212,12 +212,12 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 封面点阵重构（3D RGB 专辑点云）+ 粒子歌词成形
+          name: Aether Pulse ${{ github.ref_name }} — 声波地形形态（实时 FFT 3D 山脉）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 封面点阵重构
+            ### Aether Pulse ${{ github.ref_name }} — 声波地形形态
 
-            - **专辑封面 3D 真彩点阵重构**：新增 WebGL2 独立点云坐标与真彩缓冲（`aCloudPos` / `aCloudColor`），按像素亮度自动沿 Z 轴浮雕拉伸，将当前播放专辑封面重构为随鼓点呼吸的 3D 星芒点云（侧边栏「封面点阵」或快捷键 `9`）。
-            - **完整继承 v1.7.1**：粒子歌词成形（汉字轮廓聚集与散开）、9:16 歌词视频导出、壁纸模式、分享卡片、本地每日推荐/FM、离线缓存与 43 项自动化单元测试。
+            - **3D 声波山脉地形（WebGL2 R8 频谱纹理）**：新增 64×32 实时滚动频谱环形缓冲（`terrain-history.js`），粒子排布为透视 3D 山脊并附带等高线辉光，随实时底鼓、人声与高频向地平线滚涌（侧边栏「声波地形」或快捷键 `0`）。
+            - **完整继承 v1.7.1–v1.7.2**：粒子歌词汉字成形、专辑封面 3D 真彩点阵重构、9:16 歌词视频导出、壁纸模式、分享卡片、本地每日推荐/FM、离线缓存与 **45 项**自动化单元测试。
             - **完整性校验清单**：`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
           files: release-assets/*

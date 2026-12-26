@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.7.3] - 2026-12-27
+### 3D Acoustic Wave Terrain Formation (声波地形形态)
+- **Rolling Spectrogram Topography (`public/js/terrain-history.js` + WebGL2 `R8` Texture)**: Added `AcousticTerrainHistory` maintaining a `64×32` symmetric spectrogram elevation ring buffer uploaded at ~28Hz to WebGL2 `uTerrainTex` (`gl.R8`), sculpting a perspective 3D synthwave mountain range with glowing elevation contour lines driven directly by live bass, vocals, and treble.
+- **New `声波地形` Preset (Hotkey `0`)**: Available in both Player `#presetPills` and Website 2.0 Hero Stage & Cruise Rail.
+- **Unit Tests**: Added `tests/terrain-history.test.mjs` (45 passing `node:test` tests).
+
 ## [1.7.2] - 2026-12-27
 ### Album Cover 3D RGB Point-Cloud Reconstruction (封面点阵重构)
 - **3D Luminance-Relief RGB Point Cloud (`public/js/particle-morph-sampler.js` + `public/js/particle-engine.js`)**: Added `sampleImagePointCloud` / `sampleImageElementToPointCloud` and dedicated WebGL2 vertex buffers (`aCloudPos` + `aCloudColor`, locations 3 & 4) that reconstruct the active album artwork into a glowing 3D bas-relief point cloud where bright highlights extrude forward along Z and pulse with real-time FFT spectrum & drum beats.

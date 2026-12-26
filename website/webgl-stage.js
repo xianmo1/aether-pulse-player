@@ -133,6 +133,7 @@ uniform float uDwell;     // 0..1 hover dwell -> orbit ring
 uniform float uSeason;    // 0 none, 1 snow, 2 lantern, 3 sakura
 uniform float uSculptStrength;
 uniform float uSculptDisperse;
+uniform sampler2D uTerrainTex;
 uniform vec4 uBursts[6];  // ndcX, ndcY, age, strength
 uniform float uSpectrum[32];
 
@@ -283,17 +284,44 @@ vec3 coverCloudPos(vec4 cloudPos, vec4 seed, float t, float specVal) {
   return vec3(cos(a) * rad, sin(a) * rad * 0.85, (seed.z - 0.5) * 0.8 - 0.4);
 }
 
+vec3 terrainPos(vec4 seed, vec2 extra, float t, out float outElev) {
+  float u = seed.x;
+  float v = seed.z;
+  float h = texture(uTerrainTex, vec2(u, v)).r;
+  float x = (u * 2.0 - 1.0) * 3.15;
+  float z = mix(1.9, -2.55, v);
+  float ridge = h * (1.75 + uBass * 0.45);
+  float ripple = sin(x * 2.5 + t * 1.6) * cos(z * 1.8 - t * 1.2) * 0.05;
+  if (seed.w > 0.90) {
+    outElev = 0.25 + h * 0.6;
+    return vec3(x * 1.15, 1.35 + extra.y * 0.35, z);
+  }
+  outElev = h;
+  vec3 p = vec3(x, -0.85 + ridge + ripple, z);
+  p.yz = rot2(0.32) * p.yz;
+  return p;
+}
+
 void main() {
   int specIdx = int(clamp(floor(aSeed.x * 31.0), 0.0, 31.0));
   float specVal = uSpectrum[specIdx];
 
   int fA = int(uFormA);
   int fB = int(uFormB);
-  vec3 pA = (fA == 5) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal);
-  vec3 pB = (fB == 5) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal);
+  float terrA = 0.0;
+  float terrB = 0.0;
+  vec3 pA = (fA == 5)
+    ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
+    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : formationPos(fA, aSeed, aExtra, uTime, specVal));
+  vec3 pB = (fB == 5)
+    ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
+    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : formationPos(fB, aSeed, aExtra, uTime, specVal));
   float m = smoothstep(0.0, 1.0, uMorph);
   vec3 pos = mix(pA, pB, m);
   float cloudBlend = mix(float(fA == 5), float(fB == 5), m) * step(0.5, aCloudPos.w);
+  float terrainBlend = mix(float(fA == 6), float(fB == 6), m);
+  float terrainElev = mix(terrA, terrB, m);
+  float contourLine = smoothstep(0.84, 0.98, abs(sin(terrainElev * 18.0))) * terrainBlend;
 
   // v1.7.1 Lyric Chinese Contour Particle Sculpting (Gather -> Hold -> Stardust Scatter)
   float isSculpted = step(0.5, aMorphTarget.w) * uSculptStrength;
@@ -368,12 +396,12 @@ void main() {
   if (isSeasonal > 0.5) pSize *= 1.45;
   gl_PointSize = clamp(pSize * (uRes.y / 900.0 + 0.35), 1.1, 14.0);
 
-  vColorMix = clamp(aSeed.w * 0.85 + specVal * 0.35 + burstFlash * 0.5, 0.0, 1.0);
+  vColorMix = mix(clamp(aSeed.w * 0.85 + specVal * 0.35 + burstFlash * 0.5, 0.0, 1.0), clamp(terrainElev * 1.25, 0.0, 1.0), terrainBlend);
   vDepth = clamp((pos.z + 2.2) / 4.4, 0.15, 1.0);
   vCloudColor = aCloudColor.rgb;
   vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
-  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45 + isSculpted * 0.42 + cloudBlend * 0.35) * (0.75 + 0.25 * aExtra.x);
-  vSpark = step(0.93, aExtra.x) + burstFlash * 0.7 + isSculpted * 0.35;
+  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45 + isSculpted * 0.42 + cloudBlend * 0.35 + contourLine * 0.38) * (0.75 + 0.25 * aExtra.x);
+  vSpark = step(0.93, aExtra.x) + burstFlash * 0.7 + isSculpted * 0.35 + contourLine * 0.5;
 }
 `;
 
@@ -545,6 +573,11 @@ export class WebGLStageEngine {
     this.cloudColData = new Float32Array(this.particleCount * 4);
     this._sculptCanvas = null;
     this._cloudCanvas = null;
+    this.terrainCols = 64;
+    this.terrainRows = 32;
+    this.terrainData = new Uint8Array(64 * 32);
+    this.terrainScratch = new Float32Array(64);
+    this.terrainAccum = 0;
 
     this.ready = false;
     this.fallback2d = null;
@@ -642,6 +675,16 @@ export class WebGLStageEngine {
       gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
       gl.bindVertexArray(null);
 
+      this.terrainTex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 32, 0, gl.RED, gl.UNSIGNED_BYTE, this.terrainData);
+
       this.uNeb = {
         res: gl.getUniformLocation(this.nebulaProg, 'uRes'),
         time: gl.getUniformLocation(this.nebulaProg, 'uTime'),
@@ -676,6 +719,7 @@ export class WebGLStageEngine {
         season: gl.getUniformLocation(this.partProg, 'uSeason'),
         sculptStrength: gl.getUniformLocation(this.partProg, 'uSculptStrength'),
         sculptDisperse: gl.getUniformLocation(this.partProg, 'uSculptDisperse'),
+        terrainTex: gl.getUniformLocation(this.partProg, 'uTerrainTex'),
         bursts: gl.getUniformLocation(this.partProg, 'uBursts[0]'),
         spec: gl.getUniformLocation(this.partProg, 'uSpectrum[0]'),
         colA: gl.getUniformLocation(this.partProg, 'uColorA'),
@@ -1017,9 +1061,35 @@ export class WebGLStageEngine {
     this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
     this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
 
+    // Scroll 64x32 spectrogram terrain texture smoothly (~28Hz)
+    this.terrainAccum += safeDt;
+    if (this.terrainAccum >= 0.036 && this.terrainTex) {
+      this.terrainAccum = 0;
+      const C = 64, R = 32;
+      this.terrainData.copyWithin(C, 0, (R - 1) * C);
+      for (let x = 0; x < C; x++) {
+        const dist = Math.abs((x / (C - 1)) * 2 - 1);
+        const sIdx = Math.min(31, Math.floor(dist * 31));
+        const lift = 0.52 + 0.48 * Math.sin(dist * Math.PI * 0.85);
+        this.terrainScratch[x] = Math.min(1, (this.spectrum32[sIdx] * lift + beat * 0.22) * 1.25);
+      }
+      for (let x = 0; x < C; x++) {
+        const v = this.terrainScratch[Math.max(0, x - 1)] * 0.22 + this.terrainScratch[x] * 0.56 + this.terrainScratch[Math.min(C - 1, x + 1)] * 0.22;
+        this.terrainData[x] = Math.max(0, Math.min(255, Math.round(v * 255)));
+      }
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RED, gl.UNSIGNED_BYTE, this.terrainData);
+    }
+
     gl.uniform1f(this.uPart.season, this.season);
     gl.uniform1f(this.uPart.sculptStrength, this.sculptStrength);
     gl.uniform1f(this.uPart.sculptDisperse, this.sculptDisperse);
+    if (this.uPart.terrainTex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+      gl.uniform1i(this.uPart.terrainTex, 0);
+    }
     gl.uniform4fv(this.uPart.bursts, this.burstFlat);
     gl.uniform1fv(this.uPart.spec, this.spectrum32);
     gl.uniform3fv(this.uPart.colA, this.palette.a);

@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.7.2',
+    version: 'v1.7.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '声波地形形态 · 64×32 滚动频谱纹理实时雕塑 3D 音浪山脉',
+    highlights: [
+      '新增 AcousticTerrainHistory 实时滚动频谱地形环形缓冲与 WebGL2 R8 顶点高程采样，自带全息等高线高光',
+      '播放器新增「声波地形」形态（快捷键 0），官网首屏与巡游条同步支持一键展开 3D 声波山脉（45 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.7.2',
+    date: '2026-12-27',
     title: '封面点阵重构 · 89K+ 星芒粒子实时还原 3D 真彩专辑封面浮雕',
     highlights: [
       '新增专辑封面 RGB 真彩点云采样器与 WebGL2 独立颜色缓冲（aCloudPos / aCloudColor），高光区域沿 Z 轴立体浮雕凸起并随鼓点律动',

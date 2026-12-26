@@ -4089,6 +4089,9 @@ function bindEvents() {
     } else if (e.key >= '1' && e.key <= '9') {
       const preset = PARTICLE_PRESETS[Number(e.key) - 1];
       if (preset) setPresetUI(preset.id);
+    } else if (e.key === '0') {
+      const preset = PARTICLE_PRESETS[9];
+      if (preset) setPresetUI(preset.id);
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

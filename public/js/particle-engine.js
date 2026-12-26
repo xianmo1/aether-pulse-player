@@ -5,6 +5,7 @@ import {
   sampleLyricTextToBuffer,
   sampleImageElementToPointCloud,
 } from './particle-morph-sampler.js';
+import { AcousticTerrainHistory } from './terrain-history.js';
 
 export const PARTICLE_PRESETS = [
   { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
@@ -16,6 +17,7 @@ export const PARTICLE_PRESETS = [
   { id: 'phoenix', index: 6, name: '流光星翼', en: 'LIGHT WINGS' },
   { id: 'sakura', index: 7, name: '琉璃花雨', en: 'GLASS PETALS' },
   { id: 'covercloud', index: 8, name: '封面点阵', en: 'COVER MATRIX' },
+  { id: 'terrain', index: 9, name: '声波地形', en: 'WAVE TERRAIN' },
 ];
 
 export const COLOR_THEMES = [
@@ -153,6 +155,7 @@ uniform float uMouseActive;
 uniform float uDensityScale;
 uniform float uSculptStrength;
 uniform float uSculptDisperse;
+uniform sampler2D uTerrainTex;
 uniform float uSpectrum[64];
 uniform vec4 uBursts[6];
 
@@ -353,6 +356,26 @@ vec3 coverCloudPos(vec4 cloudPos, vec4 seed, float t, float specVal) {
   return vec3(cos(a) * rad, sin(a) * rad * 0.85, (seed.z - 0.5) * 0.85 - 0.35);
 }
 
+vec3 terrainPos(vec4 seed, vec2 extra, float t, out float outElev) {
+  // 3D Rolling Acoustic Topography: X = frequency span, Z = time history scrolling back toward horizon
+  float u = seed.x;
+  float v = seed.z;
+  float h = texture(uTerrainTex, vec2(u, v)).r;
+  float x = (u * 2.0 - 1.0) * 3.1;
+  float z = mix(1.95, -2.65, v);
+  float ridge = h * (1.72 + uBass * 0.45);
+  float ripple = sin(x * 2.6 + t * 1.6) * cos(z * 1.8 - t * 1.2) * 0.055;
+  // Subtle starlight horizon canopy for top 10% seed layer
+  if (seed.w > 0.90) {
+    outElev = 0.25 + h * 0.6;
+    return vec3(x * 1.15, 1.35 + extra.y * 0.85, z);
+  }
+  outElev = h;
+  vec3 p = vec3(x, -0.88 + ridge + ripple, z);
+  p.yz = rot2(0.32) * p.yz;
+  return p;
+}
+
 void main() {
   int binIdx = clamp(int(aExtra.x * 63.0), 0, 63);
   float specVal = uSpectrum[binIdx];
@@ -361,10 +384,21 @@ void main() {
   int pTo = int(floor(uToPreset + 0.5));
   float m = smoothstep(0.0, 1.0, uMorph);
 
-  vec3 posA = (pFrom == 8) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(pFrom, aSeed, aExtra, uTime, specVal);
-  vec3 posB = (pFrom == pTo) ? posA : ((pTo == 8) ? coverCloudPos(aCloudPos, aSeed, uTime, specVal) : formationPos(pTo, aSeed, aExtra, uTime, specVal));
+  float terrElevA = 0.0;
+  float terrElevB = 0.0;
+  vec3 posA = (pFrom == 8)
+    ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
+    : ((pFrom == 9) ? terrainPos(aSeed, aExtra, uTime, terrElevA) : formationPos(pFrom, aSeed, aExtra, uTime, specVal));
+  vec3 posB = (pFrom == pTo)
+    ? posA
+    : ((pTo == 8)
+        ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
+        : ((pTo == 9) ? terrainPos(aSeed, aExtra, uTime, terrElevB) : formationPos(pTo, aSeed, aExtra, uTime, specVal)));
   vec3 pos = mix(posA, posB, m);
   float cloudBlend = mix(float(pFrom == 8), float(pTo == 8), m) * step(0.5, aCloudPos.w);
+  float terrainBlend = mix(float(pFrom == 9), float(pTo == 9), m);
+  float terrainElev = mix(terrElevA, terrElevB, m);
+  float contourLine = smoothstep(0.84, 0.98, abs(sin(terrainElev * 18.0))) * terrainBlend;
 
   // Smooth hydrodynamic drum-beat swell (strong tactile feel, zero harsh strobe!)
   float smoothKick = smoothstep(0.0, 1.4, uBeat) * 1.0;
@@ -435,14 +469,14 @@ void main() {
   float resScale = clamp(max(uResolution.x, uResolution.y) / 1360.0, 0.96, 2.15) * (1.0 + portrait * 0.28);
   gl_PointSize = clamp((baseSize * audioBoost * resScale * uDensityScale) / (zDist * 0.45), 1.35, 24.0);
 
-  vColorMix = fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25);
+  vColorMix = mix(fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25), clamp(terrainElev * 1.22, 0.0, 1.0), terrainBlend);
   // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
-  vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30 + isSculpted * 0.42;
+  vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30 + isSculpted * 0.42 + contourLine * 0.55;
   vDepth = clamp(1.0 - (zDist - 1.2) / 6.2, 0.20, 1.0);
-  vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted) * (1.0 - cloudBlend);
+  vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted) * (1.0 - cloudBlend) * (1.0 - terrainBlend);
   vCloudColor = aCloudColor.rgb;
   vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
-  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46 + cloudBlend * (0.28 + aCloudColor.a * 0.38)) * vDepth, 0.06, 0.98);
+  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46 + cloudBlend * (0.28 + aCloudColor.a * 0.38) + contourLine * 0.35) * vDepth, 0.06, 0.98);
 }
 `;
 
@@ -577,6 +611,9 @@ export class WebGLParticleEngine {
     // v1.7.2 Album Cover RGB Point-Cloud buffers
     this.cloudPosData = new Float32Array(maxParticles * 4);
     this.cloudColData = new Float32Array(maxParticles * 4);
+    // v1.7.3 Rolling 3D Acoustic Wave Terrain History (64x32 R8 spectrogram texture)
+    this.terrainHistory = new AcousticTerrainHistory({ cols: 64, rows: 32 });
+    this.terrainPushAccum = 0;
 
     if (this.canvas) {
       this.canvas.addEventListener('webglcontextlost', (e) => {
@@ -654,6 +691,27 @@ export class WebGLParticleEngine {
 
     gl.bindVertexArray(null);
 
+    // 64x32 R8 scrolling spectrogram texture for Acoustic Wave Terrain (preset 9)
+    this.terrainTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.R8,
+      this.terrainHistory.cols,
+      this.terrainHistory.rows,
+      0,
+      gl.RED,
+      gl.UNSIGNED_BYTE,
+      this.terrainHistory.data
+    );
+
     this.uNebula = {
       res: gl.getUniformLocation(this.nebulaProg, 'uResolution'),
       time: gl.getUniformLocation(this.nebulaProg, 'uTime'),
@@ -685,6 +743,7 @@ export class WebGLParticleEngine {
       densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
       sculptStrength: gl.getUniformLocation(this.particleProg, 'uSculptStrength'),
       sculptDisperse: gl.getUniformLocation(this.particleProg, 'uSculptDisperse'),
+      terrainTex: gl.getUniformLocation(this.particleProg, 'uTerrainTex'),
       spectrum: gl.getUniformLocation(this.particleProg, 'uSpectrum[0]'),
       bursts: gl.getUniformLocation(this.particleProg, 'uBursts[0]'),
       colorA: gl.getUniformLocation(this.particleProg, 'uColorA'),
@@ -928,9 +987,34 @@ export class WebGLParticleEngine {
     this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
     this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
 
+    // Update 64x32 rolling acoustic wave terrain spectrogram at ~28Hz
+    this.terrainPushAccum += safeDt;
+    if (this.terrainPushAccum >= 0.036 && this.terrainTex) {
+      this.terrainPushAccum = 0;
+      this.terrainHistory.pushSpectrum(this.spectrum64, { beatBoost: this.smoothBeat, mirror: true });
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        this.terrainHistory.cols,
+        this.terrainHistory.rows,
+        gl.RED,
+        gl.UNSIGNED_BYTE,
+        this.terrainHistory.data
+      );
+    }
+
     gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
     gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
     gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);
+    if (this.uParticle.terrainTex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+      gl.uniform1i(this.uParticle.terrainTex, 0);
+    }
     gl.uniform1fv(this.uParticle.spectrum, this.spectrum64);
     gl.uniform4fv(this.uParticle.bursts, this.burstFlat);
     gl.uniform3fv(this.uParticle.colorA, this.palette.a);
@@ -939,5 +1023,26 @@ export class WebGLParticleEngine {
 
     gl.drawArrays(gl.POINTS, 0, this.activeParticles);
     gl.bindVertexArray(null);
+
+    // 64x32 R8 scrolling spectrogram texture for Acoustic Wave Terrain (preset 9)
+    this.terrainTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.R8,
+      this.terrainHistory.cols,
+      this.terrainHistory.rows,
+      0,
+      gl.RED,
+      gl.UNSIGNED_BYTE,
+      this.terrainHistory.data
+    );
   }
 }
