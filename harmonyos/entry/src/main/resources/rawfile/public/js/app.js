@@ -58,6 +58,11 @@ import { findChorusAnchor } from './lyric-search.js';
 import { spectrumBinsToChroma12, estimateMusicalKey } from './key-estimator.js';
 import { resolveAutoEqProfile, blendAutoEqWithUserEq } from './headphone-autoeq.js';
 import { mergeCrossPlatformTracks } from './track-matcher.js';
+import {
+  PERF_TIER_PROFILES,
+  resolveInitialAutoTier,
+  AdaptivePerfGovernor,
+} from './perf-governor.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -241,6 +246,10 @@ const vfx = new KineticOverlay(vfxCanvas, {
   mobileLight: IS_ANDROID_OR_HARMONY,
 });
 const moodTracker = new MoodPaletteTracker({ switchCooldownMs: 2200 });
+const perfGovernor = new AdaptivePerfGovernor({
+  initialTier: IS_LOW_GPU_RECOVERY ? 'eco' : IS_ANDROID_OR_HARMONY ? 'balanced' : 'ultra',
+  ceilingTier: IS_LOW_GPU_RECOVERY ? 'eco' : IS_ANDROID_OR_HARMONY ? 'balanced' : 'ultra',
+});
 const choreographer = new StageChoreographer({ switchCooldownMs: 7500 });
 const tapTempo = new TapTempoTracker();
 const abLoop = new ABLoopController();
@@ -1827,6 +1836,30 @@ function syncEqUI(presetId = 'flat', gains = [0, 0, 0, 0, 0]) {
   });
 }
 
+function applyResolvedPerformanceProfile(resolved, cleanTier = state.performanceTier, { autoReason = '' } = {}) {
+  const cfg = PERF_TIER_PROFILES[resolved] || PERF_TIER_PROFILES.balanced;
+  particles.setPerformanceProfile({
+    maxDpr: cfg.maxDpr,
+    mobileFastNebula: cfg.mobileFastNebula,
+    particleCap: cfg.particleCap,
+  });
+  vfx.maxDpr = cfg.maxDpr;
+  vfx.mobileLight = resolved !== 'ultra';
+  vfx.resize();
+  state.resolvedPerfTier = cfg.id;
+
+  document.querySelectorAll('#perfTierPills [data-perf-tier]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.perfTier === cleanTier);
+  });
+  if ($('perfTierLabel')) {
+    $('perfTierLabel').textContent =
+      cleanTier === 'auto'
+        ? `自动 (${cfg.label}${autoReason ? `·${autoReason}` : ''})`
+        : cfg.label;
+  }
+  return cfg;
+}
+
 function applyPerformanceTier(tier = 'auto', { persist = false, announce = false } = {}) {
   const cleanTier = ['auto', 'ultra', 'balanced', 'eco'].includes(tier) ? tier : 'auto';
   state.performanceTier = cleanTier;
@@ -1838,33 +1871,20 @@ function applyPerformanceTier(tier = 'auto', { persist = false, announce = false
 
   let resolved = cleanTier;
   if (cleanTier === 'auto') {
-    if (prefersReduced || IS_LOW_GPU_RECOVERY) resolved = 'eco';
-    else if (IS_ANDROID_OR_HARMONY || window.innerWidth <= 940) resolved = 'balanced';
-    else resolved = 'ultra';
+    resolved = resolveInitialAutoTier({
+      prefersReducedMotion: prefersReduced,
+      isLowGpuRecovery: IS_LOW_GPU_RECOVERY,
+      isMobileOrHarmony: IS_ANDROID_OR_HARMONY,
+      viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1440,
+      hardwareConcurrency: typeof navigator !== 'undefined' ? Number(navigator.hardwareConcurrency || 8) : 8,
+      deviceMemoryGb: typeof navigator !== 'undefined' ? Number(navigator.deviceMemory || 8) : 8,
+    });
+    perfGovernor.reset({ initialTier: resolved, ceilingTier: resolved, enabled: true });
+  } else {
+    perfGovernor.reset({ initialTier: resolved, ceilingTier: resolved, enabled: false });
   }
 
-  const profiles = {
-    ultra: { maxDpr: 2, mobileFastNebula: false, particleCap: 105000, defaultDensity: 0.85, label: '奇观' },
-    balanced: { maxDpr: 1.5, mobileFastNebula: true, particleCap: 54000, defaultDensity: 0.72, label: '均衡' },
-    eco: { maxDpr: 1.2, mobileFastNebula: true, particleCap: 28000, defaultDensity: 0.50, label: '省电' },
-  };
-  const cfg = profiles[resolved] || profiles.balanced;
-
-  particles.setPerformanceProfile({
-    maxDpr: cfg.maxDpr,
-    mobileFastNebula: cfg.mobileFastNebula,
-    particleCap: cfg.particleCap,
-  });
-  vfx.maxDpr = cfg.maxDpr;
-  vfx.mobileLight = resolved !== 'ultra';
-  vfx.resize();
-
-  document.querySelectorAll('#perfTierPills [data-perf-tier]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.perfTier === cleanTier);
-  });
-  if ($('perfTierLabel')) {
-    $('perfTierLabel').textContent = cleanTier === 'auto' ? `自动 (${cfg.label})` : cfg.label;
-  }
+  const cfg = applyResolvedPerformanceProfile(resolved, cleanTier);
   if (persist) {
     savePreferencesPatch({ performanceTier: cleanTier });
   }
@@ -5030,6 +5050,17 @@ function frame(now) {
       state.fps = Math.round((state.fpsFrames * 1000) / Math.max(1, now - state.fpsLast));
       state.fpsFrames = 0;
       state.fpsLast = now;
+      // v2.2.7 Adaptive Real-Time FPS Auto-Downgrade & Hysteresis Recovery (active in 'auto' tier)
+      if (state.performanceTier === 'auto') {
+        const govRes = perfGovernor.sample(state.fps, now, {
+          throttledMode: Boolean(state.wallpaperMode && !visualStudio.isRecording()),
+        });
+        if (govRes.changed) {
+          applyResolvedPerformanceProfile(govRes.tier, 'auto', {
+            autoReason: govRes.direction === 'downshift' ? '稳帧降档' : '满帧回升',
+          });
+        }
+      }
       if (state.telemetryHudVisible && $('telemetryHud')) {
         const curPreset = PARTICLE_PRESETS[state.currentPresetIdx]?.name || '星云';
         const meterSnap = audioMeter.update(0.5, metrics);

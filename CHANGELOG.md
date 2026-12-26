@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.7] - 2026-12-27
+### Adaptive Real-Time FPS Auto-Downgrade & Hysteresis Performance Governor (Batch C1)
+- **Adaptive Performance Governor (`public/js/perf-governor.js` + `public/js/app.js`)**: Added 4-tier dynamic GPU/particle frame-rate governor (`ultra -> balanced -> eco -> battery_guard`) that monitors sustained 500ms FPS samples in `auto` mode, downshifts particle cap & DPR cleanly under GPU load (preventing stutter and overheating on mobile/integrated GPUs), and smoothly recovers with hysteresis once full 55+ FPS headroom returns while respecting manual overrides and wallpaper-mode throttling.
+- **Unit Tests**: Added `tests/perf-governor.test.mjs` verifying device-tier resolution, sustained-dip downshift, cooldown anti-flap guard, ceiling-capped hysteresis recovery, and manual/throttled bypass (**161 passing `node:test` tests across 64 suites**).
+
 ## [2.2.6] - 2026-12-27
 ### iOS Native HTTP Bridge & Search Pattern-Error Fix, Mobile UI Polish & Cross-Platform Fuzzy Queue Deduplicator
 - **iOS Zero-Socket Native `URLSession` HTTP Bridge (`ios/App/App/CapacitorView.swift` + `AppDelegate.swift` + `public/js/mobile-direct-engine.js`)**: Added `window.__AetherIOSHttp` backed directly by Swift `WKScriptMessageHandler` + `URLSession` (immune to iOS background `NWListener` kills & port conflicts), auto-restarts `LocalMediaProxy` on `willEnterForeground`/`didBecomeActive`, exposes real bound port via `AetherIOS.getProxyBase()`, and adds lossy Latin-1 decoding fallback.

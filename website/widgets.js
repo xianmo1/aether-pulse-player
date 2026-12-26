@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.2.6',
+    version: 'v2.2.7',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '自适应实时 FPS 粒子性能分档自动降级与迟滞回升引擎',
+    highlights: [
+      '新增 perf-governor.js 四档自适应稳帧调度（奇观 → 均衡 → 省电 → 极限稳帧 14K），自动档遇 GPU 持续掉帧时平滑降档防卡顿发烫，满帧后迟滞回升且不突破设备上限',
+      '新增 perf-governor.test.mjs 单元测试覆盖硬件分档、防抖冷却与满帧回升逻辑（161 项自动化测试 / 64 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.2.6',
+    date: '2026-12-27',
+    tag: '移动端专修',
     title: 'iOS 原生直连 HTTP 桥修复搜索异常 + 手机端播放器排版精修 + 跨平台模糊去重',
     highlights: [
       'iOS 新增零端口 WKScriptMessageHandler 原生 URLSession HTTP 桥并自动恢复后台代理，彻底根治 WebKit「The string did not match the expected pattern」检索报错与加载卡死',
