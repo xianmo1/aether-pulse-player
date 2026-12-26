@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.3.2',
+    version: 'v2.3.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '歌词视频一键发抖音 / B站 / 小红书 / 朋友圈导出预设与爆款文案复制',
+    highlights: [
+      '创作工坊新增一键平台预设（抖音 9:16 1080P / B站 16:9 30s 宽银幕 / 小红书黑胶 / 朋友圈 1:1），自动配置分辨率、模板、安全区与 <50MB 码率预算',
+      '支持一键复制当前曲目金句与平台热门标签（#AetherPulse / #音乐可视化 等）直接发稿，全站达 181 项自动化测试（71 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.3.2',
+    date: '2026-12-27',
+    tag: '分享落地页',
     title: '分享卡片二维码专属互动落地页（website/share.html）· 70 大测试套件里程碑',
     highlights: [
       '导出的液态玻璃分享卡片二维码现直达专属互动落地页 share.html，扫码即现同款歌名/金句/主题星芒流光卡片（支持中英双语切换与一键进入 89K+ 舞台或免费下载 6 端）',

@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.3.3] - 2026-12-27
+### One-Click Douyin / Bilibili / Xiaohongshu / Moments Lyric Video Export Presets (Batch D3)
+- **Social Platform Video Export Presets (`public/js/export-presets.js` + `public/index.html` + `public/js/app.js`)**: Added 1-click creator presets in Visual Studio (`🎵 抖音 9:16 1080×1920 15s` / `📺 B站 16:9 1920×1080 30s` / `📕 小红书 9:16 20s 黑胶` / `💬 朋友圈 1:1 720p`) with platform UI safe-zone metrics, strict `<50 MB` bitrate budgets, clean cross-OS filenames, and 1-click ready-to-paste viral publish captions & hashtags (`#btnCopyPublishCaption`).
+- **Unit Tests**: Added `tests/export-presets.test.mjs` verifying all 4 platform presets, resolution/budget caps, publish caption rendering, and filename sanitization (**181 passing `node:test` tests across 71 suites**).
+
 ## [2.3.2] - 2026-12-27
 ### Interactive Share Card QR Landing Page (`website/share.html`, Batch D2)
 - **Interactive Share Card QR Landing Page (`website/share.html` + `public/js/share-link.js` + `visual-studio.js`)**: Every exported Apple Liquid Glass share card now encodes a compact, scannable QR deep-link to `https://xianmo1.github.io/aether-pulse-player/share.html` carrying the shared track title, artist, poetic lyric quote, palette hex colors, and universe preset. Friends scanning the card land on a zero-CDN responsive Liquid Glass aura card (bilingual `zh-CN / EN`, `>=44px` mobile touch targets) with 1-tap launch into the live 89K+ playable stage and 6-platform download center.

@@ -70,6 +70,10 @@ import {
   detectInitialLocale,
   applyPlayerI18n,
 } from './i18n.js';
+import {
+  resolveSocialExportPreset,
+  buildSocialPublishCaption,
+} from './export-presets.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4804,6 +4808,37 @@ function bindEvents() {
   $('studioTabSwitch')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-studio-tab]');
     if (btn) switchStudioTab(btn.dataset.studioTab);
+  });
+  let activeSocialPreset = 'douyin';
+  $('socialExportPresetPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-social-preset]');
+    if (!btn) return;
+    activeSocialPreset = btn.dataset.socialPreset || 'douyin';
+    const spec = resolveSocialExportPreset(activeSocialPreset);
+    document.querySelectorAll('#socialExportPresetPills [data-social-preset]').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    if ($('videoDurationSelect')) $('videoDurationSelect').value = String(spec.durationSec);
+    if ($('videoAspectSelect')) $('videoAspectSelect').value = spec.aspect;
+    if ($('videoResSelect')) $('videoResSelect').value = spec.resolution;
+    if ($('videoTemplateSelect')) $('videoTemplateSelect').value = spec.template;
+    if ($('chkVideoWatermark')) $('chkVideoWatermark').checked = Boolean(spec.watermark);
+    showToast(`已应用「${spec.label}」预设 (${spec.width}×${spec.height} · ${spec.durationSec}s)`);
+  });
+  $('btnCopyPublishCaption')?.addEventListener('click', async () => {
+    const cur = state.queue[state.currentIndex];
+    const quoteLines = selectShareQuoteLines(lyrics.lines || [], lyrics.activeIndex || 0, 2);
+    const caption = buildSocialPublishCaption(activeSocialPreset, {
+      title: cur?.title || '星海脉动',
+      artist: cur?.artist || 'Aether Pulse',
+      quote: quoteLines.join(' / '),
+    });
+    try {
+      await navigator.clipboard.writeText(caption);
+      showToast('已复制带歌词金句与平台标签的发布文案，可直接粘贴发抖音/B站！');
+    } catch {
+      showToast('请授权剪贴板权限后重试');
+    }
   });
   $('btnStartVideoRec')?.addEventListener('click', () => {
     const dur = Number($('videoDurationSelect')?.value || 15);
