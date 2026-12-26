@@ -27,6 +27,7 @@ export const PARTICLE_PRESETS = [
   { id: 'lotus', index: 12, name: '星海莲台', en: 'CELESTIAL LOTUS' },
   { id: 'lorenz', index: 13, name: '混沌蝶影', en: 'LORENZ CHAOS' },
   { id: 'torusknot', index: 14, name: '莫比乌斯环', en: 'TORUS KNOT MOBIUS' },
+  { id: 'saturn', index: 15, name: '星环土星', en: 'CELESTIAL SATURN' },
 ];
 
 export const COLOR_THEMES = [
@@ -474,6 +475,39 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
     p.xz = rot2(t * 0.24) * p.xz;
     p.yz = rot2(0.36 + sin(t * 0.3) * 0.15) * p.yz;
     return p;
+  } else if (preset == 15) {
+    // 15: CELESTIAL DOUBLE-RING SATURN — Oblate banded core + Keplerian B/A rings with Cassini Division + 3 moonlets
+    if (layer < 0.32) {
+      float theta = ang + t * 0.26;
+      float cosPhi = clamp(elev * 2.0 - 1.0, -1.0, 1.0);
+      float sinPhi = sqrt(max(0.0, 1.0 - cosPhi * cosPhi));
+      float bandWave = 1.0 + sin(cosPhi * 18.0 + t * 0.9) * 0.025 + specVal * 0.14;
+      float rEq = (0.90 + uBass * 0.14) * bandWave;
+      vec3 p = vec3(rEq * sinPhi * cos(theta), rEq * 0.90 * cosPhi, rEq * sinPhi * sin(theta));
+      p.yz = rot2(0.466) * p.yz;
+      return p;
+    } else if (layer < 0.90) {
+      float slot = (layer - 0.32) / 0.58;
+      float isOuter = step(0.52, slot);
+      float lt = isOuter > 0.5 ? (slot - 0.52) / 0.48 : slot / 0.52;
+      float baseR = mix(1.24 + lt * 0.48, 1.92 + lt * 0.66, isOuter);
+      float omega = 0.55 / pow(baseR, 1.5);
+      float a = ang + t * omega;
+      float rr = baseR * (1.0 + uBass * 0.08 + specVal * 0.09);
+      float y = (elev - 0.5) * 0.045 + sin(a * 4.0 - t * 2.0) * 0.015 * uBeat;
+      vec3 p = vec3(cos(a) * rr, y, sin(a) * rr);
+      p.yz = rot2(0.466 + sin(t * 0.22) * 0.07) * p.yz;
+      p.xz = rot2(t * 0.08) * p.xz;
+      return p;
+    } else {
+      float mIdx = floor(fract(phase * 7.3) * 3.0);
+      float mR = 2.75 + mIdx * 0.35;
+      float mA = t * (0.42 - mIdx * 0.09) + mIdx * 2.1;
+      vec3 center = vec3(cos(mA) * mR, sin(mA * 2.0) * 0.12, sin(mA) * mR);
+      vec3 p = center + vec3(cos(ang), elev - 0.5, sin(ang)) * (0.09 + r0 * 0.08);
+      p.yz = rot2(0.466) * p.yz;
+      return p;
+    }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
     float heightCycle = fract(r0 - t * (0.065 + uMid * 0.06));

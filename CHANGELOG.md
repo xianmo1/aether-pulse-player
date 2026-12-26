@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.1] - 2026-12-27
+### 16th GPU Particle Universe: Celestial Double-Ring Saturn with Cassini Division (星环土星)
+- **Celestial Saturn Vertex Shader & Keplerian Ring Math (`public/js/saturn-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 16th WebGL2 GPU particle universe (`星环土星`, Hotkey `G` in Player & Formation `#12` in Website 2.0): an oblate banded gas-giant core tilted at Saturn's real `26.7°` axial obliquity, surrounded by Keplerian differential-speed inner B-ring & outer A-ring cleanly separated by the Cassini Division dark gap, plus 3 orbiting shepherd moonlets!
+- **Unit Tests**: Added `tests/saturn-math.test.mjs` verifying zero-particle Cassini Division integrity & oblate planetary geometry, and updated `tests/v2-ecosystem-e2e.test.mjs` for all 16 GPU universes & 12 website formations (**123 passing `node:test` tests across 48 suites**).
+
 ## [2.1.0] - 2026-12-27
 ### Milestone Release: 15th GPU Particle Universe — Braided 3D Torus Knot Mobius (莫比乌斯环), 121 Tests & V2.1 Docs Refresh
 - **15th GPU Particle Universe (`public/js/torusknot-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `莫比乌斯环` (`torusknot`, Hotkey `K` in Player & Formation `#11` in Website 2.0): parametric `(p=3, q=5)` braided 3D torus knot with a non-orientable half-twisted Mobius ribbon cross-section expanding in real time with bass & FFT harmonics, integrated into Stage Choreographer buildup pool and AETHER1 scene codes.
