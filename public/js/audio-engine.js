@@ -110,6 +110,7 @@ import { VOCAL_MODES, resolveVocalMode, computeCombinedMsGains } from './vocal-i
 import { TAPE_MODES, resolveTapeMode, computeSemitoneShiftFromRate } from './tape-fx.js';
 import { BASS_EXCITER_DEFAULTS, buildSubHarmonicCurve, buildMasteringSoftClipCurve } from './bass-exciter.js';
 import { BINAURAL_MODES, BinauralBeatEngine } from './binaural-beats.js';
+import { CROSSFEED_PRESETS, resolveCrossfeedPreset, computeCrossfeedMetrics } from './crossfeed-dsp.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -540,8 +541,10 @@ export class AudioEngine {
     this.tapeMode = 'normal';
     this.preservesPitch = true;
     this.bassExciterEnabled = false;
+    this.crossfeedMode = 'off';
     this.tapeWarmthFilter = null;
     this.bassExciterNodes = null;
+    this.crossfeedNodes = null;
     this.masterSoftClipper = null;
     this.spatialOrbitTime = 0;
     this.irCache = new Map();
@@ -741,6 +744,21 @@ export class AudioEngine {
       this.masterSoftClipper.curve = buildMasteringSoftClipCurve(1.15, 1025);
       this.masterSoftClipper.oversample = '2x';
 
+      // v2.1.6: Audiophile BS2B Headphone Crossfeed (direct L/R + head-shadow lowpass + sub-ms ITD delay cross-feed)
+      const cfSplit = this.ctx.createChannelSplitter(2);
+      const cfMerge = this.ctx.createChannelMerger(2);
+      const cfDirectL = this.ctx.createGain();
+      const cfDirectR = this.ctx.createGain();
+      const cfLpL = this.ctx.createBiquadFilter();
+      const cfLpR = this.ctx.createBiquadFilter();
+      cfLpL.type = 'lowpass';
+      cfLpR.type = 'lowpass';
+      const cfDelayL = this.ctx.createDelay(0.01);
+      const cfDelayR = this.ctx.createDelay(0.01);
+      const cfCrossL = this.ctx.createGain();
+      const cfCrossR = this.ctx.createGain();
+      this.crossfeedNodes = { cfDirectL, cfDirectR, cfLpL, cfLpR, cfDelayL, cfDelayR, cfCrossL, cfCrossR };
+
       this.bassExciterNodes = { excLp, excShaper, excHp, excWetGain };
 
       this.fadeGain.connect(this.tapeWarmthFilter);
@@ -751,7 +769,22 @@ export class AudioEngine {
       excHp.connect(excWetGain);
       excWetGain.connect(this.masterSoftClipper);
 
-      this.masterSoftClipper.connect(this.masterGain);
+      this.masterSoftClipper.connect(cfSplit);
+      cfSplit.connect(cfDirectL, 0);
+      cfSplit.connect(cfDirectR, 1);
+      cfDirectL.connect(cfMerge, 0, 0);
+      cfDirectR.connect(cfMerge, 0, 1);
+      cfSplit.connect(cfLpL, 0);
+      cfLpL.connect(cfDelayL);
+      cfDelayL.connect(cfCrossL);
+      cfCrossL.connect(cfMerge, 0, 1);
+      cfSplit.connect(cfLpR, 1);
+      cfLpR.connect(cfDelayR);
+      cfDelayR.connect(cfCrossR);
+      cfCrossR.connect(cfMerge, 0, 0);
+
+      this.applyCrossfeedParams();
+      cfMerge.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.ambientMixer.attach(this.ctx, this.masterGain);
@@ -811,6 +844,28 @@ export class AudioEngine {
       );
     }
     return this.bassExciterEnabled;
+  }
+
+  applyCrossfeedParams() {
+    if (!this.crossfeedNodes || !this.ctx) return;
+    const m = computeCrossfeedMetrics(this.crossfeedMode);
+    const now = this.ctx.currentTime || 0;
+    const { cfDirectL, cfDirectR, cfLpL, cfLpR, cfDelayL, cfDelayR, cfCrossL, cfCrossR } = this.crossfeedNodes;
+    cfDirectL.gain.setTargetAtTime(m.directGain, now, 0.03);
+    cfDirectR.gain.setTargetAtTime(m.directGain, now, 0.03);
+    cfLpL.frequency.setTargetAtTime(m.cutoffHz, now, 0.03);
+    cfLpR.frequency.setTargetAtTime(m.cutoffHz, now, 0.03);
+    cfDelayL.delayTime.setTargetAtTime(m.delaySec, now, 0.03);
+    cfDelayR.delayTime.setTargetAtTime(m.delaySec, now, 0.03);
+    cfCrossL.gain.setTargetAtTime(m.crossGain, now, 0.03);
+    cfCrossR.gain.setTargetAtTime(m.crossGain, now, 0.03);
+  }
+
+  setCrossfeedMode(modeId = 'off') {
+    const p = resolveCrossfeedPreset(modeId);
+    this.crossfeedMode = p.id;
+    this.applyCrossfeedParams();
+    return p;
   }
 
   applySpatialParams() {

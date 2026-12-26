@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.1.5',
+    version: 'v2.1.6',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '发烧级耳机自然串音「BS2B 护耳声场」（轻柔护耳 / 近场监听 / 温暖黑胶）',
+    highlights: [
+      '音频链路新增真实声学头影低通滤波（520–700Hz）+ 亚毫秒双耳声程延时（260–350μs）立体声串音矩阵，显著缓解久戴耳机听觉疲劳并还原桌面近场音箱自然结像',
+      '新增 crossfeed-dsp.test.mjs 声学延时与能量防削波单元测试，全项目自动化测试突破 135 项（54 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.1.5',
+    date: '2026-12-27',
     title: '第 18 种星云宇宙「星沙漏斗」：双曲面晶莹沙漏 + 倾泻流光沙柱与底鼓星尘锥堆',
     highlights: [
       '89,000+ GPU 粒子聚成上下对称双曲面玻璃沙漏、中央持续向下倾泻的星光沙柱与随鼓点起伏的锥形星沙堆（播放器快捷键 H / 官网巡游条「星沙漏斗」）',

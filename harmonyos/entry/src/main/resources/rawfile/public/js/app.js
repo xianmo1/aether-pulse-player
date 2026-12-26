@@ -4218,6 +4218,17 @@ function bindEvents() {
     showToast(spec.mode === 'off' ? '已关闭双耳脑波节拍' : `双耳脑波已开启：${meta.desc}（L ${spec.leftHz}Hz / R ${spec.rightHz}Hz）`);
   });
 
+  $('crossfeedModePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-crossfeed]');
+    if (!btn) return;
+    const p = audio.setCrossfeedMode(btn.dataset.crossfeed);
+    document.querySelectorAll('#crossfeedModePills [data-crossfeed]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.crossfeed === p.id);
+    });
+    savePreferencesPatch({ crossfeedMode: p.id });
+    showToast(p.id === 'off' ? '已关闭耳机自然串音' : `耳机 BS2B 串音：${p.desc}`);
+  });
+
   const breathingCoach = new BreathingCoachController();
   const audioMeter = new AudioTelemetryMeter();
   $('breathingModePills')?.addEventListener('click', (e) => {

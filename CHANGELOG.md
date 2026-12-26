@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.6] - 2026-12-27
+### Audiophile Bauer/BS2B Headphone Crossfeed Spatial Naturalizer
+- **Headphone Crossfeed DSP (`public/js/crossfeed-dsp.js` + `audio-engine.js` + `app.js`, `#crossfeedModePills`)**: Implemented genuine acoustic head-shadow lowpass (`520–700 Hz`) + sub-millisecond interaural time-delay (`260–350 μs`) stereo crossfeed with 3 curated presets (`轻柔护耳` / `近场监听` / `温暖黑胶`) to eliminate "inside-the-head" headphone fatigue and reproduce natural speaker imaging without clipping.
+- **Unit Tests**: Added `tests/crossfeed-dsp.test.mjs` verifying unity bypass, realistic acoustic head-shadow cutoff & ITD delay bounds, and energy-normalized clipping safety (**135 passing `node:test` tests across 54 suites**).
+
 ## [2.1.5] - 2026-12-27
 ### 18th GPU Particle Universe: Celestial Starlight Hourglass (星沙漏斗)
 - **Starlight Hourglass Vertex Shader & Hyperboloid Math (`public/js/hourglass-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 18th WebGL2 GPU particle universe (`星沙漏斗`, Hotkey `H` in Player & Formation `#14` in Website 2.0): symmetric pinched crystal hyperboloid glass bulbs, a continuously falling central starlight sand column pouring through the waist, and a rising conical stardust pile splashing on kick beats!
