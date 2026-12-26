@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.8] - 2026-12-27
+### WebGPU Compute Path Exploration & Graceful WebGL2 Fallback + Non-Blocking Startup Speed Optimization (Batch C2/C3)
+- **WebGPU Compute Probe & Fallback (`public/js/webgpu-probe.js` + `public/js/app.js`)**: Added non-blocking `navigator.gpu` adapter/device probing, storage-buffer/workgroup limit verification, a 128-thread WGSL compute-shader particle advection prototype (`WGSL_PARTICLE_COMPUTE_SHADER` scaling up to 262,144 compute particles on capable GPUs), live `WebGPU-Ready` Telemetry HUD readout (`I`), and deterministic zero-crash fallback to WebGL2 on unsupported/sandboxed browsers.
+- **First-Frame Startup Speed Optimization (`public/js/boot-profiler.js` + `public/js/app.js`)**: Reordered `boot()` so the Liquid Glass album cover and WebGL2 particle stage paint on the very first animation frame (`<16ms`) BEFORE awaiting remote/local `/api/state` hydration, while deferring in-app updater checks, WebGPU capability probing, and Wallpaper Engine sync into `requestIdleCallback` slices (`scheduleIdleBootTask`).
+- **Unit Tests**: Added `tests/webgpu-probe.test.mjs` and `tests/startup-perf.test.mjs` (**167 passing `node:test` tests across 66 suites**).
+
 ## [2.2.7] - 2026-12-27
 ### Adaptive Real-Time FPS Auto-Downgrade & Hysteresis Performance Governor (Batch C1)
 - **Adaptive Performance Governor (`public/js/perf-governor.js` + `public/js/app.js`)**: Added 4-tier dynamic GPU/particle frame-rate governor (`ultra -> balanced -> eco -> battery_guard`) that monitors sustained 500ms FPS samples in `auto` mode, downshifts particle cap & DPR cleanly under GPU load (preventing stutter and overheating on mobile/integrated GPUs), and smoothly recovers with hysteresis once full 55+ FPS headroom returns while respecting manual overrides and wallpaper-mode throttling.

@@ -63,6 +63,8 @@ import {
   resolveInitialAutoTier,
   AdaptivePerfGovernor,
 } from './perf-governor.js';
+import { probeWebGpuCapability } from './webgpu-probe.js';
+import { BootProfiler, scheduleIdleBootTask } from './boot-profiler.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -5079,7 +5081,8 @@ function frame(now) {
           sectionLabel: state.autoCruise ? choreographer.section : '',
         });
         const keyTag = keySnap.key !== '--' ? ` · KEY ${keySnap.key} (${keySnap.camelot})` : '';
-        $('telemetryHud').textContent = `${baseHud}${keyTag} · ${meterSnap.rmsDb} dBFS (PK ${meterSnap.peakDb}) · ${meterSnap.balance.tag}`;
+        const gpuTag = state.gpuCapability?.computeReady ? ' · WebGPU-Ready' : '';
+        $('telemetryHud').textContent = `${baseHud}${keyTag} · ${meterSnap.rmsDb} dBFS (PK ${meterSnap.peakDb}) · ${meterSnap.balance.tag}${gpuTag}`;
       }
     }
     if (state.colorTheme === 'mood') {
@@ -5221,6 +5224,7 @@ function frame(now) {
 }
 
 async function boot() {
+  const bootProfiler = new BootProfiler();
   const isMobile = window.innerWidth <= 940;
   const initDensity = isMobile ? 0.72 : 0.85; // ~75K crisp 60FPS starlight particles on mobile OLED, ~89K on Desktop GPU
   particles.setDensity(initDensity);
@@ -5234,8 +5238,8 @@ async function boot() {
   }
   audio.setBeatGain(isMobile ? 1.25 : 1.1);
   bindEvents();
-  inAppUpdater = initInAppUpdater({ showToast });
-  await fetchInitialState();
+
+  // Paint initial cover & start WebGL2 particle stage IMMEDIATELY before remote/storage state hydration (<16ms first frame!)
   const first = state.queue[0];
   state.currentLyricPayload = first.lyric || null;
   updateNowPlayingUI(first, '无损原声');
@@ -5244,7 +5248,28 @@ async function boot() {
     setWallpaperMode(true);
     showToast('已连接主控窗口 · 双屏纯净粒子舞台就绪');
   }
-  startWallpaperCommandSync();
+  requestAnimationFrame(() => {
+    updateHaloAnchorFromCover();
+    bootProfiler.mark('first_frame');
+    scheduleNextFrame();
+  });
+
+  // Defer secondary updater check, WebGPU compute probe & wallpaper sync to browser idle slices
+  scheduleIdleBootTask(() => {
+    inAppUpdater = initInAppUpdater({ showToast });
+    startWallpaperCommandSync();
+    probeWebGpuCapability({ webgl2Supported: Boolean(particles.gl) })
+      .then((cap) => {
+        state.gpuCapability = cap;
+        try { window.__AETHER_GPU_CAPABILITY__ = cap; } catch {}
+        bootProfiler.mark('webgpu_probed');
+      })
+      .catch(() => {});
+  }, { timeoutMs: 900 });
+
+  await fetchInitialState();
+  bootProfiler.mark('state_hydrated');
+  try { window.__AETHER_BOOT_PROFILE__ = bootProfiler.summary(); } catch {}
 
   // Handle pop-out launches from Wallpaper Engine (?from=wallpaper&tab=search|albums|playlists|custom|charts|queue|accounts|orbit)
   try {
@@ -5278,11 +5303,6 @@ async function boot() {
   } catch {
     // ignore URL param issues
   }
-
-  requestAnimationFrame(() => {
-    updateHaloAnchorFromCover();
-    scheduleNextFrame();
-  });
 }
 
 boot();

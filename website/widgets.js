@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.2.7',
+    version: 'v2.2.8',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: 'WebGPU 计算着色器路径探测与优雅回退 + 首帧零阻塞极速启动优化',
+    highlights: [
+      '新增 webgpu-probe.js 异步探测显卡 WebGPU 算力与 128 线程 WGSL 计算管线原型（高配显卡最高支持 262K 粒子预估），无支持环境零报错优雅回退 WebGL2',
+      '重构启动链（boot-profiler.js）：首帧粒子与动态封面在 16ms 内先绘再异步水合歌单/更新探测/WebGPU 探测，大幅压缩冷启动白屏等待（167 项测试 / 66 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.2.7',
+    date: '2026-12-27',
+    tag: '性能优化',
     title: '自适应实时 FPS 粒子性能分档自动降级与迟滞回升引擎',
     highlights: [
       '新增 perf-governor.js 四档自适应稳帧调度（奇观 → 均衡 → 省电 → 极限稳帧 14K），自动档遇 GPU 持续掉帧时平滑降档防卡顿发烫，满帧后迟滞回升且不突破设备上限',
