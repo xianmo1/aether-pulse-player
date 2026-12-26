@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.4.0] - 2026-12-27
+### Growth Milestone: Animated SVG Hero Banner, Shields Badges, English Onboarding & Full Batch D Completion
+- **Animated README Hero Banner & Badges (`docs/hero-banner.svg` + `README.md`)**: Crafted a zero-external-dependency animated SVG hero banner (orbiting Liquid Glass nebula rings, pulsing stardust, live animated audio spectrum bars), added Shields.io release/tests/platforms/universes/license badges, embedded the 9:16 export preview GIF, added a collapsible English Overview for international GitHub users, and linked the interactive `share.html` landing page.
+- **V2.4 Open Graph Card (`scripts/generate-og-card.mjs` + `website/assets/og-card.png`)**: Regenerated `1200×630` `V2.4` OG share image.
+- **Unit Tests**: Added `tests/readme-growth.test.mjs` verifying self-contained SVG animations, zero external SVG dependencies, and README growth assets (**183 passing `node:test` tests across 72 suites**).
+
 ## [2.3.3] - 2026-12-27
 ### One-Click Douyin / Bilibili / Xiaohongshu / Moments Lyric Video Export Presets (Batch D3)
 - **Social Platform Video Export Presets (`public/js/export-presets.js` + `public/index.html` + `public/js/app.js`)**: Added 1-click creator presets in Visual Studio (`🎵 抖音 9:16 1080×1920 15s` / `📺 B站 16:9 1920×1080 30s` / `📕 小红书 9:16 20s 黑胶` / `💬 朋友圈 1:1 720p`) with platform UI safe-zone metrics, strict `<50 MB` bitrate budgets, clean cross-OS filenames, and 1-click ready-to-paste viral publish captions & hashtags (`#btnCopyPublishCaption`).

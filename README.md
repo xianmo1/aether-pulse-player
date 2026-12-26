@@ -1,8 +1,21 @@
+<p align="center">
+  <img src="docs/hero-banner.svg" alt="Aether Pulse — Liquid Glass 89K+ WebGL2 Particle Music Player" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/xianmo1/aether-pulse-player/releases/latest"><img src="https://img.shields.io/github/v/release/xianmo1/aether-pulse-player?style=for-the-badge&color=52dbff&label=Release" alt="Latest Release" /></a>
+  <a href="https://xianmo1.github.io/aether-pulse-player/"><img src="https://img.shields.io/badge/Website_2.0-Live_Playable_Stage-9473ff?style=for-the-badge" alt="Live Website" /></a>
+  <img src="https://img.shields.io/badge/Tests-183_Passing-42f5c5?style=for-the-badge" alt="183 Automated Tests" />
+  <img src="https://img.shields.io/badge/GPU_Universes-20_WebGL2_%2F_WebGPU_Probe-f28fe0?style=for-the-badge" alt="20 GPU Universes" />
+  <img src="https://img.shields.io/badge/Platforms-Win_%7C_macOS_%7C_Linux_%7C_Android_%7C_iOS_%7C_HarmonyOS-3b82f6?style=for-the-badge" alt="6 Platforms" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ffffff?style=for-the-badge" alt="MIT License" /></a>
+</p>
+
 # AETHER PULSE（星云律动）
 
-> **Apple 风格液态玻璃（Liquid Glass） · 3D 实时星芒粒子舞台 · 9:16 歌词短视频导出 · 一键全屏壁纸模式 · 多平台聚合音乐播放器**
+> **Apple 风格液态玻璃（Liquid Glass） · 20 大 3D 实时星芒粒子宇宙 · 抖音/B站一键歌词短视频导出 · 二维码互动分享卡片 · 中英双语全平台开源音乐播放器**
 >
-> **产品官网（在线视觉预览 & 全平台加速下载）**：https://xianmo1.github.io/aether-pulse-player/
+> **产品官网（在线 89K+ 实时试玩舞台 & 国内加速下载）**：https://xianmo1.github.io/aether-pulse-player/ · **互动分享卡片预览**：https://xianmo1.github.io/aether-pulse-player/share.html
 
 <table>
   <tr>
@@ -12,14 +25,21 @@
     <td width="28%" valign="top" align="center">
       <img src="docs/preview-lyric-video.gif" alt="Aether Pulse 9:16 Lyric Video Export Preview" width="100%" />
       <br />
-      <sub><b>v1.7.0 新增：9:16 歌词短视频实时导出</b></sub>
+      <sub><b>一键发抖音 / B站：9:16 & 16:9 歌词短视频实时导出</b></sub>
     </td>
   </tr>
 </table>
 
+<details>
+<summary><b>🌍 English Overview — Click to expand</b></summary>
+
+**Aether Pulse** is a free, open-source cross-platform music player combining **Apple Liquid Glass aesthetics**, **89,000+ GPU WebGL2 particles across 20 interactive 3D universes** (with async WebGPU compute probing & 4-tier adaptive FPS auto-downgrade), **3D spatial floating lyrics** (LRC/YRC/QRC/KRC word-by-word), **audiophile Web Audio DSP** (5-band EQ, Harman AutoEQ, ReplayGain peak-protected normalization, BS2B headphone crossfeed, 3D/8D spatial hall, binaural brainwave beats, karaoke vocal isolator, Slowed+Reverb/Nightcore), **one-click Douyin/Bilibili lyric video export**, **scannable QR share cards**, and **zero-dependency ECDSA P-256 TLS encrypted LAN sync**. Ships natively for **Windows, macOS, Linux, Android/HarmonyOS, iOS, and HarmonyOS NEXT**, with instant **`EN / 中文` UI switching**.
+
+</details>
+
 ---
 
-## 核心特性（v2.3.0）
+## 核心特性（v2.4.0）
 
 ### 1. 视觉产品化、20 宇宙 WebGL2/WebGPU 探测与极致工程质量（v1.7.0 – v2.3.0 核心亮点）
 - **20 种 GPU 粒子星云宇宙 + 自适应稳帧调度 + WebGPU 路径探测（v2.2.0 – v2.3.0）**：在 8 大经典星云基础上，完整集齐 **封面 3D RGB 点阵（`9`）**、**64×32 滚动频谱 3D 声波地形（`0`）**、**4D 量子魔方超立方体（`Q`）**、**发光深海星母（`J`）**、**三层底鼓绽放星海莲台（`L`）**、**GPU 洛伦兹混沌蝶影（`X`）**、**(3,5) 编织三维莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**双曲面星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**；配套四档实时 FPS 自适应自动降档与迟滞回升（`perf-governor.js`）、异步 WebGPU 计算着色器探测与零报错 WebGL2 回退（`webgpu-probe.js`）以及 `<16ms` 首帧非阻塞极速启动（`boot-profiler.js`）。

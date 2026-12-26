@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Aether Pulse — Apple Liquid Glass 89K+ WebGL2 Particle Music Player">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050816" />
+      <stop offset="50%" stop-color="#0d1532" />
+      <stop offset="100%" stop-color="#060a19" />
+    </linearGradient>
+    <radialGradient id="auraA" cx="24%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#52dbff" stop-opacity="0.46" />
+      <stop offset="100%" stop-color="#52dbff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="auraB" cx="78%" cy="68%" r="52%">
+      <stop offset="0%" stop-color="#a673ff" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#a673ff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7be8ff" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#f29bf0" />
+    </linearGradient>
+    <linearGradient id="glassCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#7cb8ff" stop-opacity="0.05" />
+    </linearGradient>
+    <linearGradient id="eqGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#52dbff" />
+      <stop offset="55%" stop-color="#9473ff" />
+      <stop offset="100%" stop-color="#f28fe0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="320" rx="28" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="28" fill="url(#auraA)" />
+  <rect width="1200" height="320" rx="28" fill="url(#auraB)" />
+
+  <!-- Orbiting Nebula Rings -->
+  <g transform="translate(955,162)" fill="none">
+    <ellipse rx="148" ry="52" stroke="#52dbff" stroke-opacity="0.42" stroke-width="1.8" transform="rotate(-18)">
+      <animateTransform attributeName="transform" type="rotate" from="-18" to="342" dur="26s" repeatCount="indefinite" />
+    </ellipse>
+    <ellipse rx="116" ry="40" stroke="#f28fe0" stroke-opacity="0.48" stroke-width="1.6" transform="rotate(24)">
+      <animateTransform attributeName="transform" type="rotate" from="24" to="-336" dur="20s" repeatCount="indefinite" />
+    </ellipse>
+    <ellipse rx="78" ry="78" stroke="#9473ff" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="6 8">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="34s" repeatCount="indefinite" />
+    </ellipse>
+    <circle r="30" fill="#52dbff" fill-opacity="0.22">
+      <animate attributeName="r" values="26;34;26" dur="2.6s" repeatCount="indefinite" />
+    </circle>
+    <circle r="13" fill="#ffffff" fill-opacity="0.92" />
+  </g>
+
+  <!-- Floating Stardust Particles -->
+  <g fill="#e6f5ff">
+    <circle cx="110" cy="54" r="2.1" opacity="0.7"><animate attributeName="opacity" values="0.25;0.95;0.25" dur="3.1s" repeatCount="indefinite" /></circle>
+    <circle cx="240" cy="272" r="1.8" opacity="0.6"><animate attributeName="opacity" values="0.9;0.2;0.9" dur="2.7s" repeatCount="indefinite" /></circle>
+    <circle cx="490" cy="42" r="2.4" opacity="0.8"><animate attributeName="opacity" values="0.3;1;0.3" dur="3.6s" repeatCount="indefinite" /></circle>
+    <circle cx="710" cy="282" r="2.0" opacity="0.7"><animate attributeName="opacity" values="0.8;0.2;0.8" dur="2.9s" repeatCount="indefinite" /></circle>
+    <circle cx="830" cy="64" r="1.7" opacity="0.75"><animate attributeName="opacity" values="0.2;0.9;0.2" dur="2.4s" repeatCount="indefinite" /></circle>
+    <circle cx="1120" cy="78" r="2.3" opacity="0.75"><animate attributeName="opacity" values="0.95;0.3;0.95" dur="3.3s" repeatCount="indefinite" /></circle>
+    <circle cx="1080" cy="264" r="1.9" opacity="0.65"><animate attributeName="opacity" values="0.3;0.9;0.3" dur="2.8s" repeatCount="indefinite" /></circle>
+  </g>
+
+  <!-- Liquid Glass Framing Card -->
+  <rect x="44" y="36" width="748" height="248" rx="26" fill="url(#glassCard)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.4" />
+
+  <!-- Top Live Pill -->
+  <rect x="74" y="64" width="330" height="30" rx="15" fill="#52dbff" fill-opacity="0.14" stroke="#52dbff" stroke-opacity="0.42" />
+  <circle cx="94" cy="79" r="4.5" fill="#42f5c5">
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite" />
+  </circle>
+  <text x="108" y="84" fill="#c8f2ff" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC',sans-serif" font-size="13" font-weight="600" letter-spacing="0.06em">V2.4 · 20 GPU UNIVERSES · 6 PLATFORMS</text>
+
+  <!-- Main Title -->
+  <text x="74" y="152" fill="url(#titleGrad)" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC',sans-serif" font-size="54" font-weight="800" letter-spacing="0.04em">AETHER PULSE</text>
+  <text x="74" y="190" fill="#d9e8ff" fill-opacity="0.90" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC',sans-serif" font-size="20" font-weight="600">星云律动 · Apple 液态玻璃 89K+ 粒子与 3D 浮动歌词全平台音乐播放器</text>
+  <text x="74" y="220" fill="#9fb9e8" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif" font-size="14.5">Liquid Glass · WebGL2 / WebGPU Probe · 9:16 Douyin/Bilibili Export · Encrypted LAN TLS · EN/中文</text>
+
+  <!-- Animated Audio Spectrum Bars -->
+  <g transform="translate(74,236)" fill="url(#eqGrad)">
+    <rect x="0" y="12" width="7" height="18" rx="3.5"><animate attributeName="height" values="10;28;12" dur="0.9s" repeatCount="indefinite" /><animate attributeName="y" values="20;2;18" dur="0.9s" repeatCount="indefinite" /></rect>
+    <rect x="14" y="6" width="7" height="24" rx="3.5"><animate attributeName="height" values="26;10;26" dur="0.75s" repeatCount="indefinite" /><animate attributeName="y" values="4;20;4" dur="0.75s" repeatCount="indefinite" /></rect>
+    <rect x="28" y="2" width="7" height="28" rx="3.5"><animate attributeName="height" values="14;30;14" dur="0.82s" repeatCount="indefinite" /><animate attributeName="y" values="16;0;16" dur="0.82s" repeatCount="indefinite" /></rect>
+    <rect x="42" y="10" width="7" height="20" rx="3.5"><animate attributeName="height" values="28;8;24" dur="0.68s" repeatCount="indefinite" /><animate attributeName="y" values="2;22;6" dur="0.68s" repeatCount="indefinite" /></rect>
+    <rect x="56" y="4" width="7" height="26" rx="3.5"><animate attributeName="height" values="12;26;12" dur="0.95s" repeatCount="indefinite" /><animate attributeName="y" values="18;4;18" dur="0.95s" repeatCount="indefinite" /></rect>
+    <rect x="70" y="8" width="7" height="22" rx="3.5"><animate attributeName="height" values="22;12;28" dur="0.78s" repeatCount="indefinite" /><animate attributeName="y" values="8;18;2" dur="0.78s" repeatCount="indefinite" /></rect>
+    <rect x="84" y="14" width="7" height="16" rx="3.5"><animate attributeName="height" values="8;24;10" dur="0.88s" repeatCount="indefinite" /><animate attributeName="y" values="22;6;20" dur="0.88s" repeatCount="indefinite" /></rect>
+    <text x="108" y="22" fill="#8be8ff" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13" font-weight="600">Windows · macOS · Linux · Android · iOS · HarmonyOS NEXT</text>
+  </g>
+</svg>

@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.3.3',
+    version: 'v2.4.0',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '2.4 全球增长里程碑 · README 动效矢量头图与徽章 + 英文导览 + 抖音B站预设 + 二维码落地页',
+    highlights: [
+      '圆满交付 D 批次增长全家桶：新增零外链 SMIL 动效矢量头图 docs/hero-banner.svg、全套 Shields 徽章与中英双语 README 导览，焕新 V2.4 OG 社交分享头图',
+      '集齐中英双语界面、分享卡片互动落地页 share.html 与抖音/B站一键导出预设，全站突破 183 项自动化测试（72 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.3.3',
+    date: '2026-12-27',
+    tag: '创作者预设',
     title: '歌词视频一键发抖音 / B站 / 小红书 / 朋友圈导出预设与爆款文案复制',
     highlights: [
       '创作工坊新增一键平台预设（抖音 9:16 1080P / B站 16:9 30s 宽银幕 / 小红书黑胶 / 朋友圈 1:1），自动配置分辨率、模板、安全区与 <50MB 码率预算',
