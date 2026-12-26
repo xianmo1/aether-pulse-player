@@ -100,6 +100,7 @@ import {
   approveLanSyncImport,
   rejectLanSyncImport,
   isValidLanSyncTargetUrl,
+  lanSyncRequest,
 } from './lan-sync.mjs';
 import {
   getOfflineCacheSummary,
@@ -770,7 +771,9 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       if (isMultiUserMode()) {
         return sendJson(res, 403, { error: '云端多用户模式请直接使用 JSON 备份导出/导入' });
       }
+      const body = await readJsonBody(req).catch(() => ({}));
       const info = await startLanSyncSession({
+        tls: Boolean(body?.tls),
         getExportData: () => exportSafeBackup(sessionId),
         applyImportData: (payload) => importSafeBackup(payload, sessionId),
       });
@@ -928,11 +931,13 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       if (!isValidLanSyncTargetUrl(targetUrl)) {
         return sendJson(res, 400, { error: '同步链接格式无效，仅允许局域网设备的 /sync/<令牌> 地址' });
       }
-      const resp = await fetch(`${targetUrl}?format=json`, {
+      const resp = await lanSyncRequest(`${targetUrl}${targetUrl.includes('?') ? '&' : '?'}format=json`, {
+        method: 'GET',
         headers: { Accept: 'application/json', 'X-Aether-Sync': '1' },
+        expectedFingerprint: String(body?.tlsFingerprint || '').trim(),
       });
       if (!resp.ok) return sendJson(res, 502, { error: `连接对方失败 (HTTP ${resp.status})，请确认双方在同一 Wi-Fi 且二维码未过期` });
-      const payload = await resp.json();
+      const payload = resp.json();
       const summary = importSafeBackup(payload, sessionId);
       const fresh = loadStore(sessionId);
       return sendJson(res, 200, { ...summary, state: safeStateView(fresh, stateMeta) });
@@ -945,12 +950,15 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
         return sendJson(res, 400, { error: '同步链接格式无效，仅允许局域网设备的 /sync/<令牌> 地址' });
       }
       const myData = exportSafeBackup(sessionId);
-      const resp = await fetch(targetUrl, {
+      const resp = await lanSyncRequest(targetUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Aether-Sync': '1' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Aether-Sync': '1' },
         body: JSON.stringify(myData),
+        expectedFingerprint: String(body?.tlsFingerprint || '').trim(),
+        timeoutMs: 65000,
       });
-      const result = await resp.json().catch(() => ({}));
+      let result = {};
+      try { result = resp.json(); } catch {}
       if (!resp.ok) return sendJson(res, 502, { error: result.error || `推送失败 (HTTP ${resp.status})` });
       return sendJson(res, 200, { ok: true, remoteSummary: result });
     }

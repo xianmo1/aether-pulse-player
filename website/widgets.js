@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.2.8',
+    version: 'v2.3.0',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '2.3 性能与质量里程碑 · 零依赖局域网同步 TLS 加密 + 11 大解析器 Fuzz 护城河（172 项测试）',
+    highlights: [
+      '新增 server/lan-tls.mjs 纯 Node ECDSA P-256 自签 X.509 v3 证书引擎与 SHA-256 指纹防中间人校验，支持局域网扫码双向同步端到端 HTTPS 加密传输',
+      '新增 parser-fuzz.test.mjs 覆盖歌词/歌单/场景码/ReplayGain/网关/脱敏等 11 大解析器千次对抗 Fuzz 测试，全站突破 172 项自动化测试（68 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.2.8',
+    date: '2026-12-27',
+    tag: 'WebGPU/极速启动',
     title: 'WebGPU 计算着色器路径探测与优雅回退 + 首帧零阻塞极速启动优化',
     highlights: [
       '新增 webgpu-probe.js 异步探测显卡 WebGPU 算力与 128 线程 WGSL 计算管线原型（高配显卡最高支持 262K 粒子预估），无支持环境零报错优雅回退 WebGL2',

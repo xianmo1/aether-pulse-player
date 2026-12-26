@@ -3480,9 +3480,10 @@ function bindEvents() {
   $('btnDedupeQueue')?.addEventListener('click', () => {
     const curTrack = state.queue[state.currentIndex];
     const exactRes = dedupeQueue(state.queue, state.currentIndex);
-    const merged = mergeCrossPlatformTracks(exactRes.queue);
-    const totalRemoved = exactRes.removedCount + merged.mergedCount;
-    state.queue = merged.tracks;
+    const mergedList = mergeCrossPlatformTracks(exactRes.queue);
+    const fuzzyMerged = Math.max(0, exactRes.queue.length - mergedList.length);
+    const totalRemoved = exactRes.removedCount + fuzzyMerged;
+    state.queue = mergedList;
     if (curTrack) {
       const nextIdx = state.queue.findIndex(
         (t) =>
@@ -3495,7 +3496,7 @@ function bindEvents() {
     renderQueueList();
     showToast(
       totalRemoved > 0
-        ? `已跨平台去重移除 ${totalRemoved} 首重复曲目（附带 ${merged.mergedCount} 个备选镜像源）`
+        ? `已跨平台去重移除 ${totalRemoved} 首重复曲目（附带 ${fuzzyMerged} 个备选镜像源）`
         : '播放队列中暂无重复曲目'
     );
   });

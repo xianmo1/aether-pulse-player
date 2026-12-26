@@ -6,7 +6,12 @@
 //   4. Explicit desktop user confirmation required before any POST import merge (shows source IP + counts)
 import crypto from 'node:crypto';
 import http from 'node:http';
+import https from 'node:https';
 import os from 'node:os';
+import {
+  generateEphemeralLanTlsCert,
+  normalizeFingerprint,
+} from './lan-tls.mjs';
 
 const MAX_SYNC_BODY_BYTES = 5 * 1024 * 1024;
 const MAX_CONSECUTIVE_403 = 10;
@@ -29,13 +34,74 @@ export function isPrivateLanIpv4(ip = '') {
 export function isValidLanSyncTargetUrl(rawUrl = '') {
   try {
     const u = new URL(String(rawUrl || '').trim());
-    if (u.protocol !== 'http:') return false;
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
     if (!isPrivateLanIpv4(u.hostname)) return false;
     if (!/^\/sync\/[a-f0-9]{32}$/i.test(u.pathname)) return false;
     return true;
   } catch {
     return false;
   }
+}
+
+export async function lanSyncRequest(targetUrl, {
+  method = 'GET',
+  headers = {},
+  body = null,
+  expectedFingerprint = '',
+  timeoutMs = 15000,
+} = {}) {
+  const u = new URL(targetUrl);
+  const isHttps = u.protocol === 'https:';
+  const expectedFp = normalizeFingerprint(expectedFingerprint || u.searchParams.get('fp') || '');
+  const transport = isHttps ? https : http;
+
+  return new Promise((resolve, reject) => {
+    const req = transport.request(
+      u,
+      {
+        method,
+        headers,
+        timeout: timeoutMs,
+        ...(isHttps
+          ? {
+              // Ephemeral self-signed LAN certificate verified explicitly via SHA-256 fingerprint pinning when provided
+              rejectUnauthorized: false,
+            }
+          : {}),
+      },
+      (res) => {
+        if (isHttps && expectedFp) {
+          const peer = res.socket?.getPeerCertificate?.(true);
+          const actualFp = normalizeFingerprint(peer?.fingerprint256 || '');
+          if (actualFp.length !== 64 || !crypto.timingSafeEqual(Buffer.from(actualFp, 'hex'), Buffer.from(expectedFp, 'hex'))) {
+            res.resume();
+            return reject(new Error('LAN TLS certificate SHA-256 fingerprint mismatch (possible MITM)'));
+          }
+        }
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          resolve({
+            ok: res.statusCode >= 200 && res.statusCode < 300,
+            status: res.statusCode || 0,
+            text,
+            json() {
+              return JSON.parse(text || '{}');
+            },
+          });
+        });
+      }
+    );
+    req.on('timeout', () => {
+      req.destroy(new Error('LAN sync request timeout'));
+    });
+    req.on('error', reject);
+    if (body !== null && body !== undefined) {
+      req.write(typeof body === 'string' ? body : JSON.stringify(body));
+    }
+    req.end();
+  });
 }
 
 export function normalizeRemoteIp(req) {
@@ -171,6 +237,8 @@ export function getLanSyncStatus() {
     ip: activeSession.ip,
     ips: activeSession.ips,
     port: activeSession.port,
+    tls: Boolean(activeSession.tls),
+    tlsFingerprint: activeSession.tlsFingerprint || '',
     syncUrl: activeSession.syncUrl,
     expiresAt: activeSession.expiresAt,
     remainingMs,
@@ -210,6 +278,7 @@ export async function startLanSyncSession({
   confirmImport = null,
   ttlMs = 5 * 60 * 1000,
   confirmTimeoutMs = CONFIRM_TIMEOUT_MS,
+  tls = false,
 } = {}) {
   await stopLanSyncSession();
 
@@ -220,8 +289,10 @@ export async function startLanSyncSession({
   const primaryIp = ips[0] || '127.0.0.1';
   const failedAttemptsByIp = new Map();
   const bannedIps = new Set();
+  const tlsBundle = tls ? generateEphemeralLanTlsCert({ ips: [primaryIp, ...ips] }) : null;
+  const scheme = tlsBundle ? 'https' : 'http';
 
-  const server = http.createServer((req, res) => {
+  const requestHandler = (req, res) => {
     const remoteIp = normalizeRemoteIp(req);
 
     // Per-IP session ban check (even if token is later guessed)
@@ -264,7 +335,7 @@ export async function startLanSyncSession({
           return sendJson(res, 200, data);
         }
         const hostHeader = req.headers.host || `${primaryIp}:${activeSession?.port || ''}`;
-        const html = renderMobileHelperHtml(`http://${hostHeader}${expectedPath}`, {
+        const html = renderMobileHelperHtml(`${scheme}://${hostHeader}${expectedPath}`, {
           playlists: Array.isArray(data.customPlaylists) ? data.customPlaylists.length : 0,
           favorites: Array.isArray(data.favorites) ? data.favorites.length : 0,
           history: Array.isArray(data.history) ? data.history.length : 0,
@@ -371,7 +442,11 @@ export async function startLanSyncSession({
     }
 
     sendJson(res, 405, { error: 'Method not allowed' });
-  });
+  };
+
+  const server = tlsBundle
+    ? https.createServer({ key: tlsBundle.key, cert: tlsBundle.cert }, requestHandler)
+    : http.createServer(requestHandler);
 
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -380,7 +455,7 @@ export async function startLanSyncSession({
 
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : 0;
-  const syncUrl = `http://${primaryIp}:${port}${expectedPath}`;
+  const syncUrl = `${scheme}://${primaryIp}:${port}${expectedPath}`;
   const expiresAt = Date.now() + ttlMs;
   const timer = setTimeout(() => {
     stopLanSyncSession().catch(() => {});
@@ -393,6 +468,8 @@ export async function startLanSyncSession({
     ip: primaryIp,
     ips,
     port,
+    tls: Boolean(tlsBundle),
+    tlsFingerprint: tlsBundle?.fingerprint256 || '',
     syncUrl,
     expiresAt,
     timer,
@@ -409,6 +486,8 @@ export async function startLanSyncSession({
     ip: primaryIp,
     ips,
     port,
+    tls: Boolean(tlsBundle),
+    tlsFingerprint: tlsBundle?.fingerprint256 || '',
     syncUrl,
     expiresAt,
     ttlMs,

@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.3.0] - 2026-12-27
+### Milestone Release: Zero-Dependency LAN Sync TLS Encryption, 11-Parser Adversarial Fuzz Suite & Full Batch C Completion
+- **Zero-Dependency LAN Sync TLS Encryption (`server/lan-tls.mjs` + `server/lan-sync.mjs` + `server/index.mjs`)**: Implemented a pure Node.js ECDSA P-256 X.509 v3 self-signed certificate generator (`generateEphemeralLanTlsCert`, zero external `openssl` binary needed) with SAN IP entries and constant-time SHA-256 certificate fingerprint pinning (`lanSyncRequest`), enabling encrypted `https://` LAN Wi-Fi playlist/favorites sync with strict MITM mismatch rejection while keeping backward-compatible HTTP fallback.
+- **Expanded 11-Parser Adversarial Fuzz Suite (`tests/parser-fuzz.test.mjs`)**: Stress-tested LRC, YRC, QRC, KRC, unified lyrics, M3U, JSON playlists, AETHER1 scene codes, ReplayGain tags, gateway URL sanitizer, crash PII redactor, and cross-platform track matcher against 175+ deterministic seeded adversarial payloads (prototype pollution, null bytes, malformed surrogates, huge timestamps, XSS/injection vectors) with zero crashes and zero `NaN` leaks.
+- **V2.3 Milestone Refresh (`README.md` + `website/assets/og-card.png`)**: Updated `README.md` (`v2.3.0`) and regenerated the `1200×630` `V2.3` Open Graph card (**172 passing `node:test` tests across 68 suites**).
+
 ## [2.2.8] - 2026-12-27
 ### WebGPU Compute Path Exploration & Graceful WebGL2 Fallback + Non-Blocking Startup Speed Optimization (Batch C2/C3)
 - **WebGPU Compute Probe & Fallback (`public/js/webgpu-probe.js` + `public/js/app.js`)**: Added non-blocking `navigator.gpu` adapter/device probing, storage-buffer/workgroup limit verification, a 128-thread WGSL compute-shader particle advection prototype (`WGSL_PARTICLE_COMPUTE_SHADER` scaling up to 262,144 compute particles on capable GPUs), live `WebGPU-Ready` Telemetry HUD readout (`I`), and deterministic zero-crash fallback to WebGL2 on unsupported/sandboxed browsers.

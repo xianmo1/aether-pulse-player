@@ -22,9 +22,10 @@ describe('lan-sync v1.6 hardened ephemeral bidirectional sync server', () => {
 
     assert.equal(isValidLanSyncTargetUrl(`http://192.168.31.88:54321/sync/${valid32}`), true);
     assert.equal(isValidLanSyncTargetUrl(`http://10.10.2.5:8080/sync/${valid32}`), true);
-    // Reject legacy short 6-byte (12-hex) tokens
+    // Reject legacy short 6-byte (12-hex) tokens; allow HTTPS LAN Sync TLS (v2.3.0) while blocking non-HTTP(S) schemes
     assert.equal(isValidLanSyncTargetUrl('http://192.168.31.88:54321/sync/a1b2c3d4e5f6'), false);
-    assert.equal(isValidLanSyncTargetUrl(`https://192.168.1.5:54321/sync/${valid32}`), false);
+    assert.equal(isValidLanSyncTargetUrl(`https://192.168.1.5:54321/sync/${valid32}`), true);
+    assert.equal(isValidLanSyncTargetUrl(`ftp://192.168.1.5:54321/sync/${valid32}`), false);
     assert.equal(isValidLanSyncTargetUrl(`http://127.0.0.1:3920/sync/${valid32}`), false);
     assert.equal(isValidLanSyncTargetUrl('http://192.168.1.5:3920/api/state'), false);
     assert.equal(isValidLanSyncTargetUrl(`http://1.2.3.4:3920/sync/${valid32}`), false);

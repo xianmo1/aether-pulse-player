@@ -223,7 +223,7 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 2.2 重大里程碑 · 20 大粒子宇宙 · BS2B/双耳脑波/手机陀螺仪 · 140 项测试全绿
+          name: Aether Pulse ${{ github.ref_name }} — 2.3 性能与质量里程碑 · 局域网 TLS · WebGPU 探测 · 11 解析器 Fuzz · 172 项测试全绿
           make_latest: true
           body: |
             ### Aether Pulse ${{ github.ref_name }} — 2.2 全平台重大里程碑版本
@@ -238,6 +238,6 @@ jobs:
             7. **视觉工坊 v2 & 官网 2.0 离线 PWA**：支持 `9:16 / 1:1 / 16:9` 三比例三模板视频导出（`< 50 MB`）、壁纸锁屏时钟（`W` / `C`）、三风格分享卡片 PNG；官网支持拖入本地 MP3/FLAC/WAV + `.lrc` 零上传直驱 89K+ 舞台、全屏剧场模式（`F`）与离线 PWA 安装。
 
             #### 二、工程质量与完整性保障
-            - 自动化 `node:test` 测试集突破 **167 项（66 大测试套件，100% 全绿）**，新增 WebGPU 异步计算着色器探测与零报错 WebGL2 回退（`webgpu-probe.js`）、首帧 `<16ms` 非阻塞启动优化与空闲分片调度（`boot-profiler.js`）、四档实时 FPS 粒子性能分档自动降级与迟滞回升引擎（`perf-governor.js`）、iOS 零端口原生 `WKScriptMessageHandler` HTTP 桥、手机端播放器精修排版与跨平台模糊曲目去重，全站集齐 **20 大 GPU 粒子宇宙** 与全栈发烧音频 DSP。
+            - 自动化 `node:test` 测试集突破 **172 项（68 大测试套件，100% 全绿）**，圆满完成性能与质量大版本：新增零依赖纯 Node ECDSA P-256 局域网同步自签 X.509 v3 TLS 加密与 SHA-256 指纹防中间人校验（`server/lan-tls.mjs`）、覆盖 11 大解析器的对抗 Fuzz 测试套件（`tests/parser-fuzz.test.mjs`）、WebGPU 异步计算着色器探测与零报错 WebGL2 回退（`webgpu-probe.js`）、首帧 `<16ms` 非阻塞启动优化（`boot-profiler.js`）、四档实时 FPS 粒子性能自动降档与迟滞回升（`perf-governor.js`）、iOS 零端口原生 `WKScriptMessageHandler` HTTP 桥与手机端精修排版。
             - **完整性校验清单**：`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
           files: release-assets/*
