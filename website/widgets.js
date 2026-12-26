@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v1.9.0',
+    date: '2026-12-27',
+    tag: '里程碑正式版',
+    title: '8D 环绕立体声像 + 液态玻璃镜像声波丝带 + 全端生态里程碑',
+    highlights: [
+      '空间音频引擎升级 5 档模式，新增「8D 环绕」双耳平顺声像运镜（StereoPannerNode + 星云大厅混响尾韵），支持随 AETHER1 场景码一键分享',
+      '液态声波地平线升级镜像玻璃折射倒影与波峰星光珠，刷新 README 与 V1.9 OG 分享卡片，全 27 大测试套件 74 项自动化测试 100% 通过',
+    ],
+  },
+  {
     version: 'v1.8.8',
     date: '2026-12-27',
-    tag: '最新正式版',
     title: '智能乐段导播（主歌/蓄力/副歌爆发自动编排）+ 全平台 SHA-256 同步',
     highlights: [
       '升级自动轮换为「智能导播」（StageChoreographer）：实时比对短/长时能量包络与军鼓滚奏密度，在副歌 Drop 瞬间自动切换高燃形态（星环/声波地形/星翼）+ 鼓点切镜 + 全景星芒爆发',

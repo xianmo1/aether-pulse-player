@@ -68,7 +68,7 @@ const VALID_PRESETS = new Set([
 ]);
 const VALID_THEMES = new Set(['auto', 'mood', 'cyber', 'solaris', 'aurora', 'crimson']);
 const VALID_CAMS = new Set(['drift', 'orbit', 'dolly', 'beat_snap']);
-const VALID_SPATIAL = new Set(['off', 'intimate', 'theater', 'nebula_hall']);
+const VALID_SPATIAL = new Set(['off', 'intimate', 'theater', 'nebula_hall', 'orbit_8d']);
 const VALID_GLASS = new Set(['clear', 'balanced', 'tinted']);
 
 function toBase64Url(str) {

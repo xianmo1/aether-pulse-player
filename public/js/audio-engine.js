@@ -101,6 +101,7 @@ import {
   SPATIAL_PRESETS,
   resolveSpatialPreset,
   computeMidSideGains,
+  computeOrbitPanAngle,
   createRoomImpulseBuffer,
 } from './spatial-audio.js';
 import { LiveMicAudioInput } from './live-mic-input.js';
@@ -530,6 +531,7 @@ export class AudioEngine {
     this.crossfadeSec = 0;
     this.loudnessNorm = false;
     this.spatialMode = 'off';
+    this.spatialOrbitTime = 0;
     this.irCache = new Map();
     this.spatialNodes = null;
     this.micInput = new LiveMicAudioInput({ sensitivity: 1.4 });
@@ -658,15 +660,22 @@ export class AudioEngine {
       sideGain.connect(sideInvert);
       sideInvert.connect(merger, 0, 1);
 
-      merger.connect(dryGain);
+      const panner = typeof this.ctx.createStereoPanner === 'function' ? this.ctx.createStereoPanner() : null;
+      if (panner) {
+        merger.connect(panner);
+        panner.connect(dryGain);
+        panner.connect(preDelay);
+      } else {
+        merger.connect(dryGain);
+        merger.connect(preDelay);
+      }
       dryGain.connect(this.fadeGain);
 
-      merger.connect(preDelay);
       preDelay.connect(convolver);
       convolver.connect(wetGain);
       wetGain.connect(this.fadeGain);
 
-      this.spatialNodes = { midGain, sideGain, dryGain, wetGain, preDelay, convolver };
+      this.spatialNodes = { midGain, sideGain, dryGain, wetGain, preDelay, convolver, panner };
       this.applySpatialParams();
 
       this.fadeGain.connect(this.masterGain);
@@ -720,7 +729,7 @@ export class AudioEngine {
   applySpatialParams() {
     if (!this.spatialNodes || !this.ctx) return;
     const preset = resolveSpatialPreset(this.spatialMode);
-    const { midGain, sideGain, dryGain, wetGain, preDelay, convolver } = this.spatialNodes;
+    const { midGain, sideGain, dryGain, wetGain, preDelay, convolver, panner } = this.spatialNodes;
     const ms = computeMidSideGains(preset.stereoWidth);
     const now = this.ctx.currentTime || 0;
     midGain.gain.setTargetAtTime(ms.midGain, now, 0.03);
@@ -728,6 +737,9 @@ export class AudioEngine {
     dryGain.gain.setTargetAtTime(preset.dry, now, 0.035);
     wetGain.gain.setTargetAtTime(preset.wet, now, 0.035);
     preDelay.delayTime.setTargetAtTime(Math.max(0, preset.preDelayMs / 1000), now, 0.03);
+    if (panner && !preset.orbitRateHz) {
+      panner.pan.setTargetAtTime(0, now, 0.06);
+    }
     if (preset.wet > 0.001) {
       let buf = this.irCache.get(preset.id);
       if (!buf) {
@@ -983,6 +995,11 @@ export class AudioEngine {
 
   getMetrics(dt = 0.016) {
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    if (this.spatialMode === 'orbit_8d' && this.spatialNodes?.panner && this.ctx && this.isPlaying()) {
+      this.spatialOrbitTime += safeDt;
+      const pan = computeOrbitPanAngle(this.spatialOrbitTime, SPATIAL_PRESETS.orbit_8d.orbitRateHz, 0.76);
+      this.spatialNodes.panner.pan.setTargetAtTime(pan, this.ctx.currentTime, 0.04);
+    }
     if (this.micInput?.active) {
       const micSnap = this.micInput.sample(safeDt);
       if (micSnap) {

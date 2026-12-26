@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.0] - 2026-12-27
+### Milestone Release: 8D Binaural Spatial Orbit, Harmonic Reflection Ribbon & Full Ecosystem Polish
+- **8D Spatial Orbit Audio Mode (`public/js/spatial-audio.js` + `audio-engine.js`)**: Added `8D 环绕` (`orbit_8d`) spatial audio mode with smooth sinusoidal stereo head-orbit panning (`StereoPannerNode` + `computeOrbitPanAngle`) layered into the algorithmic Nebula Hall diffuse reverb tail, integrated into `#spatialModePills` and `AETHER1:` scene codes.
+- **Harmonic Liquid Reflection Ribbon & Crest Pearls (`public/js/kinetic-overlay.js`)**: Enhanced the liquid spectrum horizon with a subtle inverted glass reflection ribbon and luminous peak crest starlight beads.
+- **Milestone Ecosystem Refresh**: Updated `README.md`, regenerated `website/assets/og-card.png` (`V1.9`), added `website/sw.js` automatic cache-version bumping into `scripts/bump-version.mjs`, and expanded `spatial-audio.test.mjs` (**74 passing `node:test` tests across 27 suites**).
+
 ## [1.8.8] - 2026-12-27
 ### Real-Time Musical Section Auto-Choreographer & Live v1.8.3 Manifest Sync
 - **Musical Section Auto-Choreographer (`public/js/stage-choreographer.js`)**: Upgraded `#chkAutoCruise` into `智能导播`, analyzing short-term (~1.2s) vs. long-term (~9s) energy envelopes and snare roll density to detect `calm / buildup / drop` sections with 7.5s anti-thrash cooldown—automatically matching particle formations (`quantum/sakura` -> `portal/blackhole` -> `supernova/terrain/phoenix`), 3D camera choreography (`drift` -> `orbit` -> `beat_snap`), and chorus-drop panoramic shockwaves!

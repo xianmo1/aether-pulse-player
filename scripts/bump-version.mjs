@@ -59,5 +59,6 @@ patch('harmonyos/AppScope/app.json5', [
 ]);
 patch('website/index.html', [[new RegExp(escPrev, 'g'), nextVer]]);
 patch('website/main.js', [[new RegExp(escPrev, 'g'), nextVer]]);
+patch('website/sw.js', [[/aether-pulse-web-v\d+\.\d+\.\d+/, `aether-pulse-web-v${nextVer}`]]);
 
 console.log(`All platform manifests bumped cleanly from v${prevVer} -> v${nextVer} (build ${nextBuild}, harmony ${harmonyCode}).`);

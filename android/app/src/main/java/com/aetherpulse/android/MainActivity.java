@@ -322,9 +322,9 @@ public class MainActivity extends BridgeActivity {
         public String getAppVersion() {
             try {
                 PackageInfo info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
-                return info != null && info.versionName != null ? info.versionName : "1.8.8";
+                return info != null && info.versionName != null ? info.versionName : "1.9.0";
             } catch (Throwable e) {
-                return "1.8.8";
+                return "1.9.0";
             }
         }
 

@@ -45,11 +45,34 @@ export const SPATIAL_PRESETS = {
     durationSec: 2.85,
     decay: 2.15,
     airDamping: 0.58,
+    orbitRateHz: 0,
+  },
+  orbit_8d: {
+    id: 'orbit_8d',
+    label: '8D 环绕',
+    dry: 0.84,
+    wet: 0.36,
+    stereoWidth: 1.42,
+    preDelayMs: 28,
+    durationSec: 2.25,
+    decay: 2.35,
+    airDamping: 0.52,
+    orbitRateHz: 0.14,
   },
 };
 
 export function resolveSpatialPreset(modeId) {
   return SPATIAL_PRESETS[modeId] || SPATIAL_PRESETS.off;
+}
+
+/**
+ * Compute smooth 8D head-orbit stereo pan position in [-depth, +depth].
+ */
+export function computeOrbitPanAngle(timeSec = 0, rateHz = 0.14, depth = 0.76) {
+  const r = Math.max(0, Math.min(1.5, Number(rateHz) || 0));
+  if (r <= 0.0001) return 0;
+  const d = Math.max(0, Math.min(0.95, Number(depth) || 0.76));
+  return Number((Math.sin(Number(timeSec) * Math.PI * 2 * r) * d).toFixed(4));
 }
 
 /**

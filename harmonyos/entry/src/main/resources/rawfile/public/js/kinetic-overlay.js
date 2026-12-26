@@ -290,6 +290,35 @@ export class KineticOverlay {
       ctx.shadowBlur = 14;
       ctx.shadowColor = this.colors[layer === 0 ? 0 : 2];
       ctx.stroke();
+
+      // v1.9.0 Subtle inverted harmonic reflection + crest starlight pearls on primary ribbon
+      if (layer === 0 && !this.mobileLight) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, baseY + (baseY - pts[0].y) * 0.24);
+        for (let i = 0; i < pts.length - 1; i++) {
+          const y0 = baseY + (baseY - pts[i].y) * 0.24;
+          const y1 = baseY + (baseY - pts[i + 1].y) * 0.24;
+          const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+          ctx.quadraticCurveTo(pts[i].x, y0, mx, (y0 + y1) * 0.5);
+        }
+        ctx.strokeStyle = fillGrad;
+        ctx.lineWidth = 1.0;
+        ctx.globalAlpha = 0.22;
+        ctx.shadowBlur = 6;
+        ctx.stroke();
+
+        // Luminous harmonic crest beads on spectral peaks
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.58;
+        for (let i = 4; i < pts.length - 4; i += 6) {
+          const lift = baseY - pts[i].y;
+          if (lift > 22) {
+            ctx.beginPath();
+            ctx.arc(pts[i].x, pts[i].y - 3, Math.min(2.6, 1.1 + lift * 0.02), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
     }
     ctx.restore();
   }
