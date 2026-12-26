@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.3.0',
+    version: 'v2.3.1',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '全栈中英双语界面（English UI）与一键无刷新语言切换',
+    highlights: [
+      '新增零依赖 public/js/i18n.js 双语引擎，覆盖全播放器导航、20 大粒子宇宙、5 套场景预设、抽屉曲库与音质选单，支持浏览器语言自动识别与顶部 EN/中文 一键无刷新切换',
+      '官网 2.0 同步接入顶部 EN/中文 双语切换并新增 i18n.test.mjs 100% 键值一致性守卫测试（175 项自动化测试 / 69 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.3.0',
+    date: '2026-12-27',
+    tag: '性能与安全里程碑',
     title: '2.3 性能与质量里程碑 · 零依赖局域网同步 TLS 加密 + 11 大解析器 Fuzz 护城河（172 项测试）',
     highlights: [
       '新增 server/lan-tls.mjs 纯 Node ECDSA P-256 自签 X.509 v3 证书引擎与 SHA-256 指纹防中间人校验，支持局域网扫码双向同步端到端 HTTPS 加密传输',

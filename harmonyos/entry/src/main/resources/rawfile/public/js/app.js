@@ -65,6 +65,11 @@ import {
 } from './perf-governor.js';
 import { probeWebGpuCapability } from './webgpu-probe.js';
 import { BootProfiler, scheduleIdleBootTask } from './boot-profiler.js';
+import {
+  LOCALE_STORAGE_KEY,
+  detectInitialLocale,
+  applyPlayerI18n,
+} from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4455,6 +4460,12 @@ function bindEvents() {
   $('btnTapTempo')?.addEventListener('click', triggerTapTempo);
 
   $('btnInsightsModal')?.addEventListener('click', () => openInsightsModal());
+  $('btnLocaleToggle')?.addEventListener('click', () => {
+    const next = state.uiLocale === 'en' ? 'zh-CN' : 'en';
+    state.uiLocale = applyPlayerI18n(document, next);
+    try { localStorage.setItem(LOCALE_STORAGE_KEY, state.uiLocale); } catch {}
+    showToast(state.uiLocale === 'en' ? 'Language switched to English' : '界面语言已切换为简体中文');
+  });
   $('btnCloseInsights')?.addEventListener('click', () => closeInsightsModal());
   $('insightsModal')?.addEventListener('click', (e) => {
     if (e.target === $('insightsModal')) closeInsightsModal();
@@ -5238,6 +5249,11 @@ async function boot() {
     $('densityVal').textContent = '72%';
   }
   audio.setBeatGain(isMobile ? 1.25 : 1.1);
+  state.uiLocale = detectInitialLocale({
+    stored: (() => { try { return localStorage.getItem(LOCALE_STORAGE_KEY) || ''; } catch { return ''; } })(),
+    navigatorLang: typeof navigator !== 'undefined' ? navigator.language || '' : '',
+  });
+  if (state.uiLocale === 'en') applyPlayerI18n(document, 'en');
   bindEvents();
 
   // Paint initial cover & start WebGL2 particle stage IMMEDIATELY before remote/storage state hydration (<16ms first frame!)

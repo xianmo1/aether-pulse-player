@@ -1434,7 +1434,8 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   #btnOpenStudio,
   #btnWallpaperMode,
   #btnOpenStageWindow,
-  #btnInsightsModal { display: none !important; }
+  #btnInsightsModal,
+  #btnLocaleToggle { display: none !important; }
   .update-pill-btn:not(.has-update) { display: none; }
   .update-banner {
     top: calc(114px + var(--safe-top));
@@ -1635,7 +1636,8 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   #btnOpenStudio,
   #btnWallpaperMode,
   #btnOpenStageWindow,
-  #btnInsightsModal { display: none !important; }
+  #btnInsightsModal,
+  #btnLocaleToggle { display: none !important; }
   .fx-rail {
     top: auto;
     left: calc(14px + var(--safe-left));

@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.3.1] - 2026-12-27
+### Full English Interface & Instant Bilingual `zh-CN / EN` Switcher (Batch D1)
+- **Zero-Dependency Bilingual i18n Engine (`public/js/i18n.js` + `public/index.html` + `public/js/app.js`)**: Added complete English translations across all navigation bars, search controls, drawer tabs, 20 GPU particle universes, 5 scene presets, cover quick actions, and audio quality selector with 1-click `#btnLocaleToggle` (`EN` / `中文`) switching, browser language auto-detection, and persistent preference storage.
+- **Website 2.0 Bilingual Toggle (`website/index.html` + `website/main.js`, `#btnWebLocale`)**: Added 1-click `EN / 中文` switcher in the official Website 2.0 top bar for seamless international visitor onboarding.
+- **Unit Tests**: Added `tests/i18n.test.mjs` verifying 100% key parity between `zh-CN` and `en`, zero empty strings, browser locale detection, and live DOM updates (**175 passing `node:test` tests across 69 suites**).
+
 ## [2.3.0] - 2026-12-27
 ### Milestone Release: Zero-Dependency LAN Sync TLS Encryption, 11-Parser Adversarial Fuzz Suite & Full Batch C Completion
 - **Zero-Dependency LAN Sync TLS Encryption (`server/lan-tls.mjs` + `server/lan-sync.mjs` + `server/index.mjs`)**: Implemented a pure Node.js ECDSA P-256 X.509 v3 self-signed certificate generator (`generateEphemeralLanTlsCert`, zero external `openssl` binary needed) with SAN IP entries and constant-time SHA-256 certificate fingerprint pinning (`lanSyncRequest`), enabling encrypted `https://` LAN Wi-Fi playlist/favorites sync with strict MITM mismatch rejection while keeping backward-compatible HTTP fallback.
