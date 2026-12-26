@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.4.2</span>
+        <span id="updateBtnLabel">v2.4.3</span>
       </button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
         ? 统计
@@ -550,6 +550,13 @@
       </div>
 
       <div id="myPlaylistsView">
+        <div class="local-drop-bar" id="smartMixPills" style="margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+          <span class="pane-hint-inline" style="margin-right:4px;">本地智能情境：</span>
+          <button type="button" class="mini-btn" data-smart-mix="on_repeat">🔁 高频循环</button>
+          <button type="button" class="mini-btn" data-smart-mix="rediscover">💎 尘封宝藏</button>
+          <button type="button" class="mini-btn" data-smart-mix="late_night">🌙 深夜静听</button>
+          <button type="button" class="mini-btn" data-smart-mix="discovery">🎲 跨库漫游</button>
+        </div>
         <form class="import-pl-box" id="createCustomPlForm">
           <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." />
           <button type="submit" class="mini-btn accent">＋ 新建</button>
@@ -1141,7 +1148,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.4.2</strong>
+          <strong id="updCurrentVer">v2.4.3</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1181,7 +1188,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.4.2) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.4.3) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1202,7 +1209,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.4.2) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.4.3) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

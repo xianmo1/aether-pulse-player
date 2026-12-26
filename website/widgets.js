@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.4.2',
+    version: 'v2.4.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '零云端本机智能情境歌单策展（高频循环/尘封宝藏/深夜静听/跨库漫游）· 75 套件里程碑',
+    highlights: [
+      '「我的」曲库新增 4 套一键本机智能情境歌单（高频循环 / 尘封宝藏 / 深夜静听 / 跨库漫游），纯设备端聚合收藏、播放历史、自建歌单与本地无损曲库并按歌手打散去重',
+      '新增 smart-curator.test.mjs 单元测试覆盖时段推荐与多源排名，全站突破 192 项自动化测试（75 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.4.2',
+    date: '2026-12-27',
+    tag: '发烧音频',
     title: '发烧级智能尾白静音跳过（Smart Trailing-Silence Trimmer）',
     highlights: [
       '音效栏新增「跳过尾白」开关：仅在长曲最后 18 秒且进度 ≥75% 后监测持续 1.8 秒低于 -50 dBFS 的纯静音尾白，平滑衔接下一首且绝不误切曲中轻声段落',

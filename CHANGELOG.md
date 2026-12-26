@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.4.3] - 2026-12-27
+### Zero-Cloud Local Smart Mood & Time-of-Day Instant Mix Curator (Batch E3)
+- **Local Smart Mix Curator (`public/js/smart-curator.js` + `public/index.html` + `public/js/app.js`, `#smartMixPills`)**: Added 4 one-click zero-cloud smart instant mixes inside `我的` (`🔁 高频循环` / `💎 尘封宝藏` / `🌙 深夜静听` / `🎲 跨库漫游`) computed 100% on-device from the user's favorites, play history, custom playlists, and local FLAC/MP3 vault with automatic cross-source deduplication and artist-interleaved sequencing.
+- **75 Test Suites Milestone**: Added `tests/smart-curator.test.mjs` verifying hour-based mix suggestions, play-count/staleness/nocturnal ranking, cross-source deduplication, and empty-library safety (**192 passing `node:test` tests across 75 suites**).
+
 ## [2.4.2] - 2026-12-27
 ### Audiophile Smart Trailing-Silence Trimmer (Batch E2)
 - **Smart Trailing-Silence Skipper (`public/js/silence-trimmer.js` + `public/index.html` + `public/js/app.js`, `#chkSilenceSkip`)**: Added a zero-artifact RMS trailing-silence detector that arms only in the final 18 seconds after ≥75% playback elapsed on tracks ≥45s, requiring sustained sub-`-50 dBFS` silence for 1.8s before cleanly advancing to the next song — eliminating long dead silence tails on live albums without ever cutting quiet mid-song passages.

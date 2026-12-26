@@ -75,6 +75,7 @@ import {
   buildSocialPublishCaption,
 } from './export-presets.js';
 import { TrailingSilenceTrimmer } from './silence-trimmer.js';
+import { curateSmartMix } from './smart-curator.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4805,6 +4806,21 @@ function bindEvents() {
     if (state.fmTracks.length) playTrackCollection(state.fmTracks, 0, '私人 FM · 本地推荐');
   });
   $('btnRefreshFm')?.addEventListener('click', () => loadDailyRecommendations({ refresh: true }));
+  $('smartMixPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-smart-mix]');
+    if (!btn) return;
+    const mix = curateSmartMix(btn.dataset.smartMix, {
+      favorites: state.favorites,
+      history: state.history,
+      customPlaylists: state.customPlaylists,
+      localTracks: state.localLibrary?.tracks || [],
+    });
+    if (!mix.tracks.length) {
+      showToast('先收藏、播放几首曲目或扫描本地音乐，即可一键生成本机智能情境歌单');
+      return;
+    }
+    playTrackCollection(mix.tracks, 0, `${mix.label} · 本机智能歌单`);
+  });
 
   // Visual Creation & Sharing Studio (9:16 Lyric Video + Share Card PNG)
   $('btnOpenStudio')?.addEventListener('click', () => openStudioModal('video'));
