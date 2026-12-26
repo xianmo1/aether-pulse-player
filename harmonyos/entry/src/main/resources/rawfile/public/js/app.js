@@ -4033,6 +4033,21 @@ function bindEvents() {
     savePreferencesPatch({ loudnessNorm: on });
     showToast(on ? '已开启跨音源响度均衡' : '已关闭响度均衡');
   });
+  $('chkMicStage')?.addEventListener('change', async (e) => {
+    const want = Boolean(e.target.checked);
+    if (!want) {
+      audio.stopMicVisualizer();
+      showToast('已关闭麦克风实时声场');
+      return;
+    }
+    try {
+      await audio.toggleMicVisualizer();
+      showToast('麦克风实时声场已开启：人声/乐器/音箱外放将直接驱动 89K+ 星芒（无回放防啸叫）');
+    } catch (err) {
+      e.target.checked = false;
+      showToast(`无法启动麦克风声场：${err?.message || '请授予麦克风访问权限'}`);
+    }
+  });
 
   // Favorites, Play History & Safe JSON Backup / Restore
   $('btnFavoriteTrack')?.addEventListener('click', () => toggleCurrentFavorite());

@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.7] - 2026-12-27
+### Live Microphone / Line-In Particle Stage & Website 2.0 Installable Offline PWA
+- **Zero-Feedback Live Microphone Visualizer (`public/js/live-mic-input.js` + `audio-engine.js` + `website/audio-synth.js`)**: Added 1-click `麦克风声场` live input mode in both Player (`#btnMicStage`) and Website 2.0 (`#btnWebMic`), feeding live voice, instruments, or room speakers strictly into `AnalyserNode` (never to output speakers -> zero howl) with a silence noise gate and kick/snare onset detection.
+- **Website 2.0 Installable PWA & Keyboard Performance Controls (`website/manifest.webmanifest` + `website/sw.js`)**: Website 2.0 can now be installed as a standalone offline app (`Space` play/pause, `1–6` switch formations, `M` mute, `R` toggle 3D Spatial Reverb) so local MP3/FLAC visualization works even offline.
+- **Unit Tests**: Added `tests/live-mic-input.test.mjs` covering noise-gate silence suppression, kick-transient onset detection, and PWA manifest/SW integrity (72 passing `node:test` tests across 26 suites).
+
 ## [1.8.6] - 2026-12-27
 ### Spring-Damped Kinetic 3D Lyric Physics & Shareable Visual/Audio Scene Presets
 - **Spring-Damped 3D Lyric Scrolling (`public/js/lyrics-engine.js` `stepLyricSpring`)**: Replaced abrupt per-line vertical jumps with an underdamped spring integrator + beat-reactive Z-depth push so active 3D lyrics glide organically like Apple Music iOS 26 while snapping cleanly on large seek jumps.

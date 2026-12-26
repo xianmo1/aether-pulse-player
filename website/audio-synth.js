@@ -218,6 +218,11 @@ export class WebsiteAudioSynth {
     this.localSource = null;
     this.localObjectUrl = null;
     this.localTrackMeta = null;
+    this.micActive = false;
+    this.micStream = null;
+    this.micSource = null;
+    this.micAnalyser = null;
+    this.micBuf = null;
     this.bins32 = new Float32Array(32);
     this.onTrackChange = null;
     this.onPlayStateChange = null;
@@ -528,6 +533,50 @@ export class WebsiteAudioSynth {
     return false;
   }
 
+  async toggleMicInput() {
+    if (this.micActive) {
+      this.stopMicInput();
+      return false;
+    }
+    this._ensureCtx();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      await this.ctx.resume().catch(() => {});
+    }
+    if (!navigator?.mediaDevices?.getUserMedia) {
+      throw new Error('当前浏览器不支持麦克风声场捕获');
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      video: false,
+    });
+    this.pause();
+    this.micStream = stream;
+    this.micSource = this.ctx.createMediaStreamSource(stream);
+    this.micAnalyser = this.ctx.createAnalyser();
+    this.micAnalyser.fftSize = 256;
+    this.micAnalyser.smoothingTimeConstant = 0.7;
+    // Strictly NOT connected to destination to prevent acoustic howl
+    this.micSource.connect(this.micAnalyser);
+    this.micBuf = new Uint8Array(this.micAnalyser.frequencyBinCount);
+    this.micActive = true;
+    return true;
+  }
+
+  stopMicInput() {
+    this.micActive = false;
+    try { this.micSource?.disconnect(); } catch {}
+    try { this.micAnalyser?.disconnect(); } catch {}
+    if (this.micStream) {
+      for (const t of this.micStream.getTracks()) {
+        try { t.stop(); } catch {}
+      }
+    }
+    this.micStream = null;
+    this.micSource = null;
+    this.micAnalyser = null;
+    this.micBuf = null;
+  }
+
   exitLocalAudioMode() {
     if (!this.localAudioMode) return;
     this.localAudioMode = false;
@@ -651,6 +700,33 @@ export class WebsiteAudioSynth {
     }
 
     this._beatDecay = Math.max(0, this._beatDecay - dt * 3.4);
+
+    if (this.micActive && this.micAnalyser && this.micBuf) {
+      this.micAnalyser.getByteFrequencyData(this.micBuf);
+      let bass = 0, mid = 0, treble = 0;
+      for (let i = 0; i < 6; i++) bass += this.micBuf[i];
+      for (let i = 6; i < 24; i++) mid += this.micBuf[i];
+      for (let i = 24; i < 64; i++) treble += this.micBuf[i];
+      bass = Math.min(1, (bass / (6 * 255)) * 1.45);
+      mid = Math.min(1, (mid / (18 * 255)) * 1.35);
+      treble = Math.min(1, (treble / (40 * 255)) * 1.35);
+      const flux = bass - this._prevBass;
+      if (flux > 0.1 && bass > 0.28) {
+        this._beatDecay = Math.max(this._beatDecay, Math.min(1.0, bass * 1.2 + flux * 0.6));
+      }
+      this._prevBass = this._prevBass * 0.72 + bass * 0.28;
+      for (let i = 0; i < 32; i++) {
+        this.bins32[i] = Math.min(1, (this.micBuf[i * 2] / 255) * 1.35);
+      }
+      return {
+        bass,
+        mid,
+        treble,
+        beatPulse: Math.max(this._beatDecay, bass * 0.8),
+        energy: Math.min(1, bass * 0.55 + mid * 0.35 + treble * 0.25),
+        bins32: this.bins32,
+      };
+    }
 
     if (this.isPlaying && this.analyser && this.freqBuf && !this.muted) {
       this.analyser.getByteFrequencyData(this.freqBuf);

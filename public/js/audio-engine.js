@@ -103,6 +103,7 @@ import {
   computeMidSideGains,
   createRoomImpulseBuffer,
 } from './spatial-audio.js';
+import { LiveMicAudioInput } from './live-mic-input.js';
 
 export { SPATIAL_PRESETS };
 
@@ -531,6 +532,7 @@ export class AudioEngine {
     this.spatialMode = 'off';
     this.irCache = new Map();
     this.spatialNodes = null;
+    this.micInput = new LiveMicAudioInput({ sensitivity: 1.4 });
     this.eqPreset = 'flat';
     this.eqGains = [0, 0, 0, 0, 0];
     this.sleepEndAt = 0;
@@ -743,6 +745,25 @@ export class AudioEngine {
     this.spatialMode = preset.id;
     this.applySpatialParams();
     return { mode: preset.id, preset };
+  }
+
+  async toggleMicVisualizer() {
+    if (this.micInput.active) {
+      this.micInput.stop();
+      return false;
+    }
+    this.ensureContext();
+    this.pause();
+    await this.micInput.start(this.ctx);
+    return true;
+  }
+
+  stopMicVisualizer() {
+    this.micInput.stop();
+  }
+
+  isMicActive() {
+    return Boolean(this.micInput?.active);
   }
 
   setEqPreset(presetId) {
@@ -962,6 +983,27 @@ export class AudioEngine {
 
   getMetrics(dt = 0.016) {
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
+    if (this.micInput?.active) {
+      const micSnap = this.micInput.sample(safeDt);
+      if (micSnap) {
+        this.bins64.set(micSnap.bins64);
+        this.smoothBass += (micSnap.bass - this.smoothBass) * Math.min(1, safeDt * 18);
+        this.smoothMid += (micSnap.mid - this.smoothMid) * Math.min(1, safeDt * 14);
+        this.smoothTreble += (micSnap.treble - this.smoothTreble) * Math.min(1, safeDt * 14);
+        return {
+          bass: this.smoothBass,
+          mid: this.smoothMid,
+          treble: this.smoothTreble,
+          energy: micSnap.energy,
+          beat: micSnap.beat,
+          beatStrength: micSnap.beatStrength,
+          beatPulse: micSnap.beatPulse,
+          snare: micSnap.snare,
+          snarePulse: micSnap.snarePulse,
+          bins64: this.bins64,
+        };
+      }
+    }
     let bass = 0;
     let mid = 0;
     let treble = 0;

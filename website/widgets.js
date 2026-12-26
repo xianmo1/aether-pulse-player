@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.8.6',
+    version: 'v1.8.7',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '麦克风实时环境声场模式 + 官网可安装离线 PWA 与键盘演奏快捷键',
+    highlights: [
+      '播放器与官网首屏同步新增「麦克风声场」实时听音模式（仅接入 FFT 分析器不回放防啸叫），支持人声、吉他、音箱外放直接驱动 89K+ 粒子与 3D 声波地形',
+      '官网升级为可安装离线 PWA 应用（manifest + Service Worker），支持断网播放本地歌曲与键盘快捷键（Space / 1-6 / M / R），测试扩充至 72 项（26 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.8.6',
+    date: '2026-12-27',
     title: '弹簧阻尼 3D 动力学歌词 + 一键全氛围场景预设与可分享场景码',
     highlights: [
       '升级 FloatingLyricsEngine 为欠阻尼弹簧物理滚动（stepLyricSpring）+ 底鼓 Z 轴纵深微推，换句如 Apple Music 般丝滑回弹，大跨度拖拽进度条即时定格',
