@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.5] - 2026-12-27
+### 14th GPU Particle Universe: Lorenz Strange Attractor Chaos Butterfly (混沌蝶影)
+- **Live GPU Lorenz Differential Flow & RK4 Math (`public/js/lorenz-attractor.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 14th WebGL2 GPU particle universe (`混沌蝶影`, Hotkey `X` in Player & Formation `#10` in Website 2.0): executes live Lorenz strange-attractor differential advection steps directly on the GPU vertex shader to sculpt swirling twin butterfly wings pulsing with kick beats!
+- **Unit Tests**: Added `tests/lorenz-attractor.test.mjs` verifying RK4 bounded manifold trajectory, bilateral chaos wing traversal, and sensitive dependence divergence, plus expanded `v2-ecosystem-e2e.test.mjs` to enforce all 14 GPU universes & 10 website formations (**110 passing `node:test` tests across 42 suites**).
+
 ## [2.0.4] - 2026-12-27
 ### 13th GPU Particle Universe: Blooming Celestial Lotus Mandala (星海莲台)
 - **Blooming Lotus Vertex Shader & Parametric Math (`public/js/lotus-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 13th WebGL2 GPU particle universe (`星海莲台`, Hotkey `L` in Player & Formation `#9` in Website 2.0): 3 concentric glass petal tiers (8 / 12 / 16 petals) that physically bloom outward in sync with bass & kick pulses while golden starlight pollen rises from the center.

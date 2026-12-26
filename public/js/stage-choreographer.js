@@ -18,7 +18,7 @@ export const SECTION_PROFILES = {
   drop: {
     id: 'drop',
     label: '副歌爆发',
-    presets: ['supernova', 'terrain', 'phoenix'],
+    presets: ['lorenz', 'supernova', 'terrain', 'phoenix'],
     cameraMode: 'beat_snap',
   },
 };

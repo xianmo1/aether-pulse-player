@@ -4668,6 +4668,8 @@ function bindEvents() {
       setPresetUI('jellyfish');
     } else if (e.key.toLowerCase() === 'l') {
       setPresetUI('lotus');
+    } else if (e.key.toLowerCase() === 'x') {
+      setPresetUI('lorenz');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

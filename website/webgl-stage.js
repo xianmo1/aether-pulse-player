@@ -389,6 +389,24 @@ vec3 lotusPos(vec4 seed, float t, float specVal) {
   return vec3(cos(a) * rad, mix(-0.45, 1.85, rise), sin(a) * rad);
 }
 
+vec3 lorenzPos(vec4 seed, float t, float specVal) {
+  float wing = step(0.5, seed.w) * 2.0 - 1.0;
+  float orbitAng = seed.y + t * (1.2 + uMid * 0.6) * wing + seed.x * TAU;
+  float loopR = 0.35 + pow(seed.x, 0.72) * (1.18 + uBass * 0.28 + specVal * 0.25);
+  float px = wing * 0.95 + sin(orbitAng) * loopR * 0.88;
+  float py = 0.12 + cos(orbitAng) * loopR * 0.88;
+  float pz = wing * cos(orbitAng) * loopR * 0.52 + (seed.z - 0.5) * 0.24;
+  vec3 lv = vec3(px * 9.0, pz * 10.0, (py + 1.8) * 12.0);
+  float ldt = 0.0085 + uBeat * 0.004;
+  for (int k = 0; k < 3; k++) {
+    vec3 d = vec3(10.0 * (lv.y - lv.x), lv.x * (28.0 - lv.z) - lv.y, lv.x * lv.y - 2.6667 * lv.z);
+    lv += d * ldt;
+  }
+  vec3 p = vec3(lv.x * 0.115, (lv.z - 23.0) * 0.095, lv.y * 0.095);
+  p.xz = rot2(t * 0.22) * p.xz;
+  return p;
+}
+
 void main() {
   int specIdx = int(clamp(floor(aSeed.x * 31.0), 0.0, 31.0));
   float specVal = uSpectrum[specIdx];
@@ -399,10 +417,10 @@ void main() {
   float terrB = 0.0;
   vec3 pA = (fA == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : ((fA == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fA == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fA == 9) ? lotusPos(aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal)))));
+    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : ((fA == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fA == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fA == 9) ? lotusPos(aSeed, uTime, specVal) : ((fA == 10) ? lorenzPos(aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal))))));
   vec3 pB = (fB == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : ((fB == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fB == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fB == 9) ? lotusPos(aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal)))));
+    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : ((fB == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fB == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fB == 9) ? lotusPos(aSeed, uTime, specVal) : ((fB == 10) ? lorenzPos(aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal))))));
   float m = smoothstep(0.0, 1.0, uMorph);
   vec3 pos = mix(pA, pB, m);
   float cloudBlend = mix(float(fA == 5), float(fB == 5), m) * step(0.5, aCloudPos.w);
@@ -971,7 +989,7 @@ export class WebGLStageEngine {
       this.manualFormation = null;
       return;
     }
-    this.manualFormation = Math.max(0, Math.min(6, Number(idxOrNull)));
+    this.manualFormation = Math.max(0, Math.min(10, Number(idxOrNull)));
     this.formA = this.manualFormation;
     this.formB = this.manualFormation;
     this.morph = 0;

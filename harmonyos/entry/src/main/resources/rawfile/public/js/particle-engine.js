@@ -25,6 +25,7 @@ export const PARTICLE_PRESETS = [
   { id: 'tesseract', index: 10, name: '量子魔方', en: '4D TESSERACT' },
   { id: 'jellyfish', index: 11, name: '深海星母', en: 'SPACE JELLYFISH' },
   { id: 'lotus', index: 12, name: '星海莲台', en: 'CELESTIAL LOTUS' },
+  { id: 'lorenz', index: 13, name: '混沌蝶影', en: 'LORENZ CHAOS' },
 ];
 
 export const COLOR_THEMES = [
@@ -435,6 +436,25 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float a = ang + t * 0.7;
       return vec3(cos(a) * rad, mix(-0.45, 1.85, rise), sin(a) * rad);
     }
+  } else if (preset == 13) {
+    // 13: LORENZ CHAOS BUTTERFLY — Live GPU Strange Attractor twin-lobe chaos streamlines
+    float wing = step(0.5, fract(phase * 11.3)) * 2.0 - 1.0;
+    float orbitAng = ang + t * (1.25 + uMid * 0.65) * wing + r0 * TAU;
+    float loopR = 0.35 + pow(r0, 0.72) * (1.18 + uBass * 0.28 + specVal * 0.25);
+    float focusX = wing * (0.95 + sin(t * 0.7 + r0 * 3.0) * 0.14);
+    float focusY = 0.12 + cos(orbitAng) * loopR * 0.88 + sin(orbitAng * 2.0) * 0.16;
+    float px = focusX + sin(orbitAng) * loopR * (0.85 + 0.15 * sin(t + elev * 6.0));
+    float pz = wing * cos(orbitAng) * loopR * 0.52 + (elev - 0.5) * 0.24;
+    // Apply 3 real Lorenz differential-equation flow advection steps on GPU!
+    vec3 lv = vec3(px * 9.0, pz * 10.0, (focusY + 1.8) * 12.0);
+    float ldt = 0.0085 + uBeat * 0.004;
+    for (int k = 0; k < 3; k++) {
+      vec3 d = vec3(10.0 * (lv.y - lv.x), lv.x * (28.0 - lv.z) - lv.y, lv.x * lv.y - 2.6667 * lv.z);
+      lv += d * ldt;
+    }
+    vec3 p = vec3(lv.x * 0.115, (lv.z - 23.0) * 0.095, lv.y * 0.095);
+    p.xz = rot2(t * 0.22) * p.xz;
+    return p;
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
     float heightCycle = fract(r0 - t * (0.065 + uMid * 0.06));
