@@ -27,6 +27,7 @@ import { createCrashDiagnostics } from './crash-diagnostics.js';
 import { MoodPaletteTracker } from './mood-palette.js';
 import { formatTelemetryHud } from './prism-postfx.js';
 import { SCENE_PRESETS, encodeSceneCode, decodeSceneCode } from './scene-presets.js';
+import { StageChoreographer } from './stage-choreographer.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -173,6 +174,7 @@ const vfx = new KineticOverlay(vfxCanvas, {
   mobileLight: IS_ANDROID_OR_HARMONY,
 });
 const moodTracker = new MoodPaletteTracker({ switchCooldownMs: 2200 });
+const choreographer = new StageChoreographer({ switchCooldownMs: 7500 });
 
 const state = {
   searchPlatform: 'all',
@@ -3329,7 +3331,8 @@ function bindEvents() {
   $('chkAutoCruise').addEventListener('change', (e) => {
     state.autoCruise = e.target.checked;
     state.autoCruiseElapsed = 0;
-    showToast(state.autoCruise ? '已开启自动切换' : '已关闭自动切换');
+    choreographer.reset();
+    showToast(state.autoCruise ? '已开启智能乐段导播（随主歌/蓄力/副歌爆发自动编排形态与 3D 运镜）' : '已关闭智能乐段导播');
   });
 
   // Color Themes
@@ -4401,6 +4404,7 @@ function frame(now) {
           cameraMode: particles.cameraRig?.mode || 'drift',
           spatialMode: audio.spatialMode || 'off',
           prismOn: particles.prismBloomEnabled,
+          sectionLabel: state.autoCruise ? choreographer.section : '',
         });
       }
     }
@@ -4426,13 +4430,28 @@ function frame(now) {
       vfx.onSnare(metrics.snarePulse);
     }
 
-    // Optional Auto-Cruise smoothly morphing across all 8 cosmic particle universes
-    if (state.autoCruise && audio.isPlaying()) {
-      state.autoCruiseElapsed += dt;
-      if (state.autoCruiseElapsed >= 20) {
+    // v1.8.8 Real-Time Musical Section Auto-Choreographer (Verse / Buildup / Chorus Drop)
+    const sectionSnap = choreographer.update(now, dt, metrics);
+    if (state.autoCruise && (audio.isPlaying() || audio.isMicActive())) {
+      if (sectionSnap.changed && sectionSnap.recommendedPreset) {
         state.autoCruiseElapsed = 0;
-        const nextIdx = (state.currentPresetIdx + 1) % PARTICLE_PRESETS.length;
-        setPresetUI(PARTICLE_PRESETS[nextIdx].id, true);
+        setPresetUI(sectionSnap.recommendedPreset, true);
+        if (sectionSnap.recommendedCamera) {
+          particles.setCameraMode(sectionSnap.recommendedCamera);
+          document.querySelectorAll('#cameraModePills [data-cam-mode]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.camMode === sectionSnap.recommendedCamera);
+          });
+        }
+        if (sectionSnap.burstIntensity > 1.0) {
+          particles.triggerBurst(0, 0, sectionSnap.burstIntensity);
+        }
+      } else {
+        state.autoCruiseElapsed += dt;
+        if (state.autoCruiseElapsed >= 24) {
+          state.autoCruiseElapsed = 0;
+          const nextIdx = (state.currentPresetIdx + 1) % PARTICLE_PRESETS.length;
+          setPresetUI(PARTICLE_PRESETS[nextIdx].id, true);
+        }
       }
     }
 

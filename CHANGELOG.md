@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.8] - 2026-12-27
+### Real-Time Musical Section Auto-Choreographer & Live v1.8.3 Manifest Sync
+- **Musical Section Auto-Choreographer (`public/js/stage-choreographer.js`)**: Upgraded `#chkAutoCruise` into `智能导播`, analyzing short-term (~1.2s) vs. long-term (~9s) energy envelopes and snare roll density to detect `calm / buildup / drop` sections with 7.5s anti-thrash cooldown—automatically matching particle formations (`quantum/sakura` -> `portal/blackhole` -> `supernova/terrain/phoenix`), 3D camera choreography (`drift` -> `orbit` -> `beat_snap`), and chorus-drop panoramic shockwaves!
+- **Live Verified Release Manifest Sync**: Updated `website/version.json` with all 10 live SHA-256 digests and exact sizes from `v1.8.3`.
+- **Unit Tests**: Added `tests/stage-choreographer.test.mjs` covering calm->drop detection, cooldown anti-thrash, and snare buildup orchestration (74 passing `node:test` tests across 27 suites).
+
 ## [1.8.7] - 2026-12-27
 ### Live Microphone / Line-In Particle Stage & Website 2.0 Installable Offline PWA
 - **Zero-Feedback Live Microphone Visualizer (`public/js/live-mic-input.js` + `audio-engine.js` + `website/audio-synth.js`)**: Added 1-click `麦克风声场` live input mode in both Player (`#btnMicStage`) and Website 2.0 (`#btnWebMic`), feeding live voice, instruments, or room speakers strictly into `AnalyserNode` (never to output speakers -> zero howl) with a silence noise gate and kick/snare onset detection.

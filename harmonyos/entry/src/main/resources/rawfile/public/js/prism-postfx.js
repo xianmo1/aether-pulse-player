@@ -46,6 +46,7 @@ export function formatTelemetryHud({
   cameraMode = 'drift',
   spatialMode = 'off',
   prismOn = true,
+  sectionLabel = '',
 } = {}) {
   const safeFps = Math.max(0, Math.round(Number(fps) || 0));
   const pCount = Math.max(0, Math.round(Number(activeParticles) || 0));
@@ -58,6 +59,7 @@ export function formatTelemetryHud({
     `形态:${presetName}`,
     `运镜:${cameraMode}`,
   ];
+  if (sectionLabel) parts.push(`导播:${sectionLabel}`);
   if (spatialMode && spatialMode !== 'off') parts.push(`声场:${spatialMode}`);
   if (prismOn) parts.push('棱镜辉光');
   return parts.join('  |  ');

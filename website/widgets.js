@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.8.7',
+    version: 'v1.8.8',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '智能乐段导播（主歌/蓄力/副歌爆发自动编排）+ 全平台 SHA-256 同步',
+    highlights: [
+      '升级自动轮换为「智能导播」（StageChoreographer）：实时比对短/长时能量包络与军鼓滚奏密度，在副歌 Drop 瞬间自动切换高燃形态（星环/声波地形/星翼）+ 鼓点切镜 + 全景星芒爆发',
+      '同步最新全 6 端实测 SHA-256 摘要至官网下载中心，并扩充至 74 项自动化单元测试（27 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.8.7',
+    date: '2026-12-27',
     title: '麦克风实时环境声场模式 + 官网可安装离线 PWA 与键盘演奏快捷键',
     highlights: [
       '播放器与官网首屏同步新增「麦克风声场」实时听音模式（仅接入 FFT 分析器不回放防啸叫），支持人声、吉他、音箱外放直接驱动 89K+ 粒子与 3D 声波地形',
