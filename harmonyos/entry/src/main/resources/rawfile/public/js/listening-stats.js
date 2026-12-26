@@ -1,0 +1,93 @@
+// Aether Pulse (v1.9.3) — Pure On-Device Listening Insights & Keyboard Shortcut Cheatsheet
+// Strictly computed from local play history & favorites with zero external telemetry.
+
+export const KEYBOARD_SHORTCUTS = [
+  { key: 'Space', label: '播放 / 暂停' },
+  { key: '1 – 8', label: '切换 8 大基础 3D 粒子星云' },
+  { key: '9', label: '封面点阵重构（3D 真彩浮雕点云）' },
+  { key: '0', label: '3D 声波地形山脉（64×32 滚动频谱）' },
+  { key: 'W / Esc', label: '进入 / 退出一键全屏壁纸模式' },
+  { key: 'C', label: '壁纸模式下切换 Apple 锁屏时钟' },
+  { key: 'Z', label: '沉浸纯净模式（隐藏四周面板）' },
+  { key: 'I', label: '开启 / 隐藏实时 GPU 性能与 BPM 遥测 HUD' },
+  { key: 'T', label: '手动节拍点测 BPM + 联动星芒爆发' },
+  { key: '[  /  ]', label: '逐曲歌词时间轴提前 / 延后 0.25 秒' },
+  { key: '← / →', label: '快退 / 快进 5 秒' },
+  { key: '?', label: '打开本快捷键与本机听歌报告浮窗' },
+];
+
+export function computeLocalListeningInsights({ history = [], favorites = [], customPlaylists = [] } = {}) {
+  const validHistory = (Array.isArray(history) ? history : []).filter((t) => t && t.title);
+  const validFavs = (Array.isArray(favorites) ? favorites : []).filter((t) => t && t.title);
+  const validPls = Array.isArray(customPlaylists) ? customPlaylists : [];
+
+  let totalPlays = 0;
+  let totalMinutes = 0;
+  const artistCounts = new Map();
+  const platformCounts = new Map();
+  const hourBuckets = new Array(24).fill(0);
+
+  for (const h of validHistory) {
+    const plays = Math.max(1, Number(h.playCount) || 1);
+    totalPlays += plays;
+    const durSec = Math.max(60, Math.min(1800, Number(h.duration) || 210));
+    totalMinutes += (durSec * plays) / 60;
+
+    const artist = String(h.artist || '').trim();
+    if (artist && artist !== 'Aether Pulse Studio') {
+      artistCounts.set(artist, (artistCounts.get(artist) || 0) + plays);
+    }
+    const pf = String(h.platform || 'local');
+    platformCounts.set(pf, (platformCounts.get(pf) || 0) + plays);
+
+    const ts = Number(h.playedAt || h.updatedAt || 0);
+    if (ts > 0) {
+      const hr = new Date(ts).getHours();
+      if (hr >= 0 && hr < 24) hourBuckets[hr] += plays;
+    }
+  }
+
+  for (const f of validFavs) {
+    const artist = String(f.artist || '').trim();
+    if (artist && artist !== 'Aether Pulse Studio') {
+      artistCounts.set(artist, (artistCounts.get(artist) || 0) + 2);
+    }
+  }
+
+  const topArtists = [...artistCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, score]) => ({ name, score }));
+
+  let peakHour = -1;
+  let peakVal = 0;
+  for (let h = 0; h < 24; h++) {
+    if (hourBuckets[h] > peakVal) {
+      peakVal = hourBuckets[h];
+      peakHour = h;
+    }
+  }
+
+  const peakPeriod =
+    peakHour < 0
+      ? '刚刚启程'
+      : peakHour >= 22 || peakHour < 5
+        ? '深夜星河党'
+        : peakHour < 11
+          ? '清晨微光党'
+          : peakHour < 17
+            ? '午后律动党'
+            : '黄昏沉浸党';
+
+  return {
+    uniqueTracks: validHistory.length,
+    totalPlays,
+    estimatedMinutes: Math.round(totalMinutes),
+    favoriteCount: validFavs.length,
+    playlistCount: validPls.length,
+    topArtists,
+    peakHour,
+    peakPeriod,
+    platforms: Object.fromEntries(platformCounts.entries()),
+  };
+}

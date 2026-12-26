@@ -114,7 +114,10 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.9.2</span>
+        <span id="updateBtnLabel">v1.9.3</span>
+      </button>
+      <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
+        ? 统计
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -1021,7 +1024,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.9.2</strong>
+          <strong id="updCurrentVer">v1.9.3</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1061,13 +1064,28 @@
     </div>
   </div>
 
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v1.9.3) -->
+  <div class="modal-backdrop" id="insightsModal">
+    <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
+      <div class="modal-head">
+        <h3>本机听歌洞察 & 快捷键速查</h3>
+        <button type="button" class="close-btn" id="btnCloseInsights">✕</button>
+      </div>
+      <div class="modal-body" style="padding:14px 18px 18px;">
+        <div id="insightsStatsBody"></div>
+        <div style="font-size:12px;opacity:0.8;margin-bottom:8px;">全局快捷键速查（按 ? 随时开关）：</div>
+        <div id="insightsShortcutsBody" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast"></div>
 
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.2) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.3) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

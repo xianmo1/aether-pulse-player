@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.3] - 2026-12-27
+### On-Device Listening Insights Dashboard & Keyboard Shortcut Cheatsheet (Hotkey `?`)
+- **Pure On-Device Listening Insights (`public/js/listening-stats.js`)**: Computes total plays, estimated listening minutes, favorite count, top 5 artists, and peak listening period (`深夜星河党 / 清晨微光党 / 午后律动党 / 黄昏沉浸党`) strictly from local play history with zero cloud tracking.
+- **Interactive Keyboard Shortcut Cheatsheet (`#insightsModal`, Hotkey `?`)**: One-keystroke Liquid Glass overlay summarizing all 12 power-user controls (`Space`, `1–8`, `9`, `0`, `W/Esc`, `C`, `Z`, `I`, `T`, `[ / ]`, `←/→`, `?`).
+- **Unit Tests**: Added `tests/listening-stats.test.mjs` covering local listening insight aggregation, top artist scoring, peak-hour classification, and empty-history safety (**81 passing `node:test` tests across 30 suites**).
+
 ## [1.9.2] - 2026-12-27
 ### A-B Section Loop Repeater & Per-Track Lyric Sync Offset Calibrator
 - **A-B Section Loop (`public/js/playback-tools.js` `ABLoopController`)**: Added 3-step `A-B 循环` control (`#btnABLoop`) to loop any chorus, guitar solo, or lyric video segment seamlessly.

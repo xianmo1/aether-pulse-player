@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.9.2',
+    version: 'v1.9.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '纯本机听歌统计报告 + 全快捷键速查玻璃浮窗（按 ? 一键唤出）',
+    highlights: [
+      '零云端上报纯本地统计累计聆听次数、估算时长、红心收藏、活跃时段画像与 Top 5 最常聆听歌手',
+      '新增快捷键速查浮窗（按 ? 一键查看全部 12 项形态/运镜/壁纸/遥测/节拍/歌词微调快捷键），自动化测试突破 81 项（30 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.9.2',
+    date: '2026-12-27',
     title: 'A-B 区间精听循环 + 逐曲歌词时间轴 ±0.25s 毫秒级校准',
     highlights: [
       '新增三态「A-B 循环」区间复读（副歌精听、练唱或 9:16 歌词短视频精准录屏利器）',

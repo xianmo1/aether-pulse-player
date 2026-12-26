@@ -34,6 +34,7 @@ import {
   TapTempoTracker,
 } from './eq-profiles.js';
 import { ABLoopController, LyricOffsetManager } from './playback-tools.js';
+import { KEYBOARD_SHORTCUTS, computeLocalListeningInsights } from './listening-stats.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -189,6 +190,43 @@ const LYRIC_OFFSET_KEY = 'aether_lyric_offsets_v1';
 try {
   lyricOffsets.loadFromObject(JSON.parse(localStorage.getItem(LYRIC_OFFSET_KEY) || '{}'));
 } catch {}
+
+function openInsightsModal() {
+  const modal = $('insightsModal');
+  if (!modal) return;
+  const stats = computeLocalListeningInsights({
+    history: state.history,
+    favorites: state.favorites,
+    customPlaylists: state.customPlaylists,
+  });
+  const statsEl = $('insightsStatsBody');
+  if (statsEl) {
+    const topHtml = stats.topArtists.length
+      ? stats.topArtists.map((a, i) => `<span class="fx-pill" style="cursor:default;">#${i + 1} ${escapeHtml(a.name)} (${a.score})</span>`).join(' ')
+      : '<span style="opacity:0.65;">播放几首歌曲后，这里将生成你的本机专属歌手排行</span>';
+    statsEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;text-align:center;">
+        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.totalPlays}</strong><span style="font-size:11px;opacity:0.72;">累计聆听次</span></div>
+        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.estimatedMinutes}m</strong><span style="font-size:11px;opacity:0.72;">估算时长</span></div>
+        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.favoriteCount}</strong><span style="font-size:11px;opacity:0.72;">红心收藏</span></div>
+        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:15px;display:block;">${escapeHtml(stats.peakPeriod)}</strong><span style="font-size:11px;opacity:0.72;">活跃时段</span></div>
+      </div>
+      <div style="font-size:12px;opacity:0.8;margin-bottom:6px;">本机最常聆听歌手（纯本地计算 · 零云端上报）：</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">${topHtml}</div>
+    `;
+  }
+  const keysEl = $('insightsShortcutsBody');
+  if (keysEl) {
+    keysEl.innerHTML = KEYBOARD_SHORTCUTS.map(
+      (s) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,0.05);font-size:12px;"><kbd style="padding:2px 7px;border-radius:6px;background:rgba(120,210,255,0.16);border:1px solid rgba(120,210,255,0.35);font-family:ui-monospace,Consolas,monospace;">${escapeHtml(s.key)}</kbd><span style="opacity:0.88;">${escapeHtml(s.label)}</span></div>`
+    ).join('');
+  }
+  modal.classList.add('open');
+}
+
+function closeInsightsModal() {
+  $('insightsModal')?.classList.remove('open');
+}
 
 function syncLyricOffsetBadge() {
   const uid = state.queue[state.currentIndex]?.uid;
@@ -4079,6 +4117,12 @@ function bindEvents() {
   };
   $('btnTapTempo')?.addEventListener('click', triggerTapTempo);
 
+  $('btnInsightsModal')?.addEventListener('click', () => openInsightsModal());
+  $('btnCloseInsights')?.addEventListener('click', () => closeInsightsModal());
+  $('insightsModal')?.addEventListener('click', (e) => {
+    if (e.target === $('insightsModal')) closeInsightsModal();
+  });
+
   // v1.9.2 A-B Section Loop & Per-Track Lyric Sync Offset Calibrator
   $('btnABLoop')?.addEventListener('click', () => {
     const track = state.queue[state.currentIndex];
@@ -4456,6 +4500,11 @@ function bindEvents() {
       $('btnLyricEarly')?.click();
     } else if (e.key === ']') {
       $('btnLyricLate')?.click();
+    } else if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+      if ($('insightsModal')?.classList.contains('open')) closeInsightsModal();
+      else openInsightsModal();
+    } else if (e.key === 'Escape' && $('insightsModal')?.classList.contains('open')) {
+      closeInsightsModal();
     } else if (e.key === 'Escape' && state.wallpaperMode) {
       setWallpaperMode(false);
       updateWallpaperClockDisplay();
