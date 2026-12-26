@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.5.2] - 2026-12-27
+### Playback Queue Undo Snapshot Stack & One-Click Markdown Tracklist Exporter (Batch E Cycle 3)
+- **Queue Undo Stack & Tracklist Markdown (`public/js/queue-history.js` + `public/index.html` + `public/js/app.js`)**: Added a 20-step immutable `QueueUndoStack` wired into `#btnUndoQueue` (`↩ 撤销`) so accidental smart shuffles or cross-platform dedupes can be reversed cleanly in 1 click, plus `#btnCopyQueueMd` (`📋 复制清单`) to export clean numbered Markdown tracklists with durations & platform badges.
+- **Unit Tests**: Added `tests/queue-history.test.mjs` verifying snapshot immutability, bounded depth eviction, undo order, and Markdown formatting (**205 passing `node:test` tests across 79 suites**).
+
 ## [2.5.1] - 2026-12-27
 ### Studio Mid-Side Stereo Width & Mono Compatibility DSP Matrix (Batch E Cycle 3)
 - **Mid-Side Stereo Imaging DSP (`public/js/stereo-width.js` + `audio-engine.js` + `public/index.html` + `app.js`, `#stereoWidthPills`)**: Added an RMS-normalized 2×2 Mid/Side stereo imaging matrix right before master output supporting 4 studio modes (`单声道 Mono` for single-ear listening / phase checks, `原声 Natural` unity bypass, `宽银幕 Cinema +32%`, and `星云拓宽 Nebula Wide +60%` with constant-power clipping protection).

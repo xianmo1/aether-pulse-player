@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.5.1</span>
+        <span id="updateBtnLabel">v2.5.2</span>
       </button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
         ? 统计
@@ -673,6 +673,8 @@
         <input id="localFileInput" type="file" multiple accept="audio/*,.lrc,.txt" hidden />
         <button type="button" class="mini-btn" id="btnSmartShuffleQueue" title="歌手打散智能随机排序，保留当前曲目不中断">智能打乱</button>
         <button type="button" class="mini-btn" id="btnDedupeQueue" title="移除播放队列中的重复曲目">去重</button>
+        <button type="button" class="mini-btn" id="btnUndoQueue" title="撤销上一次队列打乱或去重操作">↩ 撤销</button>
+        <button type="button" class="mini-btn" id="btnCopyQueueMd" title="复制当前队列为整洁的 Markdown 曲目清单">📋 复制清单</button>
         <button type="button" class="mini-btn" id="btnQueueToCustom">存为我的歌单</button>
       </div>
       <div class="track-list" id="queueTracksList"></div>
@@ -1157,7 +1159,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.5.1</strong>
+          <strong id="updCurrentVer">v2.5.2</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1197,7 +1199,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.5.1) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.5.2) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1218,7 +1220,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.5.1) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.5.2) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

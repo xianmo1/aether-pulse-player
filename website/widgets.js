@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.5.1',
+    version: 'v2.5.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '播放队列 20 步撤销快照栈 + 一键复制 Markdown 曲目清单',
+    highlights: [
+      '队列面板新增「↩ 撤销」与「📋 复制清单」：智能打乱或跨平台去重前自动留存不可变快照一键无损回退，并支持一键导出带时长与来源平台的标准 Markdown 歌单',
+      '新增 queue-history.test.mjs 不可变快照与格式化测试（205 项自动化测试 / 79 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.5.1',
+    date: '2026-12-27',
+    tag: '声场矩阵',
     title: '录音室级 Mid-Side 立体声声场宽度矩阵与单声道相位校验',
     highlights: [
       '新增 stereo-width.js 等功率 2×2 Mid/Side 声像矩阵（单声道 / 原声直通 / 宽银幕 +32% / 星云拓宽 +60%），单耳佩戴可一键切单声道，拓宽声场自动恒功率防削波',

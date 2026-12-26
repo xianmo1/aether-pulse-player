@@ -77,6 +77,7 @@ import {
 import { TrailingSilenceTrimmer } from './silence-trimmer.js';
 import { curateSmartMix } from './smart-curator.js';
 import { synthesizeMusicalWaveform, renderWaveformCanvas } from './waveform-peaks.js';
+import { QueueUndoStack, formatTracklistMarkdown } from './queue-history.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -268,6 +269,7 @@ const choreographer = new StageChoreographer({ switchCooldownMs: 7500 });
 const tapTempo = new TapTempoTracker();
 const abLoop = new ABLoopController();
 const silenceTrimmer = new TrailingSilenceTrimmer();
+const queueUndo = new QueueUndoStack({ maxDepth: 20 });
 const lyricOffsets = new LyricOffsetManager();
 const focusTimer = new FocusPomodoroTimer();
 let focusTimerInterval = null;
@@ -3484,13 +3486,15 @@ function bindEvents() {
   $('btnQueueToCustom')?.addEventListener('click', saveCurrentQueue);
   $('btnSmartShuffleQueue')?.addEventListener('click', () => {
     if (state.queue.length <= 2) return showToast('队列曲目不足 3 首，无需打乱');
+    queueUndo.push(state.queue, state.currentIndex, '智能打乱前');
     const res = smartShuffleQueue(state.queue, state.currentIndex);
     state.queue = res.queue;
     state.currentIndex = res.currentIndex;
     renderQueueList();
-    showToast(`已按歌手打散智能随机重排队列（共 ${state.queue.length} 首）`);
+    showToast(`已按歌手打散智能随机重排队列（共 ${state.queue.length} 首 · 可点「撤销」还原）`);
   });
   $('btnDedupeQueue')?.addEventListener('click', () => {
+    queueUndo.push(state.queue, state.currentIndex, '跨平台去重前');
     const curTrack = state.queue[state.currentIndex];
     const exactRes = dedupeQueue(state.queue, state.currentIndex);
     const mergedList = mergeCrossPlatformTracks(exactRes.queue);
@@ -3509,9 +3513,26 @@ function bindEvents() {
     renderQueueList();
     showToast(
       totalRemoved > 0
-        ? `已跨平台去重移除 ${totalRemoved} 首重复曲目（附带 ${fuzzyMerged} 个备选镜像源）`
+        ? `已跨平台去重移除 ${totalRemoved} 首重复曲目（附带 ${fuzzyMerged} 个备选镜像源 · 可撤销）`
         : '播放队列中暂无重复曲目'
     );
+  });
+  $('btnUndoQueue')?.addEventListener('click', () => {
+    const prev = queueUndo.undo();
+    if (!prev) return showToast('当前没有可撤销的队列变更');
+    state.queue = prev.queue;
+    state.currentIndex = Math.min(prev.currentIndex, Math.max(0, state.queue.length - 1));
+    renderQueueList();
+    showToast(`已撤销并恢复至「${prev.label}」（共 ${state.queue.length} 首）`);
+  });
+  $('btnCopyQueueMd')?.addEventListener('click', async () => {
+    const md = formatTracklistMarkdown(state.queue, { title: 'Aether Pulse 播放队列' });
+    try {
+      await navigator.clipboard.writeText(md);
+      showToast(`已复制 ${state.queue.length} 首曲目 Markdown 清单到剪贴板`);
+    } catch {
+      showToast('剪贴板写入受限，请稍后重试');
+    }
   });
 
   $('btnClosePicker')?.addEventListener('click', closePlaylistPicker);
