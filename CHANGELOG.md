@@ -2,6 +2,13 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.0] - 2026-12-27
+### Visual Studio v2, Multi-Aspect Video Templates, Wallpaper Clock & Share Card Themes
+- **Lyric Video Exporter v2 (`public/js/visual-studio.js`)**: Added multi-aspect ratio support (`9:16` 竖屏 / `1:1` 方形 / `16:9` 横屏 MV via `resolveVideoDimensions`) and 3 live visual templates (`液态极光 / 旋转黑胶 / 极简电影宽银幕`) while keeping every exported clip strictly under `< 50 MB`.
+- **Share Card PNG v2**: Added 3 editorial card styles (`液态极光 / 暗夜黑胶 / 暖金信笺`) + optional live BPM/Mood header stamp (`124 BPM · 燃情高能`) and brought 1-click `1080×1520` Liquid Glass Share Card PNG export directly to Website 2.0.
+- **Wallpaper Mode v2**: Added Apple lock-screen inspired translucent floating clock & date overlay (`#wallpaperClock`, toggled via `时钟` button or hotkey `C` in wallpaper mode) alongside instant preset switching (`1`–`9`, `0`).
+- **Cumulative v1.7.1–v1.8.0 Particle Universe Suite**: Combines GPU Lyric Chinese Contour Sculpting, Album Cover 3D RGB Point-Cloud Reconstruction, Rolling 3D Acoustic Wave Terrain, Gravity-Well Beat Breathing + WebGL2 FBO Fluid Trails + 3-Tier Depth Layering, Interactive Pointer Gravity Vortex / Singularity Charge / 8-Point Starburst, and Real-Time BPM/Tonal Mood Auto-Palette — backed by **54 passing `node:test` tests (19 suites)**.
+
 ## [1.7.6] - 2026-12-27
 ### Emotion Auto-Palette by Real-Time BPM & Tonal Mode (情绪配色按 BPM/调性)
 - **Onset BPM & Spectral Mode Engine (`public/js/mood-palette.js`)**: Added octave-folded inter-onset interval kernel voting BPM detector (`estimateBpmFromOnsets`, 62–178 BPM) and FFT spectral centroid / major-vs-minor brightness analyzer (`estimateSpectralMode`), mapping live music into 6 emotional Liquid Glass palettes (`燃情高能 / 赛博暗涌 / 明媚暖阳 / 忧郁深海 / 治愈空灵 / 律动霓虹`) with smooth 2.2s hysteresis.

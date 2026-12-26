@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {
   RELEASE_QR_URL,
   MAX_EXPORT_BYTES,
+  VIDEO_ASPECTS,
+  VIDEO_TEMPLATES,
+  SHARE_CARD_THEMES,
+  resolveVideoDimensions,
   pickBestRecorderMime,
   computeVideoBudget,
   selectShareQuoteLines,
@@ -64,5 +68,17 @@ describe('visual-studio 9:16 video budget, codec selection & share card helpers'
     assert.match(RELEASE_QR_URL, /^https:\/\/github\.com\/xianmo1\/aether-pulse-player\/releases\/latest$/);
     const utf8Len = new TextEncoder().encode(RELEASE_QR_URL).length;
     assert.ok(utf8Len + 3 <= 80, `QR payload (${utf8Len}B) fits comfortably in QR Version 4`);
+  });
+
+  it('resolves multi-aspect video dimensions (9:16, 1:1, 16:9) & exposes templates/themes (v1.8.0)', () => {
+    assert.deepEqual(resolveVideoDimensions('9:16', '720p'), { aspect: '9:16', width: 720, height: 1280 });
+    assert.deepEqual(resolveVideoDimensions('9:16', '1080p'), { aspect: '9:16', width: 1080, height: 1920 });
+    assert.deepEqual(resolveVideoDimensions('1:1', '1080p'), { aspect: '1:1', width: 1080, height: 1080 });
+    assert.deepEqual(resolveVideoDimensions('16:9', '1080p'), { aspect: '16:9', width: 1920, height: 1080 });
+    assert.deepEqual(resolveVideoDimensions('invalid', '720p'), { aspect: '9:16', width: 720, height: 1280 });
+
+    assert.ok(Object.keys(VIDEO_ASPECTS).length === 3);
+    assert.ok(VIDEO_TEMPLATES.liquid && VIDEO_TEMPLATES.vinyl && VIDEO_TEMPLATES.cinema);
+    assert.ok(SHARE_CARD_THEMES.liquid && SHARE_CARD_THEMES.vinyl && SHARE_CARD_THEMES.letter);
   });
 });

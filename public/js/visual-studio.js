@@ -6,6 +6,57 @@ import { renderQrToCanvas } from './qrcode-mini.js';
 export const RELEASE_QR_URL = 'https://github.com/xianmo1/aether-pulse-player/releases/latest';
 export const MAX_EXPORT_BYTES = 50 * 1024 * 1024;
 
+export const VIDEO_ASPECTS = {
+  '9:16': { label: '9:16 竖屏（抖音 / 小红书 / B站）', r720: [720, 1280], r1080: [1080, 1920] },
+  '1:1': { label: '1:1 方形（朋友圈 / Instagram）', r720: [720, 720], r1080: [1080, 1080] },
+  '16:9': { label: '16:9 横屏（B站 / YouTube MV）', r720: [1280, 720], r1080: [1920, 1080] },
+};
+
+export const VIDEO_TEMPLATES = {
+  liquid: { id: 'liquid', label: '液态极光（默认）' },
+  vinyl: { id: 'vinyl', label: '旋转黑胶唱片' },
+  cinema: { id: 'cinema', label: '极简电影宽银幕' },
+};
+
+export const SHARE_CARD_THEMES = {
+  liquid: {
+    id: 'liquid',
+    label: '液态极光',
+    bg: '#060916',
+    cardFill: 'rgba(13, 19, 40, 0.74)',
+    cardBorder: 'rgba(255, 255, 255, 0.24)',
+    textPrimary: '#ffffff',
+    textQuote: '#f5f9ff',
+    textSub: 'rgba(205, 220, 252, 0.78)',
+  },
+  vinyl: {
+    id: 'vinyl',
+    label: '暗夜黑胶',
+    bg: '#09090c',
+    cardFill: 'rgba(18, 18, 22, 0.86)',
+    cardBorder: 'rgba(255, 220, 168, 0.26)',
+    textPrimary: '#fff6e8',
+    textQuote: '#f8efe2',
+    textSub: 'rgba(235, 214, 186, 0.72)',
+  },
+  letter: {
+    id: 'letter',
+    label: '暖金信笺',
+    bg: '#16111c',
+    cardFill: 'rgba(28, 20, 34, 0.80)',
+    cardBorder: 'rgba(255, 196, 128, 0.34)',
+    textPrimary: '#fff5e4',
+    textQuote: '#ffeed2',
+    textSub: 'rgba(255, 215, 175, 0.78)',
+  },
+};
+
+export function resolveVideoDimensions(aspect = '9:16', resolution = '720p') {
+  const spec = VIDEO_ASPECTS[aspect] || VIDEO_ASPECTS['9:16'];
+  const [width, height] = resolution === '1080p' ? spec.r1080 : spec.r720;
+  return { aspect: VIDEO_ASPECTS[aspect] ? aspect : '9:16', width, height };
+}
+
 export function pickBestRecorderMime(isTypeSupported = null) {
   const check =
     typeof isTypeSupported === 'function'
@@ -146,6 +197,8 @@ export function createVisualStudio({
   let recStartedAt = 0;
   let recDurationSec = 15;
   let recShowWatermark = true;
+  let recAspect = '9:16';
+  let recTemplate = 'liquid';
   let recMime = 'video/webm';
   let recExt = 'webm';
   let recTimer = null;
@@ -196,69 +249,142 @@ export function createVisualStudio({
     cCtx.fillStyle = vig;
     cCtx.fillRect(0, 0, w, h);
 
-    // 2. Recessed Apple Liquid Glass Dynamic Album Artwork Card (top half)
+    // 2. Template-Aware Recessed Album Cover / Vinyl Disc / Cinema Letterbox Framing
     const scalePulse = 1 + beat * 0.032 + bass * 0.018;
-    const cardSize = Math.round(w * 0.54);
-    const cardCx = w / 2;
-    const cardCy = Math.round(h * 0.275);
-    cCtx.save();
-    cCtx.translate(cardCx, cardCy);
-    cCtx.scale(scalePulse, scalePulse);
-    cCtx.shadowColor = colA + '66';
-    cCtx.shadowBlur = 42 + beat * 24;
-    drawRoundedRectPath(cCtx, -cardSize / 2, -cardSize / 2, cardSize, cardSize, Math.round(cardSize * 0.1));
-    cCtx.fillStyle = 'rgba(18, 24, 48, 0.72)';
-    cCtx.fill();
-    cCtx.shadowBlur = 0;
+    const minSide = Math.min(w, h);
+    const isWide = w > h;
+    const isSquare = w === h;
 
-    cCtx.save();
-    drawRoundedRectPath(cCtx, -cardSize / 2, -cardSize / 2, cardSize, cardSize, Math.round(cardSize * 0.1));
-    cCtx.clip();
-    if (!drawCoverFit(cCtx, coverImg, -cardSize / 2, -cardSize / 2, cardSize, cardSize)) {
-      const g = cCtx.createLinearGradient(-cardSize / 2, -cardSize / 2, cardSize / 2, cardSize / 2);
-      g.addColorStop(0, colA);
-      g.addColorStop(1, colB);
-      cCtx.fillStyle = g;
-      cCtx.fillRect(-cardSize / 2, -cardSize / 2, cardSize, cardSize);
+    if (recTemplate === 'cinema') {
+      // Minimalist Widescreen Cinema Letterbox Bars + Subtle Small Floating Cover
+      const barH = Math.round(h * 0.075);
+      cCtx.fillStyle = 'rgba(2, 4, 10, 0.88)';
+      cCtx.fillRect(0, 0, w, barH);
+      cCtx.fillRect(0, h - barH, w, barH);
+      const miniSize = Math.round(minSide * 0.24);
+      const mx = Math.round(w * 0.08);
+      const my = Math.round(barH + h * 0.06);
+      cCtx.save();
+      drawRoundedRectPath(cCtx, mx, my, miniSize, miniSize, Math.round(miniSize * 0.14));
+      cCtx.clip();
+      if (!drawCoverFit(cCtx, coverImg, mx, my, miniSize, miniSize)) {
+        const g = cCtx.createLinearGradient(mx, my, mx + miniSize, my + miniSize);
+        g.addColorStop(0, colA);
+        g.addColorStop(1, colB);
+        cCtx.fillStyle = g;
+        cCtx.fillRect(mx, my, miniSize, miniSize);
+      }
+      cCtx.restore();
+      drawRoundedRectPath(cCtx, mx, my, miniSize, miniSize, Math.round(miniSize * 0.14));
+      cCtx.strokeStyle = 'rgba(255,255,255,0.34)';
+      cCtx.lineWidth = 2;
+      cCtx.stroke();
+    } else if (recTemplate === 'vinyl') {
+      // Rotating Vinyl Record Disc + Grooves + Center Cover Label
+      const discR = Math.round(minSide * (isWide ? 0.30 : isSquare ? 0.26 : 0.29));
+      const discCx = isWide ? Math.round(w * 0.28) : w / 2;
+      const discCy = isWide ? Math.round(h * 0.48) : Math.round(h * (isSquare ? 0.34 : 0.28));
+      const spin = curTime * 0.65;
+      cCtx.save();
+      cCtx.translate(discCx, discCy);
+      cCtx.scale(scalePulse, scalePulse);
+      cCtx.rotate(spin);
+      cCtx.shadowColor = colA + '55';
+      cCtx.shadowBlur = 36 + beat * 20;
+      cCtx.beginPath();
+      cCtx.arc(0, 0, discR, 0, Math.PI * 2);
+      cCtx.fillStyle = '#0c0d14';
+      cCtx.fill();
+      cCtx.shadowBlur = 0;
+      cCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+      cCtx.lineWidth = 1.5;
+      for (let gr = 0.56; gr <= 0.92; gr += 0.08) {
+        cCtx.beginPath();
+        cCtx.arc(0, 0, discR * gr, 0, Math.PI * 2);
+        cCtx.stroke();
+      }
+      const lblR = Math.round(discR * 0.46);
+      cCtx.save();
+      cCtx.beginPath();
+      cCtx.arc(0, 0, lblR, 0, Math.PI * 2);
+      cCtx.clip();
+      if (!drawCoverFit(cCtx, coverImg, -lblR, -lblR, lblR * 2, lblR * 2)) {
+        const g = cCtx.createLinearGradient(-lblR, -lblR, lblR, lblR);
+        g.addColorStop(0, colA);
+        g.addColorStop(1, colC);
+        cCtx.fillStyle = g;
+        cCtx.fillRect(-lblR, -lblR, lblR * 2, lblR * 2);
+      }
+      cCtx.restore();
+      cCtx.beginPath();
+      cCtx.arc(0, 0, Math.max(6, discR * 0.08), 0, Math.PI * 2);
+      cCtx.fillStyle = '#050816';
+      cCtx.fill();
+      cCtx.restore();
+    } else {
+      // Liquid Glass Dynamic Album Artwork Card
+      const cardSize = Math.round(minSide * (isWide ? 0.50 : isSquare ? 0.44 : 0.54));
+      const cardCx = isWide ? Math.round(w * 0.28) : w / 2;
+      const cardCy = isWide ? Math.round(h * 0.47) : Math.round(h * (isSquare ? 0.34 : 0.275));
+      cCtx.save();
+      cCtx.translate(cardCx, cardCy);
+      cCtx.scale(scalePulse, scalePulse);
+      cCtx.shadowColor = colA + '66';
+      cCtx.shadowBlur = 42 + beat * 24;
+      drawRoundedRectPath(cCtx, -cardSize / 2, -cardSize / 2, cardSize, cardSize, Math.round(cardSize * 0.1));
+      cCtx.fillStyle = 'rgba(18, 24, 48, 0.72)';
+      cCtx.fill();
+      cCtx.shadowBlur = 0;
+
+      cCtx.save();
+      drawRoundedRectPath(cCtx, -cardSize / 2, -cardSize / 2, cardSize, cardSize, Math.round(cardSize * 0.1));
+      cCtx.clip();
+      if (!drawCoverFit(cCtx, coverImg, -cardSize / 2, -cardSize / 2, cardSize, cardSize)) {
+        const g = cCtx.createLinearGradient(-cardSize / 2, -cardSize / 2, cardSize / 2, cardSize / 2);
+        g.addColorStop(0, colA);
+        g.addColorStop(1, colB);
+        cCtx.fillStyle = g;
+        cCtx.fillRect(-cardSize / 2, -cardSize / 2, cardSize, cardSize);
+      }
+      const sheen = cCtx.createLinearGradient(0, -cardSize / 2, 0, cardSize * 0.1);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      cCtx.fillStyle = sheen;
+      cCtx.fillRect(-cardSize / 2, -cardSize / 2, cardSize, cardSize * 0.6);
+      cCtx.restore();
+
+      drawRoundedRectPath(cCtx, -cardSize / 2, -cardSize / 2, cardSize, cardSize, Math.round(cardSize * 0.1));
+      cCtx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      cCtx.lineWidth = Math.max(2, minSide / 360);
+      cCtx.stroke();
+      cCtx.restore();
     }
-    // Top specular glass sheen
-    const sheen = cCtx.createLinearGradient(0, -cardSize / 2, 0, cardSize * 0.1);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
-    sheen.addColorStop(1, 'rgba(255,255,255,0)');
-    cCtx.fillStyle = sheen;
-    cCtx.fillRect(-cardSize / 2, -cardSize / 2, cardSize, cardSize * 0.6);
-    cCtx.restore();
 
-    drawRoundedRectPath(cCtx, -cardSize / 2, -cardSize / 2, cardSize, cardSize, Math.round(cardSize * 0.1));
-    cCtx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-    cCtx.lineWidth = Math.max(2, w / 360);
-    cCtx.stroke();
-    cCtx.restore();
-
-    // 3. Track Title & Artist under cover
-    const titleY = Math.round(h * 0.495);
+    // 3. Track Title & Artist (adapts cleanly to 9:16, 1:1 & 16:9!)
+    const textCenterX = isWide && recTemplate !== 'cinema' ? Math.round(w * 0.70) : w / 2;
+    const titleY = isWide && recTemplate !== 'cinema' ? Math.round(h * 0.24) : Math.round(h * (isSquare ? 0.62 : 0.495));
     cCtx.textAlign = 'center';
     cCtx.textBaseline = 'middle';
     cCtx.fillStyle = '#ffffff';
-    cCtx.font = `700 ${Math.round(w * 0.046)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
-    cCtx.fillText(String(track.title || 'Aether Pulse').slice(0, 26), w / 2, titleY, w * 0.84);
+    cCtx.font = `700 ${Math.round(minSide * 0.046)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
+    cCtx.fillText(String(track.title || 'Aether Pulse').slice(0, 26), textCenterX, titleY, w * (isWide ? 0.48 : 0.84));
 
     cCtx.fillStyle = 'rgba(215, 228, 255, 0.76)';
-    cCtx.font = `500 ${Math.round(w * 0.028)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
-    cCtx.fillText(String(track.artist || '').slice(0, 32), w / 2, titleY + Math.round(w * 0.056), w * 0.8);
+    cCtx.font = `500 ${Math.round(minSide * 0.028)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
+    cCtx.fillText(String(track.artist || '').slice(0, 32), textCenterX, titleY + Math.round(minSide * 0.056), w * (isWide ? 0.46 : 0.8));
 
     // 4. 3D Floating Synced Lyrics (exact active snapshot -> <33ms sync accuracy!)
-    const lyricCenterY = Math.round(h * 0.68);
-    const maxLyricW = w * 0.84;
+    const lyricCenterY = isWide && recTemplate !== 'cinema' ? Math.round(h * 0.56) : Math.round(h * (isSquare ? 0.79 : 0.68));
+    const maxLyricW = isWide && recTemplate !== 'cinema' ? w * 0.48 : w * 0.84;
 
     if (snap.prevLine?.text) {
       cCtx.fillStyle = 'rgba(210, 224, 255, 0.36)';
-      cCtx.font = `500 ${Math.round(w * 0.032)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
-      cCtx.fillText(snap.prevLine.text, w / 2, lyricCenterY - Math.round(h * 0.072), maxLyricW);
+      cCtx.font = `500 ${Math.round(minSide * 0.032)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
+      cCtx.fillText(snap.prevLine.text, textCenterX, lyricCenterY - Math.round(h * 0.072), maxLyricW);
     }
 
     const activeText = snap.activeLine?.text || track.title || '♪ 沉浸星海律动 ♪';
-    const activeFontPx = Math.round(w * 0.052);
+    const activeFontPx = Math.round(minSide * 0.050);
     cCtx.font = `700 ${activeFontPx}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
     const activeWrapped = wrapTextLines(cCtx, activeText, maxLyricW, 2);
     const lineGap = Math.round(activeFontPx * 1.32);
@@ -267,31 +393,29 @@ export function createVisualStudio({
     activeWrapped.forEach((lineStr, idx) => {
       const ly = startActiveY + idx * lineGap;
       const lineW = Math.min(maxLyricW, cCtx.measureText(lineStr).width);
-      // Soft base text
       cCtx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-      cCtx.fillText(lineStr, w / 2, ly, maxLyricW);
-      // Glowing karaoke fill clipped to live progress
+      cCtx.fillText(lineStr, textCenterX, ly, maxLyricW);
       const prog = Math.max(0.08, Math.min(1, snap.progress || 0));
       cCtx.save();
       cCtx.beginPath();
-      cCtx.rect(w / 2 - lineW / 2 - 4, ly - activeFontPx, (lineW + 8) * prog, activeFontPx * 2);
+      cCtx.rect(textCenterX - lineW / 2 - 4, ly - activeFontPx, (lineW + 8) * prog, activeFontPx * 2);
       cCtx.clip();
       cCtx.shadowColor = colA;
       cCtx.shadowBlur = 22 + beat * 16;
-      const txtGrad = cCtx.createLinearGradient(w / 2 - lineW / 2, ly, w / 2 + lineW / 2, ly);
+      const txtGrad = cCtx.createLinearGradient(textCenterX - lineW / 2, ly, textCenterX + lineW / 2, ly);
       txtGrad.addColorStop(0, '#ffffff');
       txtGrad.addColorStop(0.55, colA);
       txtGrad.addColorStop(1, colC);
       cCtx.fillStyle = txtGrad;
-      cCtx.fillText(lineStr, w / 2, ly, maxLyricW);
+      cCtx.fillText(lineStr, textCenterX, ly, maxLyricW);
       cCtx.restore();
     });
 
     let nextBaseY = startActiveY + activeWrapped.length * lineGap + Math.round(h * 0.015);
     if (snap.activeLine?.trans) {
       cCtx.fillStyle = 'rgba(220, 232, 255, 0.72)';
-      cCtx.font = `400 ${Math.round(w * 0.028)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
-      cCtx.fillText(snap.activeLine.trans, w / 2, nextBaseY, maxLyricW);
+      cCtx.font = `400 ${Math.round(minSide * 0.028)}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
+      cCtx.fillText(snap.activeLine.trans, textCenterX, nextBaseY, maxLyricW);
       nextBaseY += Math.round(h * 0.048);
     } else {
       nextBaseY += Math.round(h * 0.025);
@@ -299,8 +423,8 @@ export function createVisualStudio({
 
     (snap.nextLines || []).slice(0, 2).forEach((nl, i) => {
       cCtx.fillStyle = i === 0 ? 'rgba(210, 224, 255, 0.48)' : 'rgba(210, 224, 255, 0.24)';
-      cCtx.font = `500 ${Math.round(w * (i === 0 ? 0.033 : 0.028))}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
-      cCtx.fillText(nl.text, w / 2, nextBaseY + i * Math.round(h * 0.052), maxLyricW);
+      cCtx.font = `500 ${Math.round(minSide * (i === 0 ? 0.033 : 0.028))}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
+      cCtx.fillText(nl.text, textCenterX, nextBaseY + i * Math.round(h * 0.052), maxLyricW);
     });
 
     // 5. Minimal Reactive Spectrum Horizon Bar
@@ -350,6 +474,8 @@ export function createVisualStudio({
   function startVideoRecording({
     durationSec = 15,
     resolution = '720p',
+    aspect = '9:16',
+    template = 'liquid',
     showWatermark = true,
     previewCanvas = null,
     onProgress,
@@ -362,13 +488,15 @@ export function createVisualStudio({
       return false;
     }
 
-    const is1080 = resolution === '1080p';
-    compositor.width = is1080 ? 1080 : 720;
-    compositor.height = is1080 ? 1920 : 1280;
+    const dims = resolveVideoDimensions(aspect, resolution);
+    compositor.width = dims.width;
+    compositor.height = dims.height;
+    recAspect = dims.aspect;
+    recTemplate = VIDEO_TEMPLATES[template] ? template : 'liquid';
     recShowWatermark = Boolean(showWatermark);
     previewTargetCanvas = previewCanvas;
 
-    const budget = computeVideoBudget(durationSec, compositor.width);
+    const budget = computeVideoBudget(durationSec, Math.max(compositor.width, compositor.height) >= 1920 ? 1080 : 720);
     recDurationSec = budget.durationSec;
     const codec = pickBestRecorderMime();
     recMime = codec.mimeType;
@@ -429,7 +557,8 @@ export function createVisualStudio({
       }
       lastVideoObjectUrl = URL.createObjectURL(blob);
       const track = getTrack?.();
-      const fileName = `Aether-Pulse-${sanitizeExportFilename(track?.title)}-9x16.${ext}`;
+      const aspectTag = recAspect.replace(':', 'x');
+      const fileName = `Aether-Pulse-${sanitizeExportFilename(track?.title)}-${aspectTag}.${ext}`;
       recOnComplete?.({
         blob,
         url: lastVideoObjectUrl,
@@ -470,7 +599,7 @@ export function createVisualStudio({
     }
   }
 
-  function renderShareCardToCanvas(canvas, { quoteText = '', showWatermark = true } = {}) {
+  function renderShareCardToCanvas(canvas, { quoteText = '', showWatermark = true, themeId = 'liquid', moodTag = '' } = {}) {
     if (!canvas) return null;
     const W = 1080;
     const H = 1520;
@@ -479,12 +608,13 @@ export function createVisualStudio({
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
+    const theme = SHARE_CARD_THEMES[themeId] || SHARE_CARD_THEMES.liquid;
     const [colA, colB, colC] = getColors();
     const track = getTrack?.() || { title: '星海脉动', artist: 'Aether Pulse Studio', album: 'Nebula Resonance' };
     const coverImg = getCoverElement?.();
 
-    // 1. Deep Luminous Nebula Gradient Backdrop
-    ctx.fillStyle = '#060916';
+    // 1. Theme-Aware Deep Luminous Nebula Gradient Backdrop
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, W, H);
     const g1 = ctx.createRadialGradient(W * 0.22, H * 0.18, 30, W * 0.25, H * 0.25, W * 0.95);
     g1.addColorStop(0, colA + '68');
@@ -523,7 +653,7 @@ export function createVisualStudio({
     ctx.shadowBlur = 52;
     ctx.shadowOffsetY = 20;
     drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 46);
-    ctx.fillStyle = 'rgba(13, 19, 40, 0.74)';
+    ctx.fillStyle = theme.cardFill;
     ctx.fill();
     ctx.restore();
 
@@ -539,9 +669,27 @@ export function createVisualStudio({
     ctx.restore();
 
     drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 46);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.strokeStyle = theme.cardBorder;
     ctx.lineWidth = 2.5;
     ctx.stroke();
+
+    // Optional live BPM / Mood header badge stamp (v1.8.0)
+    if (moodTag) {
+      ctx.save();
+      ctx.font = '600 22px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
+      const tw = ctx.measureText(moodTag).width + 38;
+      drawRoundedRectPath(ctx, W / 2 - tw / 2, cardY + 22, tw, 38, 19);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+      ctx.strokeStyle = colA + '88';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = colA;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(moodTag, W / 2, cardY + 42);
+      ctx.restore();
+    }
 
     // 3. Recessed Album Cover Art
     const artSize = 460;

@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v1.8.0',
+    date: '2026-12-27',
+    tag: '最新里程碑',
+    title: '视觉工坊 v2 · 三比例/三模板歌词视频 · 壁纸锁屏时钟 · 三风格分享卡片',
+    highlights: [
+      '歌词视频导出升级支持 9:16 竖屏 / 1:1 方形 / 16:9 横屏 MV 与「液态极光 / 旋转黑胶 / 极简电影宽银幕」三套模板（严控 < 50 MB）',
+      '分享卡片 PNG 新增「液态极光 / 暗夜黑胶 / 暖金信笺」三套版式与实时 BPM 情绪印记，官网作品墙支持免安装直接导出此刻分享卡 PNG',
+      '壁纸模式新增透明毛玻璃锁屏时钟（快捷键 C 切换），累计集成 10 种星云形态、粒子词形、流体拖尾、引力奇点与 BPM 情绪配色（54 项测试全绿）',
+    ],
+  },
+  {
     version: 'v1.7.6',
     date: '2026-12-27',
-    tag: '最新正式版',
     title: '情绪配色按 BPM / 调性自适应 · 实时节拍与频谱明暗驱动全站色板',
     highlights: [
       '新增 mood-palette.js 实时鼓点 IOI 核投票测速（62–178 BPM）与频谱明暗大/小调估计，自动匹配 6 套情绪液态玻璃色板',

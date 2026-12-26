@@ -114,7 +114,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.7.6</span>
+        <span id="updateBtnLabel">v1.8.0</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -853,10 +853,25 @@
               </select>
             </div>
             <div class="studio-field">
+              <label for="videoAspectSelect">画面比例 & 视觉模板</label>
+              <div class="studio-inline-row">
+                <select id="videoAspectSelect" class="upd-select">
+                  <option value="9:16" selected>9:16 竖屏（抖音 / 小红书）</option>
+                  <option value="1:1">1:1 方形（朋友圈）</option>
+                  <option value="16:9">16:9 横屏（B站 / MV）</option>
+                </select>
+                <select id="videoTemplateSelect" class="upd-select">
+                  <option value="liquid" selected>液态极光</option>
+                  <option value="vinyl">旋转黑胶</option>
+                  <option value="cinema">极简宽银幕</option>
+                </select>
+              </div>
+            </div>
+            <div class="studio-field">
               <label for="videoResSelect">导出分辨率（文件严格 &lt; 50 MB）</label>
               <select id="videoResSelect" class="upd-select">
-                <option value="720p" selected>720 × 1280 · 30fps（体积小、极速流畅）</option>
-                <option value="1080p">1080 × 1920 · 30fps（全高清）</option>
+                <option value="720p" selected>720p · 30fps（体积小、极速流畅）</option>
+                <option value="1080p">1080p · 30fps（全高清）</option>
               </select>
             </div>
             <label class="mini-check">
@@ -895,11 +910,19 @@
               <label for="shareQuoteInput">歌词金句（支持自由编辑，最多 4–5 行）</label>
               <textarea id="shareQuoteInput" rows="4" class="studio-quote-input" placeholder="输入或从当前播放歌词自动提取金句..."></textarea>
             </div>
+            <div class="studio-field">
+              <label for="shareCardThemeSelect">卡片版式风格</label>
+              <select id="shareCardThemeSelect" class="upd-select">
+                <option value="liquid" selected>液态极光（默认）</option>
+                <option value="vinyl">暗夜黑胶</option>
+                <option value="letter">暖金信笺</option>
+              </select>
+            </div>
             <div class="studio-inline-row">
               <button type="button" class="mini-btn" id="btnPickCurrentLyrics">从当前歌词提取</button>
               <label class="mini-check">
                 <input type="checkbox" id="chkCardWatermark" checked />
-                <span>显示品牌副标题</span>
+                <span>显示品牌与 BPM 印记</span>
               </label>
             </div>
             <div class="studio-actions">
@@ -942,7 +965,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.7.6</strong>
+          <strong id="updCurrentVer">v1.8.0</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -988,8 +1011,15 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Exit Pill -->
-  <button id="wallpaperExitBtn" class="wallpaper-exit-btn glass-panel">退出壁纸模式 (ESC / W)</button>
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.8.0) -->
+  <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
+    <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
+    <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>
+  </div>
+  <div id="wallpaperExitWrap" class="wallpaper-exit-wrap">
+    <button id="wallpaperClockToggle" class="wallpaper-exit-btn glass-panel" type="button" title="显示或隐藏锁屏时钟 (快捷键 C)">时钟 (C)</button>
+    <button id="wallpaperExitBtn" class="wallpaper-exit-btn glass-panel" type="button">退出壁纸模式 (ESC / W)</button>
+  </div>
 
   <!-- Landscape Immersive Exit Pill (shown smoothly when tapping canvas in landscape) -->
   <button id="landscapeExitBtn" class="landscape-exit-btn glass-panel">✕ 退出横屏沉浸</button>

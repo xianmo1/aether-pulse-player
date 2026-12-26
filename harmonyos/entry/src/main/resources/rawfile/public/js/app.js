@@ -1851,7 +1851,7 @@ const visualStudio = createVisualStudio({
 });
 
 const crashDiagnostics = createCrashDiagnostics({
-  getVersion: () => '1.7.0',
+  getVersion: () => '1.8.0',
   getPlatform: () => (window.aetherDesktop?.isDesktop ? `desktop-${window.aetherDesktop.platform}` : navigator.platform || 'web'),
   onReportRecorded: (_entry, all) => {
     if ($('crashReportCount')) $('crashReportCount').textContent = `已开启（本地 ${all.length} 条）`;
@@ -1901,7 +1901,33 @@ function refreshShareCardPreview() {
   if (!canvas) return;
   const quoteText = $('shareQuoteInput')?.value || '';
   const showWatermark = $('chkCardWatermark')?.checked !== false;
-  visualStudio.renderShareCardToCanvas(canvas, { quoteText, showWatermark });
+  const themeId = $('shareCardThemeSelect')?.value || 'liquid';
+  const moodTag = showWatermark && moodTracker?.currentMood
+    ? `${moodTracker.bpm} BPM · ${moodTracker.currentMood.label} · ${moodTracker.currentMood.modeLabel}`
+    : '';
+  visualStudio.renderShareCardToCanvas(canvas, { quoteText, showWatermark, themeId, moodTag });
+}
+
+let wallpaperClockEnabled = true;
+let wallpaperClockTimer = null;
+function updateWallpaperClockDisplay() {
+  const el = $('wallpaperClock');
+  if (!el) return;
+  const visible = Boolean(state.wallpaperMode && wallpaperClockEnabled);
+  el.hidden = !visible;
+  if (!visible) return;
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  if ($('wallpaperClockTime')) $('wallpaperClockTime').textContent = `${hh}:${mm}`;
+  if ($('wallpaperClockDate')) $('wallpaperClockDate').textContent = `${d.getMonth() + 1}月${d.getDate()}日 · ${weekdays[d.getDay()]}`;
+}
+
+function toggleWallpaperClock() {
+  wallpaperClockEnabled = !wallpaperClockEnabled;
+  updateWallpaperClockDisplay();
+  showToast(wallpaperClockEnabled ? '壁纸锁屏时钟已显示' : '壁纸锁屏时钟已隐藏');
 }
 
 function openStudioModal(initialTab = 'video') {
@@ -4006,6 +4032,8 @@ function bindEvents() {
   $('btnStartVideoRec')?.addEventListener('click', () => {
     const dur = Number($('videoDurationSelect')?.value || 15);
     const res = $('videoResSelect')?.value || '720p';
+    const aspect = $('videoAspectSelect')?.value || '9:16';
+    const template = $('videoTemplateSelect')?.value || 'liquid';
     const wm = $('chkVideoWatermark')?.checked !== false;
     const prevCanvas = $('videoPreviewCanvas');
     const vidEl = $('videoExportPreview');
@@ -4020,13 +4048,15 @@ function bindEvents() {
     visualStudio.startVideoRecording({
       durationSec: dur,
       resolution: res,
+      aspect,
+      template,
       showWatermark: wm,
       previewCanvas: prevCanvas,
       onProgress: ({ elapsedSec, durationSec, pct }) => {
         const s = String(Math.floor(elapsedSec)).padStart(2, '0');
         const d = String(Math.floor(durationSec)).padStart(2, '0');
         if ($('studioRecBadge')) $('studioRecBadge').textContent = `● REC 00:${s}`;
-        if ($('videoRecStatusText')) $('videoRecStatusText').textContent = `正在实时合成 9:16 歌词视频 (00:${s} / 00:${d})...`;
+        if ($('videoRecStatusText')) $('videoRecStatusText').textContent = `正在实时合成 ${aspect} 歌词视频 (00:${s} / 00:${d})...`;
         if ($('videoRecPct')) $('videoRecPct').textContent = `${Math.round(pct)}%`;
         if ($('videoRecProgressFill')) $('videoRecProgressFill').style.width = `${pct.toFixed(1)}%`;
       },
@@ -4066,6 +4096,7 @@ function bindEvents() {
     refreshShareCardPreview();
   });
   $('shareQuoteInput')?.addEventListener('input', () => refreshShareCardPreview());
+  $('shareCardThemeSelect')?.addEventListener('change', () => refreshShareCardPreview());
   $('chkCardWatermark')?.addEventListener('change', () => refreshShareCardPreview());
   $('btnGenShareCard')?.addEventListener('click', () => {
     refreshShareCardPreview();
@@ -4084,9 +4115,21 @@ function bindEvents() {
     }
   });
 
-  // Wallpaper / Screensaver Mode & Lock-screen WebGL resilience
-  $('btnWallpaperMode')?.addEventListener('click', () => setWallpaperMode(!state.wallpaperMode));
-  $('wallpaperExitBtn')?.addEventListener('click', () => setWallpaperMode(false));
+  // Wallpaper / Screensaver Mode & Lock-screen Clock + WebGL resilience
+  $('btnWallpaperMode')?.addEventListener('click', () => {
+    setWallpaperMode(!state.wallpaperMode);
+    updateWallpaperClockDisplay();
+    clearInterval(wallpaperClockTimer);
+    if (state.wallpaperMode) {
+      wallpaperClockTimer = setInterval(updateWallpaperClockDisplay, 15000);
+    }
+  });
+  $('wallpaperClockToggle')?.addEventListener('click', () => toggleWallpaperClock());
+  $('wallpaperExitBtn')?.addEventListener('click', () => {
+    setWallpaperMode(false);
+    clearInterval(wallpaperClockTimer);
+    updateWallpaperClockDisplay();
+  });
   window.addEventListener('pointermove', () => resetWallpaperIdleTimer(), { passive: true });
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && state.wallpaperMode && !window.aetherDesktop?.isDesktop) {
@@ -4130,8 +4173,12 @@ function bindEvents() {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {
       setWallpaperMode(!state.wallpaperMode);
+      updateWallpaperClockDisplay();
+    } else if (e.key.toLowerCase() === 'c' && state.wallpaperMode) {
+      toggleWallpaperClock();
     } else if (e.key === 'Escape' && state.wallpaperMode) {
       setWallpaperMode(false);
+      updateWallpaperClockDisplay();
     } else if (e.key === 'ArrowRight') {
       audio.seek(audio.getCurrentTime() + 5);
     } else if (e.key === 'ArrowLeft') {
