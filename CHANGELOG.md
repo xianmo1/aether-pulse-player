@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.5] - 2026-12-27
+### 18th GPU Particle Universe: Celestial Starlight Hourglass (星沙漏斗)
+- **Starlight Hourglass Vertex Shader & Hyperboloid Math (`public/js/hourglass-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 18th WebGL2 GPU particle universe (`星沙漏斗`, Hotkey `H` in Player & Formation `#14` in Website 2.0): symmetric pinched crystal hyperboloid glass bulbs, a continuously falling central starlight sand column pouring through the waist, and a rising conical stardust pile splashing on kick beats!
+- **Unit Tests**: Added `tests/hourglass-math.test.mjs` verifying symmetric bulb flare, waist pinch, downward stream motion, and cone mound geometry, and updated `tests/v2-ecosystem-e2e.test.mjs` for all 18 GPU universes & 14 website formations (**133 passing `node:test` tests across 53 suites**).
+
 ## [2.1.4] - 2026-12-27
 ### 17th GPU Particle Universe: Auroral Solar Curtain Ribbon (极光幕布), Real-Time dBFS Peak-Hold Telemetry & Live v2.0.8 SHA-256 Sync
 - **Auroral Solar Curtain Shader & Math (`public/js/aurora-curtain.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 17th WebGL2 GPU particle universe (`极光幕布`, Hotkey `A` in Player & Formation `#13` in Website 2.0): 3 undulating solar-wind magnetic curtain sheets whose vertical aurora filaments flare upward in real time with FFT spectrum peaks.

@@ -12,7 +12,7 @@ export const SECTION_PROFILES = {
   buildup: {
     id: 'buildup',
     label: '蓄力过渡',
-    presets: ['torusknot', 'tesseract', 'portal', 'blackhole', 'dna'],
+    presets: ['hourglass', 'torusknot', 'tesseract', 'portal', 'blackhole', 'dna'],
     cameraMode: 'orbit',
   },
   drop: {

@@ -13,23 +13,23 @@
 // 11. Full SEO / OG / JSON-LD (in index.html)
 // 12. Synced Changelog Timeline & Interactive FAQ Accordion
 
-import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.1.4';
-import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.1.4';
-import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.1.4';
+import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.1.5';
+import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.1.5';
+import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.1.5';
 import {
   classifyDroppedFiles,
   parseTrackFilenameMeta,
   parseSimpleLrcForWeb,
-} from './local-audio-helper.js?v=2.1.4';
+} from './local-audio-helper.js?v=2.1.5';
 import {
   BreathingParticleStat,
   DownloadCeremony,
   initVideoWall,
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
-} from './widgets.js?v=2.1.4';
+} from './widgets.js?v=2.1.5';
 
-const FALLBACK_VERSION = 'v2.1.4';
+const FALLBACK_VERSION = 'v2.1.5';
 const $ = (id) => document.getElementById(id);
 let moodAutoEnabled = false;
 const WEB_MOOD_MAP = {
@@ -161,7 +161,7 @@ if (coverDock) {
 // ==================== 8. BREATHING PARTICLE STATS ====================
 const statEngines = [
   new BreathingParticleStat($('statParticles'), { text: '89K+', accent: '#52dbff', accent2: '#9473ff' }),
-  new BreathingParticleStat($('statTests'), { text: '131', accent: '#9473ff', accent2: '#f580db' }),
+  new BreathingParticleStat($('statTests'), { text: '133', accent: '#9473ff', accent2: '#f580db' }),
   new BreathingParticleStat($('statPlatforms'), { text: '6', accent: '#52dbff', accent2: '#38f5cc' }),
 ];
 
@@ -516,6 +516,7 @@ const FORMATION_LABELS = [
   '莫比乌斯环 · (3,5) 编织三维流光结丝带',
   '星环土星 · 卡西尼环缝双星环与伴星卫',
   '极光幕布 · 三重太阳风磁力线频谱极光',
+  '星沙漏斗 · 双曲面晶莹沙漏与倾泻星沙流',
 ];
 let autoScrollCruise = true;
 
@@ -575,7 +576,7 @@ document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
   showToast('已将官方样片「星云漂移」加载到首屏舞台');
 });
 
-// v2.1.4 Live One-Click Share Card PNG Exporter right inside Website 2.0!
+// v2.1.5 Live One-Click Share Card PNG Exporter right inside Website 2.0!
 $('btnWebExportCard')?.addEventListener('click', () => {
   const world = synth.currentTrack || DEMO_WORLDS[0];
   const ly = synth.getLyricsState();
@@ -649,7 +650,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-  ctx.fillText('AETHER PULSE · 星云律动 v2.1.4', 132, 1295);
+  ctx.fillText('AETHER PULSE · 星云律动 v2.1.5', 132, 1295);
   ctx.fillStyle = 'rgba(205,220,252,0.68)';
   ctx.font = '400 22px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
   ctx.fillText('https://xianmo1.github.io/aether-pulse-player/', 132, 1344);
@@ -663,7 +664,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   showToast('已生成并下载 1080×1520 液态玻璃分享卡片 PNG');
 });
 
-// v2.1.4 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
+// v2.1.5 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
 function ingestCustomPhotoForPointCloud(file) {
   if (!file || !file.type.startsWith('image/')) {
     showToast('请选择 PNG / JPG / WebP 图片文件');
@@ -785,7 +786,7 @@ window.addEventListener('drop', (e) => {
   }
 });
 
-// v2.1.4 Live 10-Second 9:16 Lyric Video Recorder right inside Website 2.0!
+// v2.1.5 Live 10-Second 9:16 Lyric Video Recorder right inside Website 2.0!
 let webRecActive = false;
 $('btnWebRecordClip')?.addEventListener('click', async () => {
   const btn = $('btnWebRecordClip');
@@ -900,56 +901,56 @@ let manifestData = {
   tag: FALLBACK_VERSION,
   assets: {
     'win-setup': {
-      name: 'Aether-Pulse-Setup-2.1.4.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-Setup-2.1.4.exe',
+      name: 'Aether-Pulse-Setup-2.1.5.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-Setup-2.1.5.exe',
       size: 128803343,
       sha256: '44f4e9381d92119f59c056ebbc5f49fe10996779e928679fd349f661f2ab0a7b',
     },
     'win-portable': {
-      name: 'Aether-Pulse-Portable-2.1.4.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-Portable-2.1.4.exe',
+      name: 'Aether-Pulse-Portable-2.1.5.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-Portable-2.1.5.exe',
       size: 116754698,
       sha256: '051327336fe9b6793ea07bd3a969ea1820f016e3cec77c438884acdf4fe91f51',
     },
     'android-apk': {
-      name: 'Aether-Pulse-Android-HarmonyOS-2.1.4.apk',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-Android-HarmonyOS-2.1.4.apk',
+      name: 'Aether-Pulse-Android-HarmonyOS-2.1.5.apk',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-Android-HarmonyOS-2.1.5.apk',
       size: 5431271,
       sha256: '19260afd8ae62b581019ccfcab752702ed185766a6b39cd6092cd3f0602d7d5b',
     },
     'linux-appimage': {
-      name: 'Aether-Pulse-2.1.4-linux-x86_64.AppImage',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-2.1.4-linux-x86_64.AppImage',
+      name: 'Aether-Pulse-2.1.5-linux-x86_64.AppImage',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-2.1.5-linux-x86_64.AppImage',
       size: 134457023,
       sha256: 'baf4c2659cc25b6e57b37b4207edf6773fcb050aca8fdaf98caf0db11b8c3959',
     },
     'mac-arm64-dmg': {
-      name: 'Aether-Pulse-2.1.4-mac-arm64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-2.1.4-mac-arm64.dmg',
+      name: 'Aether-Pulse-2.1.5-mac-arm64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-2.1.5-mac-arm64.dmg',
       size: 132619798,
       sha256: 'fd3bf60b23b3d22156102f03775a0d870b67835b5a5703fe90dc5ee40200f62f',
     },
     'mac-x64-dmg': {
-      name: 'Aether-Pulse-2.1.4-mac-x64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-2.1.4-mac-x64.dmg',
+      name: 'Aether-Pulse-2.1.5-mac-x64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-2.1.5-mac-x64.dmg',
       size: 136730094,
       sha256: '4afe315f076f16ba64a789fb22d33f53c1bbc1ecccc90b3662efb33b07145b3d',
     },
     'mac-arm64-zip': {
-      name: 'Aether-Pulse-2.1.4-mac-arm64.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-2.1.4-mac-arm64.zip',
+      name: 'Aether-Pulse-2.1.5-mac-arm64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-2.1.5-mac-arm64.zip',
       size: 127027803,
       sha256: '38ea0f4fdd8fe154c5f031b5a9c897c343b5e6ec68dc8d7a41a8de265b1c30be',
     },
     'ios-ipa': {
-      name: 'Aether-Pulse-iOS-2.1.4-unsigned.ipa',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-iOS-2.1.4-unsigned.ipa',
+      name: 'Aether-Pulse-iOS-2.1.5-unsigned.ipa',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-iOS-2.1.5-unsigned.ipa',
       size: 3833847,
       sha256: '14a74330fd80d27fc64db01c9ead4240bc1bc0fa1fc517884420e77ad2c3f02c',
     },
     'harmony-zip': {
-      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.1.4.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.4/Aether-Pulse-HarmonyOS-NEXT-Project-2.1.4.zip',
+      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.1.5.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.1.5/Aether-Pulse-HarmonyOS-NEXT-Project-2.1.5.zip',
       size: 4084830,
       sha256: 'd50221b440be0e020cb9a1ad45729a402c00ba759ecce9e7caa980bb21631658',
     },
@@ -1233,7 +1234,7 @@ function loop(now) {
     const metrics = synth.sampleMetrics(dt);
     stage.render(dt, metrics);
 
-    // Sync Hero Floating 3D Karaoke Lyrics + Progress Bar + v2.1.4 Particle Lyric/Custom Contour Sculpting
+    // Sync Hero Floating 3D Karaoke Lyrics + Progress Bar + v2.1.5 Particle Lyric/Custom Contour Sculpting
     const ly = synth.getLyricsState();
     stage.updateLyricSculpt(customWebSculptText || ly.active, customWebSculptText ? 0.5 : ly.progress);
     if (ly.index !== lastLyricIdx) {

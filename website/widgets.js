@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.1.4',
+    version: 'v2.1.5',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '第 18 种星云宇宙「星沙漏斗」：双曲面晶莹沙漏 + 倾泻流光沙柱与底鼓星尘锥堆',
+    highlights: [
+      '89,000+ GPU 粒子聚成上下对称双曲面玻璃沙漏、中央持续向下倾泻的星光沙柱与随鼓点起伏的锥形星沙堆（播放器快捷键 H / 官网巡游条「星沙漏斗」）',
+      '同步接入智能乐段导播蓄力池与全端 18 宇宙一致守卫，全项目自动化测试突破 133 项（53 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.1.4',
+    date: '2026-12-27',
     title: '第 17 种星云宇宙「极光幕布」+ 实时 dBFS 峰值电平与三频均衡遥测 + v2.0.8 校验同步',
     highlights: [
       '89,000+ GPU 粒子聚成三重太阳风磁力线极光丝幕随频谱舞动（快捷键 A / 官网巡游条「极光幕布」）；遥测条（快捷键 I）新增 RMS/Peak-Hold dBFS 电平与三频听感均衡分析',

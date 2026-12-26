@@ -13,6 +13,7 @@ export const KEYBOARD_SHORTCUTS = [
   { key: 'K', label: '莫比乌斯环（(3,5) 编织三维流光结丝带）' },
   { key: 'G', label: '星环土星（卡西尼环缝双星环与伴星卫）' },
   { key: 'A', label: '极光幕布（三重磁力线频谱极光丝幕）' },
+  { key: 'H', label: '星沙漏斗（双曲面晶莹沙漏与倾泻星沙流）' },
   { key: 'W / Esc', label: '进入 / 退出一键全屏壁纸模式' },
   { key: 'C', label: '壁纸模式下切换 Apple 锁屏时钟' },
   { key: 'Z', label: '沉浸纯净模式（隐藏四周面板）' },

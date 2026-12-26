@@ -4802,6 +4802,8 @@ function bindEvents() {
       setPresetUI('saturn');
     } else if (e.key.toLowerCase() === 'a') {
       setPresetUI('aurora_curtain');
+    } else if (e.key.toLowerCase() === 'h') {
+      setPresetUI('hourglass');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

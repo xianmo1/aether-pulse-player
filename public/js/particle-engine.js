@@ -29,6 +29,7 @@ export const PARTICLE_PRESETS = [
   { id: 'torusknot', index: 14, name: '莫比乌斯环', en: 'TORUS KNOT MOBIUS' },
   { id: 'saturn', index: 15, name: '星环土星', en: 'CELESTIAL SATURN' },
   { id: 'aurora_curtain', index: 16, name: '极光幕布', en: 'AURORAL CURTAIN' },
+  { id: 'hourglass', index: 17, name: '星沙漏斗', en: 'STARLIGHT HOURGLASS' },
 ];
 
 export const COLOR_THEMES = [
@@ -522,6 +523,31 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
     float x = xBase + sin(elev * PI + t * 1.2 + sIdx) * 0.12;
     vec3 p = vec3(x, y, foldZ);
     p.xz = rot2(sin(t * 0.18) * 0.28) * p.xz;
+    return p;
+  } else if (preset == 17) {
+    // 17: CELESTIAL STARLIGHT HOURGLASS — Hyperboloid crystal bulbs + pouring starlight stream + cone pile
+    vec3 p;
+    if (layer < 0.56) {
+      float yn = r0 * 2.0 - 1.0;
+      float y = yn * 1.85;
+      float sh = pow(abs(yn), 1.35);
+      float rad = (0.13 + 1.28 * sh * (1.0 - 0.14 * sh * sh)) * (1.0 + uBass * 0.06 + specVal * 0.08);
+      float a = ang + t * 0.18;
+      p = vec3(cos(a) * rad, y, sin(a) * rad);
+    } else if (layer < 0.78) {
+      float fall = fract(r0 + t * (0.45 + uMid * 0.22));
+      float y = 0.36 - fall * 1.82;
+      float spread = 0.03 + max(0.0, fall - 0.65) * 0.24 + uBeat * 0.09 * fall;
+      float a = ang + t * 2.2;
+      p = vec3(cos(a) * spread, y, sin(a) * spread);
+    } else {
+      float rr = r0 * (1.05 + uBass * 0.14);
+      float coneY = -1.78 + (1.0 - r0) * (0.85 + uBeat * 0.18) + (elev - 0.5) * 0.05;
+      float a = ang + t * 0.28;
+      p = vec3(cos(a) * rr, coneY, sin(a) * rr);
+    }
+    p.xz = rot2(t * 0.22) * p.xz;
+    p.yz = rot2(0.18 + sin(t * 0.35) * 0.09) * p.yz;
     return p;
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
