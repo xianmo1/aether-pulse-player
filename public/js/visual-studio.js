@@ -2,6 +2,7 @@
 // 1. 9:16 Vertical Lyric Video Exporter (15-30s, MediaRecorder MP4/WebM, <100ms sync, <50MB, toggleable watermark)
 // 2. Apple Liquid Glass Share Card PNG Generator (Cover + Lyric Quote + Release QR Code -> Generate / Save / Clipboard)
 import { renderQrToCanvas } from './qrcode-mini.js';
+import { encodeShareLandingUrl } from './share-link.js';
 
 export const RELEASE_QR_URL = 'https://github.com/xianmo1/aether-pulse-player/releases/latest';
 export const MAX_EXPORT_BYTES = 50 * 1024 * 1024;
@@ -773,20 +774,32 @@ export function createVisualStudio({
 
       ctx.fillStyle = colA;
       ctx.font = '500 20px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
-      ctx.fillText('扫码前往 GitHub Releases 免费下载五端开源版', cardX + 68, footY + 166);
+      ctx.fillText('扫码打开星云互动卡片 · 免费下载全平台开源版', cardX + 68, footY + 166);
     } else {
       ctx.fillStyle = 'rgba(210, 224, 255, 0.82)';
       ctx.font = '500 24px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-      ctx.fillText('扫码获取同款液态玻璃音乐播放器', cardX + 68, footY + 116);
+      ctx.fillText('扫码体验同款液态玻璃互动卡片', cardX + 68, footY + 116);
     }
 
-    // Right scannable QR code pointing to GitHub Releases
+    // Right scannable QR code pointing to interactive Share Card Landing Page (falls back to Releases URL if QR overflows)
     const qrSize = 166;
     const qrX = cardX + cardW - 68 - qrSize;
     const qrY = footY + 34;
     const qrCanvas = document.createElement('canvas');
+    const shareUrl = encodeShareLandingUrl({
+      title,
+      artist,
+      quote: quoteTextClean,
+      theme: cardTheme,
+      accentA: colA,
+      accentB: colB,
+    });
     try {
-      renderQrToCanvas(qrCanvas, RELEASE_QR_URL, { size: qrSize, fg: '#0a1026', bg: '#ffffff' });
+      try {
+        renderQrToCanvas(qrCanvas, shareUrl, { size: qrSize, fg: '#0a1026', bg: '#ffffff' });
+      } catch {
+        renderQrToCanvas(qrCanvas, RELEASE_QR_URL, { size: qrSize, fg: '#0a1026', bg: '#ffffff' });
+      }
       drawRoundedRectPath(ctx, qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 20);
       ctx.fillStyle = '#ffffff';
       ctx.fill();

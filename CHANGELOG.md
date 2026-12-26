@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.3.2] - 2026-12-27
+### Interactive Share Card QR Landing Page (`website/share.html`, Batch D2)
+- **Interactive Share Card QR Landing Page (`website/share.html` + `public/js/share-link.js` + `visual-studio.js`)**: Every exported Apple Liquid Glass share card now encodes a compact, scannable QR deep-link to `https://xianmo1.github.io/aether-pulse-player/share.html` carrying the shared track title, artist, poetic lyric quote, palette hex colors, and universe preset. Friends scanning the card land on a zero-CDN responsive Liquid Glass aura card (bilingual `zh-CN / EN`, `>=44px` mobile touch targets) with 1-tap launch into the live 89K+ playable stage and 6-platform download center.
+- **Unit Tests**: Added `tests/share-landing.test.mjs` verifying compact QR byte-budget encoding, round-trip decoding, XSS/color sanitization, and landing-page DOM integrity (**178 passing `node:test` tests across 70 suites**).
+
 ## [2.3.1] - 2026-12-27
 ### Full English Interface & Instant Bilingual `zh-CN / EN` Switcher (Batch D1)
 - **Zero-Dependency Bilingual i18n Engine (`public/js/i18n.js` + `public/index.html` + `public/js/app.js`)**: Added complete English translations across all navigation bars, search controls, drawer tabs, 20 GPU particle universes, 5 scene presets, cover quick actions, and audio quality selector with 1-click `#btnLocaleToggle` (`EN` / `中文`) switching, browser language auto-detection, and persistent preference storage.

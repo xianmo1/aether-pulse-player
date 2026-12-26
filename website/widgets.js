@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.3.1',
+    version: 'v2.3.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '分享卡片二维码专属互动落地页（website/share.html）· 70 大测试套件里程碑',
+    highlights: [
+      '导出的液态玻璃分享卡片二维码现直达专属互动落地页 share.html，扫码即现同款歌名/金句/主题星芒流光卡片（支持中英双语切换与一键进入 89K+ 舞台或免费下载 6 端）',
+      '新增 public/js/share-link.js 紧凑编解码与 XSS/色值净化，全站突破 178 项自动化测试（70 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.3.1',
+    date: '2026-12-27',
+    tag: '中英双语',
     title: '全栈中英双语界面（English UI）与一键无刷新语言切换',
     highlights: [
       '新增零依赖 public/js/i18n.js 双语引擎，覆盖全播放器导航、20 大粒子宇宙、5 套场景预设、抽屉曲库与音质选单，支持浏览器语言自动识别与顶部 EN/中文 一键无刷新切换',
