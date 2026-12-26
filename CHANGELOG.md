@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.7] - 2026-12-27
+### 19th GPU Particle Universe: Celestial Standing-Wave Harp (星弦竖琴)
+- **Celestial Harp Vertex Shader & Standing-Wave Physics (`public/js/harp-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 19th WebGL2 GPU particle universe (`星弦竖琴`, Hotkey `E` in Player & Formation `#15` in Website 2.0): a curved concert crystal harp arch holding 24 luminous vertical strings mapped 1:1 to real FFT frequency bins, each vibrating in genuine fundamental + 2nd-harmonic standing waves with strictly pinned endpoints!
+- **Unit Tests**: Added `tests/harp-math.test.mjs` verifying concert arch taper, strict endpoint pinning (`v=0` / `v=1`), and FFT-driven mid-span wave amplitude, plus updated `tests/v2-ecosystem-e2e.test.mjs` for all 19 GPU universes & 15 website formations (**137 passing `node:test` tests across 55 suites**).
+
 ## [2.1.6] - 2026-12-27
 ### Audiophile Bauer/BS2B Headphone Crossfeed Spatial Naturalizer
 - **Headphone Crossfeed DSP (`public/js/crossfeed-dsp.js` + `audio-engine.js` + `app.js`, `#crossfeedModePills`)**: Implemented genuine acoustic head-shadow lowpass (`520–700 Hz`) + sub-millisecond interaural time-delay (`260–350 μs`) stereo crossfeed with 3 curated presets (`轻柔护耳` / `近场监听` / `温暖黑胶`) to eliminate "inside-the-head" headphone fatigue and reproduce natural speaker imaging without clipping.

@@ -30,6 +30,7 @@ export const PARTICLE_PRESETS = [
   { id: 'saturn', index: 15, name: '星环土星', en: 'CELESTIAL SATURN' },
   { id: 'aurora_curtain', index: 16, name: '极光幕布', en: 'AURORAL CURTAIN' },
   { id: 'hourglass', index: 17, name: '星沙漏斗', en: 'STARLIGHT HOURGLASS' },
+  { id: 'harp', index: 18, name: '星弦竖琴', en: 'CELESTIAL HARP' },
 ];
 
 export const COLOR_THEMES = [
@@ -548,6 +549,35 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
     }
     p.xz = rot2(t * 0.22) * p.xz;
     p.yz = rot2(0.18 + sin(t * 0.35) * 0.09) * p.yz;
+    return p;
+  } else if (preset == 18) {
+    // 18: CELESTIAL STANDING-WAVE HARP — Curved concert crystal arch + 24 vibrating FFT standing-wave strings
+    vec3 p;
+    if (layer < 0.22) {
+      float u = r0;
+      float x = (u * 2.0 - 1.0) * 2.55;
+      float topY = 1.65 - 1.38 * pow(u, 0.72) + sin(u * PI * 1.4) * 0.28;
+      float y = layer < 0.14 ? topY + (elev - 0.5) * 0.09 : -1.45 + (elev - 0.5) * 0.08;
+      p = vec3(x, y, sin(ang) * 0.06);
+    } else if (layer < 0.92) {
+      float sIdx = floor(((layer - 0.22) / 0.70) * 24.0);
+      float u = sIdx / 23.0;
+      float x0 = (u * 2.0 - 1.0) * 2.55;
+      float topY = 1.65 - 1.38 * pow(u, 0.72) + sin(u * PI * 1.4) * 0.28;
+      float y = mix(-1.45, topY, r0);
+      int sBin = int(clamp(floor(u * 26.0), 0.0, 31.0));
+      float sSpec = uSpectrum[sBin];
+      float freq = 5.5 + sIdx * 0.72;
+      float amp = (0.035 + sSpec * 0.24 + uBass * 0.06) * (1.15 - u * 0.45);
+      float dispX = (sin(r0 * PI) * sin(t * freq + sIdx * 0.8) + sin(r0 * TAU) * cos(t * freq * 1.9 + sIdx) * 0.28) * amp;
+      float dispZ = sin(r0 * PI) * cos(t * freq * 0.9 + sIdx * 1.1) * amp * 0.65;
+      p = vec3(x0 + dispX, y, dispZ);
+    } else {
+      float rise = fract(r0 + t * 0.25);
+      float x = (elev * 2.0 - 1.0) * 2.4;
+      p = vec3(x, mix(-1.1, 1.9, rise), sin(ang + t) * 0.45);
+    }
+    p.xz = rot2(sin(t * 0.22) * 0.26) * p.xz;
     return p;
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
