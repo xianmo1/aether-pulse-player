@@ -114,7 +114,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.9.1</span>
+        <span id="updateBtnLabel">v1.9.2</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -292,6 +292,13 @@
         </div>
         <div id="customEqProfilesRow" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;"></div>
       </details>
+
+      <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="mini-btn" id="btnABLoop" title="A-B 区间精听循环：点 1 次设起点 A，点 2 次设终点 B，点 3 次取消">A-B 循环</button>
+        <button type="button" class="mini-btn" id="btnLyricEarly" title="歌词提前 0.25 秒（快捷键 [）">词 -0.25s</button>
+        <span id="lyricOffsetBadge" style="font-size:11px;opacity:0.78;min-width:38px;text-align:center;">0.0s</span>
+        <button type="button" class="mini-btn" id="btnLyricLate" title="歌词延后 0.25 秒（快捷键 ]）">词 +0.25s</button>
+      </div>
 
       <div class="audio-opts-grid">
         <label class="audio-opt-item">
@@ -1014,7 +1021,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.9.1</strong>
+          <strong id="updCurrentVer">v1.9.2</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1060,7 +1067,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.1) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.9.2) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

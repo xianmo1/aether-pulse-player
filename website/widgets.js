@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.9.1',
+    version: 'v1.9.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: 'A-B 区间精听循环 + 逐曲歌词时间轴 ±0.25s 毫秒级校准',
+    highlights: [
+      '新增三态「A-B 循环」区间复读（副歌精听、练唱或 9:16 歌词短视频精准录屏利器）',
+      '新增逐曲歌词同步微调（±0.25s 步进，快捷键 [ / ]，单曲自动记忆偏移并实时同步 3D 词效与粒子汉字成形），自动化测试达 79 项（29 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.9.1',
+    date: '2026-12-27',
     title: '自定义命名 5 段 EQ 曲线库 + 节拍点测 BPM + 官网全屏粒子剧场模式',
     highlights: [
       '播放器 EQ 面板新增最多 8 组命名自定义曲线保存/一键切换/删除，并新增交互式「节拍点测」(快捷键 T) 实时测算锁定 BPM 并联动粒子爆发',

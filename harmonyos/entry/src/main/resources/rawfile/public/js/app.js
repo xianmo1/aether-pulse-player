@@ -33,6 +33,7 @@ import {
   removeCustomEqProfile,
   TapTempoTracker,
 } from './eq-profiles.js';
+import { ABLoopController, LyricOffsetManager } from './playback-tools.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -181,7 +182,20 @@ const vfx = new KineticOverlay(vfxCanvas, {
 const moodTracker = new MoodPaletteTracker({ switchCooldownMs: 2200 });
 const choreographer = new StageChoreographer({ switchCooldownMs: 7500 });
 const tapTempo = new TapTempoTracker();
+const abLoop = new ABLoopController();
+const lyricOffsets = new LyricOffsetManager();
 const CUSTOM_EQ_KEY = 'aether_custom_eq_profiles_v1';
+const LYRIC_OFFSET_KEY = 'aether_lyric_offsets_v1';
+try {
+  lyricOffsets.loadFromObject(JSON.parse(localStorage.getItem(LYRIC_OFFSET_KEY) || '{}'));
+} catch {}
+
+function syncLyricOffsetBadge() {
+  const uid = state.queue[state.currentIndex]?.uid;
+  const off = lyricOffsets.get(uid);
+  const el = $('lyricOffsetBadge');
+  if (el) el.textContent = `${off > 0 ? '+' : ''}${off.toFixed(2).replace(/\.00$/, '.0')}s`;
+}
 
 function loadCustomEqProfiles() {
   try {
@@ -627,7 +641,17 @@ function platformLabel(pf, short = false) {
   return (short ? brief[pf] : full[pf]) || String(pf || '').toUpperCase();
 }
 
+let lastUiTrackUid = '';
 function updateNowPlayingUI(track, qualityText = '') {
+  if (track?.uid && track.uid !== lastUiTrackUid) {
+    lastUiTrackUid = track.uid;
+    abLoop.reset();
+    if ($('btnABLoop')) {
+      $('btnABLoop').textContent = 'A-B 循环';
+      $('btnABLoop').classList.remove('active');
+    }
+    syncLyricOffsetBadge();
+  }
   const title = track.title || '未知曲目';
   const artist = track.artist || '未知歌手';
   const album = track.album || 'Aether Pulse Soundstage';
@@ -4055,6 +4079,38 @@ function bindEvents() {
   };
   $('btnTapTempo')?.addEventListener('click', triggerTapTempo);
 
+  // v1.9.2 A-B Section Loop & Per-Track Lyric Sync Offset Calibrator
+  $('btnABLoop')?.addEventListener('click', () => {
+    const track = state.queue[state.currentIndex];
+    const dur = audio.getDuration(track?.duration || 0);
+    const res = abLoop.toggle(audio.getCurrentTime(), dur);
+    const btn = $('btnABLoop');
+    if (btn) {
+      btn.textContent = abLoop.getLabel(formatTime);
+      btn.classList.toggle('active', res.state !== 'off');
+    }
+    if (res.state === 'A') showToast(`已标记 A-B 起点 A：${formatTime(res.pointA)}，再点一次设为终点 B`);
+    else if (res.state === 'AB') showToast(`A-B 区间循环已开启：${formatTime(res.pointA)} ↔ ${formatTime(res.pointB)}`);
+    else showToast('已关闭 A-B 区间循环');
+  });
+  const shiftLyricOffset = (delta) => {
+    const uid = state.queue[state.currentIndex]?.uid;
+    if (!uid) return;
+    const next = lyricOffsets.adjust(uid, delta);
+    try { localStorage.setItem(LYRIC_OFFSET_KEY, JSON.stringify(lyricOffsets.toObject())); } catch {}
+    syncLyricOffsetBadge();
+    showToast(`当前曲目歌词偏移：${next > 0 ? '+' : ''}${next.toFixed(2)} 秒`);
+  };
+  $('btnLyricEarly')?.addEventListener('click', () => shiftLyricOffset(-0.25));
+  $('btnLyricLate')?.addEventListener('click', () => shiftLyricOffset(0.25));
+  $('lyricOffsetBadge')?.addEventListener('click', () => {
+    const uid = state.queue[state.currentIndex]?.uid;
+    lyricOffsets.resetTrack(uid);
+    try { localStorage.setItem(LYRIC_OFFSET_KEY, JSON.stringify(lyricOffsets.toObject())); } catch {}
+    syncLyricOffsetBadge();
+    showToast('已重置当前曲目歌词偏移为 0.0s');
+  });
+
   // Playback Speed, Smooth Fade, Sleep Timer & Loudness Normalization
   $('speedSelect')?.addEventListener('change', (e) => {
     const rate = Number(e.target.value) || 1.0;
@@ -4396,6 +4452,10 @@ function bindEvents() {
       showToast(state.telemetryHudVisible ? '实时渲染遥测 HUD 已开启（按 I 关闭）' : '已隐藏实时遥测 HUD');
     } else if (e.key.toLowerCase() === 't') {
       $('btnTapTempo')?.click();
+    } else if (e.key === '[') {
+      $('btnLyricEarly')?.click();
+    } else if (e.key === ']') {
+      $('btnLyricLate')?.click();
     } else if (e.key === 'Escape' && state.wallpaperMode) {
       setWallpaperMode(false);
       updateWallpaperClockDisplay();
@@ -4556,12 +4616,18 @@ function frame(now) {
     const cur = audio.getCurrentTime();
     const track = state.queue[state.currentIndex];
     const dur = audio.getDuration(track?.duration || 0);
-    lyrics.update(dt, cur, metrics);
+    // v1.9.2 A-B Section Loop enforcement
+    const loopBackTo = audio.isPlaying() ? abLoop.checkSeekTarget(cur) : null;
+    if (loopBackTo !== null) {
+      audio.seek(loopBackTo);
+    }
+    const lyricTime = Math.max(0, cur + lyricOffsets.get(track?.uid));
+    lyrics.update(dt, lyricTime, metrics);
     if ($('chkLyricSculpt')?.checked) {
       if (state.customSculptText) {
         particles.updateLyricSculpt(state.customSculptText, 0.5);
       } else {
-        const snap = lyrics.getActiveSnapshot(cur);
+        const snap = lyrics.getActiveSnapshot(lyricTime);
         particles.updateLyricSculpt(snap?.activeLine?.text || track?.title || '', snap?.progress ?? 0.5);
       }
     }

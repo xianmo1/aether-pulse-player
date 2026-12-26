@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.2] - 2026-12-27
+### A-B Section Loop Repeater & Per-Track Lyric Sync Offset Calibrator
+- **A-B Section Loop (`public/js/playback-tools.js` `ABLoopController`)**: Added 3-step `A-B 循环` control (`#btnABLoop`) to loop any chorus, guitar solo, or lyric video segment seamlessly.
+- **Per-Track Lyric Sync Offset Calibrator (`LyricOffsetManager`, Hotkeys `[` / `]`)**: Shift floating 3D lyrics & particle contour sculpting forward/backward in `±0.25s` increments (`-6s .. +6s`) with per-track local persistence—eliminating cross-platform lyric drift!
+- **Unit Tests**: Added `tests/playback-tools.test.mjs` covering A-B loop state transitions, minimum span enforcement, and per-track lyric offset quantization/persistence (**79 passing `node:test` tests across 29 suites**).
+
 ## [1.9.1] - 2026-12-27
 ### Custom Named 5-Band EQ Profiles, Interactive Tap-Tempo BPM & Website Fullscreen Cinema Mode
 - **Custom Named EQ Curve Manager (`public/js/eq-profiles.js`)**: Users can now save up to 8 named 5-band EQ profiles (`保存当前曲线`), recall them in one click, or delete profiles cleanly.
