@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.2] - 2026-12-27
+### Mindful Breathing Coach & Particle Nebula Expansion Synchronizer
+- **Mindful Breathing Coach (`public/js/breathing-guide.js` + `app.js`, `#breathingModePills`)**: Added 3 evidence-based guided breathing rhythms (`4-4-4-4` Box Focus, `4-7-8` Deep Sleep Relaxation, and `5.5s` Coherent Heart-Rate Resonance) that smoothly expand and contract the 89K+ WebGL2 particle nebula in raised-cosine phase sync with inhale/hold/exhale guidance — ideal alongside rain/cosmic-wind ambient soundscapes and Pomodoro focus sessions.
+- **Unit Tests**: Added `tests/breathing-guide.test.mjs` verifying smooth box 4-4-4-4 & 4-7-8 phase transitions, raised-cosine expansion bounds, cycle counters, and clean stop reset (**125 passing `node:test` tests across 49 suites**).
+
 ## [2.1.1] - 2026-12-27
 ### 16th GPU Particle Universe: Celestial Double-Ring Saturn with Cassini Division (星环土星)
 - **Celestial Saturn Vertex Shader & Keplerian Ring Math (`public/js/saturn-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 16th WebGL2 GPU particle universe (`星环土星`, Hotkey `G` in Player & Formation `#12` in Website 2.0): an oblate banded gas-giant core tilted at Saturn's real `26.7°` axial obliquity, surrounded by Keplerian differential-speed inner B-ring & outer A-ring cleanly separated by the Cassini Division dark gap, plus 3 orbiting shepherd moonlets!

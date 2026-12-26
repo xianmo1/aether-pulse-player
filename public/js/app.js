@@ -50,6 +50,7 @@ import { StageSyncBridge } from './stage-sync-bridge.js';
 import { HARMONY_MODES, generateHarmoniousPalette, buildCustomPaletteFromHex } from './palette-studio.js';
 import { WebMidiStageBridge } from './midi-bridge.js';
 import { exportLyricsToLrc, exportLyricsToSrt, selectBestPoeticLyricQuote } from './lyric-exporter.js';
+import { BREATHING_PRESETS, BreathingCoachController } from './breathing-guide.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4203,6 +4204,28 @@ function bindEvents() {
     const semiTxt = res.semitones ? ` (${res.semitones > 0 ? '+' : ''}${res.semitones} 半音)` : '';
     showToast(`磁带风格已切换：${TAPE_MODES[res.mode]?.label || '原速原调'}${semiTxt}`);
   });
+  const breathingCoach = new BreathingCoachController();
+  $('breathingModePills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-breath]');
+    if (!btn) return;
+    const mode = btn.dataset.breath;
+    const badge = $('breathingCoachBadge');
+    document.querySelectorAll('#breathingModePills [data-breath]').forEach((b) => b.classList.remove('active'));
+    if (mode === 'stop') {
+      breathingCoach.stop();
+      if (badge) badge.hidden = true;
+      showToast('呼吸引导已停止');
+      return;
+    }
+    const st = breathingCoach.start(mode);
+    btn.classList.add('active');
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = `${st.label.split('·')[0].trim()} ${st.remainingSec.toFixed(1)}s`;
+    }
+    showToast(`呼吸引导已启动：${BREATHING_PRESETS[mode]?.desc || st.label}`);
+  });
+
   $('focusTimerPills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-focus]');
     if (!btn) return;
@@ -4934,6 +4957,19 @@ function frame(now) {
       playBtn.style.transform = `scale(${pScale.toFixed(3)})`;
     } else if (playBtn) {
       playBtn.style.transform = '';
+    }
+
+    if (breathingCoach.active) {
+      const bState = breathingCoach.tick(dt);
+      if (bState) {
+        metrics.bass = Math.max(metrics.bass || 0, bState.expansion * 0.62);
+        metrics.energy = Math.max(metrics.energy || 0, bState.expansion * 0.52);
+        const badge = $('breathingCoachBadge');
+        if (badge) {
+          badge.hidden = false;
+          badge.textContent = `${bState.label.split('·')[0].trim()} ${bState.remainingSec.toFixed(1)}s`;
+        }
+      }
     }
 
     particles.render(dt, metrics);
