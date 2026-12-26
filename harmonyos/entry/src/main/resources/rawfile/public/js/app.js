@@ -4344,6 +4344,17 @@ function bindEvents() {
     showToast(p.id === 'off' ? '已关闭耳机自然串音' : `耳机 BS2B 串音：${p.desc}`);
   });
 
+  $('stereoWidthPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-width]');
+    if (!btn) return;
+    const p = audio.setStereoWidthMode(btn.dataset.width);
+    document.querySelectorAll('#stereoWidthPills [data-width]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.width === p.id);
+    });
+    savePreferencesPatch({ stereoWidthMode: p.id });
+    showToast(`声场宽度已切换：${p.label} · ${p.desc}`);
+  });
+
   $('autoEqSelect')?.addEventListener('change', (e) => {
     const id = e.target.value || 'off';
     const prof = resolveAutoEqProfile(id);

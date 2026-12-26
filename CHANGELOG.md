@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.5.1] - 2026-12-27
+### Studio Mid-Side Stereo Width & Mono Compatibility DSP Matrix (Batch E Cycle 3)
+- **Mid-Side Stereo Imaging DSP (`public/js/stereo-width.js` + `audio-engine.js` + `public/index.html` + `app.js`, `#stereoWidthPills`)**: Added an RMS-normalized 2×2 Mid/Side stereo imaging matrix right before master output supporting 4 studio modes (`单声道 Mono` for single-ear listening / phase checks, `原声 Natural` unity bypass, `宽银幕 Cinema +32%`, and `星云拓宽 Nebula Wide +60%` with constant-power clipping protection).
+- **Unit Tests**: Added `tests/stereo-width.test.mjs` verifying unity bypass, exact `0.5/0.5` mono fold-down, unit RMS power invariance under widening, and clamping safety (**203 passing `node:test` tests across 78 suites**).
+
 ## [2.5.0] - 2026-12-27
 ### Major Milestone: 21st GPU Particle Universe (Crystal Prism Tree / 琉璃生命树) & 200 Automated Tests Milestone!
 - **21st GPU Particle Universe (`public/js/crystal-tree-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `琉璃生命树` (`crystal_tree`, Hotkey `Y` in Player, Formation `#17` in Website 2.0): a fluted spiraling crystal trunk with flared roots, 6 symmetric radial arching canopy branches swaying with treble energy, 7 beat-blooming bioluminescent crown clusters, and orbiting drifting starlight firefly motes — wired into the Stage Choreographer Drop pool, `AETHER1:` scene codes, `i18n` EN/ZH dictionary, and `share.html` deep-link router!

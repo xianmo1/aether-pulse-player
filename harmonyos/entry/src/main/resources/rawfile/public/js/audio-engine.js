@@ -112,6 +112,7 @@ import { BASS_EXCITER_DEFAULTS, buildSubHarmonicCurve, buildMasteringSoftClipCur
 import { BINAURAL_MODES, BinauralBeatEngine } from './binaural-beats.js';
 import { CROSSFEED_PRESETS, resolveCrossfeedPreset, computeCrossfeedMetrics } from './crossfeed-dsp.js';
 import { computeReplayGainLinear } from './replaygain.js';
+import { resolveStereoWidthPreset, computeMidSideMatrix } from './stereo-width.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -543,10 +544,12 @@ export class AudioEngine {
     this.preservesPitch = true;
     this.bassExciterEnabled = false;
     this.crossfeedMode = 'off';
+    this.stereoWidthMode = 'natural';
     this.replayGainLinear = 1.0;
     this.tapeWarmthFilter = null;
     this.bassExciterNodes = null;
     this.crossfeedNodes = null;
+    this.stereoWidthNodes = null;
     this.masterSoftClipper = null;
     this.spatialOrbitTime = 0;
     this.irCache = new Map();
@@ -786,7 +789,25 @@ export class AudioEngine {
       cfCrossR.connect(cfMerge, 0, 0);
 
       this.applyCrossfeedParams();
-      cfMerge.connect(this.masterGain);
+      // v2.5.1: Studio Mid-Side Stereo Width & Mono Compatibility Matrix
+      const swSplit = this.ctx.createChannelSplitter(2);
+      const swMerge = this.ctx.createChannelMerger(2);
+      const swLL = this.ctx.createGain();
+      const swRR = this.ctx.createGain();
+      const swLR = this.ctx.createGain();
+      const swRL = this.ctx.createGain();
+      this.stereoWidthNodes = { swLL, swRR, swLR, swRL };
+      cfMerge.connect(swSplit);
+      swSplit.connect(swLL, 0);
+      swSplit.connect(swLR, 1);
+      swSplit.connect(swRR, 1);
+      swSplit.connect(swRL, 0);
+      swLL.connect(swMerge, 0, 0);
+      swLR.connect(swMerge, 0, 0);
+      swRR.connect(swMerge, 0, 1);
+      swRL.connect(swMerge, 0, 1);
+      this.applyStereoWidthParams();
+      swMerge.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.ambientMixer.attach(this.ctx, this.masterGain);
@@ -882,6 +903,24 @@ export class AudioEngine {
     const p = resolveCrossfeedPreset(modeId);
     this.crossfeedMode = p.id;
     this.applyCrossfeedParams();
+    return p;
+  }
+
+  applyStereoWidthParams() {
+    if (!this.stereoWidthNodes || !this.ctx) return;
+    const m = computeMidSideMatrix(this.stereoWidthMode);
+    const now = this.ctx.currentTime || 0;
+    const { swLL, swRR, swLR, swRL } = this.stereoWidthNodes;
+    swLL.gain.setTargetAtTime(m.sameGain, now, 0.03);
+    swRR.gain.setTargetAtTime(m.sameGain, now, 0.03);
+    swLR.gain.setTargetAtTime(m.crossGain, now, 0.03);
+    swRL.gain.setTargetAtTime(m.crossGain, now, 0.03);
+  }
+
+  setStereoWidthMode(modeId = 'natural') {
+    const p = resolveStereoWidthPreset(modeId);
+    this.stereoWidthMode = p.id;
+    this.applyStereoWidthParams();
     return p;
   }
 

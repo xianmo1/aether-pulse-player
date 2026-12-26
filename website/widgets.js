@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.5.0',
+    version: 'v2.5.1',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '录音室级 Mid-Side 立体声声场宽度矩阵与单声道相位校验',
+    highlights: [
+      '新增 stereo-width.js 等功率 2×2 Mid/Side 声像矩阵（单声道 / 原声直通 / 宽银幕 +32% / 星云拓宽 +60%），单耳佩戴可一键切单声道，拓宽声场自动恒功率防削波',
+      '新增 stereo-width.test.mjs 矩阵功率守恒单元测试（203 项自动化测试 / 78 套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.5.0',
+    date: '2026-12-27',
+    tag: '2.5 里程碑',
     title: '2.5 里程碑 · 第 21 个 GPU 粒子宇宙「琉璃生命树」+ 突破 200 项自动化测试（77 套件全绿）',
     highlights: [
       '全新 21 号 GPU 宇宙「琉璃生命树（快捷键 Y / 官网 #17）」：螺旋棱晶树干与展根、6 脉对称拱形分枝、随底鼓绽放的 7 团发光花冠与漫天飘浮星火萤光',
