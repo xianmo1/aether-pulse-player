@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.9.8] - 2026-12-27
+### 12th GPU Particle Universe: Bioluminescent Space Jellyfish (深海星母)
+- **Space Jellyfish Vertex Shader & Parametric Math (`public/js/jellyfish-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 12th WebGL2 GPU particle universe (`深海星母`, Hotkey `J` in Player & Formation `#8` in Website 2.0): ribbed translucent bell canopy with bass-driven systolic propulsion, 16 swaying bioluminescent tentacles with traveling sine waves, and drifting cosmic firefly plankton.
+- **Full Ecosystem Integration**: Added `jellyfish` into `SCENE_PRESETS` / `AETHER1:` scene codes, `StageChoreographer` calm verse director, and `?` shortcut cheatsheet.
+- **Unit Tests**: Added `tests/jellyfish-math.test.mjs` verifying dome geometry & 16 downward trailing tentacles (**92 passing `node:test` tests across 35 suites**).
+
 ## [1.9.7] - 2026-12-27
 ### 11th GPU Particle Universe: 4D Hypercube Tesseract Projection (量子魔方)
 - **4D Tesseract Vertex Shader & Math (`public/js/hypercube-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 11th WebGL2 GPU particle universe (`量子魔方`, Hotkey `Q` in Player & Formation `#7` in Website 2.0): closed-form 32-edge 4D hypercube rotated simultaneously in the `XW` and `YZ` hyperplanes and stereographically projected into 3D space with audio-reactive spectrum swelling and an inner quantum core.

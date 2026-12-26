@@ -64,7 +64,7 @@ export const SCENE_PRESETS = {
 };
 
 const VALID_PRESETS = new Set([
-  'supernova', 'galaxy', 'dna', 'quantum', 'portal', 'blackhole', 'phoenix', 'sakura', 'covercloud', 'terrain', 'tesseract',
+  'supernova', 'galaxy', 'dna', 'quantum', 'portal', 'blackhole', 'phoenix', 'sakura', 'covercloud', 'terrain', 'tesseract', 'jellyfish',
 ]);
 const VALID_THEMES = new Set(['auto', 'mood', 'cyber', 'solaris', 'aurora', 'crimson']);
 const VALID_CAMS = new Set(['drift', 'orbit', 'dolly', 'beat_snap']);

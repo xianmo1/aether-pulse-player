@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.9.7',
+    version: 'v1.9.8',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '第 12 种星云形态「深海星母」：底鼓脉动伞盖 + 16 条流光触须与浮游星火',
+    highlights: [
+      '89,000+ GPU 粒子化作深空发光水母：12 棱肋脉动伞盖随底鼓收缩推进，16 条波浪流光触须随频谱舒展摇曳（播放器快捷键 J / 官网巡游条「深海星母」）',
+      '同步接入智能乐段导播静谧主歌池、AETHER1 场景码与参数曲面单元测试，全项目自动化测试达 92 项（35 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v1.9.7',
+    date: '2026-12-27',
     title: '第 11 种星云形态「4D 量子魔方」：真实四维超立方体 XW/YZ 超平面旋转透视投影',
     highlights: [
       '89,000+ GPU 粒子沿四维超立方体 32 条棱实时流动，并在 XW 与 YZ 超平面同步旋转后做四维到三维球极透视投影（播放器快捷键 Q / 官网巡游条「4D 魔方」）',

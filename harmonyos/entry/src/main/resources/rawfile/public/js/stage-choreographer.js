@@ -6,7 +6,7 @@ export const SECTION_PROFILES = {
   calm: {
     id: 'calm',
     label: '静谧主歌',
-    presets: ['quantum', 'sakura', 'galaxy', 'covercloud'],
+    presets: ['jellyfish', 'quantum', 'sakura', 'galaxy', 'covercloud'],
     cameraMode: 'drift',
   },
   buildup: {

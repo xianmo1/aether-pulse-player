@@ -23,6 +23,7 @@ export const PARTICLE_PRESETS = [
   { id: 'covercloud', index: 8, name: '封面点阵', en: 'COVER MATRIX' },
   { id: 'terrain', index: 9, name: '声波地形', en: 'WAVE TERRAIN' },
   { id: 'tesseract', index: 10, name: '量子魔方', en: '4D TESSERACT' },
+  { id: 'jellyfish', index: 11, name: '深海星母', en: 'SPACE JELLYFISH' },
 ];
 
 export const COLOR_THEMES = [
@@ -376,6 +377,35 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       vec3 p = vec3(cos(a) * rad, (elev - 0.5) * 0.85, sin(a) * rad);
       p.xy = rot2(t * 0.4) * p.xy;
       return p;
+    }
+  } else if (preset == 11) {
+    // 11: SPACE JELLYFISH — Bioluminescent pulsing bell dome + 16 swaying starlight tentacles
+    float swimY = sin(t * 1.9) * 0.16;
+    if (layer < 0.52) {
+      float u = r0;
+      float phi = u * PI * 0.54;
+      float pulse = sin(t * 1.9 - u * 1.8) * (0.12 + uBass * 0.18 + uBeat * 0.10);
+      float rib = 1.0 + sin(ang * 12.0) * 0.055 * u;
+      float rad = sin(phi) * (1.28 + pulse) * rib;
+      float y = cos(phi) * 0.92 + 0.42 + swimY + (elev - 0.5) * 0.05;
+      vec3 p = vec3(cos(ang) * rad, y, sin(ang) * rad);
+      p.xz = rot2(t * 0.18) * p.xz;
+      return p;
+    } else if (layer < 0.90) {
+      float tIdx = floor(((layer - 0.52) / 0.38) * 16.0);
+      float baseAng = (tIdx / 16.0) * TAU;
+      float ringR = mod(tIdx, 2.0) < 0.5 ? 0.88 : 0.48;
+      float u = r0;
+      float sway = sin(u * 5.2 - t * 2.2 + tIdx * 0.7) * (0.28 + u * 0.34 + specVal * 0.24);
+      float swirl = baseAng + cos(u * 3.1 - t * 1.3 + tIdx) * 0.26 * u + t * 0.18;
+      float r = max(0.05, ringR * (1.0 - u * 0.24) + sway * 0.45) + (elev - 0.5) * 0.06;
+      float y = 0.46 - u * (2.35 + specVal * 0.38) + swimY;
+      return vec3(cos(swirl) * r, y, sin(swirl) * r);
+    } else {
+      // Drifting bioluminescent plankton fireflies
+      float a = ang + t * 0.24;
+      float rad = 1.55 + r0 * 1.35;
+      return vec3(cos(a) * rad, (elev - 0.5) * 3.0 + sin(t + phase * 10.0) * 0.22, sin(a) * rad);
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
