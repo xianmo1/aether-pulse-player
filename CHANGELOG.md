@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.4.1] - 2026-12-27
+### Viral Share-Card Deep-Link into Playable 89K+ Stage & Offline PWA Share Cache (Batch E1)
+- **End-to-End Share Card Deep-Link Loop (`website/share-deeplink.js` + `website/share.html` + `website/main.js`)**: Clicking "✦ 在线试玩 89K+ 粒子舞台" from a scanned friend share card now forwards the shared hex color palette, track title, and GPU particle universe (`?c=...&p=...&t=...`) straight into the live Website 2.0 WebGL2 stage — instantly repainting the starfield, locking onto the shared formation (`0..16`), and firing a welcome supernova burst.
+- **PWA Offline Precache (`website/sw.js`)**: Added `./share.html` and `./share-deeplink.js` to `CORE_SHELL` so scanned share cards remain responsive even on flaky mobile connections.
+- **Unit Tests**: Added `tests/share-deeplink.test.mjs` verifying all 20 universe mappings, normalized RGB conversion, and deep-link wiring (**186 passing `node:test` tests across 73 suites**).
+
 ## [2.4.0] - 2026-12-27
 ### Growth Milestone: Animated SVG Hero Banner, Shields Badges, English Onboarding & Full Batch D Completion
 - **Animated README Hero Banner & Badges (`docs/hero-banner.svg` + `README.md`)**: Crafted a zero-external-dependency animated SVG hero banner (orbiting Liquid Glass nebula rings, pulsing stardust, live animated audio spectrum bars), added Shields.io release/tests/platforms/universes/license badges, embedded the 9:16 export preview GIF, added a collapsible English Overview for international GitHub users, and linked the interactive `share.html` landing page.

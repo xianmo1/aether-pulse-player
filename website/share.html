@@ -234,6 +234,12 @@
     document.getElementById('shareQuote').textContent = clean(p.get('q'), 96) || '打开星门的那一秒，八万九千颗星芒在指尖聚成海。';
     document.getElementById('presetBadge').textContent = `✦ ${preset}`;
     document.getElementById('themeBadge').textContent = theme === 'vinyl' ? '暗夜黑胶' : theme === 'letter' ? '暖金信笺' : '液态极光';
+    const stageParams = new URLSearchParams();
+    stageParams.set('c', `${accentA.slice(1)}-${accentB.slice(1)}`);
+    stageParams.set('p', preset);
+    const cleanTitle = clean(p.get('t'), 36);
+    if (cleanTitle) stageParams.set('t', cleanTitle);
+    document.getElementById('btnLaunchStage').href = `./index.html?${stageParams.toString()}`;
 
     let isEn = /^en/i.test(navigator.language || '');
     function renderLocale() {
