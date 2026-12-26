@@ -54,6 +54,7 @@ import { BREATHING_PRESETS, BreathingCoachController } from './breathing-guide.j
 import { BINAURAL_MODES } from './binaural-beats.js';
 import { AudioTelemetryMeter } from './audio-meter.js';
 import { computeSmartCrossfadePlan } from './dj-transition.js';
+import { findChorusAnchor } from './lyric-search.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4415,6 +4416,20 @@ function bindEvents() {
   };
   $('btnExportLrc')?.addEventListener('click', () => downloadSubtitleFile('lrc'));
   $('btnExportSrt')?.addEventListener('click', () => downloadSubtitleFile('srt'));
+  $('btnJumpChorus')?.addEventListener('click', () => {
+    const track = state.queue[state.currentIndex];
+    const dur = audio.getDuration(track?.duration || 0);
+    const anchor = findChorusAnchor(lyrics.lines || [], dur);
+    audio.seek(anchor.time);
+    particles.triggerBurst(0, 0, 1.35);
+    const mm = Math.floor(anchor.time / 60);
+    const ss = String(Math.floor(anchor.time % 60)).padStart(2, '0');
+    showToast(
+      anchor.text
+        ? `已跳转${anchor.repeated ? '副歌高潮' : '黄金乐段'} (${mm}:${ss})：「${anchor.text.slice(0, 16)}」`
+        : `已跳转歌曲黄金乐段 (${mm}:${ss})`
+    );
+  });
 
   // Playback Speed, Smooth Fade, Sleep Timer & Loudness Normalization
   $('speedSelect')?.addEventListener('change', (e) => {

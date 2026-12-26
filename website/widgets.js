@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.2.1',
+    version: 'v2.2.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '一键「跳至副歌」高潮锚点智能定位 + 双语歌词关键词检索',
+    highlights: [
+      '音效歌词栏新增「跳至副歌」按钮（#btnJumpChorus）：自动识别全曲重复高频副歌段（过滤词曲制作人元信息，纯音乐自动落至 35% 黄金段落）并一键跳转，录屏 9:16 歌词大片零等待',
+      '新增 lyric-search.test.mjs 副歌锚点与双语检索测试，全项目自动化测试达 145 项（58 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.2.1',
+    date: '2026-12-27',
     title: 'DJ 等功率智能衔接「BPM 契合度平滑过渡引擎」（支持倍拍/半拍识别）',
     highlights: [
       '侧边栏新增「DJ 智衔」开关（#chkDjAutoFade）：实时比对前后两曲 BPM（含倍速/半拍谐波识别），自动规划等功率余弦正弦无声压塌陷切歌时长',

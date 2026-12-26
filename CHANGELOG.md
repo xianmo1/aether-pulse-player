@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.2] - 2026-12-27
+### 1-Click Smart Chorus Anchor Jump & Bilingual Lyric Keyword Search
+- **Smart Chorus Anchor & Lyric Search (`public/js/lyric-search.js` + `app.js`, `#btnJumpChorus`)**: Automatically detects the first occurrence of the song's primary repeated chorus hook (filtering out composer/lyricist credits and falling back cleanly to the 35% golden-section mark on instrumental tracks) so users can jump straight to the chorus in 1 click for instant 9:16 lyric video recording or A-B practice looping.
+- **Unit Tests**: Added `tests/lyric-search.test.mjs` verifying bilingual Chinese/English substring search, repeated chorus hook scoring, credit skipping, and empty-lyric fallback (**145 passing `node:test` tests across 58 suites**).
+
 ## [2.2.1] - 2026-12-27
 ### Smart DJ BPM-Aware Equal-Power Crossfade Transition Planner
 - **DJ Transition Engine (`public/js/dj-transition.js` + `app.js`, `#chkDjAutoFade`)**: Evaluates direct, double-time, and half-time BPM harmonic compatibility between consecutive tracks to dynamically tailor equal-power (`cos/sin`) crossfade durations (extending lush blends on matched tempos and tightening cuts across abrupt tempo shifts while protecting short tracks).
