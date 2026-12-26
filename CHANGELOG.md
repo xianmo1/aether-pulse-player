@@ -2,6 +2,13 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.1.4] - 2026-12-27
+### 17th GPU Particle Universe: Auroral Solar Curtain Ribbon (极光幕布), Real-Time dBFS Peak-Hold Telemetry & Live v2.0.8 SHA-256 Sync
+- **Auroral Solar Curtain Shader & Math (`public/js/aurora-curtain.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 17th WebGL2 GPU particle universe (`极光幕布`, Hotkey `A` in Player & Formation `#13` in Website 2.0): 3 undulating solar-wind magnetic curtain sheets whose vertical aurora filaments flare upward in real time with FFT spectrum peaks.
+- **Real-Time dBFS Peak-Hold Ballistics & Spectral Balance Meter (`public/js/audio-meter.js` + `app.js`)**: Upgraded the live Telemetry HUD (`I`) with ballistic RMS/Peak-Hold dBFS readout (`-60..0 dBFS`) and instantaneous Bass/Mid/Treble tonal balance classification (`低频饱满 / 通透明亮 / 人声醇厚 / 均衡`).
+- **Website Live Manifest Sync (`website/version.json`)**: Updated live zero-proxy China download manifest with verified `v2.0.8` SHA-256 checksums across all 10 platform packages.
+- **Unit Tests**: Added `tests/aurora-curtain.test.mjs` and `tests/audio-meter.test.mjs`, plus updated `tests/v2-ecosystem-e2e.test.mjs` to guard all 17 GPU universes & 13 website formations (**131 passing `node:test` tests across 52 suites**).
+
 ## [2.1.3] - 2026-12-27
 ### Zero-Asset Stereo Binaural Brainwave Beat Synthesizer (50 Test Suites Milestone)
 - **Binaural Beat Synthesizer (`public/js/binaural-beats.js` + `audio-engine.js` + `app.js`, `#binauralModePills`)**: Pure Web Audio left/right stereo sine-carrier generator delivering gentle `α 10Hz` Focus, `θ 6Hz` Meditation, `δ 2.5Hz` Deep Sleep, and `γ 40Hz` Alertness brainwave beats seamlessly beneath any music or ambient soundscape (headphones recommended, zero external audio assets).

@@ -52,6 +52,7 @@ import { WebMidiStageBridge } from './midi-bridge.js';
 import { exportLyricsToLrc, exportLyricsToSrt, selectBestPoeticLyricQuote } from './lyric-exporter.js';
 import { BREATHING_PRESETS, BreathingCoachController } from './breathing-guide.js';
 import { BINAURAL_MODES } from './binaural-beats.js';
+import { AudioTelemetryMeter } from './audio-meter.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4218,6 +4219,7 @@ function bindEvents() {
   });
 
   const breathingCoach = new BreathingCoachController();
+  const audioMeter = new AudioTelemetryMeter();
   $('breathingModePills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-breath]');
     if (!btn) return;
@@ -4798,6 +4800,8 @@ function bindEvents() {
       setPresetUI('torusknot');
     } else if (e.key.toLowerCase() === 'g') {
       setPresetUI('saturn');
+    } else if (e.key.toLowerCase() === 'a') {
+      setPresetUI('aurora_curtain');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {
@@ -4889,7 +4893,8 @@ function frame(now) {
       state.fpsLast = now;
       if (state.telemetryHudVisible && $('telemetryHud')) {
         const curPreset = PARTICLE_PRESETS[state.currentPresetIdx]?.name || '星云';
-        $('telemetryHud').textContent = formatTelemetryHud({
+        const meterSnap = audioMeter.update(0.5, metrics);
+        const baseHud = formatTelemetryHud({
           fps: state.fps,
           activeParticles: particles.activeParticles,
           bpm: moodSnap?.bpm || 0,
@@ -4900,6 +4905,7 @@ function frame(now) {
           prismOn: particles.prismBloomEnabled,
           sectionLabel: state.autoCruise ? choreographer.section : '',
         });
+        $('telemetryHud').textContent = `${baseHud} · ${meterSnap.rmsDb} dBFS (PK ${meterSnap.peakDb}) · ${meterSnap.balance.tag}`;
       }
     }
     if (state.colorTheme === 'mood') {

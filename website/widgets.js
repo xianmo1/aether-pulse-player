@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.1.4',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '第 17 种星云宇宙「极光幕布」+ 实时 dBFS 峰值电平与三频均衡遥测 + v2.0.8 校验同步',
+    highlights: [
+      '89,000+ GPU 粒子聚成三重太阳风磁力线极光丝幕随频谱舞动（快捷键 A / 官网巡游条「极光幕布」）；遥测条（快捷键 I）新增 RMS/Peak-Hold dBFS 电平与三频听感均衡分析',
+      '同步实测发布的 v2.0.8 全 6 端 SHA-256 校验至官网下载清单，全项目自动化测试突破 131 项（52 大套件全绿）',
+    ],
+  },
+  {
     version: 'v2.1.3',
     date: '2026-12-27',
-    tag: '50 套件里程碑',
     title: '零素材立体声「双耳脑波节拍」（α 专注 / θ 冥想 / δ 深眠 / γ 敏锐）',
     highlights: [
       '基于纯 Web Audio 双声道独立正弦载波合成左右耳频差节拍（10Hz α / 6Hz θ / 2.5Hz δ / 40Hz γ），可与任意曲目、细雨星风白噪音及呼吸引导自由叠加',

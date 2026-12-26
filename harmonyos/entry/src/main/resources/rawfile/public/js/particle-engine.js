@@ -28,6 +28,7 @@ export const PARTICLE_PRESETS = [
   { id: 'lorenz', index: 13, name: '混沌蝶影', en: 'LORENZ CHAOS' },
   { id: 'torusknot', index: 14, name: '莫比乌斯环', en: 'TORUS KNOT MOBIUS' },
   { id: 'saturn', index: 15, name: '星环土星', en: 'CELESTIAL SATURN' },
+  { id: 'aurora_curtain', index: 16, name: '极光幕布', en: 'AURORAL CURTAIN' },
 ];
 
 export const COLOR_THEMES = [
@@ -508,6 +509,20 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       p.yz = rot2(0.466) * p.yz;
       return p;
     }
+  } else if (preset == 16) {
+    // 16: AURORAL SOLAR CURTAIN RIBBON — 3 shimmering magnetic field-line aurora curtains driven by FFT
+    float sIdx = floor(layer * 3.0);
+    float xBase = (r0 * 2.0 - 1.0) * 3.1;
+    float wave1 = sin(xBase * 1.45 + t * (0.72 + sIdx * 0.14) + sIdx * 2.1) * 0.52;
+    float wave2 = cos(xBase * 2.8 - t * 1.1 + sIdx * 1.3) * (0.22 + uBass * 0.16);
+    float foldZ = (sIdx - 1.0) * 0.72 + wave1 + wave2;
+    float ribbonDrop = -0.78 + sin(xBase * 1.15 - t * 0.8 + sIdx) * 0.18;
+    float curH = 1.85 * (0.72 + specVal * 0.85 + uBass * 0.25 + uBeat * 0.18);
+    float y = ribbonDrop + pow(elev, 0.85) * curH;
+    float x = xBase + sin(elev * PI + t * 1.2 + sIdx) * 0.12;
+    vec3 p = vec3(x, y, foldZ);
+    p.xz = rot2(sin(t * 0.18) * 0.28) * p.xz;
+    return p;
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
     float heightCycle = fract(r0 - t * (0.065 + uMid * 0.06));
