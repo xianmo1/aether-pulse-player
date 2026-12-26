@@ -7,6 +7,7 @@ import {
 } from './particle-morph-sampler.js';
 import { AcousticTerrainHistory } from './terrain-history.js';
 import { GravityWellBreather } from './gravity-well.js';
+import { PointerGravityField } from './pointer-gravity.js';
 
 export const PARTICLE_PRESETS = [
   { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
@@ -152,7 +153,10 @@ uniform float uFromPreset;
 uniform float uToPreset;
 uniform float uMorph;
 uniform vec2 uMouse;
+uniform vec2 uMouseVel;
 uniform float uMouseActive;
+uniform float uMouseDwell;
+uniform float uMouseCharge;
 uniform float uDensityScale;
 uniform float uSculptStrength;
 uniform float uSculptDisperse;
@@ -435,15 +439,30 @@ void main() {
     pos = mix(pos, dispersed, clamp(uSculptStrength, 0.0, 1.0));
   }
 
-  // Silky 3D pointer liquid vortex
+  // v1.7.5 Interactive 3D Pointer Gravity: Velocity Vortex + Hover Dwell Orbit Ring + Hold Singularity Collapse
+  float pointerGlow = 0.0;
   if (uMouseActive > 0.01) {
     vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
     vec3 mousePos = vec3((uMouse - 0.5) * 2.9 * aspect, 0.0);
     vec3 diff = pos - mousePos;
     float d = length(diff);
-    float influence = exp(-d * 1.3) * uMouseActive;
-    vec3 swirl = normalize(vec3(-diff.y, diff.x, diff.z * 0.5) + vec3(0.0001));
-    pos += swirl * influence * (0.44 + uMid * 0.32) + normalize(diff + vec3(0.0001)) * influence * 0.15;
+    float influence = exp(-d * 1.15) * uMouseActive;
+    vec3 dir = normalize(diff + vec3(0.0001));
+    vec3 swirl = normalize(vec3(-diff.y, diff.x, diff.z * 0.45) + vec3(0.0001));
+    float velBoost = clamp(length(uMouseVel) * 24.0, 0.0, 1.8);
+
+    // Tangential vortex + gravitational attraction on move
+    pos += swirl * influence * (0.44 + velBoost * 0.35 + uMid * 0.28) - dir * influence * (0.14 + uMouseCharge * 0.85);
+
+    // Dwell orbit ring lock when cursor pauses
+    if (uMouseDwell > 0.02 && d < 1.85) {
+      float orbitR = mix(0.56, 0.22, uMouseCharge) + sin(uTime * 3.0 + aSeed.y * 5.0) * 0.06;
+      float orbAng = atan(diff.y, diff.x) + uTime * (1.8 + uMouseCharge * 2.6);
+      vec3 ringPos = mousePos + vec3(cos(orbAng) * orbitR, sin(orbAng) * orbitR, diff.z * 0.35);
+      float ringBlend = smoothstep(1.85, 0.15, d) * uMouseDwell * (0.58 + uMouseCharge * 0.32);
+      pos = mix(pos, ringPos, ringBlend);
+      pointerGlow = ringBlend * (0.45 + uMouseCharge * 0.75);
+    }
   }
 
   // Smooth expanding hydrodynamic ripple waves (zero harsh flash!)
@@ -486,7 +505,7 @@ void main() {
 
   vColorMix = mix(fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25), clamp(terrainElev * 1.22, 0.0, 1.0), terrainBlend);
   // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
-  vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30 + isSculpted * 0.42 + contourLine * 0.55;
+  vGlassSheen = hero * 1.12 + rippleGlow * 0.72 + smoothKick * 0.30 + isSculpted * 0.42 + contourLine * 0.55 + pointerGlow * 0.9;
   vDepth = clamp(1.0 - (zDist - 1.2) / 6.2, 0.20, 1.0);
   vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted) * (1.0 - cloudBlend) * (1.0 - terrainBlend);
   vBokeh = bokehFactor;
@@ -609,6 +628,7 @@ export class WebGLParticleEngine {
     this.morphProgress = 1.0;
 
     this.mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, active: 0 };
+    this.pointerField = new PointerGravityField();
     this.bursts = Array.from({ length: 6 }, () => ({ x: 0, y: 0, age: -1, intensity: 0 }));
     this.burstCursor = 0;
 
@@ -785,7 +805,10 @@ export class WebGLParticleEngine {
       toPreset: gl.getUniformLocation(this.particleProg, 'uToPreset'),
       morph: gl.getUniformLocation(this.particleProg, 'uMorph'),
       mouse: gl.getUniformLocation(this.particleProg, 'uMouse'),
+      mouseVel: gl.getUniformLocation(this.particleProg, 'uMouseVel'),
       mouseActive: gl.getUniformLocation(this.particleProg, 'uMouseActive'),
+      mouseDwell: gl.getUniformLocation(this.particleProg, 'uMouseDwell'),
+      mouseCharge: gl.getUniformLocation(this.particleProg, 'uMouseCharge'),
       densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
       sculptStrength: gl.getUniformLocation(this.particleProg, 'uSculptStrength'),
       sculptDisperse: gl.getUniformLocation(this.particleProg, 'uSculptDisperse'),
@@ -911,6 +934,17 @@ export class WebGLParticleEngine {
     this.mouse.tx = normX;
     this.mouse.ty = 1.0 - normY;
     if (active) this.mouse.active = 1.0;
+    this.pointerField.move(normX, normY, performance.now());
+  }
+
+  beginPointerCharge(normX, normY) {
+    this.pointerField.beginCharge(normX, normY, performance.now());
+  }
+
+  releasePointerCharge() {
+    const res = this.pointerField.releaseCharge();
+    this.triggerBurst(res.ndcX, res.ndcY, res.burstPower);
+    return res;
   }
 
   triggerBurst(ndcX = 0, ndcY = 0, intensity = 1.0) {
@@ -999,9 +1033,10 @@ export class WebGLParticleEngine {
       this.morphProgress = Math.min(1.0, this.morphProgress + safeDt * 0.72);
     }
 
-    this.mouse.x += (this.mouse.tx - this.mouse.x) * Math.min(1, safeDt * 5.5);
-    this.mouse.y += (this.mouse.ty - this.mouse.y) * Math.min(1, safeDt * 5.5);
-    this.mouse.active = Math.max(0, this.mouse.active - safeDt * 0.18);
+    const pf = this.pointerField.step(safeDt, performance.now());
+    this.mouse.x = pf.x;
+    this.mouse.y = pf.y;
+    this.mouse.active = pf.active;
 
     const lerp = Math.min(1, safeDt * 1.8);
     for (const key of ['a', 'b', 'c']) {
@@ -1091,8 +1126,11 @@ export class WebGLParticleEngine {
       gl.uniform1f(this.uParticle.fromPreset, this.fromPreset);
       gl.uniform1f(this.uParticle.toPreset, this.toPreset);
       gl.uniform1f(this.uParticle.morph, this.morphProgress);
-      gl.uniform2f(this.uParticle.mouse, this.mouse.x, this.mouse.y);
-      gl.uniform1f(this.uParticle.mouseActive, this.mouse.active);
+      gl.uniform2f(this.uParticle.mouse, pf.x, pf.y);
+      gl.uniform2f(this.uParticle.mouseVel, pf.vx, pf.vy);
+      gl.uniform1f(this.uParticle.mouseActive, pf.active);
+      gl.uniform1f(this.uParticle.mouseDwell, pf.dwell);
+      gl.uniform1f(this.uParticle.mouseCharge, pf.charge);
       gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
       gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
       gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);

@@ -3056,11 +3056,22 @@ function bindEvents() {
     state.lastPointer.y = e.clientY;
   });
 
-  glCanvas.addEventListener('click', (e) => {
-    const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
-    const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
-    particles.triggerBurst(ndcX, ndcY, 1.55);
-    vfx.onBeat(1.3, e.clientX, e.clientY);
+  let stageCharging = false;
+  glCanvas.addEventListener('pointerdown', (e) => {
+    stageCharging = true;
+    const nx = e.clientX / Math.max(1, window.innerWidth);
+    const ny = e.clientY / Math.max(1, window.innerHeight);
+    particles.beginPointerCharge(nx, ny);
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!stageCharging) return;
+    stageCharging = false;
+    const res = particles.releasePointerCharge();
+    vfx.triggerStarburst(e.clientX, e.clientY, res.burstPower);
+  });
+  $('btnBurstNow')?.addEventListener('click', () => {
+    particles.triggerBurst(0, 0, 1.85);
+    vfx.triggerStarburst(window.innerWidth * 0.5, window.innerHeight * 0.48, 1.85);
   });
 
   // Search

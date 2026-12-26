@@ -130,6 +130,7 @@ uniform vec2 uMouse;      // normalized 0..1 (gl y-up)
 uniform vec2 uMouseVel;   // cursor velocity for vortex swirl
 uniform float uMouseOn;
 uniform float uDwell;     // 0..1 hover dwell -> orbit ring
+uniform float uCharge;    // 0..1 hold-to-charge singularity collapse
 uniform float uSeason;    // 0 none, 1 snow, 2 lantern, 3 sakura
 uniform float uSculptStrength;
 uniform float uSculptDisperse;
@@ -368,17 +369,17 @@ void main() {
 
   if (uMouseOn > 0.01 && distM < 0.68) {
     float influence = smoothstep(0.68, 0.0, distM) * uMouseOn;
-    // 1. Gravitational attraction + tangential vortex swirl on cursor movement
+    // 1. Gravitational attraction + tangential vortex swirl + hold-to-charge singularity pull
     vec2 dir = deltaAspect / max(0.001, distM);
     vec2 tangent = vec2(-dir.y, dir.x);
     float velMag = clamp(length(uMouseVel) * 18.0, 0.0, 1.6);
-    vec2 swirlPull = (-dir * (0.09 + velMag * 0.06) + tangent * (0.11 + velMag * 0.14)) * influence;
+    vec2 swirlPull = (-dir * (0.09 + velMag * 0.06 + uCharge * 0.42) + tangent * (0.11 + velMag * 0.14 + uCharge * 0.25)) * influence;
 
-    // 2. When cursor dwells in place, pull nearby particles into a crisp luminous orbit ring (r = 0.18)
-    float ringRadius = 0.18 + 0.03 * sin(uTime * 3.0 + aExtra.y * 10.0);
-    float ringAngle = atan(deltaAspect.y, deltaAspect.x) + uTime * (1.8 + aExtra.x * 0.9) * uDwell;
+    // 2. When cursor dwells in place, pull nearby particles into a crisp luminous orbit ring
+    float ringRadius = mix(0.18, 0.06, uCharge) + 0.03 * sin(uTime * 3.0 + aExtra.y * 10.0);
+    float ringAngle = atan(deltaAspect.y, deltaAspect.x) + uTime * (1.8 + aExtra.x * 0.9 + uCharge * 2.8) * max(uDwell, uCharge);
     vec2 ringTarget = mouseNdc + vec2(cos(ringAngle) * ringRadius / aspect, sin(ringAngle) * ringRadius);
-    float ringMix = smoothstep(0.46, 0.04, distM) * uDwell * 0.72;
+    float ringMix = smoothstep(0.46, 0.04, distM) * max(uDwell * 0.72, uCharge * 0.88);
 
     ndc += vec2(swirlPull.x / aspect, swirlPull.y);
     ndc = mix(ndc, ringTarget, ringMix);
@@ -581,7 +582,7 @@ export class WebGLStageEngine {
     this.targetSkyTint = [...this.skyTint];
     this.season = 0;
 
-    this.mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, vx: 0, vy: 0, active: 0, dwell: 0, lastMoveAt: 0 };
+    this.mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, vx: 0, vy: 0, active: 0, dwell: 0, charge: 0, charging: false, lastMoveAt: 0 };
     this.bursts = Array.from({ length: 6 }, () => ({ x: 0, y: 0, age: -1, strength: 0 }));
     this.burstIdx = 0;
     this.burstFlat = new Float32Array(24);
@@ -758,6 +759,7 @@ export class WebGLStageEngine {
         mouseVel: gl.getUniformLocation(this.partProg, 'uMouseVel'),
         mouseOn: gl.getUniformLocation(this.partProg, 'uMouseOn'),
         dwell: gl.getUniformLocation(this.partProg, 'uDwell'),
+        charge: gl.getUniformLocation(this.partProg, 'uCharge'),
         season: gl.getUniformLocation(this.partProg, 'uSeason'),
         sculptStrength: gl.getUniformLocation(this.partProg, 'uSculptStrength'),
         sculptDisperse: gl.getUniformLocation(this.partProg, 'uSculptDisperse'),
@@ -957,6 +959,19 @@ export class WebGLStageEngine {
     this.burstIdx = (this.burstIdx + 1) % this.bursts.length;
   }
 
+  beginCharge(clientX, clientY) {
+    this.setPointer(clientX / Math.max(1, window.innerWidth), clientY / Math.max(1, window.innerHeight), true);
+    this.mouse.charging = true;
+  }
+
+  releaseCharge(clientX, clientY) {
+    const power = 1.1 + this.mouse.charge * 1.45;
+    this.mouse.charging = false;
+    this.mouse.charge = 0;
+    this.triggerBurst(clientX, clientY, power);
+    return power;
+  }
+
   setLyricSculptEnabled(flag) {
     this.lyricSculptEnabled = Boolean(flag);
     if (!this.lyricSculptEnabled) {
@@ -1063,13 +1078,20 @@ export class WebGLStageEngine {
     this.mouse.y += (this.mouse.ty - this.mouse.y) * Math.min(1, safeDt * 11);
     this.mouse.vx *= 0.9;
     this.mouse.vy *= 0.9;
-    const idleMs = performance.now() - this.mouse.lastMoveAt;
-    if (this.mouse.active > 0.2 && idleMs > 320) {
-      this.mouse.dwell = Math.min(1.0, this.mouse.dwell + safeDt * 1.6);
+    if (this.mouse.charging) {
+      this.mouse.active = 1.0;
+      this.mouse.charge = Math.min(1.0, this.mouse.charge + safeDt * 0.85);
+      this.mouse.dwell = Math.min(1.0, this.mouse.dwell + safeDt * 2.0);
     } else {
-      this.mouse.dwell = Math.max(0.0, this.mouse.dwell - safeDt * 2.2);
+      this.mouse.charge = Math.max(0, this.mouse.charge - safeDt * 4.0);
+      const idleMs = performance.now() - this.mouse.lastMoveAt;
+      if (this.mouse.active > 0.2 && idleMs > 320) {
+        this.mouse.dwell = Math.min(1.0, this.mouse.dwell + safeDt * 1.6);
+      } else {
+        this.mouse.dwell = Math.max(0.0, this.mouse.dwell - safeDt * 2.2);
+      }
+      this.mouse.active = Math.max(0, this.mouse.active - safeDt * 0.08);
     }
-    this.mouse.active = Math.max(0, this.mouse.active - safeDt * 0.08);
 
     for (let i = 0; i < 6; i++) {
       const b = this.bursts[i];
@@ -1156,6 +1178,7 @@ export class WebGLStageEngine {
       gl.uniform2f(this.uPart.mouseVel, this.mouse.vx, this.mouse.vy);
       gl.uniform1f(this.uPart.mouseOn, this.mouse.active);
       gl.uniform1f(this.uPart.dwell, this.mouse.dwell);
+      gl.uniform1f(this.uPart.charge, this.mouse.charge);
       gl.uniform1f(this.uPart.season, this.season);
       gl.uniform1f(this.uPart.sculptStrength, this.sculptStrength);
       gl.uniform1f(this.uPart.sculptDisperse, this.sculptDisperse);

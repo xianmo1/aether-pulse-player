@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.7.4',
+    version: 'v1.7.5',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '鼠标引力漩涡 · 长按蓄力奇点 · 点击八芒星爆发',
+    highlights: [
+      '新增 PointerGravityField 交互物理：光标划过卷起速度感应引力漩涡、悬停 0.3s 锁环绕行、长按蓄力向心坍缩并在松手瞬间释放 2.5x 超新星爆发',
+      '播放器新增八芒棱镜星芒点击爆裂特效（kinetic-overlay.js），与官网 89K+ 舞台全面对齐交互手感（49 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.7.4',
+    date: '2026-12-27',
     title: '引力井鼓点呼吸 · WebGL2 GPU 流体拖尾 · 三层景深散景分层',
     highlights: [
       '新增二阶阻尼弹簧引力井物理（gravity-well.js），低频蓄力向心收缩、底鼓敲击弹性回弹并伴随角动量旋流',

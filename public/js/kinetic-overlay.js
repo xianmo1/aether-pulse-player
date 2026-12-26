@@ -11,6 +11,7 @@ export class KineticOverlay {
     this.pearls = [];
     this.ripples = [];
     this.ribbons = [];
+    this.starbursts = [];
     this.smoothBins = new Float32Array(64);
     this.colors = ['#52dbff', '#9473ff', '#f28fe0'];
     this.showHorizon = true;
@@ -142,6 +143,33 @@ export class KineticOverlay {
     this.spawnPearls(cx, cy, Math.round(3 + intensity * 3), {
       speed: 55,
       upward: true,
+    });
+  }
+
+  // v1.7.5 Prismatic 8-Point Starburst Flare on click or singularity release
+  triggerStarburst(x, y, power = 1.2) {
+    const safePower = Math.max(0.6, Math.min(2.6, Number(power) || 1.2));
+    this.starbursts.push({
+      x,
+      y,
+      age: 0,
+      maxAge: 0.75 + safePower * 0.22,
+      maxRadius: 95 + safePower * 105,
+      power: safePower,
+      rot: Math.random() * Math.PI * 0.25,
+      colorA: this.colors[0],
+      colorB: this.colors[2] || this.colors[1],
+    });
+    if (this.starbursts.length > 8) this.starbursts.shift();
+    this.spawnRipple(x, y, {
+      maxRadius: 180 + safePower * 145,
+      lineWidth: 2.2,
+      alpha: 0.48,
+      color: this.colors[0],
+    });
+    this.spawnPearls(x, y, Math.round(10 + safePower * 10), {
+      speed: 110 + safePower * 85,
+      upward: false,
     });
   }
 
@@ -352,7 +380,56 @@ export class KineticOverlay {
       ctx.restore();
     }
 
-    // 4. Silky Liquid Horizon Wave
+    // 4. Prismatic 8-Point Starburst Flares (v1.7.5)
+    for (let i = this.starbursts.length - 1; i >= 0; i--) {
+      const sb = this.starbursts[i];
+      sb.age += safeDt;
+      if (sb.age >= sb.maxAge) {
+        this.starbursts.splice(i, 1);
+        continue;
+      }
+      const p = sb.age / sb.maxAge;
+      const ease = 1 - Math.pow(1 - p, 3);
+      const alpha = Math.pow(1 - p, 1.55) * 0.92;
+      const r = sb.maxRadius * (0.18 + ease * 0.82);
+
+      ctx.save();
+      ctx.translate(sb.x, sb.y);
+      ctx.rotate(sb.rot + p * 0.35);
+      ctx.globalAlpha = alpha;
+      // Draw 8 tapered prismatic star rays (4 long cardinal + 4 shorter diagonal)
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * Math.PI) / 4;
+        const rayLen = k % 2 === 0 ? r : r * 0.58;
+        const rayW = (k % 2 === 0 ? 4.2 : 2.6) * (1 - p * 0.55);
+        ctx.save();
+        ctx.rotate(ang);
+        const grad = ctx.createLinearGradient(0, 0, rayLen, 0);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.35, k % 2 === 0 ? sb.colorA : sb.colorB);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, -rayW);
+        ctx.lineTo(rayLen, 0);
+        ctx.lineTo(0, rayW);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      // Hot diamond core glow
+      const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.26);
+      cg.addColorStop(0, 'rgba(255,255,255,0.95)');
+      cg.addColorStop(0.45, sb.colorA);
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5. Silky Liquid Horizon Wave
     this.renderLiquidHorizon(ctx);
 
     ctx.globalCompositeOperation = 'source-over';

@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.7.5] - 2026-12-27
+### Interactive Pointer Gravity Vortex, Hold-to-Charge Singularity & Click Starburst
+- **Pointer Gravity Physics (`public/js/pointer-gravity.js`)**: Unified velocity-aware tangential gravity vortex, hover dwell orbital ring (>300ms stillness locks surrounding particles into a rotating ring), and hold-to-charge singularity collapse that unleashes an amplified supernova explosion on release across both Player and Website 2.0.
+- **Prismatic 8-Point Starburst Flares (`public/js/kinetic-overlay.js`)**: Every stage click or singularity release fires an 8-point prismatic diamond starburst flare + refractive shockwave ring + stardust pearls.
+- **Unit Tests**: Added `tests/pointer-gravity.test.mjs` (49 passing `node:test` tests).
+
 ## [1.7.4] - 2026-12-27
 ### Gravity-Well Beat Breathing, GPU Fluid Motion Trails & 3-Tier Depth Layering
 - **Gravity-Well Beat Breather (`public/js/gravity-well.js`)**: Added second-order damped harmonic oscillator physics driving smooth sub-bass gravitational inhale pull, elastic kick-drum recoil, and angular momentum swirl with zero harsh strobe.
