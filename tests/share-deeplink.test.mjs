@@ -12,13 +12,14 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('share-deeplink (v2.4.1) viral share-card to playable stage deep-link loop', () => {
-  it('maps all 20 player particle universes to valid Website 2.0 formation indices (0..16)', () => {
+  it('maps all 21 player particle universes to valid Website 2.0 formation indices (0..17)', () => {
     const keys = Object.keys(PRESET_TO_WEB_FORMATION);
-    assert.equal(keys.length, 20);
+    assert.equal(keys.length, 21);
     for (const k of keys) {
       const idx = PRESET_TO_WEB_FORMATION[k];
-      assert.ok(Number.isInteger(idx) && idx >= 0 && idx <= 16, `${k} out of range: ${idx}`);
+      assert.ok(Number.isInteger(idx) && idx >= 0 && idx <= 17, `${k} out of range: ${idx}`);
     }
+    assert.equal(PRESET_TO_WEB_FORMATION.crystal_tree, 17);
     assert.equal(PRESET_TO_WEB_FORMATION.astrolabe, 16);
     assert.equal(PRESET_TO_WEB_FORMATION.saturn, 12);
     assert.equal(PRESET_TO_WEB_FORMATION.lorenz, 10);

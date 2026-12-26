@@ -66,6 +66,7 @@ export const I18N_DICT = Object.freeze({
     'preset.hourglass': '星沙漏斗',
     'preset.harp': '星弦竖琴',
     'preset.astrolabe': '星象浑天仪',
+    'preset.crystal_tree': '琉璃生命树',
     // Quality Popover
     'quality.title': '选择播放音质（自动向下兼容）',
     'quality.jymaster': '超清母带 / 环绕',
@@ -144,6 +145,7 @@ export const I18N_DICT = Object.freeze({
     'preset.hourglass': 'Star Hourglass',
     'preset.harp': 'Wave Harp',
     'preset.astrolabe': 'Astrolabe',
+    'preset.crystal_tree': 'Crystal Tree',
     // Quality Popover
     'quality.title': 'Playback Quality (Auto Fallback)',
     'quality.jymaster': 'Ultra Master / Spatial',

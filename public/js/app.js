@@ -5035,6 +5035,8 @@ function bindEvents() {
       setPresetUI('harp');
     } else if (e.key.toLowerCase() === 'o') {
       setPresetUI('astrolabe');
+    } else if (e.key.toLowerCase() === 'y') {
+      setPresetUI('crystal_tree');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

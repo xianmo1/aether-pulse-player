@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.5.0] - 2026-12-27
+### Major Milestone: 21st GPU Particle Universe (Crystal Prism Tree / 琉璃生命树) & 200 Automated Tests Milestone!
+- **21st GPU Particle Universe (`public/js/crystal-tree-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `琉璃生命树` (`crystal_tree`, Hotkey `Y` in Player, Formation `#17` in Website 2.0): a fluted spiraling crystal trunk with flared roots, 6 symmetric radial arching canopy branches swaying with treble energy, 7 beat-blooming bioluminescent crown clusters, and orbiting drifting starlight firefly motes — wired into the Stage Choreographer Drop pool, `AETHER1:` scene codes, `i18n` EN/ZH dictionary, and `share.html` deep-link router!
+- **200 Automated Tests Milestone (`tests/crystal-tree.test.mjs` + `tests/v2-ecosystem-e2e.test.mjs`)**: Reached **200 passing `node:test` automated tests across 77 suites (100% green, 0 failures)**!
+- **V2.5 Ecosystem Refresh (`docs/hero-banner.svg` + `README.md` + `website/assets/og-card.png`)**: Updated animated hero banner (`V2.5 · 21 GPU UNIVERSES · 200 TESTS`), refreshed Shields badges & `README.md`, and regenerated the `V2.5` Open Graph share card.
+
 ## [2.4.4] - 2026-12-27
 ### Luminous Liquid Glass Waveform Scrubber, A-B Loop Highlight & Keyboard Accessibility Polish (Batch E Cycle 2)
 - **Liquid Glass Waveform Scrubber (`public/js/waveform-peaks.js` + `public/index.html` + `public/styles.css` + `public/js/app.js`)**: Upgraded the playback progress bar into a recessed Liquid Glass micro-waveform scrubber (`#waveformCanvas`) rendering live played/unplayed gradient bars + glowing A-B loop interval highlights with real PCM peak extraction support and deterministic zero-bandwidth musical phrase envelopes for streams.

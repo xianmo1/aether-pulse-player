@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.4.4',
+    version: 'v2.5.0',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '2.5 里程碑 · 第 21 个 GPU 粒子宇宙「琉璃生命树」+ 突破 200 项自动化测试（77 套件全绿）',
+    highlights: [
+      '全新 21 号 GPU 宇宙「琉璃生命树（快捷键 Y / 官网 #17）」：螺旋棱晶树干与展根、6 脉对称拱形分枝、随底鼓绽放的 7 团发光花冠与漫天飘浮星火萤光',
+      '全站自动化测试正式迈过 200 项大关（77 大套件 100% 全绿），同步焕新 V2.5 动效头图、OG 卡片与中英双语/深链映射',
+    ],
+  },
+  {
+    version: 'v2.4.4',
+    date: '2026-12-27',
+    tag: '体验精修',
     title: '液态玻璃波形进度条（含 A-B 区间高亮）+ 全站键盘无障碍焦点环与 ARIA 语义',
     highlights: [
       '底部进度槽升级为嵌入式液态玻璃声波波形条（waveform-peaks.js），实时映射当前主题渐变已播/未播波峰并可视化高亮 A-B 精听循环区间',

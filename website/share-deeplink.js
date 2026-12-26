@@ -22,6 +22,7 @@ export const PRESET_TO_WEB_FORMATION = Object.freeze({
   hourglass: 14,
   harp: 15,
   astrolabe: 16,
+  crystal_tree: 17,
 });
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i;

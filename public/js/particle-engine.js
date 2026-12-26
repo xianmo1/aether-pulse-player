@@ -32,6 +32,7 @@ export const PARTICLE_PRESETS = [
   { id: 'hourglass', index: 17, name: '星沙漏斗', en: 'STARLIGHT HOURGLASS' },
   { id: 'harp', index: 18, name: '星弦竖琴', en: 'CELESTIAL HARP' },
   { id: 'astrolabe', index: 19, name: '星象浑天仪', en: 'CELESTIAL ASTROLABE' },
+  { id: 'crystal_tree', index: 20, name: '琉璃生命树', en: 'CRYSTAL PRISM TREE' },
 ];
 
 export const COLOR_THEMES = [
@@ -607,6 +608,44 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float orbR = 2.48;
       vec3 c = vec3(cos(orbA) * orbR, sin(orbA * 2.0) * 0.28, sin(orbA) * orbR);
       return c + vec3(cos(ang), elev - 0.5, sin(ang)) * (0.08 + r0 * 0.08);
+    }
+  } else if (preset == 20) {
+    // 20: CRYSTAL PRISM TREE — Fluted spiraling trunk, 6 arching canopy branches, beat-blooming crown & fireflies
+    if (layer < 0.24) {
+      float h = clamp(r0, 0.0, 1.0);
+      float y = -1.9 + h * 2.25;
+      float rootFlare = pow(max(0.0, 1.0 - h * 2.6), 2.0) * 0.65;
+      float crownFlare = pow(max(0.0, (h - 0.72) / 0.28), 2.0) * 0.22;
+      float flute = 1.0 + sin(ang * 6.0 + h * 4.5) * 0.12;
+      float radius = (0.14 + (1.0 - h) * 0.18 + rootFlare + crownFlare) * flute * (1.0 + uBass * 0.12);
+      float twist = ang + h * 1.4 + t * 0.18;
+      return vec3(cos(twist) * radius, y, sin(twist) * radius);
+    } else if (layer < 0.56) {
+      float bIdx = floor(clamp(elev * 6.0, 0.0, 5.0));
+      float bFrac = clamp(r0, 0.0, 1.0);
+      float baseAngle = bIdx * 1.04719755 + t * 0.18 + sin(t * 0.7 + bIdx) * 0.05;
+      float sway = sin(t * 1.4 + bIdx * 1.7 + bFrac * 3.0) * 0.08 * bFrac;
+      float reach = (0.16 + bFrac * 1.72) * (1.0 + specVal * 0.14);
+      float archY = 0.25 + sin(bFrac * 2.136) * 1.38 + (mod(bIdx, 2.0) < 0.5 ? 0.12 : -0.06) * bFrac;
+      float spread = (1.0 - bFrac * 0.65) * 0.11;
+      return vec3(cos(baseAngle) * reach + cos(ang) * spread + sway, archY, sin(baseAngle) * reach + sin(ang) * spread);
+    } else if (layer < 0.88) {
+      float cIdx = floor(clamp(elev * 7.0, 0.0, 6.0));
+      float bloom = 1.0 + uBass * 0.30 + uBeat * 0.26 + specVal * 0.18;
+      vec3 center = vec3(0.0, 1.92, 0.0);
+      if (cIdx < 5.5) {
+        float baseAngle = cIdx * 1.04719755 + t * 0.18;
+        center = vec3(cos(baseAngle) * 1.62, 1.48 + (mod(cIdx, 2.0) < 0.5 ? 0.14 : -0.08), sin(baseAngle) * 1.62);
+      }
+      float shellR = (0.28 + pow(r0, 0.55) * 0.66) * bloom;
+      float phi = acos(clamp(fract(elev * 7.31) * 2.0 - 1.0, -1.0, 1.0));
+      float theta = ang + t * 0.25;
+      return center + vec3(shellR * sin(phi) * cos(theta), shellR * cos(phi) * 0.72, shellR * sin(phi) * sin(theta));
+    } else {
+      float orbitA = ang + t * (0.28 + r0 * 0.22);
+      float orbitR = 1.15 + r0 * 1.65;
+      float y = -1.75 + fract(elev - t * 0.08) * 3.85 + sin(t * 2.1 + ang * 3.0) * 0.12;
+      return vec3(cos(orbitA) * orbitR, y, sin(orbitA) * orbitR);
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze
