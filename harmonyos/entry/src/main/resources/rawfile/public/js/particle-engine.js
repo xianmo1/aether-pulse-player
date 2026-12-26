@@ -24,6 +24,7 @@ export const PARTICLE_PRESETS = [
   { id: 'terrain', index: 9, name: '声波地形', en: 'WAVE TERRAIN' },
   { id: 'tesseract', index: 10, name: '量子魔方', en: '4D TESSERACT' },
   { id: 'jellyfish', index: 11, name: '深海星母', en: 'SPACE JELLYFISH' },
+  { id: 'lotus', index: 12, name: '星海莲台', en: 'CELESTIAL LOTUS' },
 ];
 
 export const COLOR_THEMES = [
@@ -406,6 +407,33 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float a = ang + t * 0.24;
       float rad = 1.55 + r0 * 1.35;
       return vec3(cos(a) * rad, (elev - 0.5) * 3.0 + sin(t + phase * 10.0) * 0.22, sin(a) * rad);
+    }
+  } else if (preset == 12) {
+    // 12: CELESTIAL LOTUS — 3 concentric blooming glass petal tiers (8 / 12 / 16) + rising golden stamen pollen
+    if (layer < 0.86) {
+      float tierF = (layer < 0.24) ? 0.0 : ((layer < 0.54) ? 1.0 : 2.0);
+      float petals = (tierF < 0.5) ? 8.0 : ((tierF < 1.5) ? 12.0 : 16.0);
+      float maxR = (tierF < 0.5) ? 1.05 : ((tierF < 1.5) ? 1.72 : 2.35);
+      float tiltBase = (tierF < 0.5) ? 0.35 : ((tierF < 1.5) ? 0.62 : 0.92);
+      float pIdx = floor(fract(phase * 17.3) * petals);
+      float baseAng = (pIdx / petals) * TAU + tierF * 0.28 + t * (0.14 - tierF * 0.03);
+      float u = r0;
+      float widthP = sin(pow(max(0.001, u), 0.72) * PI) * (0.36 - tierF * 0.04);
+      float lat = (elev - 0.5) * 2.0 * widthP;
+      float bloomOpen = min(1.48, tiltBase + uBass * 0.38 + uBeat * 0.22 + sin(t * 1.4 - tierF) * 0.06);
+      float r = u * maxR * sin(bloomOpen) * (1.0 + specVal * 0.14);
+      float y = u * maxR * cos(bloomOpen) + sin(u * PI) * 0.24 - 0.52;
+      float ca = cos(baseAng);
+      float sa = sin(baseAng);
+      vec3 p = vec3(ca * r - sa * lat, y, sa * r + ca * lat);
+      p.yz = rot2(0.32) * p.yz;
+      return p;
+    } else {
+      // Rising starlight pollen from the sacred lotus center
+      float rise = fract(r0 + t * (0.16 + uMid * 0.14));
+      float rad = 0.14 + rise * 0.65;
+      float a = ang + t * 0.7;
+      return vec3(cos(a) * rad, mix(-0.45, 1.85, rise), sin(a) * rad);
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze

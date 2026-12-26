@@ -4666,6 +4666,8 @@ function bindEvents() {
       setPresetUI('tesseract');
     } else if (e.key.toLowerCase() === 'j') {
       setPresetUI('jellyfish');
+    } else if (e.key.toLowerCase() === 'l') {
+      setPresetUI('lotus');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

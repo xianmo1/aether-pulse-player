@@ -362,6 +362,33 @@ vec3 jellyfishPos(vec4 seed, float t, float specVal) {
   return vec3(cos(a) * rad, (seed.z - 0.5) * 3.0, sin(a) * rad);
 }
 
+vec3 lotusPos(vec4 seed, float t, float specVal) {
+  float layer = seed.w;
+  if (layer < 0.86) {
+    float tierF = (layer < 0.24) ? 0.0 : ((layer < 0.54) ? 1.0 : 2.0);
+    float petals = (tierF < 0.5) ? 8.0 : ((tierF < 1.5) ? 12.0 : 16.0);
+    float maxR = (tierF < 0.5) ? 1.05 : ((tierF < 1.5) ? 1.72 : 2.35);
+    float tiltBase = (tierF < 0.5) ? 0.35 : ((tierF < 1.5) ? 0.62 : 0.92);
+    float pIdx = floor(fract(seed.y * 2.75) * petals);
+    float baseAng = (pIdx / petals) * TAU + tierF * 0.28 + t * (0.14 - tierF * 0.03);
+    float u = seed.x;
+    float widthP = sin(pow(max(0.001, u), 0.72) * PI) * (0.36 - tierF * 0.04);
+    float lat = (seed.z - 0.5) * 2.0 * widthP;
+    float bloomOpen = min(1.48, tiltBase + uBass * 0.38 + uBeat * 0.22 + sin(t * 1.4 - tierF) * 0.06);
+    float r = u * maxR * sin(bloomOpen) * (1.0 + specVal * 0.14);
+    float y = u * maxR * cos(bloomOpen) + sin(u * PI) * 0.24 - 0.52;
+    float ca = cos(baseAng);
+    float sa = sin(baseAng);
+    vec3 p = vec3(ca * r - sa * lat, y, sa * r + ca * lat);
+    p.yz = rot2(0.32) * p.yz;
+    return p;
+  }
+  float rise = fract(seed.x + t * 0.18);
+  float rad = 0.14 + rise * 0.65;
+  float a = seed.y + t * 0.7;
+  return vec3(cos(a) * rad, mix(-0.45, 1.85, rise), sin(a) * rad);
+}
+
 void main() {
   int specIdx = int(clamp(floor(aSeed.x * 31.0), 0.0, 31.0));
   float specVal = uSpectrum[specIdx];
@@ -372,10 +399,10 @@ void main() {
   float terrB = 0.0;
   vec3 pA = (fA == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : ((fA == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fA == 8) ? jellyfishPos(aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal))));
+    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : ((fA == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fA == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fA == 9) ? lotusPos(aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal)))));
   vec3 pB = (fB == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : ((fB == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fB == 8) ? jellyfishPos(aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal))));
+    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : ((fB == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fB == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fB == 9) ? lotusPos(aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal)))));
   float m = smoothstep(0.0, 1.0, uMorph);
   vec3 pos = mix(pA, pB, m);
   float cloudBlend = mix(float(fA == 5), float(fB == 5), m) * step(0.5, aCloudPos.w);

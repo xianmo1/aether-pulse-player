@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.4] - 2026-12-27
+### 13th GPU Particle Universe: Blooming Celestial Lotus Mandala (星海莲台)
+- **Blooming Lotus Vertex Shader & Parametric Math (`public/js/lotus-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 13th WebGL2 GPU particle universe (`星海莲台`, Hotkey `L` in Player & Formation `#9` in Website 2.0): 3 concentric glass petal tiers (8 / 12 / 16 petals) that physically bloom outward in sync with bass & kick pulses while golden starlight pollen rises from the center.
+- **Unit Tests**: Added `tests/lotus-math.test.mjs` and updated `tests/v2-ecosystem-e2e.test.mjs` to guard all 13 GPU universes & 9 interactive website formations (**108 passing `node:test` tests across 41 suites**).
+
 ## [2.0.3] - 2026-12-27
 ### Real-Time Slowed+Reverb, Vaporwave 8D & Nightcore Varispeed Tape FX
 - **Varispeed Tape FX Engine (`public/js/tape-fx.js` + `audio-engine.js`)**: Added 1-click `原速 / Slowed+Reverb (0.85x) / 蒸汽波 8D (0.78x + 8.4kHz warm lowpass) / Nightcore (1.22x)` real-time pitch+speed presets (`preservesPitch = false` + warm tape lowpass filter + automatic spatial reverb pairing).

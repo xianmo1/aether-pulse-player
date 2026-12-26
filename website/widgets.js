@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.0.3',
+    version: 'v2.0.4',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '第 13 种星云形态「星海莲台」：三层 8/12/16 瓣琉璃莲随底鼓物理绽放',
+    highlights: [
+      '89,000+ GPU 粒子聚成三层同心玻璃莲瓣，低频底鼓驱动花瓣实时由合拢向外徐徐绽放，花蕊升腾流光花粉（播放器快捷键 L / 官网巡游条「星海莲台」按键 9）',
+      '同步接入智能乐段导播、AETHER1 场景码与全端 13 宇宙一致性测试守卫，自动化测试达 108 项（41 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.0.3',
+    date: '2026-12-27',
     title: '一键 Slowed+Reverb / 蒸汽波 8D / Nightcore 实时磁带变速变调 DSP',
     highlights: [
       '支持任意在线或本地歌曲一键切换「Slowed+Reverb (0.85x 降调混响)」、「蒸汽波 8D (0.78x 暖磁带低通+8D环绕)」、「Nightcore (1.22x 升调高燃)」，零转码实时呈现',
