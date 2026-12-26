@@ -1,378 +1,548 @@
-// Aether Pulse Official Website — 4-Act Scroll-Scrubbed Cinema Choreography, Typewriter Cues,
-// Apple Liquid Glass Playground, China Download Acceleration & Live GitHub Release Sync
-import { CinemaEngine } from './cinema-engine.js?v=1.2.3';
+// Aether Pulse Website 2.0 — Main Orchestrator
+// Connects all 12 upgrades:
+// 1. Live Playable 89K+ WebGL2 Hero Stage
+// 2. Scroll Cruise Particle Morphing (Prism -> Lyrics -> Offline Vault -> Portal)
+// 3. Mouse Gravity Vortex / Dwell Orbit Ring / Click Supernova Burst / Touch Trail
+// 4. Cover World (Click any album cover -> entire website palette repaints instantaneously)
+// 5. Local Time-of-Day & Four-Seasons / Holiday Atmosphere
+// 6. Audible Website (3 Royalty-Free WebAudio Synth Tracks + Corner Glass Mini-Player)
+// 7. Download Ceremony (Platform Icon Particle Morph -> Star-Trail -> "欢迎来到星云")
+// 8. Breathing Interactive Particle Typography Stats (89K+ / 38 / 6)
+// 9. v1.7 9:16 Lyric Video Wall
+// 10. Smart OS Primary Download + Collapsible All-Platform Drawer + China Acceleration
+// 11. Full SEO / OG / JSON-LD (in index.html)
+// 12. Synced Changelog Timeline & Interactive FAQ Accordion
 
-const REPO = 'xianmo1/aether-pulse-player';
+import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=1.7.0';
+import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=1.7.0';
+import {
+  BreathingParticleStat,
+  DownloadCeremony,
+  initVideoWall,
+  CHANGELOG_ENTRIES,
+  FAQ_ITEMS,
+} from './widgets.js?v=1.7.0';
+
 const FALLBACK_VERSION = 'v1.7.0';
+const $ = (id) => document.getElementById(id);
 
-const toastEl = document.getElementById('siteToast');
+// Toast helper
 let toastTimer = null;
 function showToast(msg) {
-  if (!toastEl) return;
-  toastEl.textContent = msg;
-  toastEl.classList.add('show');
+  const el = $('siteToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-// ==================== 1. 4-ACT PINNED SCROLL-SCRUBBED CINEMA STAGE ====================
-const canvas = document.getElementById('heroParticles');
-const cinema = new CinemaEngine(canvas);
+// ==================== 1. INIT WEBGL2 89K STAGE + AUDIO SYNTH ====================
+const stage = new WebGLStageEngine($('webglStage'));
+const synth = new WebsiteAudioSynth();
+const ceremony = new DownloadCeremony($('ceremonyModal'));
 
-const stageEl = document.getElementById('cinemaStage');
-const bgWordEl = document.getElementById('cinemaBgWord');
-const act1El = document.getElementById('act1');
-const act2El = document.getElementById('act2');
-const act3El = document.getElementById('act3');
-const act4El = document.getElementById('act4');
-const tw2El = document.getElementById('typewriterAct2');
-const tw3El = document.getElementById('typewriterAct3');
-const tw4El = document.getElementById('typewriterAct4');
-const hudEl = document.getElementById('cinemaHud');
-const hudFill = document.getElementById('hudFill');
-const hudKnob = document.getElementById('hudKnob');
-
-function clamp01(v) {
-  return Math.max(0, Math.min(1, v));
+const particleLabel = $('stageParticleCountLabel');
+if (particleLabel) {
+  particleLabel.textContent = `${stage.particleCount.toLocaleString()}+ WebGL2 GPU 粒子实时运行中`;
 }
 
-function bandAlpha(p, inStart, inEnd, outStart, outEnd) {
-  if (p < inStart || p > outEnd) return 0;
-  if (p < inEnd) return clamp01((p - inStart) / (inEnd - inStart));
-  if (p > outStart) return clamp01(1 - (p - outStart) / (outEnd - outStart));
-  return 1;
+// ==================== 5. DAY/NIGHT & SEASONAL ATMOSPHERE ====================
+const atmoOrder = ['auto', 'dawn', 'afternoon', 'dusk', 'night', 'winter_snow', 'spring_festival', 'sakura'];
+let atmoMode = 'auto';
+
+function applyAtmosphere(mode, { announce = false, overridePalette = false } = {}) {
+  atmoMode = mode;
+  const preset = mode === 'auto' ? detectLocalAtmosphere(new Date()) : ATMOSPHERE_PRESETS[mode] || detectLocalAtmosphere();
+  stage.setAtmosphere(preset);
+  if (overridePalette && preset.tintPalette) {
+    stage.setPalette(...preset.tintPalette);
+  }
+  const lbl = $('atmoLabel');
+  if (lbl) lbl.textContent = preset.badge;
+  if (announce) showToast(`昼夜与四季氛围：${preset.label}`);
 }
 
-function setTypewriterProgress(el, progress) {
-  if (!el) return;
-  const full = el.dataset.full || '';
-  const count = Math.round(clamp01(progress) * full.length);
-  const slice = full.slice(0, count);
-  if (el.textContent !== slice) el.textContent = slice;
-  el.classList.toggle('done', count >= full.length || count === 0);
-}
+applyAtmosphere('auto');
 
-function applyActChoreography(el, alpha, slideX = 0, slideY = 24) {
-  if (!el) return;
-  el.style.opacity = alpha.toFixed(3);
-  const inv = 1 - alpha;
-  el.style.transform = `translate3d(${(slideX * inv).toFixed(1)}px, ${(slideY * inv).toFixed(1)}px, 0) scale(${(0.965 + alpha * 0.035).toFixed(4)})`;
-  el.classList.toggle('is-visible', alpha > 0.25);
-}
-
-function computeStageScrollProgress() {
-  if (!stageEl) return 0;
-  const rect = stageEl.getBoundingClientRect();
-  const scrollable = Math.max(1, stageEl.offsetHeight - window.innerHeight);
-  return clamp01(-rect.top / scrollable);
-}
-
-function scrollToCinemaProgress(p) {
-  if (!stageEl) return;
-  const scrollable = Math.max(1, stageEl.offsetHeight - window.innerHeight);
-  const top = stageEl.offsetTop + clamp01(p) * scrollable;
-  window.scrollTo({ top, behavior: 'smooth' });
-}
-
-// Silent interactive chapter progress scrubber (users discover drag/click naturally)
-const hudScrubber = document.getElementById('hudScrubber');
-let scrubbingHud = false;
-function scrubFromPointer(e) {
-  if (!hudScrubber || !stageEl) return;
-  const bg = hudScrubber.querySelector('.hud-track-bg');
-  const rect = bg.getBoundingClientRect();
-  const ratio = clamp01((e.clientX - rect.left) / rect.width);
-  const scrollable = Math.max(1, stageEl.offsetHeight - window.innerHeight);
-  window.scrollTo({ top: stageEl.offsetTop + ratio * scrollable, behavior: 'instant' });
-}
-hudScrubber?.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('.hud-step')) return;
-  scrubbingHud = true;
-  scrubFromPointer(e);
+$('btnAtmosphere')?.addEventListener('click', () => {
+  const nextIdx = (atmoOrder.indexOf(atmoMode) + 1) % atmoOrder.length;
+  const next = atmoOrder[nextIdx];
+  applyAtmosphere(next, { announce: true, overridePalette: next !== 'auto' });
 });
-window.addEventListener('pointermove', (e) => {
-  cinema.setPointer(e.clientX / Math.max(1, window.innerWidth), e.clientY / Math.max(1, window.innerHeight));
-  if (scrubbingHud) scrubFromPointer(e);
-});
-window.addEventListener('pointerup', () => { scrubbingHud = false; });
 
-document.querySelectorAll('.hud-step').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    scrollToCinemaProgress(Number(btn.dataset.jumpP || 0));
+// ==================== 4. COVER WORLD (CLICK ANY COVER -> REPAINT WHOLE SITE) ====================
+const coverUrls = DEMO_WORLDS.map((w) => createCoverDataUrl(w, 220));
+const coverDock = $('coverDock');
+
+function applyWorldPalette(worldIndex, { announce = false } = {}) {
+  const world = DEMO_WORLDS[worldIndex] || DEMO_WORLDS[0];
+  stage.setPalette(world.rgb[0], world.rgb[1], world.rgb[2]);
+  document.documentElement.style.setProperty('--accent-a', world.hex[0]);
+  document.documentElement.style.setProperty('--accent-b', world.hex[1]);
+  document.documentElement.style.setProperty('--accent-c', world.hex[2]);
+  ceremony.setPalette(world.hex);
+  statEngines.forEach((st) => st.setColors(world.hex[0], world.hex[1]));
+
+  const coverSrc = coverUrls[worldIndex];
+  if ($('dockCover')) $('dockCover').src = coverSrc;
+  if ($('miniCover')) $('miniCover').src = coverSrc;
+  if ($('dockTitle')) $('dockTitle').textContent = world.title;
+  if ($('dockArtist')) $('dockArtist').textContent = `${world.artist} · ${world.quality}`;
+  if ($('miniTitle')) $('miniTitle').textContent = world.title.split('·')[0].trim();
+
+  coverDock?.querySelectorAll('.cover-tile').forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === worldIndex);
+    btn.setAttribute('aria-selected', idx === worldIndex ? 'true' : 'false');
   });
-});
-
-window.addEventListener('resize', () => cinema.resize());
-window.addEventListener('click', (e) => {
-  if (e.target.closest('a, button, input, #hudScrubber')) return;
-  cinema.triggerBeat(0.95, e.clientX, e.clientY);
-});
-
-// Master 60/120 FPS Render & Choreography Loop
-function frame(now) {
-  const rawP = computeStageScrollProgress();
-  cinema.setScrollProgress(rawP);
-  cinema.render(now);
-
-  const p = cinema.progress;
-
-  // Monumental Depth Watermark scales & fades cleanly through Act 1 -> Act 4
-  if (bgWordEl) {
-    const wordScale = 1 + p * 0.42;
-    const wordAlpha = p < 0.24 ? 1 - p * 2.2 : p > 0.78 ? (p - 0.78) * 3.0 : 0.22;
-    bgWordEl.style.transform = `translate(-50%, -50%) scale(${wordScale.toFixed(3)})`;
-    bgWordEl.style.opacity = clamp01(wordAlpha).toFixed(3);
-  }
-
-  // Exact Timestamped 4-Act Choreography (inspired by "3.50 标题进场 - 4.20 打字机进场 - 6.00 共同离场")
-  // Act 1: 0.00 -> 0.23
-  const a1 = p < 0.16 ? 1 : clamp01(1 - (p - 0.16) / 0.08);
-  applyActChoreography(act1El, a1, 0, -28 * (1 - a1));
-
-  // Act 2: 0.22 -> 0.50 (Right split headline + typewriter)
-  const a2 = bandAlpha(p, 0.21, 0.29, 0.44, 0.51);
-  applyActChoreography(act2El, a2, 34, 18);
-  setTypewriterProgress(tw2El, (p - 0.25) / 0.15);
-
-  // Act 3: 0.49 -> 0.77 (Left split headline + typewriter)
-  const a3 = bandAlpha(p, 0.49, 0.57, 0.72, 0.79);
-  applyActChoreography(act3El, a3, -34, 18);
-  setTypewriterProgress(tw3El, (p - 0.53) / 0.15);
-
-  // Act 4: 0.77 -> 1.00 (Mechanical shutter wide open climax)
-  const a4 = bandAlpha(p, 0.77, 0.85, 1.02, 1.05);
-  applyActChoreography(act4El, a4, 0, 26);
-  setTypewriterProgress(tw4El, (p - 0.81) / 0.12);
-
-  // Minimal Chapter Progress Bar
-  const pct = (p * 100).toFixed(2) + '%';
-  if (hudFill) hudFill.style.width = pct;
-  if (hudKnob) hudKnob.style.left = pct;
-
-  const actIdx = p < 0.23 ? 0 : p < 0.50 ? 1 : p < 0.77 ? 2 : 3;
-  document.querySelectorAll('.hud-step').forEach((s, idx) => s.classList.toggle('active', idx === actIdx));
-
-  // Fade out bottom Cinema HUD cleanly once scrolling past the 4-Act stage so it never peeks behind top navbar
-  if (hudEl && stageEl) {
-    const stageBottom = stageEl.getBoundingClientRect().bottom;
-    const hudAlpha = clamp01((stageBottom - (window.innerHeight - 96)) / 96);
-    hudEl.style.opacity = hudAlpha.toFixed(3);
-    hudEl.style.pointerEvents = hudAlpha > 0.15 ? 'auto' : 'none';
-  }
-
-  requestAnimationFrame(frame);
+  if (announce) showToast(`封面即世界：已切换「${world.title.split('·')[0].trim()}」全站星云色板`);
 }
-requestAnimationFrame(frame);
 
-// ==================== 2. SCROLL-TRIGGERED EDITORIAL REVEALS ====================
-const revealObserver = new IntersectionObserver(
+if (coverDock) {
+  DEMO_WORLDS.forEach((w, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `cover-tile${idx === 0 ? ' active' : ''}`;
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+    btn.innerHTML = `<img src="${coverUrls[idx]}" alt="${w.title}" /><span>${w.title.split('·')[0].trim()}</span>`;
+    btn.addEventListener('click', (e) => {
+      synth.selectTrack(idx, { autoplay: false });
+      applyWorldPalette(idx, { announce: true });
+      stage.triggerBurst(e.clientX, e.clientY, 1.35);
+    });
+    coverDock.appendChild(btn);
+  });
+}
+
+// ==================== 8. BREATHING PARTICLE STATS ====================
+const statEngines = [
+  new BreathingParticleStat($('statParticles'), { text: '89K+', accent: '#52dbff', accent2: '#9473ff' }),
+  new BreathingParticleStat($('statTests'), { text: '38', accent: '#9473ff', accent2: '#f580db' }),
+  new BreathingParticleStat($('statPlatforms'), { text: '6', accent: '#52dbff', accent2: '#38f5cc' }),
+];
+
+// Pause off-screen stat canvases automatically
+const statIo = new IntersectionObserver(
   (entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('revealed');
-        revealObserver.unobserve(entry.target);
-      }
+    for (const e of entries) {
+      const target = statEngines.find((s) => s.canvas === e.target);
+      if (target) target.visible = e.isIntersecting;
     }
   },
-  { threshold: 0.12 }
+  { threshold: 0.05 }
 );
-document.querySelectorAll('[data-reveal]').forEach((el) => revealObserver.observe(el));
+statEngines.forEach((s) => statIo.observe(s.canvas));
 
-// ==================== 3. LIVE PLAYGROUND (UNIVERSE + APPLE LIQUID GLASS) ====================
-const LYRIC_LINES = [
-  ['每一记鼓点都化作漫天通透星芒', 'Every beat blooms into 89,000 luminous starlight particles'],
-  ['网易云 · QQ · 酷狗，三平台曲库合一', 'NetEase, QQ Music & KuGou unified in one zero-config engine'],
-  ['清透、标准、雾面，液态玻璃随心折射', 'Clear, Standard & Tinted Apple Liquid Glass in real time'],
-  ['整张专辑与自建歌单，手机直连即刻开听', 'Full-album playback & custom playlists directly on your phone'],
-];
-let lyricIdx = 0;
-setInterval(() => {
-  lyricIdx = (lyricIdx + 1) % LYRIC_LINES.length;
-  const act = document.getElementById('lyricActive');
-  const sub = document.getElementById('lyricSub');
-  if (act) act.textContent = LYRIC_LINES[lyricIdx][0];
-  if (sub) sub.textContent = LYRIC_LINES[lyricIdx][1];
-}, 4200);
+applyWorldPalette(0);
 
-document.getElementById('universePills')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('.ctrl-pill');
-  if (!btn) return;
-  const u = btn.dataset.universe;
-  cinema.setManualUniverse(u === 'auto' ? null : u);
-  document.querySelectorAll('#universePills .ctrl-pill').forEach((b) => b.classList.toggle('active', b === btn));
-  showToast(`已切换：${btn.textContent.trim()}`);
-});
-
-document.getElementById('btnTriggerBeat')?.addEventListener('click', () => {
-  cinema.triggerBeat(1.35);
-});
-
-const strengthRange = document.getElementById('strengthRange');
-const opacityRange = document.getElementById('opacityRange');
-const strengthOut = document.getElementById('strengthOut');
-const opacityOut = document.getElementById('opacityOut');
-
-function applyLiquidGlass(strength, opacity, mode) {
-  const s = Math.max(15, Math.min(100, Number(strength)));
-  const o = Math.max(10, Math.min(85, Number(opacity)));
-  const blurPx = Math.round(10 + s * 0.34);
-  const satPct = Math.round(125 + s * 1.1);
-  const bgAlpha = (0.14 + (o / 100) * 0.72).toFixed(3);
-  const hoverAlpha = Math.min(0.92, Number(bgAlpha) + 0.08).toFixed(3);
-  const borderAlpha = (0.14 + (s / 100) * 0.24).toFixed(3);
-  const hiAlpha = (0.16 + (s / 100) * 0.36).toFixed(3);
-
-  const root = document.documentElement.style;
-  root.setProperty('--glass-blur', `${blurPx}px`);
-  root.setProperty('--glass-sat', `${satPct}%`);
-  root.setProperty('--glass-bg', `rgba(14, 21, 44, ${bgAlpha})`);
-  root.setProperty('--glass-bg-hover', `rgba(22, 32, 64, ${hoverAlpha})`);
-  root.setProperty('--glass-border', `rgba(255, 255, 255, ${borderAlpha})`);
-  root.setProperty('--glass-highlight', `rgba(255, 255, 255, ${hiAlpha})`);
-
-  if (strengthRange) strengthRange.value = String(s);
-  if (opacityRange) opacityRange.value = String(o);
-  if (strengthOut) strengthOut.textContent = `${s}%`;
-  if (opacityOut) opacityOut.textContent = `${o}%`;
-
-  if (mode) {
-    document.querySelectorAll('#glassPresets .ctrl-pill').forEach((b) => {
-      b.classList.toggle('active', b.dataset.mode === mode);
-    });
-  }
+// ==================== 6. AUDIBLE WEBSITE (HERO BAR + CORNER MINI-PLAYER) ====================
+function syncPlayUi(playing) {
+  const heroBtn = $('btnHeroPlay');
+  const heroIcon = $('heroPlayIcon');
+  const heroHint = $('heroPlayHint');
+  const miniBtn = $('btnMiniPlay');
+  const miniEl = $('miniPlayer');
+  if (heroBtn) heroBtn.classList.toggle('playing', playing);
+  if (heroIcon) heroIcon.textContent = playing ? '⏸' : '▶';
+  if (heroHint) heroHint.textContent = playing ? '声浪律动中' : '唤醒声浪';
+  if (miniBtn) miniBtn.textContent = playing ? '⏸' : '▶';
+  if (miniEl) miniEl.classList.toggle('playing', playing);
 }
 
-document.getElementById('glassPresets')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('.ctrl-pill');
-  if (!btn) return;
-  const map = {
-    clear: { s: 42, o: 16, name: '清透 Clear' },
-    balanced: { s: 58, o: 38, name: '标准 Standard' },
-    tinted: { s: 88, o: 68, name: '雾面 Tinted' },
-  };
-  const cfg = map[btn.dataset.mode];
-  if (cfg) {
-    applyLiquidGlass(cfg.s, cfg.o, btn.dataset.mode);
-    showToast(`玻璃材质：${cfg.name}`);
-  }
-});
-strengthRange?.addEventListener('input', () => applyLiquidGlass(strengthRange.value, opacityRange.value, 'custom'));
-opacityRange?.addEventListener('input', () => applyLiquidGlass(strengthRange.value, opacityRange.value, 'custom'));
+synth.onPlayStateChange = syncPlayUi;
+synth.onTrackChange = (_tr, idx) => applyWorldPalette(idx);
 
-// ==================== 4. CHINA ACCELERATED DOWNLOAD MIRRORS & SMART OS DETECTION ====================
-const DOWNLOAD_ROUTES = {
-  ghproxy: { label: '🇨🇳 国内加速 1（gh-proxy.org）', prefix: 'https://gh-proxy.org/' },
-  edgeone: { label: '🇨🇳 腾讯 EdgeOne 节点', prefix: 'https://edgeone.gh-proxy.org/' },
-  hk: { label: '🇭🇰 香港高速节点', prefix: 'https://hk.gh-proxy.org/' },
-  ghfast: { label: '⚡ 国内高速 2（ghproxy.net）', prefix: 'https://ghproxy.net/' },
-  ddlc: { label: '⚡ 备用加速（ddlc）', prefix: 'https://gh.ddlc.top/' },
-  direct: { label: '🌐 GitHub 官方原源', prefix: '' },
+async function togglePlayWithBurst(e) {
+  const nowPlaying = await synth.toggle();
+  if (e?.clientX) stage.triggerBurst(e.clientX, e.clientY, 1.4);
+  showToast(nowPlaying ? `正在实时合成：${synth.currentTrack.title}` : '已暂停示例声场');
+}
+
+$('btnHeroPlay')?.addEventListener('click', togglePlayWithBurst);
+$('btnMiniPlay')?.addEventListener('click', togglePlayWithBurst);
+$('btnPrevTrack')?.addEventListener('click', () => {
+  synth.selectTrack(synth.trackIndex - 1);
+  applyWorldPalette(synth.trackIndex);
+});
+$('btnNextTrack')?.addEventListener('click', () => {
+  synth.selectTrack(synth.trackIndex + 1);
+  applyWorldPalette(synth.trackIndex);
+});
+$('btnMiniNext')?.addEventListener('click', () => {
+  synth.selectTrack((synth.trackIndex + 1) % 3);
+  applyWorldPalette(synth.trackIndex);
+});
+$('btnMiniMute')?.addEventListener('click', () => {
+  synth.setMuted(!synth.muted);
+  $('btnMiniMute').textContent = synth.muted ? '🔇' : '🔊';
+  showToast(synth.muted ? '已静音' : '已恢复声音');
+});
+
+$('dockProgressBar')?.addEventListener('click', (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+  synth.seek(ratio);
+});
+
+// ==================== LIQUID GLASS PRESETS & REAL-TIME SLIDERS ====================
+const GLASS_PRESETS = {
+  clear: { blur: 14, alpha: 24, label: '清透 Clear' },
+  balanced: { blur: 24, alpha: 40, label: '标准 Balanced' },
+  tinted: { blur: 36, alpha: 66, label: '雾面 Tinted' },
 };
 
-function isLikelyMainlandChina() {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const lang = (navigator.language || '').toLowerCase();
-    return /shanghai|chongqing|harbin|urumqi|beijing/i.test(tz) || lang === 'zh-cn';
-  } catch {
-    return true;
+function applyGlassParams(blurPx, alphaPct, activePreset = null) {
+  document.documentElement.style.setProperty('--glass-blur', `${blurPx}px`);
+  document.documentElement.style.setProperty('--glass-bg', `rgba(14, 20, 42, ${(alphaPct / 100).toFixed(2)})`);
+  if ($('valBlur')) $('valBlur').textContent = `${blurPx}px`;
+  if ($('valAlpha')) $('valAlpha').textContent = `${alphaPct}%`;
+  if ($('rangeBlur')) $('rangeBlur').value = String(blurPx);
+  if ($('rangeAlpha')) $('rangeAlpha').value = String(alphaPct);
+  $('heroGlassPills')?.querySelectorAll('[data-glass]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.glass === activePreset);
+  });
+}
+
+$('heroGlassPills')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-glass]');
+  const cfg = btn && GLASS_PRESETS[btn.dataset.glass];
+  if (!cfg) return;
+  applyGlassParams(cfg.blur, cfg.alpha, btn.dataset.glass);
+  showToast(`液态玻璃材质：${cfg.label}`);
+});
+$('rangeBlur')?.addEventListener('input', () => applyGlassParams(Number($('rangeBlur').value), Number($('rangeAlpha').value), null));
+$('rangeAlpha')?.addEventListener('input', () => applyGlassParams(Number($('rangeBlur').value), Number($('rangeAlpha').value), null));
+
+// ==================== 3. MOUSE GRAVITY + DWELL RING + CLICK BURST + TOUCH TRAIL ====================
+const ringHint = $('cursorRingHint');
+let cursorDwellTimer = null;
+
+function handlePointerMove(clientX, clientY) {
+  stage.setPointer(clientX / Math.max(1, window.innerWidth), clientY / Math.max(1, window.innerHeight), true);
+  if (ringHint) {
+    ringHint.classList.add('visible');
+    ringHint.classList.remove('orbiting');
+    ringHint.style.transform = `translate3d(${clientX - 17}px, ${clientY - 17}px, 0)`;
+    clearTimeout(cursorDwellTimer);
+    cursorDwellTimer = setTimeout(() => {
+      ringHint.classList.add('orbiting');
+      ringHint.style.transform = `translate3d(${clientX - 34}px, ${clientY - 34}px, 0)`;
+    }, 340);
   }
 }
 
-let activeRouteKey = (() => {
-  try {
-    const saved = localStorage.getItem('aether_site_dl_route');
-    if (saved && DOWNLOAD_ROUTES[saved]) return saved;
-  } catch {}
-  return isLikelyMainlandChina() ? 'ghproxy' : 'direct';
-})();
-let currentVersionTag = FALLBACK_VERSION;
+window.addEventListener('pointermove', (e) => handlePointerMove(e.clientX, e.clientY), { passive: true });
+window.addEventListener('touchmove', (e) => {
+  const t = e.touches?.[0];
+  if (t) {
+    stage.setPointer(t.clientX / Math.max(1, window.innerWidth), t.clientY / Math.max(1, window.innerHeight), true);
+    if (Math.random() < 0.25) stage.triggerBurst(t.clientX, t.clientY, 0.45);
+  }
+}, { passive: true });
 
-document.querySelectorAll('[data-asset]').forEach((el) => {
-  if (!el.dataset.rawUrl) el.dataset.rawUrl = el.getAttribute('href') || '';
+window.addEventListener('click', (e) => {
+  if (e.target.closest('button, a, input, summary, .cover-tile')) return;
+  stage.triggerBurst(e.clientX, e.clientY, 1.15);
 });
 
-function buildRouteUrl(rawUrl, routeKey = activeRouteKey) {
-  const cfg = DOWNLOAD_ROUTES[routeKey] || DOWNLOAD_ROUTES.direct;
-  return cfg.prefix ? `${cfg.prefix}${rawUrl}` : rawUrl;
+window.addEventListener('resize', () => stage.resize());
+
+// ==================== 2. SCROLL CRUISE FORMATION MORPHING ====================
+const FORMATION_LABELS = [
+  '液态星环 · 首屏自由舞台',
+  '玻璃棱镜 · Apple Liquid Glass',
+  '歌词星行 · 逐字 3D 浮动歌词',
+  '离线魔方 · 本地曲库与缓存',
+  '超新星旋涡 · 全端启程',
+];
+let autoScrollCruise = true;
+
+$('cruiseManualPills')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-form]');
+  if (!btn) return;
+  $('cruiseManualPills').querySelectorAll('[data-form]').forEach((b) => b.classList.toggle('active', b === btn));
+  if (btn.dataset.form === 'auto') {
+    autoScrollCruise = true;
+    stage.setManualFormation(null);
+    showToast('已恢复随滚动巡游粒子宇宙');
+  } else {
+    autoScrollCruise = false;
+    const idx = Number(btn.dataset.form);
+    stage.setManualFormation(idx);
+    if ($('cruiseStatusText')) $('cruiseStatusText').textContent = `已锁定形态：${FORMATION_LABELS[idx]}`;
+  }
+});
+
+function updateScrollChoreography() {
+  const y = window.scrollY || 0;
+  const maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const ratio = Math.max(0, Math.min(1, y / maxY));
+
+  // Show persistent corner mini-player once user scrolls past 45% of Hero Stage
+  const miniEl = $('miniPlayer');
+  if (miniEl) {
+    miniEl.classList.toggle('visible', y > window.innerHeight * 0.45);
+  }
+
+  if (autoScrollCruise) {
+    // Map scroll cleanly across 0..4 formations:
+    // Hero = 0, Prism = 1, Lyrics = 2, Offline Vault = 3, Wall/Download = 4
+    const fFloat = Math.min(4, ratio * 4.6);
+    stage.setScrollFormation(fFloat);
+    const nearest = Math.round(fFloat);
+    if ($('cruiseStatusText')) $('cruiseStatusText').textContent = `当前粒子形态：${FORMATION_LABELS[nearest]}`;
+  }
 }
+
+window.addEventListener('scroll', updateScrollChoreography, { passive: true });
+updateScrollChoreography();
+
+// ==================== 9. v1.7 9:16 LYRIC VIDEO WALL ====================
+const videoWall = initVideoWall($('videoWallGrid'), (worldIdx, demo) => {
+  synth.selectTrack(worldIdx);
+  applyWorldPalette(worldIdx);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(`已将「${demo.title}」配色加载到首屏舞台`);
+});
+
+// Make Card 1 (real exported GIF) also clickable to apply Ice Cyan world
+document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
+  synth.selectTrack(0);
+  applyWorldPalette(0);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast('已将官方样片「星云漂移」加载到首屏舞台');
+});
+
+// ==================== 10 & 7. SMART OS DOWNLOAD + CHINA MIRRORS + CEREMONY ====================
+const DOWNLOAD_ROUTES = {
+  ghproxy: { label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
+  edgeone: { label: '腾讯 EdgeOne 加速', prefix: 'https://edgeone.gh-proxy.org/' },
+  hk: { label: '香港高速节点', prefix: 'https://hk.gh-proxy.org/' },
+  ghfast: { label: '国内高速 (ghproxy.net)', prefix: 'https://ghproxy.net/' },
+  ddlc: { label: '国内备用 (ddlc)', prefix: 'https://gh.ddlc.top/' },
+  direct: { label: 'GitHub 官方直连', prefix: '' },
+};
+
+const PLATFORM_TIPS = {
+  windows: '开源版未购商业签名，若弹出 Windows SmartScreen 提示，点击「更多信息 → 仍要运行」即可。',
+  android: '延续 v1.6.0 固定签名密钥，从 v1.6.0 可直接无损覆盖升级；若从旧版升级请先卸载旧版一次。',
+  linux: '下载后执行 chmod +x Aether-Pulse-*.AppImage 后即可直接双击或命令行启动。',
+  macos: '拖入应用程序后，首次打开若提示无法验证开发者，终端执行 xattr -cr "/Applications/Aether Pulse.app"。',
+  ios: '通过 SideStore / AltStore / Sideloadly / TrollStore 侧载到 iPhone 即可畅听。',
+  harmony: '解压后用华为 DevEco Studio 打开 harmonyos 工程即可真机运行或打包 .hap。',
+};
+
+let manifestData = {
+  tag: FALLBACK_VERSION,
+  assets: {
+    'win-setup': {
+      name: 'Aether-Pulse-Setup-1.7.0.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-Setup-1.7.0.exe',
+      size: 128803343,
+      sha256: '44f4e9381d92119f59c056ebbc5f49fe10996779e928679fd349f661f2ab0a7b',
+    },
+    'win-portable': {
+      name: 'Aether-Pulse-Portable-1.7.0.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-Portable-1.7.0.exe',
+      size: 116754698,
+      sha256: '051327336fe9b6793ea07bd3a969ea1820f016e3cec77c438884acdf4fe91f51',
+    },
+    'android-apk': {
+      name: 'Aether-Pulse-Android-HarmonyOS-1.7.0.apk',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-Android-HarmonyOS-1.7.0.apk',
+      size: 5431271,
+      sha256: '19260afd8ae62b581019ccfcab752702ed185766a6b39cd6092cd3f0602d7d5b',
+    },
+    'linux-appimage': {
+      name: 'Aether-Pulse-1.7.0-linux-x86_64.AppImage',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-linux-x86_64.AppImage',
+      size: 134457023,
+      sha256: 'baf4c2659cc25b6e57b37b4207edf6773fcb050aca8fdaf98caf0db11b8c3959',
+    },
+    'mac-arm64-dmg': {
+      name: 'Aether-Pulse-1.7.0-mac-arm64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-mac-arm64.dmg',
+      size: 132619798,
+      sha256: 'fd3bf60b23b3d22156102f03775a0d870b67835b5a5703fe90dc5ee40200f62f',
+    },
+    'mac-x64-dmg': {
+      name: 'Aether-Pulse-1.7.0-mac-x64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-mac-x64.dmg',
+      size: 136730094,
+      sha256: '4afe315f076f16ba64a789fb22d33f53c1bbc1ecccc90b3662efb33b07145b3d',
+    },
+    'mac-arm64-zip': {
+      name: 'Aether-Pulse-1.7.0-mac-arm64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-mac-arm64.zip',
+      size: 127027803,
+      sha256: '38ea0f4fdd8fe154c5f031b5a9c897c343b5e6ec68dc8d7a41a8de265b1c30be',
+    },
+    'ios-ipa': {
+      name: 'Aether-Pulse-iOS-1.7.0-unsigned.ipa',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-iOS-1.7.0-unsigned.ipa',
+      size: 3833847,
+      sha256: '14a74330fd80d27fc64db01c9ead4240bc1bc0fa1fc517884420e77ad2c3f02c',
+    },
+    'harmony-zip': {
+      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-1.7.0.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-HarmonyOS-NEXT-Project-1.7.0.zip',
+      size: 4084830,
+      sha256: 'd50221b440be0e020cb9a1ad45729a402c00ba759ecce9e7caa980bb21631658',
+    },
+  },
+};
 
 function detectOS() {
   const ua = navigator.userAgent || '';
   const plat = navigator.platform || '';
   if (/iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(plat) && navigator.maxTouchPoints > 1)) return 'ios';
-  if (/HarmonyOS|HMSCore/i.test(ua)) return 'android';
-  if (/Android/i.test(ua)) return 'android';
+  if (/Android|HarmonyOS|HMSCore/i.test(ua)) return 'android';
   if (/Mac/i.test(ua) || /Mac/i.test(plat)) return 'macos';
   if (/Linux|X11/i.test(ua) || /Linux/i.test(plat)) return 'linux';
-  if (/Win/i.test(ua) || /Win/i.test(plat)) return 'windows';
   return 'windows';
 }
 
-const userOS = detectOS();
-const osRecCard = document.querySelector(`.dl-card[data-os="${userOS}"]`);
-if (osRecCard) {
-  osRecCard.classList.add('recommended');
-  const badge = osRecCard.querySelector('.dl-rec-badge');
-  if (badge) badge.hidden = false;
-}
-
-const smartBtn = document.getElementById('smartDownloadBtn');
-const smartLabel = document.getElementById('smartDownloadLabel');
-const osPrimaryAsset = {
-  windows: { sel: '[data-asset="win-setup"]', label: '免费下载 Windows x64 安装版' },
-  linux: { sel: '[data-asset="linux-appimage"]', label: '免费下载 Linux x64 AppImage' },
-  macos: { sel: '[data-asset="mac-arm64-dmg"]', label: '免费下载 macOS (M1–M4) DMG' },
-  android: { sel: '[data-asset="android-apk"]', label: '下载 Android & 鸿蒙直装 APK' },
-  ios: { sel: '[data-asset="ios-ipa"]', label: '下载 iOS 原生直连 IPA' },
+const OS_PROFILES = {
+  windows: {
+    platform: 'windows',
+    assetKey: 'win-setup',
+    secondaryKey: 'win-portable',
+    secondaryLabel: '下载绿色便携版 (.exe)',
+    shortName: 'Windows',
+    badge: '为你推荐 · Windows x64 主力维护端',
+    title: 'Windows x64 安装版',
+    desc: '完整内置 9:16 歌词短视频导出、一键壁纸模式、分享卡片 PNG、离线缓存、本地曲库、DPAPI 凭据加密与 SHA-256 校验自动更新。',
+  },
+  android: {
+    platform: 'android',
+    assetKey: 'android-apk',
+    shortName: 'Android / 鸿蒙',
+    badge: '为你推荐 · Android & 鸿蒙 2/3/4 主力维护端',
+    title: 'Android & 鸿蒙直装 APK',
+    desc: '零服务器手机直连互联网、离线音频缓存、分享卡片 PNG、本地每日推荐、原生前台保活、4×2 桌面小组件与固定签名无缝升级。',
+  },
+  macos: {
+    platform: 'macos',
+    assetKey: 'mac-arm64-dmg',
+    secondaryKey: 'mac-x64-dmg',
+    secondaryLabel: '下载 Intel Mac 版 (.dmg)',
+    shortName: 'macOS',
+    badge: '为你推荐 · macOS (Apple Silicon M1–M4)',
+    title: 'macOS (M 芯片) DMG 安装包',
+    desc: '原生交通灯液态玻璃顶栏、9:16 歌词短视频导出、壁纸模式、本地曲库与 macOS 钥匙串凭据加密。',
+  },
+  linux: {
+    platform: 'linux',
+    assetKey: 'linux-appimage',
+    shortName: 'Linux',
+    badge: '为你推荐 · Linux x86_64 AppImage',
+    title: 'Linux x64 通用 AppImage',
+    desc: '免安装单文件运行（Ubuntu/Fedora/Arch 通用），内置 9:16 视频导出、壁纸模式、离线缓存与系统密钥环加密。',
+  },
+  ios: {
+    platform: 'ios',
+    assetKey: 'ios-ipa',
+    shortName: 'iOS',
+    badge: '为你推荐 · iOS / iPadOS 16+',
+    title: 'iOS 原生直连 IPA',
+    desc: '内置 Swift 回环代理与灵动岛/锁屏控制，支持 SideStore / AltStore / Sideloadly / TrollStore 侧载。',
+  },
 };
 
-function syncSmartCta(verTag = currentVersionTag) {
-  currentVersionTag = verTag;
-  const info = osPrimaryAsset[userOS] || osPrimaryAsset.windows;
-  const linkEl = document.querySelector(info.sel);
-  if (smartBtn && linkEl) smartBtn.href = linkEl.href;
-  const suffix = activeRouteKey === 'direct' ? verTag : `${verTag} · 国内加速`;
-  if (smartLabel) smartLabel.textContent = `${info.label} (${suffix})`;
+const detectedOS = detectOS();
+const osProfile = OS_PROFILES[detectedOS] || OS_PROFILES.windows;
+
+let activeRoute = (() => {
+  try {
+    const saved = localStorage.getItem('aether_site_dl_route');
+    if (saved && DOWNLOAD_ROUTES[saved]) return saved;
+  } catch {}
+  return 'ghproxy';
+})();
+
+function formatMb(bytes) {
+  return bytes ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : '';
 }
 
-function applyDownloadRoute(routeKey, { announce = false } = {}) {
-  if (!DOWNLOAD_ROUTES[routeKey]) return;
-  activeRouteKey = routeKey;
-  try { localStorage.setItem('aether_site_dl_route', routeKey); } catch {}
-  document.querySelectorAll('[data-asset]').forEach((el) => {
-    if (el.dataset.rawUrl) el.href = buildRouteUrl(el.dataset.rawUrl, routeKey);
-  });
-  document.querySelectorAll('#routePills .ctrl-pill').forEach((b) => {
-    b.classList.toggle('active', b.dataset.route === routeKey);
-  });
-  const stEl = document.getElementById('routeStatusText');
-  if (stEl) stEl.textContent = `当前下载线路：${DOWNLOAD_ROUTES[routeKey].label}`;
-  syncSmartCta(currentVersionTag);
-  if (announce) showToast(`已切换至：${DOWNLOAD_ROUTES[routeKey].label}`);
+function buildDownloadUrl(rawUrl, routeKey = activeRoute) {
+  const r = DOWNLOAD_ROUTES[routeKey] || DOWNLOAD_ROUTES.direct;
+  return r.prefix && rawUrl.startsWith('https://github.com/') ? `${r.prefix}${rawUrl}` : rawUrl;
 }
 
-document.getElementById('routePills')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('.ctrl-pill');
-  if (btn?.dataset.route) applyDownloadRoute(btn.dataset.route, { announce: true });
+function startAssetDownload(assetKey, platform) {
+  const asset = manifestData.assets?.[assetKey];
+  if (!asset?.url) {
+    showToast('未找到对应安装包信息，正在跳转 GitHub Releases');
+    window.open('https://github.com/xianmo1/aether-pulse-player/releases/latest', '_blank', 'noopener');
+    return;
+  }
+  const route = DOWNLOAD_ROUTES[activeRoute] || DOWNLOAD_ROUTES.direct;
+  const finalUrl = buildDownloadUrl(asset.url, activeRoute);
+  ceremony.launch({
+    platform: platform || detectedOS,
+    label: asset.name,
+    url: finalUrl,
+    routeLabel: route.label,
+    sha256: asset.sha256 || '',
+    tip: PLATFORM_TIPS[platform || detectedOS] || '',
+  });
+}
+
+function renderPrimaryDownloadCard() {
+  const ver = manifestData.tag || FALLBACK_VERSION;
+  const asset = manifestData.assets?.[osProfile.assetKey];
+  if ($('navVersion')) $('navVersion').textContent = ver;
+  if ($('dlVersionTag')) $('dlVersionTag').textContent = ver;
+  if ($('heroBringHomeLabel')) $('heroBringHomeLabel').textContent = `把这个带回家 (${osProfile.shortName})`;
+  if ($('primaryOsBadge')) $('primaryOsBadge').textContent = osProfile.badge;
+  if ($('primaryOsTitle')) $('primaryOsTitle').textContent = `Aether Pulse ${ver} — ${osProfile.title}`;
+  if ($('primaryOsDesc')) $('primaryOsDesc').textContent = osProfile.desc;
+  if ($('primaryDownloadBtnText')) $('primaryDownloadBtnText').textContent = `立即下载 ${osProfile.title} (${ver})`;
+  if ($('primaryAssetSize') && asset?.size) $('primaryAssetSize').textContent = `体积 ${formatMb(asset.size)}`;
+  if ($('primaryAssetSha') && asset?.sha256) $('primaryAssetSha').textContent = `SHA-256: ${asset.sha256.slice(0, 18)}…`;
+
+  const secBtn = $('btnSecondaryDownload');
+  if (secBtn) {
+    if (osProfile.secondaryKey) {
+      secBtn.hidden = false;
+      secBtn.textContent = osProfile.secondaryLabel;
+    } else {
+      secBtn.hidden = true;
+    }
+  }
+}
+
+function setRoute(key, { announce = false } = {}) {
+  if (!DOWNLOAD_ROUTES[key]) return;
+  activeRoute = key;
+  try { localStorage.setItem('aether_site_dl_route', key); } catch {}
+  $('routePills')?.querySelectorAll('[data-route]').forEach((b) => b.classList.toggle('active', b.dataset.route === key));
+  if ($('routeStatusText')) $('routeStatusText').textContent = `当前线路：${DOWNLOAD_ROUTES[key].label}`;
+  if (announce) showToast(`已切换下载线路：${DOWNLOAD_ROUTES[key].label}`);
+}
+
+$('routePills')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-route]');
+  if (b) setRoute(b.dataset.route, { announce: true });
 });
 
-document.getElementById('btnPingRoutes')?.addEventListener('click', async () => {
-  const btn = document.getElementById('btnPingRoutes');
+$('btnPingRoutes')?.addEventListener('click', async () => {
+  const btn = $('btnPingRoutes');
   if (btn) btn.textContent = '测速中...';
-  const probeTarget = 'https://raw.githubusercontent.com/xianmo1/aether-pulse-player/main/package.json';
-  const results = [];
+  const target = 'https://raw.githubusercontent.com/xianmo1/aether-pulse-player/main/package.json';
+  const res = [];
   await Promise.all(
-    Object.entries(DOWNLOAD_ROUTES).map(async ([key, cfg]) => {
-      const pill = document.querySelector(`#routePills .ctrl-pill[data-route="${key}"]`);
+    Object.entries(DOWNLOAD_ROUTES).map(async ([k, cfg]) => {
+      const pill = document.querySelector(`#routePills [data-route="${k}"]`);
       const t0 = performance.now();
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const timer = setTimeout(() => ctrl.abort(), 4800);
       try {
-        await fetch(`${cfg.prefix}${probeTarget}?_t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+        await fetch(`${cfg.prefix}${target}?_t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
         clearTimeout(timer);
         const ms = Math.round(performance.now() - t0);
-        results.push({ key, ms });
+        res.push({ k, ms });
         if (pill) {
           pill.querySelector('.ms-tag')?.remove();
           const sp = document.createElement('span');
@@ -394,76 +564,128 @@ document.getElementById('btnPingRoutes')?.addEventListener('click', async () => 
     })
   );
   if (btn) btn.textContent = '重新测速';
-  results.sort((a, b) => a.ms - b.ms);
-  if (results.length > 0) {
-    applyDownloadRoute(results[0].key);
-    showToast(`✅ 已自动切换至最快节点：${DOWNLOAD_ROUTES[results[0].key].label} (${results[0].ms}ms)`);
-  } else {
-    showToast('测速未收到响应，请手动切换线路或检查网络');
+  res.sort((a, b) => a.ms - b.ms);
+  if (res.length) {
+    setRoute(res[0].k);
+    showToast(`已自动优选最快节点：${DOWNLOAD_ROUTES[res[0].k].label} (${res[0].ms}ms)`);
   }
 });
 
-applyDownloadRoute(activeRouteKey);
-
-function switchGuide(key) {
-  document.querySelectorAll('#guideTabs .guide-tab').forEach((t) => t.classList.toggle('active', t.dataset.guide === key));
-  document.querySelectorAll('.guide-pane').forEach((p) => p.classList.toggle('active', p.dataset.pane === key));
-}
-switchGuide(userOS);
-
-document.getElementById('guideTabs')?.addEventListener('click', (e) => {
-  const tab = e.target.closest('.guide-tab');
-  if (tab) switchGuide(tab.dataset.guide);
+$('btnPrimaryDownload')?.addEventListener('click', () => startAssetDownload(osProfile.assetKey, osProfile.platform));
+$('btnSecondaryDownload')?.addEventListener('click', () => {
+  if (osProfile.secondaryKey) startAssetDownload(osProfile.secondaryKey, osProfile.platform);
 });
-document.querySelectorAll('[data-jump-guide]').forEach((a) => {
-  a.addEventListener('click', () => switchGuide(a.dataset.jumpGuide));
+$('heroBringHomeBtn')?.addEventListener('click', () => startAssetDownload(osProfile.assetKey, osProfile.platform));
+$('navBringHomeBtn')?.addEventListener('click', () => {
+  $('download')?.scrollIntoView({ behavior: 'smooth' });
 });
 
-document.querySelectorAll('.copy-btn').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const text = btn.dataset.copy || '';
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('✅ 命令已复制到剪贴板');
-    } catch {
-      showToast('请手动选中并复制上方命令');
-    }
-  });
+document.querySelectorAll('.dl-trigger').forEach((btn) => {
+  btn.addEventListener('click', () => startAssetDownload(btn.dataset.asset, btn.dataset.platform));
 });
 
-// ==================== 5. AUTO-SYNC LATEST GITHUB RELEASE LINKS ====================
-fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+setRoute(activeRoute);
+renderPrimaryDownloadCard();
+
+// Hydrate live verified manifest from local same-origin version.json (works in Mainland China with zero proxy!)
+fetch(`./version.json?t=${Date.now()}`)
   .then((r) => (r.ok ? r.json() : null))
-  .then((rel) => {
-    if (!rel?.tag_name || !Array.isArray(rel.assets) || rel.assets.length === 0) return;
-    const tag = rel.tag_name;
-    const navVer = document.getElementById('navVersion');
-    const dlTag = document.getElementById('dlVersionTag');
-    if (navVer) navVer.textContent = tag;
-    if (dlTag) dlTag.textContent = tag;
-
-    const findAsset = (re) => rel.assets.find((a) => re.test(a.name));
-    const mappings = [
-      ['win-setup', /Setup-.*\.exe$/i],
-      ['win-portable', /Portable-.*\.exe$/i],
-      ['linux-appimage', /linux-.*\.AppImage$/i],
-      ['mac-arm64-dmg', /mac-arm64\.dmg$/i],
-      ['mac-arm64-zip', /mac-arm64\.zip$/i],
-      ['mac-x64-dmg', /mac-x64\.dmg$/i],
-      ['android-apk', /Android-HarmonyOS-.*\.apk$/i],
-      ['ios-ipa', /iOS-.*\.ipa$/i],
-      ['harmony-zip', /HarmonyOS-NEXT-Project-.*\.zip$/i],
-    ];
-    for (const [key, re] of mappings) {
-      const asset = findAsset(re);
-      const el = document.querySelector(`[data-asset="${key}"]`);
-      if (asset?.browser_download_url && el) {
-        el.dataset.rawUrl = asset.browser_download_url;
-        el.href = buildRouteUrl(asset.browser_download_url, activeRouteKey);
-      }
+  .then((data) => {
+    if (data?.assets) {
+      manifestData = data;
+      renderPrimaryDownloadCard();
+      if ($('shaSumsLink') && data.sha256SumsUrl) $('shaSumsLink').href = data.sha256SumsUrl;
     }
-    syncSmartCta(tag);
   })
-  .catch(() => {
-    // keep verified v1.3.2 fallback links
+  .catch(() => {});
+
+// ==================== 12. RENDER SYNCED CHANGELOG & FAQ ====================
+const clEl = $('changelogTimeline');
+if (clEl) {
+  clEl.innerHTML = CHANGELOG_ENTRIES.map(
+    (entry) => `
+    <article class="cl-card glass-surface">
+      <div class="cl-head">
+        <span class="cl-ver">${entry.version}</span>
+        <span class="cl-date">${entry.date}</span>
+        ${entry.tag ? `<span class="cl-tag">${entry.tag}</span>` : ''}
+      </div>
+      <h3 class="cl-title">${entry.title}</h3>
+      <ul class="cl-list">
+        ${entry.highlights.map((h) => `<li>${h}</li>`).join('')}
+      </ul>
+    </article>
+  `
+  ).join('');
+}
+
+const faqEl = $('faqList');
+if (faqEl) {
+  faqEl.innerHTML = FAQ_ITEMS.map(
+    (item, idx) => `
+    <details class="faq-item glass-surface"${idx === 0 ? ' open' : ''}>
+      <summary>${item.q}</summary>
+      <p>${item.a}</p>
+    </details>
+  `
+  ).join('');
+}
+
+document.querySelectorAll('.copy-cmd-btn').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy || '');
+      showToast('命令已复制到剪贴板');
+    } catch {
+      showToast('请手动选中上方命令复制');
+    }
   });
+});
+
+// ==================== MASTER 60/120 FPS ANIMATION LOOP ====================
+function formatSec(s) {
+  const sec = Math.max(0, Math.floor(s));
+  const m = Math.floor(sec / 60);
+  const r = sec % 60;
+  return `${m}:${r < 10 ? '0' : ''}${r}`;
+}
+
+let lastTs = performance.now();
+let lastLyricIdx = -1;
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+
+  if (!document.hidden) {
+    const metrics = synth.sampleMetrics(dt);
+    stage.render(dt, metrics);
+
+    // Sync Hero Floating 3D Karaoke Lyrics + Progress Bar
+    const ly = synth.getLyricsState();
+    if (ly.index !== lastLyricIdx) {
+      lastLyricIdx = ly.index;
+      if ($('lyricPrev')) $('lyricPrev').textContent = ly.prev || ' ';
+      if ($('lyricActiveBase')) $('lyricActiveBase').textContent = ly.active;
+      if ($('lyricActiveLit')) $('lyricActiveLit').textContent = ly.active;
+      if ($('lyricSub')) $('lyricSub').textContent = ly.sub;
+      if ($('lyricNext')) $('lyricNext').textContent = ly.next;
+    }
+    const litEl = $('lyricActiveLit');
+    if (litEl) litEl.style.setProperty('--lyric-pct', `${(ly.progress * 100).toFixed(1)}%`);
+
+    const dur = synth.currentTrack.duration || 48;
+    const pct = Math.max(0, Math.min(100, (synth.elapsed / dur) * 100));
+    if ($('dockProgressFill')) $('dockProgressFill').style.width = `${pct.toFixed(2)}%`;
+    if ($('timeNow')) $('timeNow').textContent = formatSec(synth.elapsed);
+    if ($('timeTotal')) $('timeTotal').textContent = formatSec(dur);
+
+    // Tick Breathing Particle Stats & Live 9:16 Video Wall (only visible cards render!)
+    for (const s of statEngines) s.render(dt, metrics.beatPulse);
+    videoWall.tick(dt, metrics.beatPulse);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);

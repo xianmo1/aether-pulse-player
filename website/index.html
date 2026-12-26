@@ -3,24 +3,65 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#040610" />
-  <meta name="description" content="Aether Pulse（星云律动）— Apple 液态玻璃、89K+ 通透星芒粒子与 3D 空间浮动歌词全平台音乐播放器，支持网易云音乐、QQ音乐与酷狗音乐，Windows / macOS / iOS / Android / 鸿蒙开箱直连。" />
-  <title>Aether Pulse · 星云律动 — 全平台音乐播放器</title>
+  <meta name="theme-color" content="#040712" />
+  <title>Aether Pulse（星云律动）— 免费开源 Apple 液态玻璃 89K 粒子全平台音乐播放器</title>
+  <meta name="description" content="Aether Pulse（星云律动）是一款免费开源的多平台音乐播放器（非同名游戏）。融合 Apple 液态玻璃质感、89K+ WebGL2 实时星芒粒子、3D 逐字浮动歌词、9:16 歌词短视频导出、壁纸模式与离线缓存，支持 Windows / macOS / Linux / Android / iOS / 鸿蒙开箱直连。" />
+  <meta name="keywords" content="Aether Pulse,星云律动,开源音乐播放器,Apple Liquid Glass,液态玻璃播放器,粒子特效音乐播放器,3D浮动歌词,歌词短视频导出,网易云QQ酷狗聚合播放器,Windows音乐播放器,Android鸿蒙音乐播放器" />
+  <link rel="canonical" href="https://xianmo1.github.io/aether-pulse-player/" />
+
+  <!-- Open Graph / WeChat / Bilibili / Discord Share Card -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Aether Pulse · 星云律动音乐播放器" />
+  <meta property="og:title" content="Aether Pulse（星云律动）v1.7.0 — 免费开源液态玻璃 89K 粒子音乐播放器" />
+  <meta property="og:description" content="打开即试玩：89K+ 实时粒子星云、Apple 液态玻璃、3D 逐字浮动歌词、9:16 歌词短视频导出与全 6 端免费开源下载。" />
+  <meta property="og:url" content="https://xianmo1.github.io/aether-pulse-player/" />
+  <meta property="og:image" content="https://xianmo1.github.io/aether-pulse-player/assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="zh_CN" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Aether Pulse（星云律动）v1.7.0 — 液态玻璃 89K 粒子全平台音乐播放器" />
+  <meta name="twitter:description" content="89K+ GPU 星芒粒子 · Apple 液态玻璃 · 9:16 歌词短视频导出 · 壁纸模式 · 全 6 端 MIT 开源免费。" />
+  <meta name="twitter:image" content="https://xianmo1.github.io/aether-pulse-player/assets/og-card.png" />
+
+  <!-- Structured Data (Disambiguates Aether Pulse Music Player from same-name games) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Aether Pulse（星云律动）",
+    "alternateName": "Aether Pulse Music Player",
+    "applicationCategory": "MultimediaApplication",
+    "applicationSubCategory": "Music Player",
+    "operatingSystem": "Windows, macOS, Linux, Android, iOS, HarmonyOS",
+    "softwareVersion": "1.7.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+    "url": "https://xianmo1.github.io/aether-pulse-player/",
+    "downloadUrl": "https://github.com/xianmo1/aether-pulse-player/releases/latest",
+    "image": "https://xianmo1.github.io/aether-pulse-player/assets/og-card.png",
+    "description": "免费开源多平台音乐播放器：Apple 液态玻璃、89K+ WebGL2 粒子舞台、3D 逐字浮动歌词、9:16 歌词短视频导出、壁纸模式、本地曲库与离线缓存。"
+  }
+  </script>
+
   <link rel="icon" type="image/png" href="./assets/app-icon.png" />
   <link rel="apple-touch-icon" href="./assets/app-icon.png" />
   <link rel="stylesheet" href="./styles.css?v=1.7.0" />
 </head>
 <body>
-  <!-- Fixed Live 3D Scroll-Scrubbed Starlight + 12-Blade Optical Shutter Iris Canvas -->
-  <canvas id="heroParticles" aria-hidden="true"></canvas>
+  <!-- Fixed Fullscreen 89,000+ Real WebGL2 GPU Particle Universe Canvas -->
+  <canvas id="webglStage" aria-hidden="true"></canvas>
   <div class="ambient-aurora" aria-hidden="true"></div>
-  <div class="film-grain" aria-hidden="true"></div>
+  <div class="cursor-ring-hint" id="cursorRingHint" aria-hidden="true"></div>
 
-  <!-- Floating Apple Liquid Glass Navbar -->
+  <!-- Minimal Floating Apple Liquid Glass Header -->
   <header class="nav-shell">
-    <nav class="nav-bar glass-card">
-      <a class="nav-brand" href="#cinemaStage">
-        <img src="./assets/app-icon.png" alt="Aether Pulse Icon" class="nav-logo" />
+    <nav class="nav-bar glass-surface">
+      <a class="nav-brand" href="#heroStage">
+        <img src="./assets/app-icon.png" alt="Aether Pulse Logo" class="nav-logo" />
         <div class="nav-brand-copy">
           <span class="nav-title">AETHER PULSE</span>
           <span class="nav-sub">星云律动 · <em id="navVersion">v1.7.0</em></span>
@@ -28,668 +69,439 @@
       </a>
 
       <div class="nav-links">
-        <a href="#cinemaStage">概览</a>
-        <a href="#marquee">界面</a>
-        <a href="#playground">体验</a>
-        <a href="#features">特性</a>
+        <a href="#heroStage">实时舞台</a>
+        <a href="#scrollCruise">粒子巡游</a>
+        <a href="#videoWall">作品墙</a>
         <a href="#download">下载</a>
+        <a href="#changelog">日志与 FAQ</a>
       </div>
 
       <div class="nav-actions">
-        <a class="nav-ghost" href="https://github.com/xianmo1/aether-pulse-player" target="_blank" rel="noopener">
+        <button type="button" class="atmo-pill" id="btnAtmosphere" title="自动识别当地时间与节气，点击可手动切换昼夜/四季氛围">
+          <span class="atmo-dot"></span>
+          <span id="atmoLabel">冬日 · 星芒飘雪</span>
+        </button>
+        <a class="nav-ghost" href="https://github.com/xianmo1/aether-pulse-player" target="_blank" rel="noopener" aria-label="GitHub 仓库">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
           <span>GitHub</span>
         </a>
-        <a class="btn-primary btn-sm" href="#download">免费下载</a>
+        <button type="button" class="btn-primary btn-sm" id="navBringHomeBtn">把这个带回家</button>
       </div>
     </nav>
   </header>
 
   <main>
     <!-- ================================================================
-         4-ACT PINNED SCROLL-SCRUBBED CINEMA STAGE (440vh Sticky Viewport)
+         1. 首屏即舞台 (HERO = LIVE PLAYABLE 89K+ PARTICLE PLAYER STAGE)
+            + 3. 鼠标是引力 + 4. 封面即世界 + 5. 昼夜与四季 + 6. 听得见的官网
          ================================================================ -->
-    <section class="cinema-stage" id="cinemaStage" aria-label="Aether Pulse 产品概览">
-      <div class="cinema-sticky">
-        <div class="cinema-backdrop-word" id="cinemaBgWord" aria-hidden="true">AETHER PULSE</div>
-
-        <!-- Stage 01 -->
-        <div class="cinema-act act-center" id="act1">
-          <a class="release-pill glass-card" href="#download">
+    <section class="hero-stage" id="heroStage" aria-label="Aether Pulse 在线免费试玩舞台">
+      <div class="hero-stage-inner">
+        <!-- Subtle top interaction cue -->
+        <div class="hero-top-bar">
+          <div class="stage-live-pill glass-surface">
             <span class="pulse-dot"></span>
-            <span id="heroReleaseBadge">v1.7.0 正式发布 · 9:16 歌词短视频导出 + 一键壁纸模式 + 分享卡片 PNG + 本地每日推荐/FM</span>
-            <span class="pill-arrow">→</span>
-          </a>
-          <h1 class="cinema-title">
-            星海入耳，<span class="text-prism nowrap-phrase">液态成镜。</span>
-          </h1>
-          <p class="cinema-lead">
-            液态玻璃质感 · 星芒声场 · 空间浮动歌词 · 网易云 / QQ / 酷狗三平台合一。
-          </p>
-          <div class="hero-cta-row">
-            <a id="smartDownloadBtn" class="btn-primary btn-lg" href="#download">
+            <span id="stageParticleCountLabel">89,000+ WebGL2 GPU 粒子实时运行中</span>
+            <span class="divider">·</span>
+            <span>移动聚漩涡 · 悬停成星环 · 点击绽星芒</span>
+          </div>
+        </div>
+
+        <!-- Center Stage: Floating 3D Karaoke Lyrics + Cover World Dock -->
+        <div class="stage-center">
+          <h1 class="sr-only">Aether Pulse（星云律动）— Apple 液态玻璃 89K 粒子全平台音乐播放器</h1>
+
+          <!-- 3D Spatial Floating Lyrics -->
+          <div class="stage-lyrics" aria-live="polite">
+            <p class="lyric-prev" id="lyricPrev">星尘在暗夜中缓缓舒展</p>
+            <p class="lyric-active" id="lyricActive">
+              <span class="lyric-active-base" id="lyricActiveBase">打开星门的那一秒，光在指尖聚成海</span>
+              <span class="lyric-active-lit" id="lyricActiveLit">打开星门的那一秒，光在指尖聚成海</span>
+            </p>
+            <p class="lyric-sub" id="lyricSub">The moment the portal opens, starlight gathers at your fingertips</p>
+            <p class="lyric-next" id="lyricNext">八万九千颗星芒，随每一次底鼓轻轻呼吸</p>
+          </div>
+
+          <!-- 4. 封面即世界: Click ANY cover to repaint the entire website's particles, halo & lyrics! -->
+          <div class="cover-world-wrap">
+            <div class="cover-world-head">
+              <span class="world-kicker">封面即世界 · 点击任意封面，瞬间重绘整座宇宙色板</span>
+            </div>
+            <div class="cover-dock" id="coverDock" role="listbox" aria-label="专辑封面世界切换">
+              <!-- Populated dynamically by main.js with 5 procedural high-res album covers -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Authentic Apple Liquid Glass Floating Player Control Bar -->
+        <div class="stage-player-dock glass-surface" id="heroPlayerDock">
+          <div class="dock-left">
+            <img id="dockCover" class="dock-cover" alt="当前封面" />
+            <div class="dock-meta">
+              <strong id="dockTitle">星云漂移 · Starlight Drift</strong>
+              <span id="dockArtist">Aether Pulse Synth · 112 BPM</span>
+            </div>
+          </div>
+
+          <div class="dock-center">
+            <div class="dock-controls">
+              <button type="button" class="icon-btn" id="btnPrevTrack" title="上一首示例曲" aria-label="上一首">⏮</button>
+              <button type="button" class="play-orb-btn" id="btnHeroPlay" title="播放 / 暂停无版权示例曲，实时驱动 89K 粒子鼓点">
+                <span id="heroPlayIcon">▶</span>
+                <span class="play-cta-hint" id="heroPlayHint">唤醒声浪</span>
+              </button>
+              <button type="button" class="icon-btn" id="btnNextTrack" title="下一首示例曲" aria-label="下一首">⏭</button>
+            </div>
+            <div class="dock-progress-row">
+              <span id="timeNow">0:00</span>
+              <div class="dock-progress-bar" id="dockProgressBar" role="slider" aria-label="播放进度" tabindex="0">
+                <div class="dock-progress-fill" id="dockProgressFill"></div>
+              </div>
+              <span id="timeTotal">0:48</span>
+            </div>
+          </div>
+
+          <div class="dock-right">
+            <div class="glass-quick-pills" id="heroGlassPills" role="group" aria-label="液态玻璃材质">
+              <button type="button" class="mini-chip" data-glass="clear">清透</button>
+              <button type="button" class="mini-chip active" data-glass="balanced">标准</button>
+              <button type="button" class="mini-chip" data-glass="tinted">雾面</button>
+            </div>
+            <button type="button" class="btn-primary dock-download-btn" id="heroBringHomeBtn">
               <span>⬇</span>
-              <span id="smartDownloadLabel">免费下载 Windows x64 安装版 (v1.7.0 · 国内加速)</span>
-            </a>
-            <a class="btn-glass btn-lg" href="#download">查看全 6 端版本</a>
-          </div>
-          <div class="scroll-cue">
-            <span class="scroll-mouse"><i></i></span>
-            <span>向下探索</span>
+              <span id="heroBringHomeLabel">把这个带回家 (Windows)</span>
+            </button>
           </div>
         </div>
 
-        <!-- Stage 02 -->
-        <div class="cinema-act act-split-right" id="act2">
-          <div class="act-visual-left">
-            <div class="cinema-device mac-cinema glass-card">
-              <div class="mac-topbar">
-                <span class="tl tl-r"></span><span class="tl tl-y"></span><span class="tl tl-g"></span>
-                <span class="mac-title">Aether Pulse v1.7.0</span>
-              </div>
-              <div class="mac-screen">
-                <img src="./assets/preview-desktop.png?v=1.2.4" alt="Aether Pulse 桌面端界面" loading="eager" />
-              </div>
-            </div>
+        <a class="scroll-down-cue" href="#scrollCruise">
+          <span>向下滚动 · 巡游粒子宇宙</span>
+          <span class="cue-arrow">↓</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         2. 滚动即巡游 (SCROLL = PARTICLE UNIVERSE CRUISE)
+            Scroll progress morphs background 89K particles through:
+            1: Liquid Glass Prism -> 2: Floating Lyric Lines ->
+            3: Luminous Offline Cache Vault Cube -> 4: Supernova Studio
+         ================================================================ -->
+    <section class="scroll-cruise container" id="scrollCruise" aria-label="粒子宇宙巡游">
+      <div class="cruise-sticky-rail glass-surface" id="cruiseRail">
+        <span class="cruise-dot" id="cruiseDot"></span>
+        <span id="cruiseStatusText">当前粒子形态：液态星环</span>
+        <div class="cruise-pills" id="cruiseManualPills">
+          <button type="button" class="mini-chip active" data-form="auto">随滚动巡游</button>
+          <button type="button" class="mini-chip" data-form="1">玻璃棱镜</button>
+          <button type="button" class="mini-chip" data-form="2">歌词星行</button>
+          <button type="button" class="mini-chip" data-form="3">离线魔方</button>
+          <button type="button" class="mini-chip" data-form="4">星云旋涡</button>
+        </div>
+      </div>
+
+      <!-- Cruise Stop 1: Liquid Glass Prism -->
+      <article class="cruise-stop" data-formation="1" data-form-label="玻璃棱镜 · Apple Liquid Glass">
+        <div class="cruise-copy glass-surface">
+          <span class="eyebrow">01 · 粒子聚成玻璃棱镜</span>
+          <h2>Apple 液态玻璃，<br /><span class="text-prism">实时调节磨砂与折射</span></h2>
+          <p>参考 iOS 26 / macOS Tahoe 光学折射材质，支持清透 / 标准 / 雾面三档预设，拖动下方滑杆即可实时改变整站所有液态玻璃面板的折射厚度与通透度。</p>
+          <div class="live-sliders">
+            <label>
+              <span>磨砂折射强度 <b id="valBlur">24px</b></span>
+              <input type="range" id="rangeBlur" min="8" max="42" value="24" />
+            </label>
+            <label>
+              <span>玻璃通透度 <b id="valAlpha">40%</b></span>
+              <input type="range" id="rangeAlpha" min="16" max="78" value="40" />
+            </label>
           </div>
-          <div class="act-copy-block">
-            <span class="act-kicker">DESKTOP · 桌面体验</span>
-            <h2 class="act-headline">光学折射，<br /><span class="text-prism">每一帧皆成液态</span>。</h2>
-            <p class="act-typewriter" id="typewriterAct2" data-full="参考 iOS 26 / macOS Tahoe 液态玻璃语言，提供清透 / 标准 / 雾面预设与强度透明度滑杆；全出血嵌入式动态封面伴随流光与实时频谱，桌面版更自带透明穿透悬浮歌词。"></p>
-            <div class="act-chips">
-              <span class="q-chip cyan">清透 / 标准 / 雾面</span>
-              <span class="q-chip violet">全出血动态专辑封面</span>
-              <span class="q-chip">桌面穿透悬浮词</span>
-            </div>
+          <div class="chip-row">
+            <span class="tag-chip">8 种 3D 粒子形态</span>
+            <span class="tag-chip">嵌入式动态封面</span>
+            <span class="tag-chip">性能四档自适应</span>
           </div>
         </div>
-
-        <!-- Stage 03 -->
-        <div class="cinema-act act-split-left" id="act3">
-          <div class="act-copy-block">
-            <span class="act-kicker">MOBILE · 移动直连</span>
-            <h2 class="act-headline">手机直连，<br /><span class="text-prism">无需电脑与服务器</span>。</h2>
-            <p class="act-typewriter" id="typewriterAct3" data-full="v1.7.0 全新推出 9:16 歌词短视频导出、一键全屏壁纸模式、Apple 液态玻璃分享卡片 PNG、本地每日推荐/私人 FM 与标准 M3U/JSON 歌单互转，让每一次聆听既可离线收藏，也可一键分享。"></p>
-            <div class="act-chips">
-              <span class="q-chip green">网易云 · QQ · 酷狗合一</span>
-              <span class="q-chip gold">整专播放 + 自建列表</span>
-              <span class="q-chip cyan">5 档无损 / Hi-Res</span>
-            </div>
+        <div class="cruise-visual glass-surface">
+          <div class="mac-frame-bar">
+            <i class="tl-r"></i><i class="tl-y"></i><i class="tl-g"></i>
+            <span>Aether Pulse v1.7.0 · Desktop</span>
           </div>
-          <div class="act-visual-right">
-            <div class="cinema-device iphone-cinema glass-card">
-              <div class="iphone-island"></div>
-              <div class="iphone-screen">
-                <img src="./assets/preview-mobile.png?v=1.2.4" alt="Aether Pulse 移动端界面" loading="eager" />
-              </div>
-            </div>
+          <img src="./assets/preview-desktop.png?v=1.2.4" alt="Aether Pulse 桌面端液态玻璃界面" loading="lazy" />
+        </div>
+      </article>
+
+      <!-- Cruise Stop 2: 3D Floating Karaoke Lyrics -->
+      <article class="cruise-stop cruise-reverse" data-formation="2" data-form-label="歌词星行 · 逐字 3D 浮动歌词">
+        <div class="cruise-copy glass-surface">
+          <span class="eyebrow">02 · 粒子排成一行行流动歌词</span>
+          <h2>逐字卡拉 OK，<br /><span class="text-prism">在三维空间里呼吸</span></h2>
+          <p>统一解析网易云 YRC、QQ 音乐 QRC、酷狗 KRC（内置 XOR+zlib 解密）与双语翻译；桌面版支持透明无框、一键鼠标穿透锁定的置顶悬浮歌词，按下 <code>W</code> 键还能 1 秒进入纯净壁纸屏保模式。</p>
+          <div class="chip-row">
+            <span class="tag-chip">YRC / QRC / KRC 逐字</span>
+            <span class="tag-chip">桌面穿透悬浮词</span>
+            <span class="tag-chip">快捷键 W 壁纸模式</span>
           </div>
         </div>
-
-        <!-- Stage 04 -->
-        <div class="cinema-act act-center" id="act4">
-          <span class="act-kicker">ALL PLATFORMS · 全端合一</span>
-          <h2 class="act-climax-title">
-            全端合一，<span class="text-prism nowrap-phrase">开箱即听。</span>
-          </h2>
-          <p class="act-typewriter act-typewriter-center" id="typewriterAct4" data-full="Windows · Linux · macOS · iOS · Android · 鸿蒙全平台开源发布。主力维护 Windows 与 Android/鸿蒙，内置中国大陆多节点加速下载与 SHA-256 完整性校验。"></p>
-          <div class="hero-cta-row">
-            <a id="act4DownloadBtn" class="btn-primary btn-lg" href="#download">⬇ 前往全平台下载中心</a>
-            <a class="btn-glass btn-lg" href="#playground">在线自由体验</a>
+        <div class="cruise-visual cruise-phone-wrap glass-surface">
+          <div class="phone-mockup">
+            <div class="phone-notch"></div>
+            <img src="./assets/preview-mobile.png?v=1.2.4" alt="Aether Pulse 移动端零网关直连界面" loading="lazy" />
           </div>
         </div>
+      </article>
 
-        <!-- Minimal Chapter Progress Pill (Zero Meta Jargon) -->
-        <div class="cinema-hud glass-card" id="cinemaHud">
-          <div class="hud-track-wrap" id="hudScrubber">
-            <div class="hud-track-bg">
-              <div class="hud-track-fill" id="hudFill"></div>
-              <div class="hud-track-knob" id="hudKnob"></div>
-            </div>
-            <div class="hud-markers">
-              <button type="button" class="hud-step active" data-act-jump="0" data-jump-p="0">星云律动</button>
-              <button type="button" class="hud-step" data-act-jump="1" data-jump-p="0.41">桌面体验</button>
-              <button type="button" class="hud-step" data-act-jump="2" data-jump-p="0.69">移动直连</button>
-              <button type="button" class="hud-step" data-act-jump="3" data-jump-p="0.94">五端合一</button>
-            </div>
+      <!-- Cruise Stop 3: Luminous Offline Cache Vault Cube -->
+      <article class="cruise-stop" data-formation="3" data-form-label="离线魔方 · 本地曲库与离线缓存">
+        <div class="cruise-copy glass-surface">
+          <span class="eyebrow">03 · 星云收进发光离线魔方</span>
+          <h2>断网照样听，<br /><span class="text-prism">你的曲库只属于你</span></h2>
+          <p>完整播放过的曲目自动后台缓存（桌面端本机 LRU 文件缓存 + 移动端 IndexedDB），飞行模式也能离线秒播；更支持本机 FLAC/MP3 文件夹递归扫描、128 位令牌局域网扫码双向同步、本地每日推荐 / 私人 FM 与标准 M3U8/JSON 歌单互转。</p>
+          <div class="chip-row">
+            <span class="tag-chip">128MB–4GB LRU 缓存</span>
+            <span class="tag-chip">128 位局域网同步</span>
+            <span class="tag-chip">本地每日推荐 / FM</span>
+            <span class="tag-chip">M3U8 / JSON 互通</span>
           </div>
+        </div>
+        <div class="cruise-visual cruise-spec-grid glass-surface">
+          <div class="spec-tile">
+            <strong>离线优先直播</strong>
+            <span>完整听过的歌连同封面与歌词自动缓存，无网状态即点即播。</span>
+          </div>
+          <div class="spec-tile">
+            <strong>系统级凭据加密</strong>
+            <span>Windows DPAPI / macOS 钥匙串 / Linux 密钥环加密落盘，绝不上传云端。</span>
+          </div>
+          <div class="spec-tile">
+            <strong>5 段 EQ + 响度均衡</strong>
+            <span>60Hz–14kHz 参数均衡、倍速播放、切歌淡入淡出与睡眠定时。</span>
+          </div>
+          <div class="spec-tile">
+            <strong>默认关闭诊断上报</strong>
+            <span>零静默后台遥测，主动开启后自动脱敏本机路径与 Cookie。</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================================================================
+         8. 数字会呼吸 (BREATHING INTERACTIVE PARTICLE TYPOGRAPHY STATS)
+         ================================================================ -->
+    <section class="section container" id="breathingStats" aria-label="核心工程指标">
+      <div class="section-head">
+        <span class="eyebrow">NUMBERS THAT BREATHE · 靠近光标试试</span>
+        <h2>每一颗粒子，都有扎实的工程底座</h2>
+        <p>用鼠标划过或轻点下方由星芒拼出的数字，感受粒子散开又弹回重组的物理手感。</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card glass-surface">
+          <canvas id="statParticles" width="280" height="124" aria-label="89K+ 实时粒子"></canvas>
+          <strong>WebGL2 GPU 粒子</strong>
+          <span>8 种 3D 形态平滑变形 · 实时 FFT 鼓点响应</span>
+        </div>
+        <div class="stat-card glass-surface">
+          <canvas id="statTests" width="280" height="124" aria-label="38 项自动化测试"></canvas>
+          <strong>项自动化单元测试</strong>
+          <span>13 大套件覆盖签名强校验 / Fuzz / 加解密 / 同步加固</span>
+        </div>
+        <div class="stat-card glass-surface">
+          <canvas id="statPlatforms" width="280" height="124" aria-label="6 大全平台覆盖"></canvas>
+          <strong>大平台开源直出</strong>
+          <span>Windows · Android/鸿蒙 · Linux · macOS · iOS · 鸿蒙 NEXT</span>
         </div>
       </div>
     </section>
 
     <!-- ================================================================
-         INTERFACE SHOWCASE GALLERY
+         9. 用户作品墙 (v1.7.0 9:16 LYRIC VIDEO WATERFALL SHOWCASE WALL)
          ================================================================ -->
-    <section class="marquee-section" id="marquee">
-      <div class="container section-head" data-reveal>
-        <span class="eyebrow">INTERFACE GALLERY</span>
-        <h2>每一端，皆为原声而生</h2>
-        <p>桌面与移动全平台原生适配，所见即所得。</p>
+    <section class="section container" id="videoWall" aria-label="v1.7 歌词短视频作品墙">
+      <div class="section-head">
+        <span class="eyebrow">v1.7.0 VISUAL STUDIO · 竖屏歌词短视频作品墙</span>
+        <h2>把你正在听的那句歌词，一键做成大片</h2>
+        <p>v1.7.0 内置 9:16 竖屏歌词视频导出（720p/1080p、30fps、含实况音轨、可关水印）与 1080×1520 液态玻璃分享卡片 PNG。点击任意作品即可将同款配色加载到本页主舞台。</p>
       </div>
 
-      <div class="marquee-viewport">
-        <div class="marquee-track" id="marqueeTrack">
-          <!-- Set A -->
-          <article class="mq-card mq-card-img glass-card">
-            <div class="mq-img-wrap"><img src="./assets/preview-desktop.png?v=1.2.4" alt="Desktop Liquid Glass UI" loading="lazy" /></div>
-            <div class="mq-meta">
-              <span class="bento-tag cyan">DESKTOP · WIN & MAC</span>
-              <h4>桌面端液态玻璃主舞台</h4>
-              <p>89K+ 通透星芒粒子 · 全出血动态封面 · 5 档无损音质实时切换</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-mobile glass-card">
-            <div class="mq-mobile-frame"><img src="./assets/preview-mobile.png?v=1.2.4" alt="iPhone Mobile UI" loading="lazy" /></div>
-            <div class="mq-meta">
-              <span class="bento-tag pink">MOBILE · iOS / ANDROID / 鸿蒙</span>
-              <h4>手机端零网关直连界面</h4>
-              <p>灵动岛安全区适配 · 封面左右滑切歌 · 4G/5G 免服务器直连</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-feature glass-card">
-            <div class="mq-visual-orb orb-1">
-              <div class="mq-mini-list">
-                <div class="mq-mini-row active"><span>▶</span><b>星海脉动 · Supernova</b><em>网易云 Hi-Res</em></div>
-                <div class="mq-mini-row"><span>02</span><b>液态星云序曲</b><em>QQ SQ 无损</em></div>
-                <div class="mq-mini-row"><span>03</span><b>光年之外的回响</b><em>酷狗 FLAC</em></div>
-              </div>
-            </div>
-            <div class="mq-meta">
-              <span class="bento-tag">v1.2.0 NEW · LIBRARY</span>
-              <h4>自定义播放列表 + 整专播放</h4>
-              <p>跨网易云 / QQ / 酷狗自由建单、排序、整张专辑连播与热门歌单广场</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-feature glass-card">
-            <div class="mq-visual-orb orb-2">
-              <div class="mq-mini-orbit">
-                <span class="mq-orbit-core">89K+</span>
-                <div class="mq-orbit-pills">
-                  <span>1 液态环</span><span>3 双螺旋</span><span>5 光影折跃</span><span>7 流光星翼</span>
-                </div>
-              </div>
-            </div>
-            <div class="mq-meta">
-              <span class="bento-tag violet">WEBGL2 · 8 UNIVERSES</span>
-              <h4>8 种 3D 粒子宇宙实时变形</h4>
-              <p>液态环 · 丝绸系 · 双螺旋 · 极光声海 · 光影折跃 · 引力透镜 · 流光星翼 · 琉璃花雨</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-feature glass-card">
-            <div class="mq-visual-orb orb-3">
-              <div class="mq-mini-lyrics">
-                <span class="mql-dim">星尘在暗夜中缓缓舒展</span>
-                <span class="mql-active">每一记鼓点都化作漫天星芒</span>
-                <span class="mql-sub">Every beat blooms into 89K starlight</span>
-                <span class="mql-dim">液态玻璃折射流动的专辑色彩</span>
-              </div>
-            </div>
-            <div class="mq-meta">
-              <span class="bento-tag green">YRC · QRC · KRC KARAOKE</span>
-              <h4>3D 空间浮动词 & 桌面穿透悬浮词</h4>
-              <p>完整支持三平台逐字卡拉 OK 解密、双语翻译、鼠标穿透锁定与锁屏播控</p>
-            </div>
-          </article>
-
-          <!-- Set B (seamless infinite loop duplicate) -->
-          <article class="mq-card mq-card-img glass-card" aria-hidden="true">
-            <div class="mq-img-wrap"><img src="./assets/preview-desktop.png?v=1.2.4" alt="" loading="lazy" /></div>
-            <div class="mq-meta">
-              <span class="bento-tag cyan">DESKTOP · WIN & MAC</span>
-              <h4>桌面端液态玻璃主舞台</h4>
-              <p>89K+ 通透星芒粒子 · 全出血动态封面 · 5 档无损音质实时切换</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-mobile glass-card" aria-hidden="true">
-            <div class="mq-mobile-frame"><img src="./assets/preview-mobile.png?v=1.2.4" alt="" loading="lazy" /></div>
-            <div class="mq-meta">
-              <span class="bento-tag pink">MOBILE · iOS / ANDROID / 鸿蒙</span>
-              <h4>手机端零网关直连界面</h4>
-              <p>灵动岛安全区适配 · 封面左右滑切歌 · 4G/5G 免服务器直连</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-feature glass-card" aria-hidden="true">
-            <div class="mq-visual-orb orb-1">
-              <div class="mq-mini-list">
-                <div class="mq-mini-row active"><span>▶</span><b>星海脉动 · Supernova</b><em>网易云 Hi-Res</em></div>
-                <div class="mq-mini-row"><span>02</span><b>液态星云序曲</b><em>QQ SQ 无损</em></div>
-                <div class="mq-mini-row"><span>03</span><b>光年之外的回响</b><em>酷狗 FLAC</em></div>
-              </div>
-            </div>
-            <div class="mq-meta">
-              <span class="bento-tag">v1.2.0 NEW · LIBRARY</span>
-              <h4>自定义播放列表 + 整专播放</h4>
-              <p>跨网易云 / QQ / 酷狗自由建单、排序、整张专辑连播与热门歌单广场</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-feature glass-card" aria-hidden="true">
-            <div class="mq-visual-orb orb-2">
-              <div class="mq-mini-orbit">
-                <span class="mq-orbit-core">89K+</span>
-                <div class="mq-orbit-pills">
-                  <span>1 液态环</span><span>3 双螺旋</span><span>5 光影折跃</span><span>7 流光星翼</span>
-                </div>
-              </div>
-            </div>
-            <div class="mq-meta">
-              <span class="bento-tag violet">WEBGL2 · 8 UNIVERSES</span>
-              <h4>8 种 3D 粒子宇宙实时变形</h4>
-              <p>液态环 · 丝绸系 · 双螺旋 · 极光声海 · 光影折跃 · 引力透镜 · 流光星翼 · 琉璃花雨</p>
-            </div>
-          </article>
-
-          <article class="mq-card mq-card-feature glass-card" aria-hidden="true">
-            <div class="mq-visual-orb orb-3">
-              <div class="mq-mini-lyrics">
-                <span class="mql-dim">星尘在暗夜中缓缓舒展</span>
-                <span class="mql-active">每一记鼓点都化作漫天星芒</span>
-                <span class="mql-sub">Every beat blooms into 89K starlight</span>
-                <span class="mql-dim">液态玻璃折射流动的专辑色彩</span>
-              </div>
-            </div>
-            <div class="mq-meta">
-              <span class="bento-tag green">YRC · QRC · KRC KARAOKE</span>
-              <h4>3D 空间浮动词 & 桌面穿透悬浮词</h4>
-              <p>完整支持三平台逐字卡拉 OK 解密、双语翻译、鼠标穿透锁定与锁屏播控</p>
-            </div>
-          </article>
-        </div>
+      <div class="video-wall-grid" id="videoWallGrid">
+        <!-- Card 1: Real exported v1.7.0 animated 9:16 GIF -->
+        <article class="wall-card wall-card-featured glass-surface" data-world-index="0">
+          <div class="wall-stage">
+            <img src="./assets/preview-lyric-video.gif" alt="Aether Pulse v1.7.0 实机导出 9:16 歌词短视频预览" loading="lazy" />
+            <span class="wall-pill">v1.7 实机渲染 · 9:16</span>
+            <span class="wall-live-tag">GIF 演示</span>
+          </div>
+          <div class="wall-meta">
+            <strong>星云漂移 · 官方导出样片</strong>
+            <span>320×568 循环样片 · 实机支持 1080×1920 MP4/WebM</span>
+            <button type="button" class="wall-try-btn">加载冰晶极光到主舞台 ↗</button>
+          </div>
+        </article>
+        <!-- Cards 2-5 populated live by widgets.js initVideoWall() -->
       </div>
     </section>
 
     <!-- ================================================================
-         LIVE INTERACTIVE LIQUID GLASS & PARTICLE PLAYGROUND
+         10. 下载自动识别系统 + 7. 下载即仪式
+             Primary OS single-click card up front; other 5 platforms cleanly collapsed!
          ================================================================ -->
-    <section class="section container" id="playground">
-      <div class="section-head" data-reveal>
-        <span class="eyebrow">INTERACTIVE PREVIEW</span>
-        <h2>先在这里，感受它的呼吸</h2>
-        <p>轻触下方选项，实时预览星云形态与液态玻璃质感。</p>
+    <section class="section container" id="download" aria-label="全平台加速下载中心">
+      <div class="section-head">
+        <span class="eyebrow">ONE-CLICK INSTALL · <span id="dlVersionTag">v1.7.0</span> · MIT 免费开源</span>
+        <h2>把这个声场带回家</h2>
+        <p id="osDetectHint">已自动识别你的设备，点下按钮即可开启国内加速下载与星轨仪式。</p>
       </div>
 
-      <div class="playground-grid" data-reveal>
-        <div class="glass-card pg-panel">
-          <div class="pg-block">
-            <div class="pg-label-row">
-              <span class="pg-title">星云形态</span>
-              <button type="button" class="mini-pill accent" id="btnTriggerBeat">律动脉冲</button>
-            </div>
-            <div class="pill-wrap" id="universePills">
-              <button type="button" class="ctrl-pill active" data-universe="auto">自动</button>
-              <button type="button" class="ctrl-pill" data-universe="ring">液态环</button>
-              <button type="button" class="ctrl-pill" data-universe="galaxy">丝绸系</button>
-              <button type="button" class="ctrl-pill" data-universe="helix">双螺旋</button>
-              <button type="button" class="ctrl-pill" data-universe="aurora">极光声海</button>
-              <button type="button" class="ctrl-pill" data-universe="warp">光影折跃</button>
-              <button type="button" class="ctrl-pill" data-universe="lens">引力透镜</button>
-              <button type="button" class="ctrl-pill" data-universe="wings">流光星翼</button>
-              <button type="button" class="ctrl-pill" data-universe="bloom">琉璃花雨</button>
-            </div>
-          </div>
-
-          <div class="pg-block">
-            <div class="pg-label-row">
-              <span class="pg-title">液态玻璃材质</span>
-            </div>
-            <div class="pill-wrap" id="glassPresets">
-              <button type="button" class="ctrl-pill" data-mode="clear">清透 Clear</button>
-              <button type="button" class="ctrl-pill active" data-mode="balanced">标准 Standard</button>
-              <button type="button" class="ctrl-pill" data-mode="tinted">雾面 Tinted</button>
-            </div>
-            <div class="slider-grid">
-              <label class="slider-row">
-                <div class="slider-meta"><span>玻璃强度</span><strong id="strengthOut">58%</strong></div>
-                <input id="strengthRange" type="range" min="15" max="100" value="58" />
-              </label>
-              <label class="slider-row">
-                <div class="slider-meta"><span>透明度</span><strong id="opacityOut">38%</strong></div>
-                <input id="opacityRange" type="range" min="10" max="85" value="38" />
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class="glass-card pg-preview">
-          <div class="pg-badge-row">
-            <span class="source-chip ncm">网易云</span>
-            <span class="source-chip qq">QQ 音乐</span>
-            <span class="source-chip kg">酷狗音乐</span>
-            <span class="source-chip hi">Hi-Res / 无损</span>
-          </div>
-          <div class="lyric-demo" id="lyricDemo">
-            <p class="lyric-line dim">星尘在暗夜中缓慢舒展</p>
-            <p class="lyric-line active" id="lyricActive">每一记鼓点都化作漫天通透星芒</p>
-            <p class="lyric-line sub" id="lyricSub">Every beat blooms into luminous starlight</p>
-            <p class="lyric-line dim">液态玻璃折射流动的专辑色彩</p>
-          </div>
-          <div class="pg-eq" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-          <div class="pg-caption">
-            <span>Aether Pulse · 星云律动</span>
-            <span>Real-Time Preview</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         SYMMETRICAL APPLE BENTO FEATURE GRID
-         ================================================================ -->
-    <section class="section container" id="features">
-      <div class="section-head" data-reveal>
-        <span class="eyebrow">CRAFTED FOR EVERY DEVICE</span>
-        <h2>为每一段旋律，重塑听觉与视觉边界</h2>
-        <p>从桌面端原生透明穿透悬浮词，到手机端零配置直连引擎，每一处细节都围绕听歌体验重新设计。</p>
-      </div>
-
-      <div class="bento-grid" data-reveal>
-        <article class="glass-card bento-card bento-wide">
-          <div class="bento-tag">v1.2.0 全新曲库中心</div>
-          <h3>三平台聚合搜索 · 整专播放 · 歌单广场 · 自定义播放列表</h3>
-          <p>一次搜索同时聚合网易云音乐、QQ音乐与酷狗音乐；支持跨平台建立、排序并持久保存你的专属播放列表，点击任意曲目的 💿 直达专辑页整张连播，内置三平台精选歌单发现与链接导入。</p>
-          <div class="quality-strip">
-            <span class="q-chip gold">超清母带 / 环绕</span>
-            <span class="q-chip cyan">Hi-Res</span>
-            <span class="q-chip violet">SQ 无损 FLAC</span>
-            <span class="q-chip">HQ 极高 320k</span>
-            <span class="q-chip">标准 128k</span>
-            <span class="q-chip green">⇄ 三平台智能换源</span>
-          </div>
-        </article>
-
-        <article class="glass-card bento-card">
-          <div class="bento-tag cyan">免电脑 · 免云服务器</div>
-          <h3>手机端独立直连互联网</h3>
-          <p>Android、iOS 与鸿蒙版内置纯 JS 零依赖加密引擎与本机回环流媒体代理，装上 App 直接用手机 4G/5G/Wi-Fi 搜歌听歌并保留实时鼓点粒子，登录态仅存本机。</p>
-        </article>
-
-        <article class="glass-card bento-card">
-          <div class="bento-tag pink">APPLE LIQUID GLASS</div>
-          <h3>液态玻璃 & 全出血动态封面</h3>
-          <p>参考 iOS 26 / macOS Tahoe 光学折射材质，支持清透 / 标准 / 雾面与强度透明度调节；专辑封面采用底部渐融毛玻璃嵌入设计，伴随柔和呼吸动效、流光反射与实时频谱。</p>
-        </article>
-
-        <article class="glass-card bento-card">
-          <div class="bento-tag violet">89K+ STARLIGHT ENGINE</div>
-          <h3>通透星芒粒子 & 柔滑鼓点律动</h3>
-          <p>高锐度暗夜星芒粒子勾勒出深邃通透的空间纵深，8 种星云形态随乐声自然流转，精准捕捉底鼓与节奏变化，驱动星海呼吸与底部流体声波。</p>
-        </article>
-
-        <article class="glass-card bento-card">
-          <div class="bento-tag">KARAOKE & FLOATING LYRICS</div>
-          <h3>3D 空间浮动词 & 桌面穿透悬浮词</h3>
-          <p>完整解析网易云 YRC、QQ QRC、酷狗 KRC（内置 XOR+zlib 解密）逐字歌词与双语翻译；桌面版自带原生透明无框置顶悬浮词，支持一键鼠标穿透锁定；手机端支持锁屏与灵动岛播控。</p>
-        </article>
-
-        <article class="glass-card bento-card bento-full">
-          <div class="bento-full-copy">
-            <div class="bento-tag green">OPEN SOURCE & PRIVACY</div>
-            <h3>MIT 开源 · 隐私本机隔离 · 一键云端部署</h3>
-            <p>源代码完全公开可审计，桌面版与手机直连版所有账号 Cookie 与自建歌单均仅保存在用户本机；同时内置多用户隔离模式与 Dockerfile / Render / Zeabur 一键部署配置，随时搭建团队或好友共享在线版。</p>
-          </div>
-          <div class="bento-full-pills">
-            <span class="q-chip green">MIT 开源协议</span>
-            <span class="q-chip cyan">账号仅存本机</span>
-            <span class="q-chip violet">多用户会话隔离</span>
-            <span class="q-chip">Docker / Render 一键上线</span>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         DOWNLOAD CENTER + VERIFIED CHINA ACCELERATED MIRRORS
-         ================================================================ -->
-    <section class="section container" id="download">
-      <div class="section-head" data-reveal>
-        <span class="eyebrow">FREE & OPEN SOURCE · <span id="dlVersionTag">v1.7.0</span></span>
-        <h2>选择你的设备，立即体验星云律动</h2>
-        <p id="osDetectHint">主力维护端（Windows x64 / Android & 鸿蒙 APK）每版完整回归；Linux AppImage / iOS / macOS / 鸿蒙 NEXT 由 CI 持续自动构建并附带 SHA-256 校验。</p>
-      </div>
-
-      <!-- China Accelerated Mirror & Direct Route Switcher -->
-      <div class="glass-card route-switcher" id="routeSwitcher" data-reveal>
+      <!-- China Accelerated Mirror Switcher -->
+      <div class="route-bar glass-surface">
         <div class="route-head">
           <div class="route-title-wrap">
-            <span class="route-badge">⚡ 下载线路</span>
-            <span class="route-status" id="routeStatusText">当前下载线路：🇨🇳 国内加速 1（gh-proxy）</span>
+            <span class="route-badge">国内直连加速</span>
+            <span id="routeStatusText">当前线路：国内极速主线（gh-proxy.org）</span>
           </div>
-          <button type="button" class="mini-pill" id="btnPingRoutes">测速优选节点</button>
+          <button type="button" class="mini-chip" id="btnPingRoutes">测速优选最快节点</button>
         </div>
         <div class="route-pills" id="routePills">
-          <button type="button" class="ctrl-pill active" data-route="ghproxy">🇨🇳 国内加速 1（gh-proxy.org）</button>
-          <button type="button" class="ctrl-pill" data-route="edgeone">🇨🇳 腾讯 EdgeOne 节点</button>
-          <button type="button" class="ctrl-pill" data-route="hk">🇭🇰 香港高速节点</button>
-          <button type="button" class="ctrl-pill" data-route="ghfast">⚡ 国内高速 2（ghproxy.net）</button>
-          <button type="button" class="ctrl-pill" data-route="ddlc">⚡ 备用加速（ddlc）</button>
-          <button type="button" class="ctrl-pill" data-route="direct">🌐 GitHub 官方原源</button>
-        </div>
-        <p class="route-tip">提示：中国大陆用户无需代理即可使用「国内加速」满速下载全部安装包；如某条公益节点偶发限流，点击上方任意其他节点即可瞬间切换所有下载按钮。</p>
-      </div>
-
-      <div class="download-grid" data-reveal>
-        <!-- Windows (Tier-1 Primary) -->
-        <div class="glass-card dl-card" data-os="windows">
-          <div class="dl-head">
-            <div class="dl-icon win">⊞</div>
-            <div>
-              <h3>Windows 桌面版 · 主力端</h3>
-              <span class="dl-meta">Windows 10 / 11 (x64) · 本地曲库 + 局域网同步 + 穿透悬浮词</span>
-            </div>
-            <span class="dl-rec-badge" hidden>推荐</span>
-          </div>
-          <p class="dl-desc">内置本地音乐文件夹扫描、局域网扫码双向同步、DPAPI 凭据加密与 SHA-256 校验软件内更新。</p>
-          <div class="dl-btn-group">
-            <a class="btn-primary dl-btn" data-asset="win-setup" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-Setup-1.7.0.exe">
-              下载安装版 (.exe · 123 MB)
-            </a>
-            <a class="btn-glass dl-btn" data-asset="win-portable" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-Portable-1.7.0.exe">
-              下载绿色便携版 (.exe · 111 MB)
-            </a>
-          </div>
-        </div>
-
-        <!-- Android & HarmonyOS 2/3/4 (Tier-1 Primary) -->
-        <div class="glass-card dl-card" data-os="android">
-          <div class="dl-head">
-            <div class="dl-icon android">◈</div>
-            <div>
-              <h3>Android & 鸿蒙 2/3/4 · 主力端</h3>
-              <span class="dl-meta">Android 8+ / HarmonyOS 2–4 · 原生后台保活 + 桌面小组件</span>
-            </div>
-            <span class="dl-rec-badge" hidden>推荐</span>
-          </div>
-          <p class="dl-desc">零服务器直连互联网，内置前台媒体服务（锁屏/蓝牙车机控）、局域网同步与 SHA-256 校验更新。</p>
-          <div class="dl-btn-group">
-            <a class="btn-primary dl-btn" data-asset="android-apk" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-Android-HarmonyOS-1.7.0.apk">
-              下载一步直装 APK (5.2 MB)
-            </a>
-          </div>
-        </div>
-
-        <!-- Linux x64 AppImage (Community / Experimental) -->
-        <div class="glass-card dl-card" data-os="linux">
-          <div class="dl-head">
-            <div class="dl-icon win">⌘</div>
-            <div>
-              <h3>Linux 桌面版 · 社区实验</h3>
-              <span class="dl-meta">Linux x64 AppImage · 本地曲库 + 局域网同步 + 密钥环加密</span>
-            </div>
-            <span class="dl-rec-badge" hidden>推荐</span>
-          </div>
-          <p class="dl-desc">Ubuntu / Fedora / Arch / Debian 通用免安装 AppImage，赋予可执行权限后双击或命令行启动。</p>
-          <div class="dl-btn-group">
-            <a class="btn-primary dl-btn" data-asset="linux-appimage" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-linux-x86_64.AppImage">
-              下载 Linux AppImage (x86_64 · 128 MB)
-            </a>
-          </div>
-        </div>
-
-        <!-- macOS (Community / Experimental) -->
-        <div class="glass-card dl-card" data-os="macos">
-          <div class="dl-head">
-            <div class="dl-icon mac">
-              <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.62.71-1.16 1.87-1.01 2.97 1.07.08 2.16-.54 2.83-1.35z"/></svg>
-            </div>
-            <div>
-              <h3>macOS 桌面版 · 社区实验</h3>
-              <span class="dl-meta">Apple Silicon (M1–M4) & Intel · 原生磨砂透底</span>
-            </div>
-            <span class="dl-rec-badge" hidden>推荐</span>
-          </div>
-          <p class="dl-desc">红黄绿交通灯融入液态玻璃顶栏、本地曲库、局域网同步与钥匙串凭据加密。</p>
-          <div class="dl-btn-group">
-            <a class="btn-primary dl-btn" data-asset="mac-arm64-dmg" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-mac-arm64.dmg">
-              M1–M4 芯片版 (.dmg · 126 MB)
-            </a>
-            <div class="dl-sub-row">
-              <a class="btn-glass dl-btn-half" data-asset="mac-x64-dmg" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-mac-x64.dmg">Intel DMG</a>
-              <a class="btn-glass dl-btn-half" data-asset="mac-arm64-zip" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-1.7.0-mac-arm64.zip">M 芯片 ZIP</a>
-            </div>
-          </div>
-        </div>
-
-        <!-- iOS (Community / Experimental) -->
-        <div class="glass-card dl-card" data-os="ios">
-          <div class="dl-head">
-            <div class="dl-icon ios">♫</div>
-            <div>
-              <h3>iOS / iPadOS · 社区实验</h3>
-              <span class="dl-meta">iOS 16+ · 灵动岛播控 · 局域网同步 · 侧载安装</span>
-            </div>
-            <span class="dl-rec-badge" hidden>推荐</span>
-          </div>
-          <p class="dl-desc">内置原生 Swift 回环代理与直连引擎，通过 SideStore / AltStore / TrollStore 侧载畅听。</p>
-          <div class="dl-btn-group">
-            <a class="btn-primary dl-btn" data-asset="ios-ipa" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-iOS-1.7.0-unsigned.ipa">
-              下载原生直连 IPA (3.6 MB)
-            </a>
-            <a class="btn-glass dl-btn" href="#guide" data-jump-guide="ios">查看 Sideloadly / AltStore 安装步骤</a>
-          </div>
-        </div>
-
-        <!-- HarmonyOS NEXT (Community / Experimental) -->
-        <div class="glass-card dl-card" data-os="harmony">
-          <div class="dl-head">
-            <div class="dl-icon harmony">◎</div>
-            <div>
-              <h3>纯血鸿蒙 NEXT · 社区实验</h3>
-              <span class="dl-meta">HarmonyOS 5.0+ (API 12+) · 原生 ArkTS 工程</span>
-            </div>
-          </div>
-          <p class="dl-desc">内置 <code>@kit.NetworkKit</code> 原生直连桥接、局域网同步与 <code>audioPlayback</code> 后台权限，DevEco Studio 打开即编即跑。</p>
-          <div class="dl-btn-group">
-            <a class="btn-glass dl-btn" data-asset="harmony-zip" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/Aether-Pulse-HarmonyOS-NEXT-Project-1.7.0.zip">
-              下载 ArkTS 工程 (.zip · 3.9 MB)
-            </a>
-          </div>
-        </div>
-
-        <!-- Cloud Self-Host -->
-        <div class="glass-card dl-card" data-os="cloud">
-          <div class="dl-head">
-            <div class="dl-icon cloud">☁</div>
-            <div>
-              <h3>在线多用户云端 / PWA</h3>
-              <span class="dl-meta">多用户独立会话隔离 · 浏览器打开即用</span>
-            </div>
-          </div>
-          <p class="dl-desc">想发一个网址让全平台朋友免安装直接用？2 分钟免费部署你的专属在线多用户 PWA。</p>
-          <div class="dl-btn-group">
-            <a class="btn-glass dl-btn" href="https://render.com/deploy?repo=https://github.com/xianmo1/aether-pulse-player" target="_blank" rel="noopener">
-              一键免费部署到 Render ↗
-            </a>
-            <a class="btn-glass dl-btn" href="https://github.com/xianmo1/aether-pulse-player/releases" target="_blank" rel="noopener">
-              前往 GitHub Releases 查看历史版本 ↗
-            </a>
-          </div>
+          <button type="button" class="mini-chip active" data-route="ghproxy">国内主线 (gh-proxy.org)</button>
+          <button type="button" class="mini-chip" data-route="edgeone">腾讯 EdgeOne</button>
+          <button type="button" class="mini-chip" data-route="hk">香港高速节点</button>
+          <button type="button" class="mini-chip" data-route="ghfast">国内高速 (ghproxy.net)</button>
+          <button type="button" class="mini-chip" data-route="ddlc">备用节点 (ddlc)</button>
+          <button type="button" class="mini-chip" data-route="direct">GitHub 官方直连</button>
         </div>
       </div>
+
+      <!-- Single Prominent Auto-Detected Primary OS Card -->
+      <div class="primary-dl-card glass-surface" id="primaryDlCard">
+        <div class="primary-dl-info">
+          <div class="primary-os-badge" id="primaryOsBadge">为你推荐 · Windows x64 主力端</div>
+          <h3 id="primaryOsTitle">Aether Pulse v1.7.0 — Windows x64 安装版</h3>
+          <p id="primaryOsDesc">完整包含 9:16 歌词短视频导出、一键壁纸模式、分享卡片 PNG、离线缓存、本地曲库、DPAPI 凭据加密与 SHA-256 校验自动更新。</p>
+          <div class="primary-meta-row">
+            <span id="primaryAssetSize">约 122.8 MB</span>
+            <span>·</span>
+            <code id="primaryAssetSha">SHA-256: 44f4e9381d92119f…</code>
+            <span>·</span>
+            <a id="shaSumsLink" href="https://github.com/xianmo1/aether-pulse-player/releases/download/v1.7.0/SHA256SUMS.txt" target="_blank" rel="noopener">完整 SHA256SUMS.txt ↗</a>
+          </div>
+        </div>
+        <div class="primary-dl-actions">
+          <button type="button" class="btn-primary btn-xl" id="btnPrimaryDownload">
+            <span>⬇</span>
+            <span id="primaryDownloadBtnText">立即下载 Windows 安装版 (v1.7.0)</span>
+          </button>
+          <button type="button" class="btn-glass" id="btnSecondaryDownload" hidden>下载绿色便携版</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Drawer for All Other Platforms (Reduces Choice Friction) -->
+      <details class="other-platforms-drawer glass-surface" id="otherPlatformsDrawer">
+        <summary class="drawer-summary">
+          <span>展开全部 6 大平台安装包（Windows 便携版 / Android & 鸿蒙 / Linux / macOS / iOS / 鸿蒙 NEXT / Docker 云端）</span>
+          <span class="drawer-chevron">▾</span>
+        </summary>
+
+        <div class="drawer-grid">
+          <div class="dl-mini-card" data-platform="windows">
+            <div class="dl-mini-head"><strong>Windows x64</strong><span class="tier-badge primary">主力维护</span></div>
+            <p>支持 Win 10/11，SmartScreen 提示点「更多信息 → 仍要运行」。</p>
+            <div class="dl-mini-btns">
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="win-setup" data-platform="windows">安装版 (.exe · 122.8 MB)</button>
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="win-portable" data-platform="windows">便携版 (.exe · 111.3 MB)</button>
+            </div>
+          </div>
+
+          <div class="dl-mini-card" data-platform="android">
+            <div class="dl-mini-head"><strong>Android 8+ & 鸿蒙 2/3/4</strong><span class="tier-badge primary">主力维护</span></div>
+            <p>零服务器直连、固定持久化签名（v1.6+ 无损覆盖升级）、4×2 桌面小组件。</p>
+            <div class="dl-mini-btns">
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="android-apk" data-platform="android">直装 APK (5.2 MB)</button>
+            </div>
+          </div>
+
+          <div class="dl-mini-card" data-platform="linux">
+            <div class="dl-mini-head"><strong>Linux x64 AppImage</strong><span class="tier-badge">社区实验</span></div>
+            <p>Ubuntu/Fedora/Arch 通用，<code>chmod +x</code> 后直接运行。</p>
+            <div class="dl-mini-btns">
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="linux-appimage" data-platform="linux">AppImage (128.2 MB)</button>
+            </div>
+          </div>
+
+          <div class="dl-mini-card" data-platform="macos">
+            <div class="dl-mini-head"><strong>macOS (M 芯片 / Intel)</strong><span class="tier-badge">社区实验</span></div>
+            <p>未公证首次打开需执行 <code>xattr -cr "/Applications/Aether Pulse.app"</code>。</p>
+            <div class="dl-mini-btns">
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="mac-arm64-dmg" data-platform="macos">M1–M4 DMG</button>
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="mac-x64-dmg" data-platform="macos">Intel DMG</button>
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="mac-arm64-zip" data-platform="macos">M 芯片 ZIP</button>
+            </div>
+          </div>
+
+          <div class="dl-mini-card" data-platform="ios">
+            <div class="dl-mini-head"><strong>iOS / iPadOS 16+</strong><span class="tier-badge">社区实验</span></div>
+            <p>通过 SideStore / AltStore / Sideloadly / TrollStore 侧载，支持灵动岛播控。</p>
+            <div class="dl-mini-btns">
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="ios-ipa" data-platform="ios">未签名 IPA (3.7 MB)</button>
+            </div>
+          </div>
+
+          <div class="dl-mini-card" data-platform="harmony">
+            <div class="dl-mini-head"><strong>纯血鸿蒙 NEXT (5.0+)</strong><span class="tier-badge">社区实验</span></div>
+            <p>完整 ArkTS Stage Model 原生工程，DevEco Studio 打开即编即跑。</p>
+            <div class="dl-mini-btns">
+              <button type="button" class="btn-glass btn-sm dl-trigger" data-asset="harmony-zip" data-platform="harmony">ArkTS 工程 ZIP (3.9 MB)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-cloud-row">
+          <span>需要在线多用户 PWA 或自有服务器部署？</span>
+          <div class="drawer-cloud-btns">
+            <a class="btn-glass btn-sm" href="https://render.com/deploy?repo=https://github.com/xianmo1/aether-pulse-player" target="_blank" rel="noopener">一键部署到 Render ↗</a>
+            <button type="button" class="btn-glass btn-sm copy-cmd-btn" data-copy="git clone https://github.com/xianmo1/aether-pulse-player.git && cd aether-pulse-player && docker compose up -d">复制 Docker 启动命令</button>
+            <a class="btn-glass btn-sm" href="https://github.com/xianmo1/aether-pulse-player/releases" target="_blank" rel="noopener">全部历史版本 ↗</a>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- ================================================================
-         QUICK START INSTALLATION GUIDE
+         12. 更新日志页与高频 FAQ (SYNCED CHANGELOG TIMELINE + FAQ ACCORDION)
          ================================================================ -->
-    <section class="section container" id="guide">
-      <div class="section-head" data-reveal>
-        <span class="eyebrow">QUICK START GUIDE</span>
-        <h2>各平台 30 秒上手指南</h2>
-      </div>
-
-      <div class="glass-card guide-shell" data-reveal>
-        <div class="guide-tabs" id="guideTabs" role="tablist">
-          <button type="button" class="guide-tab active" data-guide="windows">Windows</button>
-          <button type="button" class="guide-tab" data-guide="android">Android & 鸿蒙</button>
-          <button type="button" class="guide-tab" data-guide="linux">Linux</button>
-          <button type="button" class="guide-tab" data-guide="macos">macOS</button>
-          <button type="button" class="guide-tab" data-guide="ios">iOS / iPadOS</button>
-          <button type="button" class="guide-tab" data-guide="cloud">Docker / 云部署</button>
+    <section class="section container" id="changelog" aria-label="版本更新日志与常见问题">
+      <div class="two-col-knowledge">
+        <div class="knowledge-col">
+          <div class="section-head section-head-left">
+            <span class="eyebrow">SYNCED CHANGELOG · 随发版同步</span>
+            <h2>版本演进时间线</h2>
+            <p>每一次发版均有完整自动化测试与 SHA-256 校验记录。</p>
+          </div>
+          <div class="changelog-timeline" id="changelogTimeline"></div>
         </div>
 
-        <div class="guide-panels">
-          <div class="guide-pane active" data-pane="windows">
-            <ol class="guide-steps">
-              <li>下载 <code>Aether-Pulse-Setup-1.7.0.exe</code>（安装版）或 <code>Aether-Pulse-Portable-1.7.0.exe</code>（免安装绿色版）。</li>
-              <li>由于开源版暂未购买商业代码签名证书，首次运行若弹出 Windows SmartScreen 提示，点击「<strong>更多信息 → 仍要运行</strong>」。</li>
-              <li>已播完整曲目将自动加入「<strong>我的 → 离线缓存</strong>」（断网照样可听），也可在「<strong>我的 → 本地曲库</strong>」添加本机目录或通过「<strong>局域网同步</strong>」与手机双向合并。</li>
-            </ol>
+        <div class="knowledge-col" id="faq">
+          <div class="section-head section-head-left">
+            <span class="eyebrow">FREQUENTLY ASKED QUESTIONS</span>
+            <h2>高频问题一页解答</h2>
+            <p>关于开源代码签名、Android 升级、局域网同步安全与隐私存储，我们把话说在前面。</p>
           </div>
+          <div class="faq-list" id="faqList"></div>
 
-          <div class="guide-pane" data-pane="linux">
-            <ol class="guide-steps">
-              <li>下载 <code>Aether-Pulse-1.7.0-linux-x86_64.AppImage</code>，赋予可执行权限后直接运行：</li>
-              <li>若发行版未预装 FUSE 2（如 Ubuntu 22.04+），可直接追加 <code>--appimage-extract-and-run</code> 运行。</li>
-            </ol>
-            <div class="code-box">
-              <code>chmod +x Aether-Pulse-1.7.0-linux-x86_64.AppImage &amp;&amp; ./Aether-Pulse-1.7.0-linux-x86_64.AppImage</code>
-              <button type="button" class="copy-btn" data-copy="chmod +x Aether-Pulse-1.7.0-linux-x86_64.AppImage && ./Aether-Pulse-1.7.0-linux-x86_64.AppImage">复制命令</button>
+          <div class="cli-helpers glass-surface">
+            <div class="cli-helper-row">
+              <div>
+                <strong>macOS 首次打开解除隔离</strong>
+                <code>xattr -cr "/Applications/Aether Pulse.app"</code>
+              </div>
+              <button type="button" class="mini-chip copy-cmd-btn" data-copy='xattr -cr "/Applications/Aether Pulse.app"'>复制</button>
             </div>
-          </div>
-
-          <div class="guide-pane" data-pane="macos">
-            <ol class="guide-steps">
-              <li>M1–M4 芯片选择 <code>arm64.dmg</code>，Intel 芯片选择 <code>x64.dmg</code>，双击挂载后把 <strong>Aether Pulse.app</strong> 拖入「应用程序（Applications）」。</li>
-              <li>首次打开若 macOS 提示“无法验证开发者”或“已损坏”，打开终端执行下方命令解除隔离属性即可（或去 系统设置 → 隐私与安全性 点击「仍要打开」）：</li>
-            </ol>
-            <div class="code-box">
-              <code>xattr -cr "/Applications/Aether Pulse.app"</code>
-              <button type="button" class="copy-btn" data-copy='xattr -cr "/Applications/Aether Pulse.app"'>复制命令</button>
-            </div>
-          </div>
-
-          <div class="guide-pane" data-pane="android">
-            <ol class="guide-steps">
-              <li><strong>Android 8+ & 华为/荣耀 HarmonyOS 2 / 3 / 4</strong>：手机直接下载 <code>Aether-Pulse-Android-HarmonyOS-1.7.0.apk</code> 安装打开（延续 v1.6.0 持久化固定签名密钥，可从 v1.6.0 直接无损覆盖更新）。</li>
-              <li><strong>创作分享 & 离线缓存</strong>：支持一键生成液态玻璃歌词分享卡片 PNG、本地每日推荐/私人 FM、M3U/JSON 歌单互转、离线音频缓存、锁屏通知栏/蓝牙车机控制与 4×2 液态玻璃桌面小组件。</li>
-              <li><strong>纯血鸿蒙 HarmonyOS NEXT（5.0+）</strong>：下载 <code>Aether-Pulse-HarmonyOS-NEXT-Project-1.7.0.zip</code> 解压后用华为 DevEco Studio 打开即可真机运行或打包 <code>.hap</code>。</li>
-            </ol>
-          </div>
-
-          <div class="guide-pane" data-pane="ios">
-            <ol class="guide-steps">
-              <li>下载 <code>Aether-Pulse-iOS-1.7.0-unsigned.ipa</code>，在电脑上用免费侧载工具 <strong>Sideloadly / AltStore / SideStore</strong>（免费 Apple ID 即可）或 <strong>TrollStore</strong> 安装到 iPhone。</li>
-              <li>首次打开前在 iPhone 前往：<strong>设置 → 通用 → VPN 与设备管理 → 信任你的 Apple ID</strong>（iOS 16+ 如提示需开启开发者模式则按指引开启）。</li>
-              <li><strong>免网关直连 + 局域网同步</strong>：打开即可直接用手机网络搜索播放并支持锁屏灵动岛播控，可在「我的 → 局域网同步」与桌面端免账号同步歌单与设置。</li>
-            </ol>
-          </div>
-
-          <div class="guide-pane" data-pane="cloud">
-            <ol class="guide-steps">
-              <li>服务端仅依赖 Node.js 原生内置模块，支持 <code>AETHER_MULTI_USER=true</code> 多用户会话隔离（每个人各自登录自己的音乐账号，互不串号）。</li>
-              <li><strong>免费一键云部署</strong>：直接点击 <a href="https://render.com/deploy?repo=https://github.com/xianmo1/aether-pulse-player" target="_blank" rel="noopener">Render 一键部署</a> 或在 Zeabur / Railway 导入仓库 <code>xianmo1/aether-pulse-player</code>。</li>
-              <li><strong>自有云服务器 Docker Compose 启动</strong>：</li>
-            </ol>
-            <div class="code-box">
-              <code>git clone https://github.com/xianmo1/aether-pulse-player.git &amp;&amp; cd aether-pulse-player &amp;&amp; docker compose up -d</code>
-              <button type="button" class="copy-btn" data-copy="git clone https://github.com/xianmo1/aether-pulse-player.git && cd aether-pulse-player && docker compose up -d">复制命令</button>
+            <div class="cli-helper-row">
+              <div>
+                <strong>Linux AppImage 赋予权限并运行</strong>
+                <code>chmod +x Aether-Pulse-1.7.0-linux-x86_64.AppImage &amp;&amp; ./Aether-Pulse-1.7.0-linux-x86_64.AppImage</code>
+              </div>
+              <button type="button" class="mini-chip copy-cmd-btn" data-copy="chmod +x Aether-Pulse-1.7.0-linux-x86_64.AppImage && ./Aether-Pulse-1.7.0-linux-x86_64.AppImage">复制</button>
             </div>
           </div>
         </div>
@@ -698,22 +510,52 @@
   </main>
 
   <footer class="site-footer container">
-    <div class="footer-inner glass-card">
+    <div class="footer-inner glass-surface">
       <div class="footer-brand">
         <img src="./assets/app-icon.png" alt="" />
         <div>
           <strong>Aether Pulse · 星云律动</strong>
-          <span>Apple Liquid Glass × Multi-Platform Music Player</span>
+          <span>Apple Liquid Glass × 89K+ GPU Particle Multi-Platform Music Player</span>
         </div>
       </div>
       <div class="footer-links">
-        <a href="https://github.com/xianmo1/aether-pulse-player" target="_blank" rel="noopener">GitHub 仓库</a>
-        <a href="https://github.com/xianmo1/aether-pulse-player/releases" target="_blank" rel="noopener">全部版本</a>
-        <a href="https://github.com/xianmo1/aether-pulse-player/issues" target="_blank" rel="noopener">反馈建议</a>
+        <a href="https://github.com/xianmo1/aether-pulse-player" target="_blank" rel="noopener">GitHub 源码</a>
+        <a href="https://github.com/xianmo1/aether-pulse-player/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/xianmo1/aether-pulse-player/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
+        <a href="https://github.com/xianmo1/aether-pulse-player/issues/new/choose" target="_blank" rel="noopener">问题反馈</a>
         <span class="footer-license">MIT Open Source</span>
       </div>
     </div>
   </footer>
+
+  <!-- 6. 听得见的官网: Persistent Bottom-Right Liquid Glass Mini-Player -->
+  <aside class="mini-player glass-surface" id="miniPlayer" aria-label="右下角悬浮音乐播放器">
+    <img id="miniCover" class="mini-cover" alt="" />
+    <div class="mini-info">
+      <strong id="miniTitle">星云漂移</strong>
+      <div class="mini-eq" id="miniEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <button type="button" class="mini-icon-btn" id="btnMiniPlay" title="播放 / 暂停（默认静音，点一下唤醒整页粒子）" aria-label="播放暂停">▶</button>
+    <button type="button" class="mini-icon-btn" id="btnMiniNext" title="切换下一首无版权示例曲" aria-label="下一首">⏭</button>
+    <button type="button" class="mini-icon-btn" id="btnMiniMute" title="静音 / 取消静音" aria-label="静音切换">🔊</button>
+  </aside>
+
+  <!-- 7. 下载即仪式: Fullscreen Liquid Glass Download Ceremony Overlay -->
+  <div class="ceremony-overlay" id="ceremonyModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="ceremonyTitle">
+    <div class="ceremony-card glass-surface">
+      <button type="button" class="ceremony-close" id="btnCloseCeremony" aria-label="关闭">✕</button>
+      <canvas id="ceremonyCanvas" width="680" height="340"></canvas>
+      <div class="ceremony-copy">
+        <h3 id="ceremonyTitle">星轨启程 · Aether Pulse v1.7.0</h3>
+        <p id="ceremonySub">正在为您拉起官方下载...</p>
+        <div class="ceremony-meta">
+          <code id="ceremonySha">SHA-256 核验就绪</code>
+          <a id="ceremonyDirectLink" href="#" rel="noopener" class="mini-chip">手动直链下载 ↗</a>
+        </div>
+        <p class="ceremony-tip" id="ceremonyTip"></p>
+      </div>
+    </div>
+  </div>
 
   <div id="siteToast" class="site-toast" role="status" aria-live="polite"></div>
 

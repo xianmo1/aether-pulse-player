@@ -1,0 +1,734 @@
+// Aether Pulse Website 2.0 — Interactive Widgets
+// 1. Breathing Particle Typography Stats (89K+ / 38 / 6 — particles spell numbers & scatter on hover!)
+// 2. Download Ceremony Overlay (Particles morph into Platform Icon -> Star-Trail Arc -> "欢迎来到星云")
+// 3. v1.7 9:16 Lyric Video Community Wall (Real exported GIF + 4 live real-time Canvas 9:16 demos)
+// 4. Synced Changelog Timeline (v1.7.0..v1.0.0) & Interactive FAQ Accordion
+
+// ==================== 1. BREATHING PARTICLE STATS ====================
+export class BreathingParticleStat {
+  constructor(canvas, { text, accent = '#52dbff', accent2 = '#9473ff' }) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.text = text;
+    this.accent = accent;
+    this.accent2 = accent2;
+    this.W = 280;
+    this.H = 124;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.particles = [];
+    this.mouse = { x: -999, y: -999, inside: false };
+    this.time = Math.random() * 10;
+    this.visible = true;
+
+    this._buildTextParticles();
+    this._bindEvents();
+  }
+
+  _buildTextParticles() {
+    const W = this.W;
+    const H = this.H;
+    this.canvas.width = Math.round(W * this.dpr);
+    this.canvas.height = Math.round(H * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const octx = off.getContext('2d');
+    octx.clearRect(0, 0, W, H);
+    octx.fillStyle = '#ffffff';
+    octx.font = '800 66px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif';
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    octx.fillText(this.text, W / 2, H / 2 + 2);
+
+    const img = octx.getImageData(0, 0, W, H).data;
+    const step = 3;
+    this.particles = [];
+    for (let y = 0; y < H; y += step) {
+      for (let x = 0; x < W; x += step) {
+        const a = img[(y * W + x) * 4 + 3];
+        if (a > 110) {
+          this.particles.push({
+            tx: x,
+            ty: y,
+            x: x + (Math.random() - 0.5) * 90,
+            y: y + (Math.random() - 0.5) * 60,
+            vx: 0,
+            vy: 0,
+            sz: 1.2 + Math.random() * 1.15,
+            phase: Math.random() * Math.PI * 2,
+            mix: x / W,
+          });
+        }
+      }
+    }
+  }
+
+  _bindEvents() {
+    const updatePos = (clientX, clientY) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.mouse.x = ((clientX - rect.left) / Math.max(1, rect.width)) * this.W;
+      this.mouse.y = ((clientY - rect.top) / Math.max(1, rect.height)) * this.H;
+      this.mouse.inside = true;
+    };
+    this.canvas.addEventListener('pointermove', (e) => updatePos(e.clientX, e.clientY));
+    this.canvas.addEventListener('pointerenter', (e) => updatePos(e.clientX, e.clientY));
+    this.canvas.addEventListener('pointerleave', () => {
+      this.mouse.inside = false;
+      this.mouse.x = -999;
+      this.mouse.y = -999;
+    });
+    this.canvas.addEventListener('pointerdown', (e) => {
+      updatePos(e.clientX, e.clientY);
+      // Scatter burst on click!
+      for (const p of this.particles) {
+        const dx = p.x - this.mouse.x;
+        const dy = p.y - this.mouse.y;
+        const d = Math.max(6, Math.hypot(dx, dy));
+        const force = Math.min(14, 180 / d);
+        p.vx += (dx / d) * force + (Math.random() - 0.5) * 3;
+        p.vy += (dy / d) * force + (Math.random() - 0.5) * 3;
+      }
+    });
+  }
+
+  setColors(hexA, hexB) {
+    this.accent = hexA;
+    this.accent2 = hexB;
+  }
+
+  render(dt, beat = 0) {
+    if (!this.visible) return;
+    this.time += dt;
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.W, this.H);
+
+    const mx = this.mouse.x;
+    const my = this.mouse.y;
+    const repelR = 54;
+
+    for (const p of this.particles) {
+      // Gentle breathing oscillation around home position
+      const breathX = Math.sin(this.time * 1.9 + p.phase) * (1.2 + beat * 2.2);
+      const breathY = Math.cos(this.time * 1.6 + p.phase) * (1.2 + beat * 2.2);
+      const hx = p.tx + breathX;
+      const hy = p.ty + breathY;
+
+      if (this.mouse.inside) {
+        const dx = p.x - mx;
+        const dy = p.y - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < repelR * repelR && d2 > 0.1) {
+          const d = Math.sqrt(d2);
+          const push = (1 - d / repelR) * 5.6;
+          p.vx += (dx / d) * push;
+          p.vy += (dy / d) * push;
+        }
+      }
+
+      // Elastic spring back to glyph target
+      p.vx += (hx - p.x) * 0.10;
+      p.vy += (hy - p.y) * 0.10;
+      p.vx *= 0.80;
+      p.vy *= 0.80;
+      p.x += p.vx;
+      p.y += p.vy;
+
+      const speed = Math.min(1, Math.hypot(p.vx, p.vy) / 5);
+      ctx.fillStyle = p.mix < 0.5 ? this.accent : this.accent2;
+      ctx.globalAlpha = 0.68 + 0.30 * Math.sin(this.time * 2.6 + p.phase) * 0.5 + speed * 0.3;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.sz * (1 + speed * 0.45 + beat * 0.18), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ==================== 2. DOWNLOAD CEREMONY CONTROLLER ====================
+function samplePlatformShape(platform, W, H, count = 680) {
+  const off = document.createElement('canvas');
+  off.width = W;
+  off.height = H;
+  const ctx = off.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  const cx = W / 2;
+  const cy = H / 2 - 14;
+  const s = Math.min(W, H) * 0.22;
+
+  if (platform === 'windows') {
+    const gap = s * 0.14;
+    const cell = s * 0.86;
+    ctx.fillRect(cx - cell - gap / 2, cy - cell - gap / 2, cell, cell);
+    ctx.fillRect(cx + gap / 2, cy - cell - gap / 2, cell, cell);
+    ctx.fillRect(cx - cell - gap / 2, cy + gap / 2, cell, cell);
+    ctx.fillRect(cx + gap / 2, cy + gap / 2, cell, cell);
+  } else if (platform === 'macos' || platform === 'ios') {
+    // Sleek iconic apple silhouette
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.28, cy + s * 0.08, s * 0.56, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.28, cy + s * 0.08, s * 0.56, 0, Math.PI * 2);
+    ctx.fill();
+    // Leaf
+    ctx.beginPath();
+    ctx.ellipse(cx + s * 0.14, cy - s * 0.68, s * 0.26, s * 0.13, -0.7, 0, Math.PI * 2);
+    ctx.fill();
+    // Classic bite cutout
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(cx + s * 0.82, cy + s * 0.02, s * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  } else if (platform === 'android') {
+    // Android dome head + antennas
+    ctx.beginPath();
+    ctx.arc(cx, cy + s * 0.25, s * 0.78, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = s * 0.14;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.36, cy - s * 0.32);
+    ctx.lineTo(cx - s * 0.62, cy - s * 0.76);
+    ctx.moveTo(cx + s * 0.36, cy - s * 0.32);
+    ctx.lineTo(cx + s * 0.62, cy - s * 0.76);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.30, cy - s * 0.06, s * 0.10, 0, Math.PI * 2);
+    ctx.arc(cx + s * 0.30, cy - s * 0.06, s * 0.10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  } else if (platform === 'linux') {
+    // Crisp terminal prompt >_
+    ctx.lineWidth = s * 0.18;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.65, cy - s * 0.45);
+    ctx.lineTo(cx - s * 0.05, cy);
+    ctx.lineTo(cx - s * 0.65, cy + s * 0.45);
+    ctx.moveTo(cx + s * 0.08, cy + s * 0.42);
+    ctx.lineTo(cx + s * 0.72, cy + s * 0.42);
+    ctx.stroke();
+  } else {
+    // HarmonyOS luminous double halo
+    ctx.lineWidth = s * 0.18;
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.68, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = s * 0.10;
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.36, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  return sampleOpaquePixels(off, count);
+}
+
+function sampleBannerText(text, W, H, count = 680) {
+  const off = document.createElement('canvas');
+  off.width = W;
+  off.height = H;
+  const ctx = off.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  const fontSize = Math.max(36, Math.min(68, Math.floor(W / 8.5)));
+  ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, W / 2, H / 2 - 12);
+  return sampleOpaquePixels(off, count);
+}
+
+function sampleOpaquePixels(off, count) {
+  const W = off.width;
+  const H = off.height;
+  const data = off.getContext('2d').getImageData(0, 0, W, H).data;
+  const coords = [];
+  const step = 3;
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      if (data[(y * W + x) * 4 + 3] > 120) coords.push([x, y]);
+    }
+  }
+  const out = [];
+  if (!coords.length) {
+    for (let i = 0; i < count; i++) out.push([W / 2, H / 2]);
+    return out;
+  }
+  for (let i = 0; i < count; i++) {
+    out.push(coords[Math.floor((i / count) * coords.length)]);
+  }
+  return out;
+}
+
+export class DownloadCeremony {
+  constructor(overlayEl) {
+    this.overlay = overlayEl;
+    this.canvas = overlayEl?.querySelector('#ceremonyCanvas');
+    this.ctx = this.canvas?.getContext('2d');
+    this.titleEl = overlayEl?.querySelector('#ceremonyTitle');
+    this.subEl = overlayEl?.querySelector('#ceremonySub');
+    this.shaEl = overlayEl?.querySelector('#ceremonySha');
+    this.tipEl = overlayEl?.querySelector('#ceremonyTip');
+    this.directLink = overlayEl?.querySelector('#ceremonyDirectLink');
+    this.closeBtn = overlayEl?.querySelector('#btnCloseCeremony');
+
+    this.raf = null;
+    this.active = false;
+    this.particles = [];
+    this.W = 680;
+    this.H = 340;
+    this.phase = 'gather'; // gather -> trail -> welcome
+    this.elapsed = 0;
+    this.palette = ['#52dbff', '#9473ff', '#f580db'];
+
+    this.closeBtn?.addEventListener('click', () => this.close());
+    this.overlay?.addEventListener('click', (e) => {
+      if (e.target === this.overlay) this.close();
+    });
+  }
+
+  setPalette(hexArr) {
+    if (Array.isArray(hexArr) && hexArr.length >= 3) this.palette = hexArr;
+  }
+
+  launch({ platform = 'windows', label = '', url = '', routeLabel = '', sha256 = '', tip = '' }) {
+    if (!this.overlay || !this.canvas || !this.ctx) {
+      if (url) window.open(url, '_blank', 'noopener');
+      return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rectW = Math.min(680, Math.max(300, window.innerWidth - 56));
+    const rectH = Math.min(340, Math.max(220, Math.round(rectW * 0.5)));
+    this.W = rectW;
+    this.H = rectH;
+    this.canvas.width = Math.round(rectW * dpr);
+    this.canvas.height = Math.round(rectH * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const N = 640;
+    this.iconTargets = samplePlatformShape(platform, rectW, rectH, N);
+    this.welcomeTargets = sampleBannerText('欢迎来到星云', rectW, rectH, N);
+
+    this.particles = Array.from({ length: N }, (_, i) => {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.max(rectW, rectH) * (0.45 + Math.random() * 0.4);
+      return {
+        x: rectW / 2 + Math.cos(ang) * rad,
+        y: rectH / 2 + Math.sin(ang) * rad,
+        vx: 0,
+        vy: 0,
+        sz: 1.3 + Math.random() * 1.6,
+        col: this.palette[i % this.palette.length],
+        phase: Math.random() * Math.PI * 2,
+      };
+    });
+
+    if (this.titleEl) this.titleEl.textContent = `星轨启程 · ${label || 'Aether Pulse'}`;
+    if (this.subEl) this.subEl.textContent = `正在通过「${routeLabel || '高速节点'}」为您拉起官方下载...`;
+    if (this.shaEl) {
+      this.shaEl.textContent = sha256 ? `SHA-256: ${sha256.slice(0, 24)}…` : '已附带官方 SHA256SUMS.txt 完整性校验';
+    }
+    if (this.tipEl) this.tipEl.textContent = tip || '下载完成后直接安装即可畅享液态玻璃与 89K+ 星芒声场。';
+    if (this.directLink && url) {
+      this.directLink.href = url;
+    }
+
+    this.overlay.classList.add('open');
+    this.overlay.setAttribute('aria-hidden', 'false');
+    this.active = true;
+    this.elapsed = 0;
+    this.downloadTriggered = false;
+    this.downloadUrl = url;
+
+    cancelAnimationFrame(this.raf);
+    let last = performance.now();
+    const step = (now) => {
+      if (!this.active) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      this._render(dt);
+      this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+
+  _render(dt) {
+    this.elapsed += dt;
+    const ctx = this.ctx;
+    const W = this.W;
+    const H = this.H;
+
+    ctx.fillStyle = 'rgba(6, 10, 24, 0.26)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Timeline:
+    // 0.0s .. 1.6s: Particles converge into platform icon + Star-Trail progress arc sweeps 0 -> 100%
+    // 1.35s: Trigger actual browser download smoothly
+    // 1.65s+: Explosive starlight morph into "欢迎来到星云"!
+    const progress = Math.min(1, this.elapsed / 1.55);
+    const isWelcome = this.elapsed >= 1.65;
+
+    if (!this.downloadTriggered && this.elapsed >= 0.95 && this.downloadUrl) {
+      this.downloadTriggered = true;
+      const a = document.createElement('a');
+      a.href = this.downloadUrl;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 1200);
+    }
+
+    if (isWelcome && this.subEl && !this._welcomeAnnounced) {
+      this._welcomeAnnounced = true;
+      this.subEl.textContent = '下载已启动 · 欢迎来到星云（若浏览器未自动弹窗，点击下方备用直链）';
+    }
+
+    const targets = isWelcome ? this.welcomeTargets : this.iconTargets;
+
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      const [tx, ty] = targets[i];
+      const wobble = isWelcome ? 0.6 : 1.0;
+      const gx = tx + Math.sin(this.elapsed * 3.2 + p.phase) * wobble;
+      const gy = ty + Math.cos(this.elapsed * 2.8 + p.phase) * wobble;
+      const stiffness = isWelcome ? 0.11 : 0.13;
+      p.vx = (p.vx + (gx - p.x) * stiffness) * 0.78;
+      p.vy = (p.vy + (gy - p.y) * stiffness) * 0.78;
+      p.x += p.vx;
+      p.y += p.vy;
+
+      ctx.fillStyle = p.col;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Star-Trail Progress Bar at bottom of canvas
+    const barW = W * 0.68;
+    const barX = (W - barW) / 2;
+    const barY = H - 28;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(barX, barY);
+    ctx.lineTo(barX + barW, barY);
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+    grad.addColorStop(0, this.palette[0]);
+    grad.addColorStop(0.5, this.palette[1]);
+    grad.addColorStop(1, this.palette[2]);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(barX, barY);
+    ctx.lineTo(barX + barW * progress, barY);
+    ctx.stroke();
+
+    // Glowing comet head at tip of star trail
+    const headX = barX + barW * progress;
+    const rg = ctx.createRadialGradient(headX, barY, 1, headX, barY, 14);
+    rg.addColorStop(0, '#ffffff');
+    rg.addColorStop(0.35, this.palette[0]);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(headX, barY, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  close() {
+    this.active = false;
+    this._welcomeAnnounced = false;
+    cancelAnimationFrame(this.raf);
+    this.overlay?.classList.remove('open');
+    this.overlay?.setAttribute('aria-hidden', 'true');
+  }
+}
+
+// ==================== 3. v1.7.0 9:16 LYRIC VIDEO SHOWCASE WALL ====================
+export const WALL_DEMOS = [
+  {
+    id: 'wall-prism',
+    worldIndex: 1,
+    presetLabel: '琉璃暖金 · 1080×1920',
+    title: '液态地平线',
+    artist: '用户作品 · 9:16 歌词短视频',
+    colors: ['#ffbd61', '#f5709e', '#758fff'],
+    lines: ['琥珀色的余晖漫过玻璃边缘', '离线缓存把偏爱藏进发光的盒子', '点下导出即刻生成竖屏大片'],
+    mode: 'rings',
+  },
+  {
+    id: 'wall-aurora',
+    worldIndex: 2,
+    presetLabel: '翡翠声海 · 1080×1920',
+    title: '棱镜脉冲',
+    artist: '用户作品 · 30fps 实况音轨',
+    colors: ['#38f5cc', '#4dadff', '#c27aff'],
+    lines: ['极光穿过棱镜折成翡翠频谱', '每一记鼓点都在重塑星轨', 'Aether Pulse · 让好看被看见'],
+    mode: 'wave',
+  },
+  {
+    id: 'wall-crimson',
+    worldIndex: 3,
+    presetLabel: '玫瑰花雨 · 720×1280',
+    title: '玫瑰蚀光',
+    artist: '用户作品 · 无水印纯净模式',
+    colors: ['#ff618f', '#fa9e5c', '#a36bff'],
+    lines: ['玫瑰星云点亮暗夜舞台', '换一张封面就换整片宇宙', '一键生成液态玻璃金句卡片'],
+    mode: 'petals',
+  },
+  {
+    id: 'wall-polar',
+    worldIndex: 4,
+    presetLabel: '流体双螺旋 · 1080×1920',
+    title: '冰川极光',
+    artist: '用户作品 · 冬日飘雪主题',
+    colors: ['#85e0ff', '#5c94ff', '#e0f0ff'],
+    lines: ['冰川星光随冬日细雪飘落', '清透玻璃让粒子毫无遮挡呼吸', '按下 W 键即刻进入壁纸模式'],
+    mode: 'helix',
+  },
+];
+
+export function initVideoWall(container, onSelectWorld) {
+  if (!container) return { tick: () => {} };
+  const canvases = [];
+  const visibleSet = new Set();
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) visibleSet.add(e.target);
+        else visibleSet.delete(e.target);
+      }
+    },
+    { threshold: 0.08 }
+  );
+
+  WALL_DEMOS.forEach((demo) => {
+    const card = document.createElement('article');
+    card.className = 'wall-card glass-card';
+    card.dataset.worldIndex = String(demo.worldIndex);
+    card.innerHTML = `
+      <div class="wall-stage">
+        <canvas width="240" height="426" aria-label="${demo.title} 9:16 歌词视频预览"></canvas>
+        <span class="wall-pill">${demo.presetLabel}</span>
+        <span class="wall-live-tag">LIVE 9:16</span>
+      </div>
+      <div class="wall-meta">
+        <strong>${demo.title}</strong>
+        <span>${demo.artist}</span>
+        <button type="button" class="wall-try-btn">加载同款配色到主舞台 ↗</button>
+      </div>
+    `;
+    const canvas = card.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const pts = Array.from({ length: 76 }, (_, i) => ({
+      a: (i / 76) * Math.PI * 2,
+      r: 22 + (i % 13) * 7.5,
+      y: ((i * 37) % 426),
+      sp: 0.5 + (i % 5) * 0.25,
+      c: demo.colors[i % 3],
+    }));
+    canvases.push({ canvas, ctx, demo, pts });
+    io.observe(canvas);
+
+    card.addEventListener('click', () => {
+      onSelectWorld?.(demo.worldIndex, demo);
+    });
+    container.appendChild(card);
+  });
+
+  let t = 0;
+  return {
+    tick(dt, beat = 0) {
+      t += dt;
+      for (const item of canvases) {
+        if (!visibleSet.has(item.canvas)) continue;
+        const { ctx, demo, pts } = item;
+        const W = 240, H = 426;
+        // Obsidian gradient backdrop
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#070b1a');
+        bg.addColorStop(0.5, demo.colors[0] + '26');
+        bg.addColorStop(1, '#050814');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Animated particles by preset mode
+        for (const p of pts) {
+          let px, py;
+          if (demo.mode === 'helix') {
+            const ph = p.a + t * 1.4;
+            px = W / 2 + Math.sin(ph) * 68;
+            py = ((p.y + t * 44 * p.sp) % H);
+          } else if (demo.mode === 'petals') {
+            px = (W / 2 + Math.sin(t * 0.9 + p.a * 2) * 98 + W) % W;
+            py = ((p.y + t * 38 * p.sp) % H);
+          } else if (demo.mode === 'wave') {
+            const xNorm = p.a / (Math.PI * 2);
+            px = xNorm * W;
+            py = H * 0.38 + Math.sin(xNorm * 8 + t * 2.4 + p.sp) * (36 + beat * 18) + (p.r - 55);
+          } else {
+            const ang = p.a + t * 0.55 * (p.sp > 1 ? 1 : -1);
+            const rr = p.r * (1 + beat * 0.14);
+            px = W / 2 + Math.cos(ang) * rr;
+            py = H * 0.34 + Math.sin(ang) * rr * 0.72;
+          }
+          ctx.fillStyle = p.c;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.8 + beat * 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Recessed cover orb
+        const cx = W / 2, cy = 142;
+        const og = ctx.createRadialGradient(cx, cy, 4, cx, cy, 52);
+        og.addColorStop(0, '#ffffff');
+        og.addColorStop(0.35, demo.colors[0]);
+        og.addColorStop(0.8, demo.colors[1] + 'aa');
+        og.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 52 + beat * 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(cx - 56, cy - 56, 112, 112, 22);
+        ctx.stroke();
+
+        // Mini reactive EQ bars
+        for (let i = 0; i < 16; i++) {
+          const bh = 6 + Math.abs(Math.sin(t * 4.2 + i * 0.55)) * (22 + beat * 16);
+          ctx.fillStyle = i < 8 ? demo.colors[0] : demo.colors[2];
+          ctx.fillRect(42 + i * 10, 232 - bh / 2, 5, bh);
+        }
+
+        // Floating karaoke lyrics card
+        ctx.fillStyle = 'rgba(10, 16, 34, 0.56)';
+        ctx.beginPath();
+        ctx.roundRect(14, 272, W - 28, 108, 16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+        ctx.stroke();
+
+        const seg = (t * 0.35) % demo.lines.length;
+        const idx = Math.floor(seg);
+        const sweep = seg - idx;
+        ctx.textAlign = 'center';
+        ctx.font = '600 11px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillStyle = 'rgba(210,226,255,0.44)';
+        ctx.fillText(demo.lines[(idx + 2) % demo.lines.length], W / 2, 300);
+
+        ctx.font = '700 13px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(demo.lines[idx], W / 2, 328);
+
+        ctx.font = '600 11px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillStyle = 'rgba(210,226,255,0.42)';
+        ctx.fillText(demo.lines[(idx + 1) % demo.lines.length], W / 2, 354);
+
+        // Karaoke progress bar
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fillRect(36, 368, W - 72, 2.5);
+        ctx.fillStyle = demo.colors[0];
+        ctx.fillRect(36, 368, (W - 72) * sweep, 2.5);
+      }
+    },
+  };
+}
+
+// ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
+export const CHANGELOG_ENTRIES = [
+  {
+    version: 'v1.7.0',
+    date: '2026-12-26',
+    tag: '最新正式版',
+    title: '让好看被看见 · 9:16 歌词视频导出 + 壁纸模式 + 分享卡片 + 本地每日 FM',
+    highlights: [
+      '9:16 歌词短视频一键导出（720×1280 / 1080×1920，30fps，<50MB，实况音轨 + 逐字浮动歌词，开关水印）',
+      '一键全屏壁纸 / 屏保模式（快捷键 W / Esc，30/24fps 低功耗限频 + 锁屏休眠自动暂停恢复）',
+      '1080×1520 Apple 液态玻璃分享卡片 PNG（实时预览 / 保存 PNG / 一键复制剪贴板 + 官方扫码下载）',
+      '本地优先每日推荐 / 私人 FM（零账号设备端偏好计算）、标准 M3U/M3U8 & JSON 歌单互通、默认关闭脱敏崩溃诊断',
+      '自动化测试扩展至 38 项（13 大测试套件），官网同步升级为 89K+ 实时粒子免费试玩版',
+    ],
+  },
+  {
+    version: 'v1.6.0',
+    date: '2026-12-25',
+    tag: '安全加固版',
+    title: '发布安全加固 · 局域网同步四项防御 · 全端离线音频缓存',
+    highlights: [
+      'Android 签名密钥持久化与 CI 强校验（彻底移除硬编码兜底，后续版本固定密钥无损覆盖升级）',
+      '局域网同步四项安全加固：128 位随机令牌、去 CORS * 通配头、桌面端导入前确认弹窗、10 次 403 会话级封禁',
+      '全端离线音频缓存（桌面端 LRU 文件缓存 + 移动端 IndexedDB，断网依然优先播放）与本地标签解析 Fuzz 加固',
+    ],
+  },
+  {
+    version: 'v1.5.0',
+    date: '2026-12-24',
+    title: '桌面本地曲库扫描 · 局域网扫码双向同步 · Linux AppImage',
+    highlights: [
+      '纯 Node 零依赖扫描 MP3/FLAC/WAV/M4A/OGG 内嵌封面与同名 .lrc 歌词',
+      '同 Wi-Fi 5 分钟临时令牌扫码双向合并歌单、收藏与播放历史（绝不含凭据）',
+      '新增 Linux x86_64 AppImage 原生构建与系统密钥环凭据加密',
+    ],
+  },
+  {
+    version: 'v1.4.0',
+    date: '2026-12-23',
+    title: 'SHA-256 校验更新 · 系统级凭据加密 · 5 段 EQ 与原生前台保活',
+    highlights: [
+      '全平台软件内更新升级 SHA-256 完整性核验与 DPAPI / 钥匙串凭据加密',
+      '新增 5 段参数均衡器、倍速播放、切歌淡入淡出、跨音源响度均衡与睡眠定时',
+      'Android / 鸿蒙接入原生前台媒体服务与锁屏/蓝牙车机播控',
+    ],
+  },
+  {
+    version: 'v1.3.0 – v1.0.0',
+    date: '2026-12-14 ~ 12-18',
+    title: '从首个 89K+ 粒子舞台到全 6 端直连生态',
+    highlights: [
+      'Apple 液态玻璃材质、8 种 WebGL2 粒子宇宙、3D 逐字浮动词与桌面穿透悬浮词',
+      '手机端零网关直连引擎、横屏沉浸剧场与 Android/鸿蒙 4×2 桌面小组件',
+    ],
+  },
+];
+
+export const FAQ_ITEMS = [
+  {
+    q: 'Windows 提示 SmartScreen / macOS 提示“无法验证开发者”或“已损坏”怎么办？',
+    a: 'Aether Pulse 是个人维护的 MIT 免费开源软件，暂未购买昂贵的商业代码签名证书。所有安装包均由 GitHub Actions 从公开源码自动编译并附带 SHA256SUMS.txt 摘要。Windows 首次安装点「更多信息 → 仍要运行」即可；macOS 拖入应用程序后在终端执行一行 `xattr -cr "/Applications/Aether Pulse.app"` 即可正常打开。',
+  },
+  {
+    q: 'Android / 鸿蒙覆盖升级时提示“签名不一致”怎么处理？',
+    a: '从 v1.6.0 起我们已全面启用持久化固定签名密钥，后续 v1.7.0 及未来所有版本均可直接无损覆盖安装。仅当您是从 v1.5.0 及更早测试版升级时，请先在「我的 → 备份」导出 JSON 歌单，卸载旧版一次后安装新版即可永久告别签名冲突。',
+  },
+  {
+    q: '我的网易云 / QQ / 酷狗账号 Cookie 和歌单会上传到服务器吗？',
+    a: '绝不会。桌面版使用系统级硬件加密（Windows DPAPI / macOS 钥匙串 / Linux 密钥环）仅保存在您本机，手机直连版仅保存在您手机本地；局域网同步、JSON 备份与 M3U8 导出均严格剥离一切 Cookie 与 Token，且本软件默认关闭崩溃上报，零静默遥测。',
+  },
+  {
+    q: '局域网扫码同步安全吗？可以在咖啡馆公共 Wi-Fi 使用吗？',
+    a: '我们为局域网同步实施了四层加固：16 字节（128 位）随机令牌且 5 分钟自动销毁、关闭通配跨域头、同一 IP 连续 10 次错误自动封禁、以及手机推回桌面时强制弹窗核对来源 IP 与歌单数量。出于局域网明文传输安全规范，仍建议仅在家庭或可信私有 Wi-Fi 下使用。',
+  },
+  {
+    q: '离线音频缓存占多少空间？断网时怎么听？',
+    a: '开启后，完整听过的在线曲目会自动连同封面与歌词缓存在本机（桌面端落盘用户目录、移动端写入 IndexedDB），断网或开启飞行模式后点击即可离线秒播。您可以在「我的 → 离线缓存」自由调整 128 MB ~ 4 GB 容量上限（超出按 LRU 自动淘汰）或一键清空。',
+  },
+  {
+    q: '中国大陆下载慢或打不开 GitHub 怎么办？下载的文件如何验证真伪？',
+    a: '官网与客户端内置 5 条中国大陆公益加速节点（gh-proxy.org / EdgeOne / 香港节点等）并支持一键测速优选，无需代理即可满速直下。软件内更新与每个 Release 均附带官方 SHA256SUMS.txt，客户端下载完成后会自动比对 64 位 SHA-256 哈希，若镜像文件异常会自动拦截并切换下一节点。',
+  },
+];
