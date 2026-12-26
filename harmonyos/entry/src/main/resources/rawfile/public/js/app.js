@@ -46,6 +46,7 @@ import {
   FocusPomodoroTimer,
   playFocusCrystalChime,
 } from './focus-timer.js';
+import { StageSyncBridge } from './stage-sync-bridge.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -198,6 +199,25 @@ const abLoop = new ABLoopController();
 const lyricOffsets = new LyricOffsetManager();
 const focusTimer = new FocusPomodoroTimer();
 let focusTimerInterval = null;
+const IS_STAGE_ONLY_WINDOW = new URLSearchParams(window.location.search).get('stageOnly') === '1';
+let remoteStageMetrics = null;
+const stageSyncBridge = new StageSyncBridge({
+  role: IS_STAGE_ONLY_WINDOW ? 'stage' : 'host',
+  onPacket: (pkt) => {
+    if (!IS_STAGE_ONLY_WINDOW || !pkt) return;
+    if (pkt.presetId && PARTICLE_PRESETS[state.currentPresetIdx]?.id !== pkt.presetId) {
+      setPresetUI(pkt.presetId, true);
+    }
+    if (pkt.cameraMode && particles.cameraRig?.mode !== pkt.cameraMode) {
+      particles.setCameraMode(pkt.cameraMode);
+    }
+    if (pkt.palette) applyPalette(pkt.palette);
+    if (pkt.metrics) remoteStageMetrics = pkt.metrics;
+    if (pkt.lyricText && $('chkLyricSculpt')?.checked) {
+      particles.updateLyricSculpt(pkt.lyricText, pkt.lyricProgress ?? 0.5);
+    }
+  },
+});
 const CUSTOM_EQ_KEY = 'aether_custom_eq_profiles_v1';
 const LYRIC_OFFSET_KEY = 'aether_lyric_offsets_v1';
 try {
@@ -4530,6 +4550,16 @@ function bindEvents() {
   });
 
   // Wallpaper / Screensaver Mode & Lock-screen Clock + WebGL resilience
+  $('btnOpenStageWindow')?.addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('stageOnly', '1');
+    const popup = window.open(url.toString(), 'aether_pulse_stage_monitor', 'width=1280,height=720');
+    if (popup) {
+      showToast('已弹出双屏副舞台窗口！拖到第二块屏幕全屏即可 30Hz 实时同步粒子与歌词');
+    } else {
+      showToast('浏览器拦截了弹窗，请允许本页弹出副屏窗口');
+    }
+  });
   $('btnWallpaperMode')?.addEventListener('click', () => {
     setWallpaperMode(!state.wallpaperMode);
     updateWallpaperClockDisplay();
@@ -4660,7 +4690,7 @@ function frame(now) {
   lastTime = now;
 
   try {
-    const metrics = audio.getMetrics(dt);
+    const metrics = IS_STAGE_ONLY_WINDOW && remoteStageMetrics ? remoteStageMetrics : audio.getMetrics(dt);
 
     // v1.7.6 Real-time BPM & Spectral Tonal Mood Emotion Palette Tracking
     const moodSnap = moodTracker.update(now, {
@@ -4793,6 +4823,22 @@ function frame(now) {
     $('progressThumb').style.left = `${pct.toFixed(2)}%`;
 
     if (audio.isPlaying()) pushWallpaperNowPlaying(false);
+    if (!IS_STAGE_ONLY_WINDOW && stageSyncBridge.connected) {
+      const snap = lyrics.getActiveSnapshot(lyricTime);
+      stageSyncBridge.broadcast(
+        {
+          presetId: PARTICLE_PRESETS[state.currentPresetIdx]?.id || 'supernova',
+          cameraMode: particles.cameraRig?.mode || 'drift',
+          palette: state.coverPalette,
+          track,
+          lyricText: state.customSculptText || snap?.activeLine?.text || track?.title || '',
+          lyricSub: snap?.activeLine?.trans || '',
+          lyricProgress: state.customSculptText ? 0.5 : (snap?.progress ?? 0.5),
+          metrics,
+        },
+        now
+      );
+    }
   } catch (err) {
     console.warn('[Aether Pulse] frame guard caught error:', err?.message || err);
   }
@@ -4820,6 +4866,10 @@ async function boot() {
   state.currentLyricPayload = first.lyric || null;
   updateNowPlayingUI(first, '无损原声');
   lyrics.setLyrics(first.lyric);
+  if (IS_STAGE_ONLY_WINDOW) {
+    setWallpaperMode(true);
+    showToast('已连接主控窗口 · 双屏纯净粒子舞台就绪');
+  }
   startWallpaperCommandSync();
 
   // Handle pop-out launches from Wallpaper Engine (?from=wallpaper&tab=search|albums|playlists|custom|charts|queue|accounts|orbit)

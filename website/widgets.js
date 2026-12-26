@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.0.0',
+    date: '2026-12-27',
+    tag: '2.0 重大里程碑',
+    title: 'Aether Pulse 2.0：12 大星云宇宙 + 双屏副舞台实时同步 + 100 项测试全绿',
+    highlights: [
+      '新增「副屏舞台」多屏协同模式（BroadcastChannel 30Hz 零重复出声同步），支持将纯净 89K+ 粒子与 3D 歌词舞台弹出至第二块屏幕全屏展示',
+      '集齐 12 大 GPU 粒子宇宙（含 4D 量子魔方 / 深海星母 / 封面点阵 / 声波地形）、3D/8D 空间音频、四通道白噪音叠音、番茄专注、双屏舞台与官网离线 PWA，自动化测试正式突破 100 项（37 大套件全绿）',
+    ],
+  },
+  {
     version: 'v1.9.8',
     date: '2026-12-27',
-    tag: '最新正式版',
     title: '第 12 种星云形态「深海星母」：底鼓脉动伞盖 + 16 条流光触须与浮游星火',
     highlights: [
       '89,000+ GPU 粒子化作深空发光水母：12 棱肋脉动伞盖随底鼓收缩推进，16 条波浪流光触须随频谱舒展摇曳（播放器快捷键 J / 官网巡游条「深海星母」）',

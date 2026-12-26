@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.0.0] - 2026-12-27
+### Major Milestone Release: Dual-Monitor Companion Stage, 12 GPU Particle Universes & 100 Automated Tests
+- **Dual-Monitor Companion Stage Window (`public/js/stage-sync-bridge.js`, `#btnOpenStageWindow`)**: Pop out a frameless secondary-screen 89K+ WebGL2 particle & floating lyric stage (`?stageOnly=1`) synced at 30Hz over `BroadcastChannel` (`aether_pulse_stage_v2`) with zero duplicate audio output.
+- **12 GPU Particle Universes & Full Audio/Visual Studio**: Unifies Particle Lyric Chinese Contour Sculpting, 3D RGB Album Cover Point-Cloud (`9`), 64×32 Rolling 3D Acoustic Terrain (`0`), 4D Hypercube Tesseract (`Q`), Bioluminescent Space Jellyfish (`J`), Gravity-Well Breathing + GPU FBO Fluid Trails + Chromatic Prism Bloom, Interactive Pointer Gravity Singularity & 8-Point Starbursts, Real-Time BPM Mood Palette + Musical Section Auto-Choreographer, 4-Mode 3D Camera Rig, Spring 3D Lyrics, 5-Mode Algorithmic 3D/8D Spatial Audio, 4-Channel Zero-Asset Ambient Soundscapes, Pomodoro Focus Timer, Live Mic Visualizer, Smart Queue Ops, A-B Loop & `±0.25s` Lyric Calibrator, and Website 2.0 Local MP3/FLAC/LRC Drop + Offline PWA!
+- **100 Automated Tests Milestone (`tests/stage-sync-bridge.test.mjs` + `tests/v2-ecosystem-e2e.test.mjs`)**: Reached **100 passing `node:test` tests across 37 suites**, enforcing full HarmonyOS NEXT parity, UI wiring, manifest alignment, compliance, and SHA-256 verification. Refreshed `website/assets/og-card.png` (`V2.0`) and `README.md`.
+
 ## [1.9.8] - 2026-12-27
 ### 12th GPU Particle Universe: Bioluminescent Space Jellyfish (深海星母)
 - **Space Jellyfish Vertex Shader & Parametric Math (`public/js/jellyfish-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added the 12th WebGL2 GPU particle universe (`深海星母`, Hotkey `J` in Player & Formation `#8` in Website 2.0): ribbed translucent bell canopy with bass-driven systolic propulsion, 16 swaying bioluminescent tentacles with traveling sine waves, and drifting cosmic firefly plankton.
