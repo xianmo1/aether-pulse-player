@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.2.4',
+    date: '2026-12-27',
+    tag: '150 测试里程碑',
+    title: '哈曼目标耳机/扬声器「设备声学补偿 AutoEQ」+ 150 项自动化测试（60 大套件全绿）',
+    highlights: [
+      'EQ 面板新增 5 套热门设备声学补偿曲线（AirPods Pro 2 / Sony XM4-5 祛闷 / 开放式大耳补潜 / 轻薄本外放 / 车载抗路噪），一键贴合哈曼曲线自然听感',
+      '新增 headphone-autoeq.test.mjs 补偿限幅与混合单元测试，全项目正式突破 150 项自动化测试（60 大套件 100% 全绿）',
+    ],
+  },
+  {
     version: 'v2.2.3',
     date: '2026-12-27',
-    tag: '最新正式版',
     title: '实时乐理调性识别与 Camelot 和声混音轮（Krumhansl-Schmuckler 12 半音色度分析）',
     highlights: [
       '实时将 Web Audio FFT 频谱映射为 12 半音色度向量并执行 Krumhansl-Schmuckler 大小调相关性识别，在遥测 HUD（快捷键 I）实时显示当前曲目调式与 DJ Camelot 编码（如 KEY Am (8A) / KEY C (8B)）',

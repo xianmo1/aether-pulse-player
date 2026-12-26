@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.2.4] - 2026-12-27
+### Harman-Target Headphone & Speaker AutoEQ Compensation Profiles (150 Tests / 60 Suites Milestone)
+- **Headphone AutoEQ Engine (`public/js/headphone-autoeq.js` + `app.js`, `#autoEqSelect`)**: Added 5 acoustic hardware compensation profiles tailored to common listener gear (`AirPods Pro 2 空间通透` / `Sony XM4/5 祛闷提亮` / `开放式大耳补潜低频` / `轻薄本外放增强` / `车载抗路噪补偿`) with bounded `[-12, +12] dB` blending onto the 5-band parametric EQ.
+- **150 Automated Tests / 60 Suites Milestone**: Added `tests/headphone-autoeq.test.mjs` verifying profile bounds, Sony XM5 mid-bass de-muddying signature, clamped EQ blending, and unknown-profile safety (**150 passing `node:test` tests across 60 suites**).
+
 ## [2.2.3] - 2026-12-27
 ### Real-Time Musical Key Signature & Camelot DJ Wheel Estimator (Krumhansl-Schmuckler MIR)
 - **Live Musical Key & Camelot Estimator (`public/js/key-estimator.js` + `app.js`)**: Projects live Web Audio FFT spectrum bins into a 12-semitone chromagram and runs Krumhansl-Schmuckler Major/Minor pitch-class profile correlation to display live musical key signatures and Camelot harmonic mixing codes (e.g. `KEY Am (8A)` / `KEY C (8B)`) directly in the Telemetry HUD (`I`).

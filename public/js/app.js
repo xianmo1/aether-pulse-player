@@ -56,6 +56,7 @@ import { AudioTelemetryMeter } from './audio-meter.js';
 import { computeSmartCrossfadePlan } from './dj-transition.js';
 import { findChorusAnchor } from './lyric-search.js';
 import { spectrumBinsToChroma12, estimateMusicalKey } from './key-estimator.js';
+import { resolveAutoEqProfile, blendAutoEqWithUserEq } from './headphone-autoeq.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4230,6 +4231,16 @@ function bindEvents() {
     });
     savePreferencesPatch({ crossfeedMode: p.id });
     showToast(p.id === 'off' ? '已关闭耳机自然串音' : `耳机 BS2B 串音：${p.desc}`);
+  });
+
+  $('autoEqSelect')?.addEventListener('change', (e) => {
+    const id = e.target.value || 'off';
+    const prof = resolveAutoEqProfile(id);
+    const gains = blendAutoEqWithUserEq([0, 0, 0, 0, 0], prof.id, 1.0);
+    audio.setEqGains(gains, prof.id === 'off' ? 'flat' : 'custom');
+    syncEqSliders(gains);
+    savePreferencesPatch({ autoEqProfile: prof.id, eqGains: gains });
+    showToast(prof.id === 'off' ? '已恢复原声平直曲线' : `已应用 ${prof.label}：${prof.desc}`);
   });
 
   const breathingCoach = new BreathingCoachController();
