@@ -1,4 +1,20 @@
-// Aether Pulse — Spatial 3D Floating Lyrics Engine (LRC / YRC / QRC + Bilingual + Document PiP)
+// Aether Pulse — Spatial 3D Floating Lyrics Engine (LRC / YRC / QRC + Bilingual + Spring Physics + Document PiP)
+
+export function stepLyricSpring(current, velocity, target, dt, { stiffness = 135, damping = 18.5 } = {}) {
+  const safeDt = Math.min(0.05, Math.max(0.001, Number(dt) || 0.016));
+  const dist = target - current;
+  // Snap cleanly when jumping large seek distances (> 4 lines)
+  if (Math.abs(dist) > 4.2) {
+    return { value: target, velocity: 0 };
+  }
+  const acc = dist * stiffness - velocity * damping;
+  const nextVel = velocity + acc * safeDt;
+  const nextVal = current + nextVel * safeDt;
+  if (Math.abs(target - nextVal) < 0.0015 && Math.abs(nextVel) < 0.005) {
+    return { value: target, velocity: 0 };
+  }
+  return { value: nextVal, velocity: nextVel };
+}
 
 function parseTimestamp(min, sec, frac = '0') {
   const m = Number(min);
@@ -169,6 +185,8 @@ export class FloatingLyricsEngine {
     this.lines = [];
     this.nodes = [];
     this.activeIndex = -1;
+    this.springActiveIndex = 0;
+    this.springVel = 0;
     this.mode = 'spatial'; // 'spatial' | 'orbit' | 'floatbox'
     this.showTranslation = true;
     this.parallax = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -261,7 +279,7 @@ export class FloatingLyricsEngine {
       empty.className = 'lyric-empty-floating';
       empty.innerHTML = `
         <div class="lyric-empty-title">纯音乐 / 暂无同步歌词</div>
-        <div class="lyric-empty-sub">沉浸于 72,000+ 实时声场粒子之中 · 可拖入 .lrc 文件加载歌词</div>
+        <div class="lyric-empty-sub">沉浸于 89,000+ 实时声场粒子之中 · 可拖入 .lrc 文件加载歌词</div>
       `;
       this.stageEl.appendChild(empty);
       return;
@@ -359,17 +377,21 @@ export class FloatingLyricsEngine {
     }
 
     const activeIdx = Math.max(0, this.activeIndex);
+    const sp = stepLyricSpring(this.springActiveIndex, this.springVel, activeIdx, safeDt);
+    this.springActiveIndex = sp.value;
+    this.springVel = sp.velocity;
     const isOrbit = this.mode === 'orbit';
     const isFloatBox = this.mode === 'floatbox';
 
     for (let i = 0; i < this.nodes.length; i++) {
       const el = this.nodes[i];
       const line = this.lines[i];
-      const offset = i - activeIdx;
+      const intOffset = i - activeIdx;
+      const offset = i - this.springActiveIndex;
       const absOff = Math.abs(offset);
 
       const maxVisible = isFloatBox ? 1 : isOrbit ? 2 : 4;
-      if (absOff > maxVisible) {
+      if (Math.abs(intOffset) > maxVisible && absOff > maxVisible + 0.5) {
         el.style.opacity = '0';
         el.style.pointerEvents = 'none';
         el.style.visibility = 'hidden';
@@ -378,9 +400,9 @@ export class FloatingLyricsEngine {
 
       el.style.visibility = 'visible';
       el.style.pointerEvents = 'auto';
-      const isActive = offset === 0;
+      const isActive = intOffset === 0;
       el.classList.toggle('is-active', isActive);
-      el.classList.toggle('is-past', offset < 0);
+      el.classList.toggle('is-past', intOffset < 0);
 
       const seed = Number(el.dataset.seed || 0);
       // Organic zero-gravity floating drift
@@ -390,8 +412,8 @@ export class FloatingLyricsEngine {
 
       let tx = floatX;
       let ty = offset * 100 + floatY;
-      let tz = isActive ? 46 : -absOff * 78;
-      let scale = isActive ? 1.0 + beat * 0.042 + mid * 0.025 : Math.max(0.68, 1.0 - absOff * 0.13);
+      let tz = isActive ? 46 + beat * 22 : -absOff * 78;
+      let scale = isActive ? 1.0 + beat * 0.046 + mid * 0.025 : Math.max(0.68, 1.0 - absOff * 0.13);
       let blur = isActive ? 0 : Math.min(5.5, absOff * 1.45);
       let opacity = isActive ? 1.0 : Math.max(0.14, 0.76 - absOff * 0.21);
       let rotX = -offset * 5.5 + this.parallax.y * -4.5;
@@ -401,7 +423,7 @@ export class FloatingLyricsEngine {
         // Curved cinematic orbital arc layout
         tx = offset * 120 + floatX * 1.4;
         ty = offset * 116 + floatY;
-        tz = isActive ? 65 : -absOff * 130;
+        tz = isActive ? 65 + beat * 26 : -absOff * 130;
         rotY = offset * -14 + this.parallax.x * 8;
         scale = isActive ? 1.12 + beat * 0.05 : Math.max(0.62, 0.82 - absOff * 0.14);
         opacity = isActive ? 1.0 : Math.max(0.12, 0.52 - absOff * 0.2);
@@ -409,10 +431,10 @@ export class FloatingLyricsEngine {
         // Minimal floating focus (only current + next gentle preview)
         tx = floatX * 0.5;
         ty = offset * 56 + floatY * 0.5;
-        tz = isActive ? 20 : -30;
+        tz = isActive ? 20 + beat * 14 : -30;
         blur = isActive ? 0 : 1.5;
         scale = isActive ? 1.04 + beat * 0.03 : 0.78;
-        opacity = isActive ? 1.0 : offset === 1 ? 0.45 : 0.0;
+        opacity = isActive ? 1.0 : intOffset === 1 ? 0.45 : 0.0;
       }
 
       el.style.opacity = opacity.toFixed(3);

@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.8.5',
+    version: 'v1.8.6',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '弹簧阻尼 3D 动力学歌词 + 一键全氛围场景预设与可分享场景码',
+    highlights: [
+      '升级 FloatingLyricsEngine 为欠阻尼弹簧物理滚动（stepLyricSpring）+ 底鼓 Z 轴纵深微推，换句如 Apple Music 般丝滑回弹，大跨度拖拽进度条即时定格',
+      '新增 5 套全氛围一键场景预设（深空影院 / 赛博山脉 / 封面画廊 / 琉璃花禅 / 极简省电）与可复制分享的 AETHER1: 场景配置码（69 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.8.5',
+    date: '2026-12-27',
     title: '官网支持拖入本地歌曲（MP3/FLAC/WAV + .lrc）零上传直驱 89K+ 粒子舞台',
     highlights: [
       '访客可直接将电脑/手机里的任意本地歌曲（可同时附带 .lrc 歌词与专辑图片）拖入官网，零上传纯浏览器 WebAudio FFT 驱动 89K+ 粒子、3D 声波地形、星云大厅混响与 9:16 实况短视频录制',

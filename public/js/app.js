@@ -26,6 +26,7 @@ import {
 import { createCrashDiagnostics } from './crash-diagnostics.js';
 import { MoodPaletteTracker } from './mood-palette.js';
 import { formatTelemetryHud } from './prism-postfx.js';
+import { SCENE_PRESETS, encodeSceneCode, decodeSceneCode } from './scene-presets.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -3235,6 +3236,89 @@ function bindEvents() {
       $('pickerNewNameInput').value = '';
       closePlaylistPicker();
     }
+  });
+
+  // Studio 1-Click Scene Presets & Shareable AETHER1 Scene Codes (v1.8.6)
+  const applySceneConfig = (cfg, label = '自定义场景') => {
+    if (!cfg) return;
+    if (cfg.preset) setPresetUI(cfg.preset, true);
+    if (cfg.theme) applyColorTheme(cfg.theme);
+    if (cfg.cameraMode) {
+      particles.setCameraMode(cfg.cameraMode);
+      document.querySelectorAll('#cameraModePills [data-cam-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.camMode === cfg.cameraMode);
+      });
+    }
+    if (cfg.spatialMode) {
+      const sp = audio.setSpatialMode(cfg.spatialMode);
+      document.querySelectorAll('#spatialModePills [data-spatial]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.spatial === sp.mode);
+      });
+    }
+    if (cfg.glassMode) {
+      document.querySelector(`#glassModePills [data-glass-mode="${cfg.glassMode}"]`)?.click();
+    }
+    if (typeof cfg.lyricSculpt === 'boolean') {
+      particles.setLyricSculptEnabled(cfg.lyricSculpt);
+      if ($('chkLyricSculpt')) $('chkLyricSculpt').checked = cfg.lyricSculpt;
+    }
+    if (typeof cfg.fluidTrails === 'boolean') {
+      particles.setFluidTrailsEnabled(cfg.fluidTrails);
+      if ($('chkFluidTrails')) $('chkFluidTrails').checked = cfg.fluidTrails;
+    }
+    if (typeof cfg.prismBloom === 'boolean') {
+      particles.setPrismBloomEnabled(cfg.prismBloom);
+      if ($('chkPrismBloom')) $('chkPrismBloom').checked = cfg.prismBloom;
+    }
+    if (Number.isFinite(cfg.density)) {
+      particles.setDensity(cfg.density);
+      const pct = Math.round(cfg.density * 100);
+      if ($('densitySlider')) $('densitySlider').value = String(pct);
+      if ($('densityVal')) $('densityVal').textContent = `${pct}%`;
+    }
+    showToast(`已切换全氛围场景：${label}`);
+  };
+
+  $('scenePresetPills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-scene]');
+    if (!btn) return;
+    const preset = SCENE_PRESETS[btn.dataset.scene];
+    if (!preset) return;
+    document.querySelectorAll('#scenePresetPills [data-scene]').forEach((b) => b.classList.toggle('active', b === btn));
+    applySceneConfig(preset, preset.label);
+  });
+
+  $('btnCopySceneCode')?.addEventListener('click', async () => {
+    const activeGlass = document.querySelector('#glassModePills .fx-pill.active')?.dataset?.glassMode || 'balanced';
+    const code = encodeSceneCode({
+      preset: PARTICLE_PRESETS[state.currentPresetIdx]?.id || 'supernova',
+      theme: state.colorTheme || 'auto',
+      cameraMode: particles.cameraRig?.mode || 'drift',
+      spatialMode: audio.spatialMode || 'off',
+      glassMode: activeGlass,
+      lyricSculpt: Boolean(particles.lyricSculptEnabled),
+      fluidTrails: Boolean(particles.fluidTrailsEnabled),
+      prismBloom: Boolean(particles.prismBloomEnabled),
+      density: particles.density,
+    });
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast('已复制 AETHER1 场景分享码到剪贴板！');
+    } catch {
+      window.prompt('复制下方 AETHER1 场景分享码：', code);
+    }
+  });
+
+  $('btnImportSceneCode')?.addEventListener('click', () => {
+    const raw = window.prompt('粘贴好友分享的 AETHER1: 场景码：', '');
+    if (!raw) return;
+    const decoded = decodeSceneCode(raw);
+    if (!decoded) {
+      showToast('场景码格式无效（需以 AETHER1: 开头）');
+      return;
+    }
+    document.querySelectorAll('#scenePresetPills [data-scene]').forEach((b) => b.classList.remove('active'));
+    applySceneConfig(decoded, '已导入场景码');
   });
 
   // Particle presets (1-8) & Auto-Cruise

@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.8.6] - 2026-12-27
+### Spring-Damped Kinetic 3D Lyric Physics & Shareable Visual/Audio Scene Presets
+- **Spring-Damped 3D Lyric Scrolling (`public/js/lyrics-engine.js` `stepLyricSpring`)**: Replaced abrupt per-line vertical jumps with an underdamped spring integrator + beat-reactive Z-depth push so active 3D lyrics glide organically like Apple Music iOS 26 while snapping cleanly on large seek jumps.
+- **One-Click Studio Scene Presets & Shareable `AETHER1:` Scene Codes (`public/js/scene-presets.js`)**: Added 5 curated full-atmosphere presets (`深空影院 / 赛博山脉 / 封面画廊 / 琉璃花禅 / 极简省电`) configuring particle formation, color theme, 3D camera rig, 3D spatial reverb, liquid glass material, trails, and prism bloom in one click, plus `复制码 / 导入` shareable `AETHER1:` Base64URL scene codes.
+- **Unit Tests**: Added `tests/scene-presets.test.mjs` testing spring convergence, seek-jump snap, preset sanitization, and `AETHER1:` code round-trip validation (69 passing `node:test` tests across 25 suites).
+
 ## [1.8.5] - 2026-12-27
 ### Website 2.0 Drop-Your-Own-Song Local Audio Visualizer & Verified Live SHA-256 Sync
 - **Zero-Upload Local Audio + LRC + Cover Drop Hub (`website/local-audio-helper.js` + `website/audio-synth.js`)**: Visitors can now click `导入本地歌曲试玩` or drag-and-drop any local `.mp3 / .flac / .wav / .ogg / .m4a` (optionally paired with `.lrc` lyrics and cover artwork!) directly onto Website 2.0 to drive all 89,000+ GPU particles, spectral-flux kick bursts, 3D Acoustic Wave Terrain, 3D Nebula Hall Spatial Reverb, Particle Lyric Contour Sculpting, and 10s 9:16 Live Video Recording completely locally with zero server upload.

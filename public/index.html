@@ -114,7 +114,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v1.8.5</span>
+        <span id="updateBtnLabel">v1.8.6</span>
       </button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
       <div class="win-controls" id="winControls">
@@ -134,6 +134,25 @@
         <button class="close-btn" id="btnCloseFxSheet" title="关闭">✕</button>
       </div>
     </div>
+    <div class="rail-section">
+      <div class="rail-label">
+        <span>一键场景预设</span>
+        <span style="display:flex;gap:4px;">
+          <button type="button" class="mini-btn" id="btnCopySceneCode" title="复制当前视觉+音频组合码分享给好友">复制码</button>
+          <button type="button" class="mini-btn" id="btnImportSceneCode" title="粘贴 AETHER1: 场景码一键还原组合">导入</button>
+        </span>
+      </div>
+      <div class="preset-grid" id="scenePresetPills">
+        <button type="button" class="fx-pill" data-scene="nebula_cinema">深空影院</button>
+        <button type="button" class="fx-pill" data-scene="cyber_terrain">赛博山脉</button>
+        <button type="button" class="fx-pill" data-scene="cover_gallery">封面画廊</button>
+        <button type="button" class="fx-pill" data-scene="zen_sakura">琉璃花禅</button>
+        <button type="button" class="fx-pill" data-scene="eco_focus">极简省电</button>
+      </div>
+    </div>
+
+    <div class="rail-divider"></div>
+
     <div class="rail-section">
       <div class="rail-label">
         <span>星云形态</span>
@@ -985,7 +1004,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v1.8.5</strong>
+          <strong id="updCurrentVer">v1.8.6</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1031,7 +1050,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.8.5) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v1.8.6) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>
