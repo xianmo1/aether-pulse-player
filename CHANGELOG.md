@@ -2,6 +2,13 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [1.7.4] - 2026-12-27
+### Gravity-Well Beat Breathing, GPU Fluid Motion Trails & 3-Tier Depth Layering
+- **Gravity-Well Beat Breather (`public/js/gravity-well.js`)**: Added second-order damped harmonic oscillator physics driving smooth sub-bass gravitational inhale pull, elastic kick-drum recoil, and angular momentum swirl with zero harsh strobe.
+- **WebGL2 Ping-Pong FBO Fluid Trails**: Implemented screen-matched dual `RGBA8` framebuffer trail persistence passes (`TRAIL_DECAY_FRAG` with automatic fallback on low-GPU/mobile modes) in both Player (`#chkFluidTrails`) and Website 2.0 so swirling particles paint velvety silk trails over the cosmic nebula.
+- **3-Tier Volumetric Depth Layering**: Added distance-stratified foreground soft-aperture bokeh lens discs with amplified parallax, crisp mid-ground starlight cores, and distant parallax cosmic dust.
+- **Unit Tests**: Added `tests/gravity-well.test.mjs` (47 passing `node:test` tests).
+
 ## [1.7.3] - 2026-12-27
 ### 3D Acoustic Wave Terrain Formation (声波地形形态)
 - **Rolling Spectrogram Topography (`public/js/terrain-history.js` + WebGL2 `R8` Texture)**: Added `AcousticTerrainHistory` maintaining a `64×32` symmetric spectrogram elevation ring buffer uploaded at ~28Hz to WebGL2 `uTerrainTex` (`gl.R8`), sculpting a perspective 3D synthwave mountain range with glowing elevation contour lines driven directly by live bass, vocals, and treble.

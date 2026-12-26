@@ -6,6 +6,7 @@ import {
   sampleImageElementToPointCloud,
 } from './particle-morph-sampler.js';
 import { AcousticTerrainHistory } from './terrain-history.js';
+import { GravityWellBreather } from './gravity-well.js';
 
 export const PARTICLE_PRESETS = [
   { id: 'supernova', index: 0, name: '液态星环', en: 'LIQUID HALO' },
@@ -155,6 +156,9 @@ uniform float uMouseActive;
 uniform float uDensityScale;
 uniform float uSculptStrength;
 uniform float uSculptDisperse;
+uniform float uGravityPull;
+uniform float uGravityRecoil;
+uniform float uGravitySwirl;
 uniform sampler2D uTerrainTex;
 uniform float uSpectrum[64];
 uniform vec4 uBursts[6];
@@ -164,6 +168,7 @@ out float vAlpha;
 out float vGlassSheen;
 out float vDepth;
 out float vPetal;
+out float vBokeh;
 out vec3 vCloudColor;
 out float vCloudMix;
 
@@ -400,9 +405,15 @@ void main() {
   float terrainElev = mix(terrElevA, terrElevB, m);
   float contourLine = smoothstep(0.84, 0.98, abs(sin(terrainElev * 18.0))) * terrainBlend;
 
-  // Smooth hydrodynamic drum-beat swell (strong tactile feel, zero harsh strobe!)
+  // v1.7.4 Gravitational-Well Damped-Spring Beat Breathing (Inhale Pull + Elastic Swirl Recoil)
   float smoothKick = smoothstep(0.0, 1.4, uBeat) * 1.0;
-  float radialSwell = 1.0 + smoothKick * (0.18 + 0.14 * aSeed.w) + specVal * smoothKick * 0.12;
+  float rDist = length(pos) + 0.001;
+  vec3 rDir = pos / rDist;
+  float wellFactor = 1.0 / (0.65 + rDist * rDist * 0.45);
+  pos -= rDir * (uGravityPull * 0.28 * wellFactor);
+  pos += rDir * (uGravityRecoil * (0.26 + 0.18 * aSeed.w));
+  pos.xz = rot2(uGravitySwirl * 0.14 * wellFactor) * pos.xz;
+  float radialSwell = 1.0 + smoothKick * (0.14 + 0.12 * aSeed.w) + specVal * smoothKick * 0.10;
   pos *= radialSwell;
   pos += fluidCurl(pos * 1.3, uTime * 1.0) * (uSnare * 0.08 + smoothKick * 0.06);
 
@@ -451,32 +462,37 @@ void main() {
     }
   }
 
-  // Portrait-aware perspective framing so narrow phone screens display the full 3D nebula!
+  // Portrait-aware perspective framing + 3-Tier Volumetric Depth Layering (Foreground Bokeh / Mid Starlight / Far Dust)
   float aspect = uResolution.x / max(uResolution.y, 1.0);
   float portrait = clamp((1.0 - aspect) / 0.56, 0.0, 1.0);
-  float camZ = (4.32 + portrait * 1.25) - uBass * 0.28 - smoothKick * 0.34;
+  float camZ = (4.32 + portrait * 1.25) - uBass * 0.24 - uGravityRecoil * 0.28;
   float zDist = max(0.35, camZ - pos.z);
+  float bokehFactor = smoothstep(2.45, 1.45, zDist) * (1.0 - isSculpted) * (1.0 - cloudBlend);
+  float farDust = smoothstep(4.8, 6.6, zDist);
+  float parallaxShift = (bokehFactor * 0.16 - farDust * 0.06) * uMouseActive;
   float fov = 1.66;
-  vec2 projected = vec2(pos.x / max(aspect, 0.68), pos.y * (1.0 + portrait * 0.24)) * (fov / zDist);
+  vec2 projected = vec2(pos.x / max(aspect, 0.68), pos.y * (1.0 + portrait * 0.24)) * (fov / zDist)
+    + (uMouse - 0.5) * parallaxShift;
 
   gl_Position = vec4(projected, clamp(pos.z * 0.1, -0.99, 0.99), 1.0);
 
-  // Crisp starlight pinpoint sizing scaled properly for both desktop & high-DPI mobile screens
+  // Crisp starlight pinpoint sizing + soft foreground bokeh aperture discs
   float hero = step(0.968, aSeed.w);
   float sakuraBlend = mix(float(pFrom == 7), float(pTo == 7), m);
-  float baseSize = mix(1.2, 4.0, pow(aSeed.w, 2.5)) + hero * 5.6 + sakuraBlend * 1.1;
-  float audioBoost = 1.0 + specVal * 1.18 + smoothKick * 0.58 + rippleGlow * 0.88;
+  float baseSize = mix(1.2, 4.0, pow(aSeed.w, 2.5)) + hero * 5.6 + sakuraBlend * 1.1 + bokehFactor * 7.5;
+  float audioBoost = 1.0 + specVal * 1.18 + smoothKick * 0.54 + rippleGlow * 0.88;
   float resScale = clamp(max(uResolution.x, uResolution.y) / 1360.0, 0.96, 2.15) * (1.0 + portrait * 0.28);
-  gl_PointSize = clamp((baseSize * audioBoost * resScale * uDensityScale) / (zDist * 0.45), 1.35, 24.0);
+  gl_PointSize = clamp((baseSize * audioBoost * resScale * uDensityScale) / (zDist * 0.45), 1.35, 28.0);
 
   vColorMix = mix(fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25), clamp(terrainElev * 1.22, 0.0, 1.0), terrainBlend);
   // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
   vGlassSheen = hero * 1.12 + rippleGlow * 0.58 + smoothKick * 0.30 + isSculpted * 0.42 + contourLine * 0.55;
   vDepth = clamp(1.0 - (zDist - 1.2) / 6.2, 0.20, 1.0);
   vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted) * (1.0 - cloudBlend) * (1.0 - terrainBlend);
+  vBokeh = bokehFactor;
   vCloudColor = aCloudColor.rgb;
   vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
-  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46 + cloudBlend * (0.28 + aCloudColor.a * 0.38) + contourLine * 0.35) * vDepth, 0.06, 0.98);
+  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46 + cloudBlend * (0.28 + aCloudColor.a * 0.38) + contourLine * 0.35) * vDepth * (1.0 - bokehFactor * 0.45) * (1.0 - farDust * 0.35), 0.05, 0.98);
 }
 `;
 
@@ -488,6 +504,7 @@ in float vAlpha;
 in float vGlassSheen;
 in float vDepth;
 in float vPetal;
+in float vBokeh;
 in vec3 vCloudColor;
 in float vCloudMix;
 
@@ -514,12 +531,13 @@ void main() {
   float r2 = dot(p, p);
   if (r2 > 1.0) discard;
 
-  // Version 1 signature crisp plasma orb + hot pinpoint core + delicate 4-point hero star flare!
-  float halo = exp(-r2 * 5.8);
-  float core = exp(-r2 * 22.0);
+  // Version 1 signature crisp plasma orb + hot pinpoint core + delicate 4-point hero star flare + foreground bokeh disc!
+  float halo = exp(-r2 * mix(5.8, 1.8, vBokeh));
+  float core = exp(-r2 * mix(22.0, 4.5, vBokeh));
+  float bokehRim = smoothstep(0.45, 0.82, r2) * smoothstep(1.0, 0.80, r2) * vBokeh * 0.65;
 
   float flare = 0.0;
-  if (vGlassSheen > 0.88) {
+  if (vGlassSheen > 0.88 && vBokeh < 0.4) {
     float crossX = exp(-abs(p.y) * 15.0) * exp(-abs(p.x) * 2.8);
     float crossY = exp(-abs(p.x) * 15.0) * exp(-abs(p.y) * 2.8);
     flare = (crossX + crossY) * 0.56 * min(vGlassSheen, 1.6);
@@ -528,10 +546,23 @@ void main() {
   vec3 col = mix(uColorA, uColorB, smoothstep(0.0, 0.62, vColorMix));
   col = mix(col, uColorC, smoothstep(0.55, 1.0, vColorMix));
   col = mix(col, vCloudColor, clamp(vCloudMix * 0.94, 0.0, 1.0));
-  col = mix(col, vec3(1.0, 0.99, 1.0), core * (0.82 - vCloudMix * 0.48) + flare * 0.55);
+  col = mix(col, vec3(1.0, 0.99, 1.0), core * (0.82 - vCloudMix * 0.48 - vBokeh * 0.35) + flare * 0.55 + bokehRim * 0.4);
 
-  float intensity = (halo * 0.46 + core * 0.90 + flare) * vAlpha;
+  float intensity = (halo * 0.46 + core * (0.90 - vBokeh * 0.42) + flare + bokehRim) * vAlpha;
   fragColor = vec4(col * intensity, intensity);
+}
+`;
+
+const TRAIL_DECAY_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform float uDecay;
+out vec4 fragColor;
+void main() {
+  vec4 c = texture(uTex, vUv) * uDecay;
+  c.rgb = max(c.rgb - vec3(0.002), vec3(0.0));
+  fragColor = c;
 }
 `;
 
@@ -614,6 +645,16 @@ export class WebGLParticleEngine {
     // v1.7.3 Rolling 3D Acoustic Wave Terrain History (64x32 R8 spectrogram texture)
     this.terrainHistory = new AcousticTerrainHistory({ cols: 64, rows: 32 });
     this.terrainPushAccum = 0;
+    // v1.7.4 Gravitational-Well Beat Breather & Ping-Pong GPU Fluid Motion Trails
+    this.gravityWell = new GravityWellBreather();
+    this.fluidTrailsEnabled = !mobileFastNebula;
+    this.trailDecay = 0.78;
+    this.trailIdx = 0;
+    this.trailReady = false;
+    this.trailFbos = [null, null];
+    this.trailTexs = [null, null];
+    this.trailWidth = 0;
+    this.trailHeight = 0;
 
     if (this.canvas) {
       this.canvas.addEventListener('webglcontextlost', (e) => {
@@ -643,6 +684,11 @@ export class WebGLParticleEngine {
 
       this.nebulaProg = createProgram(gl, NEBULA_VERT, NEBULA_FRAG);
       this.particleProg = createProgram(gl, PARTICLE_VERT, PARTICLE_FRAG);
+      this.trailProg = createProgram(gl, NEBULA_VERT, TRAIL_DECAY_FRAG);
+      this.uTrail = {
+        tex: gl.getUniformLocation(this.trailProg, 'uTex'),
+        decay: gl.getUniformLocation(this.trailProg, 'uDecay'),
+      };
       this.nebulaVao = gl.createVertexArray();
 
     const seeds = new Float32Array(this.maxParticles * 4);
@@ -743,6 +789,9 @@ export class WebGLParticleEngine {
       densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
       sculptStrength: gl.getUniformLocation(this.particleProg, 'uSculptStrength'),
       sculptDisperse: gl.getUniformLocation(this.particleProg, 'uSculptDisperse'),
+      gravityPull: gl.getUniformLocation(this.particleProg, 'uGravityPull'),
+      gravityRecoil: gl.getUniformLocation(this.particleProg, 'uGravityRecoil'),
+      gravitySwirl: gl.getUniformLocation(this.particleProg, 'uGravitySwirl'),
       terrainTex: gl.getUniformLocation(this.particleProg, 'uTerrainTex'),
       spectrum: gl.getUniformLocation(this.particleProg, 'uSpectrum[0]'),
       bursts: gl.getUniformLocation(this.particleProg, 'uBursts[0]'),
@@ -771,6 +820,54 @@ export class WebGLParticleEngine {
       this.canvas.height = h;
     }
     this.gl.viewport(0, 0, w, h);
+    this._ensureTrailBuffers(w, h);
+  }
+
+  setFluidTrailsEnabled(flag) {
+    this.fluidTrailsEnabled = Boolean(flag);
+    if (this.fluidTrailsEnabled && this.ready && this.canvas) {
+      this._ensureTrailBuffers(this.canvas.width, this.canvas.height);
+    }
+  }
+
+  _ensureTrailBuffers(w, h) {
+    if (!this.gl || !this.fluidTrailsEnabled || w <= 0 || h <= 0) return;
+    if (this.trailReady && this.trailWidth === w && this.trailHeight === h) return;
+    const gl = this.gl;
+    try {
+      for (let i = 0; i < 2; i++) {
+        if (this.trailTexs[i]) gl.deleteTexture(this.trailTexs[i]);
+        if (this.trailFbos[i]) gl.deleteFramebuffer(this.trailFbos[i]);
+        const tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+          this.trailReady = false;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          return;
+        }
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        this.trailTexs[i] = tex;
+        this.trailFbos[i] = fbo;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.trailWidth = w;
+      this.trailHeight = h;
+      this.trailReady = true;
+    } catch {
+      this.trailReady = false;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
   }
 
   setPreset(presetIdOrIndex) {
@@ -943,49 +1040,14 @@ export class WebGLParticleEngine {
     const mid = audio?.mid || 0;
     const treble = audio?.treble || 0;
     const energy = audio?.energy || 0;
+    const gw = this.gravityWell.step(safeDt, {
+      bass,
+      beat: Boolean(audio?.beat),
+      beatPulse: this.smoothBeat,
+      energy,
+    });
 
-    // Pass 1: Liquid Glass Caustics Nebula
-    gl.disable(gl.BLEND);
-    gl.useProgram(this.nebulaProg);
-    gl.bindVertexArray(this.nebulaVao);
-    gl.uniform2f(this.uNebula.res, this.canvas.width, this.canvas.height);
-    gl.uniform1f(this.uNebula.time, this.time);
-    gl.uniform1f(this.uNebula.bass, bass);
-    gl.uniform1f(this.uNebula.mid, mid);
-    gl.uniform1f(this.uNebula.treble, treble);
-    gl.uniform1f(this.uNebula.beat, this.smoothBeat);
-    gl.uniform2f(this.uNebula.mouse, this.mouse.x, this.mouse.y);
-    gl.uniform3fv(this.uNebula.colorA, this.palette.a);
-    gl.uniform3fv(this.uNebula.colorB, this.palette.b);
-    gl.uniform3fv(this.uNebula.colorC, this.palette.c);
-    if (this.uNebula.mobileMode) {
-      gl.uniform1f(this.uNebula.mobileMode, this.mobileFastNebula ? 1.0 : 0.0);
-    }
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    // Pass 2: 120K Silky Liquid-Bokeh GPU Particles
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
-    gl.useProgram(this.particleProg);
-    gl.bindVertexArray(this.particleVao);
-
-    gl.uniform2f(this.uParticle.res, this.canvas.width, this.canvas.height);
-    gl.uniform1f(this.uParticle.time, this.time);
-    gl.uniform1f(this.uParticle.bass, bass);
-    gl.uniform1f(this.uParticle.mid, mid);
-    gl.uniform1f(this.uParticle.treble, treble);
-    gl.uniform1f(this.uParticle.beat, this.smoothBeat);
-    gl.uniform1f(this.uParticle.snare, this.smoothSnare);
-    gl.uniform1f(this.uParticle.energy, energy);
-    gl.uniform1f(this.uParticle.fromPreset, this.fromPreset);
-    gl.uniform1f(this.uParticle.toPreset, this.toPreset);
-    gl.uniform1f(this.uParticle.morph, this.morphProgress);
-    gl.uniform2f(this.uParticle.mouse, this.mouse.x, this.mouse.y);
-    gl.uniform1f(this.uParticle.mouseActive, this.mouse.active);
-    // Smooth lyric sculpting gather/disperse transitions
-    const sLerp = Math.min(1, safeDt * 6.5);
-    this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
-    this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
+    const useTrails = Boolean(this.fluidTrailsEnabled && this.trailReady && this.trailProg);
 
     // Update 64x32 rolling acoustic wave terrain spectrogram at ~28Hz
     this.terrainPushAccum += safeDt;
@@ -1007,42 +1069,103 @@ export class WebGLParticleEngine {
       );
     }
 
-    gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
-    gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
-    gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);
-    if (this.uParticle.terrainTex) {
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
-      gl.uniform1i(this.uParticle.terrainTex, 0);
+    // Smooth lyric sculpting gather/disperse transitions
+    const sLerp = Math.min(1, safeDt * 6.5);
+    this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
+    this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
+
+    const drawParticlesPass = () => {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(this.particleProg);
+      gl.bindVertexArray(this.particleVao);
+
+      gl.uniform2f(this.uParticle.res, this.canvas.width, this.canvas.height);
+      gl.uniform1f(this.uParticle.time, this.time);
+      gl.uniform1f(this.uParticle.bass, bass);
+      gl.uniform1f(this.uParticle.mid, mid);
+      gl.uniform1f(this.uParticle.treble, treble);
+      gl.uniform1f(this.uParticle.beat, this.smoothBeat);
+      gl.uniform1f(this.uParticle.snare, this.smoothSnare);
+      gl.uniform1f(this.uParticle.energy, energy);
+      gl.uniform1f(this.uParticle.fromPreset, this.fromPreset);
+      gl.uniform1f(this.uParticle.toPreset, this.toPreset);
+      gl.uniform1f(this.uParticle.morph, this.morphProgress);
+      gl.uniform2f(this.uParticle.mouse, this.mouse.x, this.mouse.y);
+      gl.uniform1f(this.uParticle.mouseActive, this.mouse.active);
+      gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
+      gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
+      gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);
+      gl.uniform1f(this.uParticle.gravityPull, gw.pull);
+      gl.uniform1f(this.uParticle.gravityRecoil, gw.recoil);
+      gl.uniform1f(this.uParticle.gravitySwirl, gw.swirlBoost);
+      if (this.uParticle.terrainTex) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+        gl.uniform1i(this.uParticle.terrainTex, 0);
+      }
+      gl.uniform1fv(this.uParticle.spectrum, this.spectrum64);
+      gl.uniform4fv(this.uParticle.bursts, this.burstFlat);
+      gl.uniform3fv(this.uParticle.colorA, this.palette.a);
+      gl.uniform3fv(this.uParticle.colorB, this.palette.b);
+      gl.uniform3fv(this.uParticle.colorC, this.palette.c);
+
+      gl.drawArrays(gl.POINTS, 0, this.activeParticles);
+      gl.bindVertexArray(null);
+    };
+
+    const drawNebulaPass = () => {
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.nebulaProg);
+      gl.bindVertexArray(this.nebulaVao);
+      gl.uniform2f(this.uNebula.res, this.canvas.width, this.canvas.height);
+      gl.uniform1f(this.uNebula.time, this.time);
+      gl.uniform1f(this.uNebula.bass, bass);
+      gl.uniform1f(this.uNebula.mid, mid);
+      gl.uniform1f(this.uNebula.treble, treble);
+      gl.uniform1f(this.uNebula.beat, this.smoothBeat);
+      gl.uniform2f(this.uNebula.mouse, this.mouse.x, this.mouse.y);
+      gl.uniform3fv(this.uNebula.colorA, this.palette.a);
+      gl.uniform3fv(this.uNebula.colorB, this.palette.b);
+      gl.uniform3fv(this.uNebula.colorC, this.palette.c);
+      if (this.uNebula.mobileMode) {
+        gl.uniform1f(this.uNebula.mobileMode, this.mobileFastNebula ? 1.0 : 0.0);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    if (useTrails) {
+      const readIdx = this.trailIdx;
+      const writeIdx = 1 - readIdx;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.trailFbos[writeIdx]);
+      gl.viewport(0, 0, this.trailWidth, this.trailHeight);
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.trailProg);
+      gl.bindVertexArray(this.nebulaVao);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.trailTexs[readIdx]);
+      gl.uniform1i(this.uTrail.tex, 1);
+      gl.uniform1f(this.uTrail.decay, this.trailDecay);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      drawParticlesPass();
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      drawNebulaPass();
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(this.trailProg);
+      gl.bindVertexArray(this.nebulaVao);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.trailTexs[writeIdx]);
+      gl.uniform1i(this.uTrail.tex, 1);
+      gl.uniform1f(this.uTrail.decay, 1.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindVertexArray(null);
+      this.trailIdx = writeIdx;
+    } else {
+      drawNebulaPass();
+      drawParticlesPass();
     }
-    gl.uniform1fv(this.uParticle.spectrum, this.spectrum64);
-    gl.uniform4fv(this.uParticle.bursts, this.burstFlat);
-    gl.uniform3fv(this.uParticle.colorA, this.palette.a);
-    gl.uniform3fv(this.uParticle.colorB, this.palette.b);
-    gl.uniform3fv(this.uParticle.colorC, this.palette.c);
-
-    gl.drawArrays(gl.POINTS, 0, this.activeParticles);
-    gl.bindVertexArray(null);
-
-    // 64x32 R8 scrolling spectrogram texture for Acoustic Wave Terrain (preset 9)
-    this.terrainTex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.R8,
-      this.terrainHistory.cols,
-      this.terrainHistory.rows,
-      0,
-      gl.RED,
-      gl.UNSIGNED_BYTE,
-      this.terrainHistory.data
-    );
   }
 }

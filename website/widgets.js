@@ -652,9 +652,18 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v1.7.3',
+    version: 'v1.7.4',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '引力井鼓点呼吸 · WebGL2 GPU 流体拖尾 · 三层景深散景分层',
+    highlights: [
+      '新增二阶阻尼弹簧引力井物理（gravity-well.js），低频蓄力向心收缩、底鼓敲击弹性回弹并伴随角动量旋流',
+      '播放器与官网同步接入双帧缓冲 Ping-Pong GPU 流体运动拖尾与前景柔焦光斑/中景星芒/远景深空尘埃三层视差景深（47 项测试全绿）',
+    ],
+  },
+  {
+    version: 'v1.7.3',
+    date: '2026-12-27',
     title: '声波地形形态 · 64×32 滚动频谱纹理实时雕塑 3D 音浪山脉',
     highlights: [
       '新增 AcousticTerrainHistory 实时滚动频谱地形环形缓冲与 WebGL2 R8 顶点高程采样，自带全息等高线高光',

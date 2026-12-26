@@ -212,12 +212,13 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 声波地形形态（实时 FFT 3D 山脉）
+          name: Aether Pulse ${{ github.ref_name }} — 引力井鼓点呼吸 · GPU 流体拖尾 · 三层景深分层
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 声波地形形态
+            ### Aether Pulse ${{ github.ref_name }} — 引力井鼓点呼吸 · 流体拖尾 · 深度分层
 
-            - **3D 声波山脉地形（WebGL2 R8 频谱纹理）**：新增 64×32 实时滚动频谱环形缓冲（`terrain-history.js`），粒子排布为透视 3D 山脊并附带等高线辉光，随实时底鼓、人声与高频向地平线滚涌（侧边栏「声波地形」或快捷键 `0`）。
-            - **完整继承 v1.7.1–v1.7.2**：粒子歌词汉字成形、专辑封面 3D 真彩点阵重构、9:16 歌词视频导出、壁纸模式、分享卡片、本地每日推荐/FM、离线缓存与 **45 项**自动化单元测试。
+            - **引力井鼓点呼吸（`gravity-well.js`）**：二阶阻尼谐振物理模型在低频段自然产生向心引力收缩，底鼓落点弹性扩散并驱动角动量旋流，彻底杜绝生硬闪烁。
+            - **WebGL2 GPU 流体拖尾**：双帧缓冲 Ping-Pong 衰减反馈管线在桌面端绘制丝滑星芒残影（侧边栏「拖尾」开关，移动端自动自适应低耗回落）。
+            - **三层景深视差分层**：前景柔焦光斑圆盘 + 中景星芒主层 + 远景深空尘埃，带来真正的空间纵深感；自动化测试扩充至 **47 项**。
             - **完整性校验清单**：`SHA256SUMS.txt` 附带全 6 端产物的官方 SHA-256 摘要。
           files: release-assets/*

@@ -3217,6 +3217,12 @@ function bindEvents() {
     savePreferencesPatch({ lyricSculpt: on });
     showToast(on ? '已开启粒子歌词成形（粒子实时聚成汉字轮廓）' : '已关闭粒子歌词成形');
   });
+  $('chkFluidTrails')?.addEventListener('change', (e) => {
+    const on = Boolean(e.target.checked);
+    particles.setFluidTrailsEnabled(on);
+    savePreferencesPatch({ fluidTrails: on });
+    showToast(on ? '已开启 GPU 流体拖尾与深度散景分层' : '已切换为直出低耗渲染模式');
+  });
 
   $('densitySlider').addEventListener('input', (e) => {
     const pct = Number(e.target.value);
@@ -4225,6 +4231,8 @@ async function boot() {
   const initDensity = isMobile ? 0.72 : 0.85; // ~75K crisp 60FPS starlight particles on mobile OLED, ~89K on Desktop GPU
   particles.setDensity(initDensity);
   particles.setLyricSculptEnabled($('chkLyricSculpt')?.checked !== false);
+  particles.setFluidTrailsEnabled($('chkFluidTrails')?.checked !== false && !IS_ANDROID_OR_HARMONY);
+  if (IS_ANDROID_OR_HARMONY && $('chkFluidTrails')) $('chkFluidTrails').checked = false;
   applyPerformanceTier('auto', { persist: false });
   if (isMobile && $('densitySlider')) {
     $('densitySlider').value = '72';
