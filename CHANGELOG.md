@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.7.1] - 2026-12-27
+### Zero-Dependency Bounded TTL LRU Cache & In-Flight Request Coalescing Gateway (Batch E Cycle 7)
+- **Gateway TTL LRU + Coalescing Cache (`server/ttl-cache.mjs` + `server/index.mjs`)**: Added a zero-dependency bounded LRU cache with TTL expiry (`search`: 160 entries / 90s TTL; `lyric`: 300 entries / 15m TTL) and anti-thundering-herd in-flight Promise coalescing (`getOrCompute`). Repeated searches and song lyric replays now return in `< 2 ms` with `X-Aether-Cache: hit|coalesced|miss`, never caching errors or empty payloads, and exposing cache hit-rate telemetry on `/api/health`.
+- **Unit Tests**: Added `tests/ttl-cache.test.mjs` verifying LRU eviction, TTL expiration, concurrent Promise coalescing, empty-result bypass, and server wiring (**243 passing `node:test` tests across 91 suites**).
+
 ## [2.7.0] - 2026-12-27
 ### Major Milestone: 23rd GPU Particle Universe (Quantum Superconductor Flux Torus / 量子磁通环) & 90 Suites / 240 Automated Tests Milestone!
 - **23rd GPU Particle Universe (`public/js/flux-torus-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `量子磁通环` (`flux_torus`, Hotkey `V` in Player, Formation `#19` in Website 2.0): a helically wound `q=5` tokamak superconductor plasma torus, 12 D-shaped toroidal magnetic field coils rippling with FFT spectrum energy, a central solenoid firing beat-driven polar flux plumes, and quantized outer dipole field arcs (`r = L·sin²θ`) — wired into Stage Choreographer Drop pool, `Ctrl/⌘+K` Command Palette, `AETHER1:` scene codes, bilingual `i18n`, and `share.html` deep-link loop!

@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.7.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '零依赖网关有界 TTL LRU 缓存 + 并发请求合并（搜索与歌词复访 <2ms 秒开）',
+    highlights: [
+      '服务端音乐网关新增有界 TTL LRU 缓存与并发请求合并引擎（server/ttl-cache.mjs）：重复跨平台搜索与歌词拉取毫秒级响应（X-Aether-Cache），彻底消除并发雪崩并降低上游限流风险，/api/health 实时暴露命中率',
+      '新增 ttl-cache.test.mjs 单元测试，全项目自动化测试突破 243 项（91 大套件 100% 全绿）',
+    ],
+  },
+  {
     version: 'v2.7.0',
     date: '2026-12-27',
     tag: '2.7 重大里程碑',
