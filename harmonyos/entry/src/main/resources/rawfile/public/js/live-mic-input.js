@@ -97,6 +97,8 @@ export function analyzeMicSpectrumFrame(
 export class LiveMicAudioInput {
   constructor({ sensitivity = 1.4 } = {}) {
     this.active = false;
+    this._starting = false;
+    this._startToken = 0;
     this.sensitivity = sensitivity;
     this.stream = null;
     this.source = null;
@@ -108,34 +110,59 @@ export class LiveMicAudioInput {
   }
 
   async start(audioCtx) {
-    if (this.active) return true;
+    if (this.active || this._starting) return this.active;
     if (!navigator?.mediaDevices?.getUserMedia) {
       throw new Error('当前环境不支持麦克风音频捕获');
     }
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-      video: false,
-    });
-    this.stream = stream;
-    this.source = audioCtx.createMediaStreamSource(stream);
-    this.analyser = audioCtx.createAnalyser();
-    this.analyser.fftSize = 1024;
-    this.analyser.smoothingTimeConstant = 0.68;
-    // IMPORTANT: Never connect mic analyser to audioCtx.destination (prevents speaker howl)
-    this.source.connect(this.analyser);
-    this.freqBuf = new Uint8Array(this.analyser.frequencyBinCount);
-    this.prevBass = 0;
-    this.beatDecay = 0;
-    this.snareDecay = 0;
-    this.active = true;
-    return true;
+    const token = ++this._startToken;
+    this._starting = true;
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+        video: false,
+      });
+      if (token !== this._startToken) {
+        for (const t of stream.getTracks()) {
+          try { t.stop(); } catch {}
+        }
+        return false;
+      }
+      this.stream = stream;
+      this.source = audioCtx.createMediaStreamSource(stream);
+      this.analyser = audioCtx.createAnalyser();
+      this.analyser.fftSize = 1024;
+      this.analyser.smoothingTimeConstant = 0.68;
+      // IMPORTANT: Never connect mic analyser to audioCtx.destination (prevents speaker howl)
+      this.source.connect(this.analyser);
+      this.freqBuf = new Uint8Array(this.analyser.frequencyBinCount);
+      this.prevBass = 0;
+      this.beatDecay = 0;
+      this.snareDecay = 0;
+      this.active = true;
+      return true;
+    } catch (err) {
+      if (stream) {
+        for (const t of stream.getTracks()) {
+          try { t.stop(); } catch {}
+        }
+      }
+      this.stop();
+      throw err;
+    } finally {
+      if (token === this._startToken) {
+        this._starting = false;
+      }
+    }
   }
 
   stop() {
+    this._startToken += 1;
+    this._starting = false;
     this.active = false;
     try { this.source?.disconnect(); } catch {}
     try { this.analyser?.disconnect(); } catch {}

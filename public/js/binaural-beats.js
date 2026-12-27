@@ -40,6 +40,7 @@ export class BinauralBeatEngine {
     this.mode = 'off';
     this.oscL = null;
     this.oscR = null;
+    this.merger = null;
     this.outGain = null;
   }
 
@@ -58,16 +59,20 @@ export class BinauralBeatEngine {
 
     if (spec.mode === 'off') {
       if (this.outGain) {
+        this.outGain.gain.cancelScheduledValues(now);
         this.outGain.gain.setTargetAtTime(0, now, 0.08);
       }
       const oldL = this.oscL;
       const oldR = this.oscR;
+      const oldMerger = this.merger;
       this.oscL = null;
       this.oscR = null;
-      if (oldL || oldR) {
+      this.merger = null;
+      if (oldL || oldR || oldMerger) {
         setTimeout(() => {
           try { oldL?.stop(); oldL?.disconnect(); } catch {}
           try { oldR?.stop(); oldR?.disconnect(); } catch {}
+          try { oldMerger?.disconnect(); } catch {}
         }, 320);
       }
       return spec;
@@ -94,11 +99,25 @@ export class BinauralBeatEngine {
       oscR.start(now);
       this.oscL = oscL;
       this.oscR = oscR;
+      this.merger = merger;
     } else {
       this.oscL.frequency.setTargetAtTime(spec.leftHz, now, 0.06);
       this.oscR.frequency.setTargetAtTime(spec.rightHz, now, 0.06);
     }
+    this.outGain.gain.cancelScheduledValues(now);
     this.outGain.gain.setTargetAtTime(spec.gain, now, 0.12);
     return spec;
+  }
+
+  dispose() {
+    this.mode = 'off';
+    try { this.oscL?.stop(); this.oscL?.disconnect(); } catch {}
+    try { this.oscR?.stop(); this.oscR?.disconnect(); } catch {}
+    try { this.merger?.disconnect(); } catch {}
+    try { this.outGain?.disconnect(); } catch {}
+    this.oscL = null;
+    this.oscR = null;
+    this.merger = null;
+    this.outGain = null;
   }
 }

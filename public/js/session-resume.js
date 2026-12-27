@@ -29,7 +29,10 @@ export function sanitizeTrackForSession(raw) {
     hash320: raw.hash320 ? String(raw.hash320).slice(0, 128) : '',
     sqHash: raw.sqHash ? String(raw.sqHash).slice(0, 128) : '',
     hiresHash: raw.hiresHash ? String(raw.hiresHash).slice(0, 128) : '',
-    cover: typeof raw.cover === 'string' && !raw.cover.startsWith('data:') ? raw.cover.slice(0, 1200) : '',
+    cover:
+      typeof raw.cover === 'string' && !raw.cover.startsWith('data:') && !raw.cover.toLowerCase().startsWith('blob:')
+        ? raw.cover.slice(0, 1200)
+        : '',
     duration: Number.isFinite(Number(raw.duration)) && Number(raw.duration) >= 0 ? Number(raw.duration) : 0,
     vip: Boolean(raw.vip),
     freeSource: Boolean(raw.freeSource),

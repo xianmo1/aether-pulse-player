@@ -163,24 +163,71 @@ export class AmbientSoundscapeMixer {
     gain.connect(this.dest);
     src.start();
 
-    this.channels.set(id, { src, filter, gain });
+    this.channels.set(id, { src, filter, gain, stopTimer: null });
+  }
+
+  _teardownChannel(id) {
+    const ch = this.channels.get(id);
+    if (!ch) return;
+    if (ch.stopTimer) {
+      clearTimeout(ch.stopTimer);
+      ch.stopTimer = null;
+    }
+    this.channels.delete(id);
+    try { ch.src.stop(); } catch {}
+    try { ch.src.disconnect(); } catch {}
+    try { ch.filter.disconnect(); } catch {}
+    try { ch.gain.disconnect(); } catch {}
   }
 
   setLevel(id, level) {
     if (!AMBIENT_CHANNELS[id]) return 0;
     const v = Math.max(0, Math.min(0.65, Number(level) || 0));
     this.levels[id] = v;
-    if (v > 0.005) this._ensureChannel(id);
-    const ch = this.channels.get(id);
-    if (ch && this.ctx) {
-      ch.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
+    if (v > 0.005) {
+      this._ensureChannel(id);
+      const ch = this.channels.get(id);
+      if (ch) {
+        if (ch.stopTimer) {
+          clearTimeout(ch.stopTimer);
+          ch.stopTimer = null;
+        }
+        if (this.ctx) {
+          const now = this.ctx.currentTime || 0;
+          ch.gain.gain.cancelScheduledValues(now);
+          ch.gain.gain.setTargetAtTime(v, now, 0.08);
+        }
+      }
+      return v;
     }
-    return v;
+    const ch = this.channels.get(id);
+    if (ch) {
+      if (this.ctx) {
+        const now = this.ctx.currentTime || 0;
+        ch.gain.gain.cancelScheduledValues(now);
+        ch.gain.gain.setTargetAtTime(0, now, 0.06);
+      }
+      if (!ch.stopTimer) {
+        ch.stopTimer = setTimeout(() => {
+          if ((this.levels[id] || 0) <= 0.005) {
+            this._teardownChannel(id);
+          }
+        }, 260);
+      }
+    }
+    return 0;
   }
 
   toggle(id) {
     if (!AMBIENT_CHANNELS[id]) return 0;
     const cur = this.levels[id] || 0;
     return this.setLevel(id, cur > 0.01 ? 0 : AMBIENT_CHANNELS[id].defaultGain);
+  }
+
+  dispose() {
+    for (const id of Object.keys(this.levels)) {
+      this.levels[id] = 0;
+      this._teardownChannel(id);
+    }
   }
 }

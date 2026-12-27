@@ -2,6 +2,19 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.22] - 2026-12-27
+### Batch E Audit Round 21 (360 Tests Milestone!): Ambient/Binaural AudioNode Teardown, Mic Permission Race Guard & Shortcuts/Session Sync
+- **Zero-Idle-CPU Ambient Mixer & Binaural Beat Teardown (`public/js/ambient-mixer.js`, `public/js/binaural-beats.js`)**:
+  - Updated `AmbientSoundscapeMixer.setLevel(id, 0)` to cleanly stop and disconnect muted looping `AudioBufferSourceNode` + `BiquadFilterNode` + `GainNode` after a 260ms fade-out (instead of leaving 4-second stereo buffers looping silently forever burning CPU/battery), with instant timer cancellation if re-enabled plus `dispose()`.
+  - Tracked and disconnected `ChannelMergerNode` inside `BinauralBeatEngine.setMode('off')`, canceled scheduled gain ramps before rapid toggle transitions, and added `dispose()`.
+- **Live Microphone `getUserMedia` Race & Stream-Leak Fix (`public/js/live-mic-input.js`)**:
+  - Added monotonic `_startToken` & `_starting` guards to `LiveMicAudioInput.start()` so canceling/stopping (or double-tapping) while the OS mic permission dialog is pending immediately calls `track.stop()` on the late-arriving `MediaStream` (preventing stuck mic recording indicators), and cleans up tracks if WebAudio node wiring throws.
+- **Shortcut Cheatsheet Sync, Session `blob:` Cover Strip & Live `v2.9.19` Site Sync (`public/js/listening-stats.js`, `public/js/session-resume.js`, `website/version.json`, `README.md`, `docs/hero-banner.svg`)**:
+  - Added all 6 missing live shortcuts to `KEYBOARD_SHORTCUTS` (`Y`/`R`/`V`/`F`/`M` universes 21–25 + `Ctrl/⌘ + K` Spotlight Command Palette).
+  - Stripped ephemeral `blob:` cover URLs alongside `data:` inside `sanitizeTrackForSession()` so restored playback sessions never request dead `blob:` URLs after reload.
+  - Synced verified live **`v2.9.19`** all-10 6-platform SHA-256 digests into `website/version.json` and refreshed Website 2.0 `#statTests` / `README.md` / `docs/hero-banner.svg` to **128 Suites / 360 Tests**.
+- **Unit Tests**: Added `tests/audio-leak-mic-race-and-shortcuts-sync.test.mjs` (**360 passing tests across 128 suites, 0 failures**).
+
 ## [2.9.21] - 2026-12-27
 ### Batch E Audit Round 20: AudioEngine Sleep/NaN/Timeout Safety, Colon-Fraction `[mm:ss:xx]` LRC & `ytlrc` Support, and PiP/Floating-Lyrics Cleanup
 - **AudioEngine Safety & Resource Hardening (`public/js/audio-engine.js`)**:

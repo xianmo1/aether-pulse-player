@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.22',
+    date: '2026-12-27',
+    tag: '360 项测试里程碑 · 零后台空转',
+    title: '白噪音/双耳节拍静音彻底回收防耗电 · 麦克风授权竞态防泄漏 · 补全 25 宇宙与 Ctrl+K 快捷键表',
+    highlights: [
+      '关闭细雨/星风/黑胶/壁炉白噪音后 260ms 淡出并彻底停止释放循环音频节点，双耳节拍断开声道合并器并消除快速切换增益冲突；麦克风权限弹窗期间取消可即时停止迟到音轨杜绝红点常亮',
+      '补齐 ? 快捷键速查表缺失的 21–25 宇宙（Y/R/V/F/M）与 Ctrl/⌘+K 面板，会话恢复自动过滤失效 blob: 封面；官网同步 v2.9.19 全 6 端实测 SHA-256（128 套件 / 360 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.21',
     date: '2026-12-27',
     tag: '音频睡眠安全与歌词全兼容',
