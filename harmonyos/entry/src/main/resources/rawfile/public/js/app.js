@@ -63,6 +63,7 @@ import {
   resolveInitialAutoTier,
   AdaptivePerfGovernor,
 } from './perf-governor.js';
+import { createAsyncLatestGuard, createObjectUrlTracker } from './playback-guard.js';
 import { probeWebGpuCapability } from './webgpu-probe.js';
 import { BootProfiler, scheduleIdleBootTask } from './boot-profiler.js';
 import {
@@ -856,6 +857,24 @@ function platformLabel(pf, short = false) {
 }
 
 let lastUiTrackUid = '';
+const playGuard = createAsyncLatestGuard();
+const paletteGuard = createAsyncLatestGuard();
+const localBlobTracker = createObjectUrlTracker();
+
+function pruneUnusedLocalObjectUrls() {
+  const active = [];
+  for (const t of state.queue || []) {
+    if (t?.objectUrl) active.push(t.objectUrl);
+  }
+  const cur = state.queue?.[state.currentIndex];
+  if (cur?.objectUrl) active.push(cur.objectUrl);
+  localBlobTracker.syncActive(active);
+}
+
+window.addEventListener('pagehide', () => {
+  localBlobTracker.revokeAll();
+});
+
 function updateNowPlayingUI(track, qualityText = '') {
   if (track?.uid && track.uid !== lastUiTrackUid) {
     lastUiTrackUid = track.uid;
@@ -911,10 +930,13 @@ function updateNowPlayingUI(track, qualityText = '') {
   }
 
   if (track.palette) {
+    paletteGuard.invalidate();
     state.coverPalette = track.palette;
     if (state.colorTheme === 'auto') applyPalette(track.palette);
   } else if (track.cover) {
+    const palToken = paletteGuard.begin();
     extractPaletteFromCover(track.cover).then((pal) => {
+      if (!paletteGuard.isCurrent(palToken)) return;
       if (pal) {
         state.coverPalette = pal;
         if (state.colorTheme === 'auto') applyPalette(pal);
@@ -930,6 +952,7 @@ function updateNowPlayingUI(track, qualityText = '') {
 
 async function playTrack(track, { autoPlay = true, addToQueue = false, preserveTime = 0, bypassCache = false } = {}) {
   if (!track) return;
+  const playToken = playGuard.begin();
   if (addToQueue) {
     const existingIdx = state.queue.findIndex((t) => t.uid === track.uid);
     if (existingIdx >= 0) {
@@ -956,6 +979,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     updateNowPlayingUI(track, '无损原声');
     updateQualityUI(state.audioQuality, QUALITY_LABELS[state.audioQuality]);
     await audio.loadDemoTrack(track, autoPlay);
+    if (!playGuard.isCurrent(playToken)) return;
     if (preserveTime > 0) audio.seek(preserveTime);
     pushWallpaperNowPlaying(true);
     return;
@@ -968,8 +992,10 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     updateQualityUI(state.audioQuality, '本地原盘');
     try {
       await audio.loadStreamUrl(track.objectUrl, autoPlay, preserveTime);
+      if (!playGuard.isCurrent(playToken)) return;
       pushWallpaperNowPlaying(true);
     } catch (err) {
+      if (!playGuard.isCurrent(playToken)) return;
       showToast(`本地音频无法播放: ${err.message}`);
     }
     return;
@@ -987,7 +1013,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     preserveTime > 0
       ? Promise.resolve(null)
       : fetch(`/api/lyric?${lyricParams}`)
-          .then((r) => r.json())
+          .then((r) => parseJsonResponseSafe(r))
           .catch(() => ({}));
 
   const urlParams = new URLSearchParams({
@@ -1003,8 +1029,9 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     quality: state.audioQuality,
     bypassCache: bypassCache ? '1' : '0',
   });
-  const streamRes = await fetch(`/api/track/url?${urlParams}`).then((r) => r.json()).catch(() => ({}));
+  const streamRes = await fetch(`/api/track/url?${urlParams}`).then((r) => parseJsonResponseSafe(r)).catch(() => ({}));
   const lyricData = await lyricPromise;
+  if (!playGuard.isCurrent(playToken)) return;
   if (streamRes.cover && !track.cover) {
     track.cover = streamRes.cover;
   }
@@ -1025,7 +1052,9 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
       preserveTime,
       autoPlay,
       needLyricFallback: !hasOriginalLyrics,
+      expectedToken: playToken,
     });
+    if (!playGuard.isCurrent(playToken)) return;
     if (unlocked) return;
   }
 
@@ -1039,6 +1068,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     updateQualityUI(state.audioQuality, streamRes.cached ? `离线 · ${shortQ}` : shortQ);
     try {
       await audio.loadStreamUrl(apiUrl(streamRes.proxyUrl), autoPlay, preserveTime);
+      if (!playGuard.isCurrent(playToken)) return;
       pushWallpaperNowPlaying(true);
       if (streamRes.isTrial) {
         showToast('当前为试听片段，可点「跨平台换源」或关联平台账号');
@@ -1047,6 +1077,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
       }
       return;
     } catch {
+      if (!playGuard.isCurrent(playToken)) return;
       if (track.platform === 'local_lib') {
         updateNowPlayingUI(track, '本地文件不可读');
         showToast('本地音频文件无法读取，请点击「本地曲库 → 重新扫描」');
@@ -1101,9 +1132,10 @@ async function switchAudioQuality(newQuality) {
 
 async function tryCrossPlatformMatch(
   targetTrack = null,
-  { requireFull = false, silent = false, preserveTime = 0, autoPlay = true, needLyricFallback = false } = {}
+  { requireFull = false, silent = false, preserveTime = 0, autoPlay = true, needLyricFallback = false, expectedToken = null } = {}
 ) {
   const track = targetTrack || state.queue[state.currentIndex];
+  const matchToken = expectedToken ?? playGuard.current();
   if (!track || track.platform === 'demo' || track.platform === 'local' || track.platform === 'local_lib') {
     if (!silent) showToast('仅在线曲目支持跨平台智能换源');
     return false;
@@ -1119,7 +1151,8 @@ async function tryCrossPlatformMatch(
         requireFull,
         quality: state.audioQuality,
       }),
-    }).then((r) => r.json());
+    }).then((r) => parseJsonResponseSafe(r));
+    if (!playGuard.isCurrent(matchToken)) return false;
 
     if (res.matched && res.stream?.proxyUrl) {
       const targetName = platformLabel(res.sourcePlatform, false);
@@ -1130,8 +1163,9 @@ async function tryCrossPlatformMatch(
       if (!track.cover && res.track?.cover) track.cover = res.track.cover;
       if (needLyricFallback && res.track?.id && ['kuwo', 'netease', 'qq', 'kugou'].includes(res.sourcePlatform)) {
         fetch(`/api/lyric?platform=${res.sourcePlatform}&id=${encodeURIComponent(res.track.id)}`)
-          .then((r) => r.json())
+          .then((r) => parseJsonResponseSafe(r))
           .then((ld) => {
+            if (!playGuard.isCurrent(matchToken)) return;
             if (ld && (ld.lrc || ld.yrc)) {
               state.currentLyricPayload = ld;
               lyrics.setLyrics(ld);
@@ -1142,6 +1176,7 @@ async function tryCrossPlatformMatch(
       updateNowPlayingUI(track, badgeText);
       updateQualityUI(state.audioQuality, shortQ);
       await audio.loadStreamUrl(apiUrl(res.stream.proxyUrl), autoPlay, preserveTime);
+      if (!playGuard.isCurrent(matchToken)) return false;
       pushWallpaperNowPlaying(true);
       if (!res.stream.isTrial) {
         triggerOfflineCachePrefetch(track, res.stream, state.currentLyricPayload, shortQ);
@@ -1156,7 +1191,7 @@ async function tryCrossPlatformMatch(
     if (!silent) showToast('其他平台暂未找到同名完整音源');
     return false;
   } catch (err) {
-    if (!silent) showToast(`跨平台匹配失败: ${err.message}`);
+    if (!silent && playGuard.isCurrent(matchToken)) showToast(`跨平台匹配失败: ${formatReadableFetchError(err)}`);
     return false;
   }
 }
@@ -1193,6 +1228,7 @@ function playTrackCollection(tracks, startIdx = 0, label = '') {
   }
   state.queue = [...tracks];
   state.currentIndex = Math.max(0, Math.min(startIdx, tracks.length - 1));
+  pruneUnusedLocalObjectUrls();
   playTrack(state.queue[state.currentIndex], { autoPlay: true });
   if (label) showToast(`开始播放: ${label}（共 ${tracks.length} 首）`);
 }
@@ -1300,6 +1336,7 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
       if (replaceQueue) {
         state.queue = [...tracks];
         state.currentIndex = idx;
+        pruneUnusedLocalObjectUrls();
         playTrack(tracks[idx], { autoPlay: true });
       } else {
         playTrack(t, { autoPlay: true, addToQueue: true });
@@ -3312,7 +3349,7 @@ async function ingestLocalFiles(fileList) {
       album: 'Local Drive',
       cover: '',
       duration: 0,
-      objectUrl: URL.createObjectURL(af),
+      objectUrl: localBlobTracker.track(URL.createObjectURL(af)),
       lyric: lrcText ? { lrc: lrcText } : {},
     };
     state.queue.push(track);

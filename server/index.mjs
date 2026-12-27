@@ -117,9 +117,11 @@ import {
 import { buildDailyRecommendations } from './local-recommend.mjs';
 import { TtlLruCache } from './ttl-cache.mjs';
 import { ProviderCircuitBreaker } from './circuit-breaker.mjs';
+import { createRequestMetrics } from './request-metrics.mjs';
 
 const searchCache = new TtlLruCache({ maxEntries: 160, defaultTtlMs: 90_000 });
 const lyricCache = new TtlLruCache({ maxEntries: 300, defaultTtlMs: 15 * 60_000 });
+const requestMetrics = createRequestMetrics({ windowSize: 128 });
 const providerBreaker = new ProviderCircuitBreaker({
   failureThreshold: 3,
   baseCooldownMs: 45_000,
@@ -359,12 +361,12 @@ function pipeWebBodySafely(webBody, req, res) {
   stream.pipe(res);
 }
 
-async function fetchMediaFollowingPublicRedirects(startUrl, headers = {}, timeoutMs = 18000, maxHops = 5) {
+async function fetchMediaFollowingPublicRedirects(startUrl, headers = {}, timeoutMs = 18000, maxHops = 5, method = 'GET') {
   let currentUrl = startUrl;
   for (let hop = 0; hop <= maxHops; hop++) {
     const res = await fetchWithConnectTimeout(
       currentUrl,
-      { headers, redirect: 'manual' },
+      { method, headers, redirect: 'manual' },
       timeoutMs
     );
     if (res.status >= 300 && res.status < 400) {
@@ -403,10 +405,16 @@ async function handleProxyAudio(req, res, urlObj) {
   else if (platform === 'kuwo') headers.Referer = 'https://www.kuwo.cn/';
   else if (platform !== 'audius') headers.Referer = 'https://music.163.com/';
 
-  if (req.headers.range) {
+  const isHead = req.method === 'HEAD';
+  if (req.headers.range && !isHead) {
     headers.Range = req.headers.range;
   }
-  const upstream = await fetchMediaFollowingPublicRedirects(target, headers, 18000);
+  let upstream;
+  try {
+    upstream = await fetchMediaFollowingPublicRedirects(target, headers, 18000, 5, isHead ? 'HEAD' : 'GET');
+  } catch {
+    return sendJson(res, 502, { error: 'Invalid or upstream audio fetch failed' });
+  }
   const outHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges',
@@ -419,7 +427,7 @@ async function handleProxyAudio(req, res, urlObj) {
   if (cr) outHeaders['Content-Range'] = cr;
 
   res.writeHead(upstream.status, outHeaders);
-  if (upstream.body) {
+  if (!isHead && upstream.body) {
     pipeWebBodySafely(upstream.body, req, res);
   } else {
     res.end();
@@ -485,7 +493,11 @@ function serveStatic(req, res, pathname, publicDir = DEFAULT_PUBLIC_DIR) {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
     'Cache-Control': 'no-cache',
   });
-  fs.createReadStream(fullPath).pipe(res);
+  const rs = fs.createReadStream(fullPath);
+  rs.on('error', () => {
+    if (!res.writableEnded) res.end();
+  });
+  rs.pipe(res);
 }
 
 function sanitizeTrackForStorage(raw) {
@@ -529,14 +541,18 @@ function interleaveLists(...lists) {
 
 export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
   return http.createServer(async (req, res) => {
+  const reqStartMs = Date.now();
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
   const { pathname } = urlObj;
+  res.on('finish', () => {
+    requestMetrics.record(pathname, Date.now() - reqStartMs, res.statusCode);
+  });
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Aether-Session',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, HEAD, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Range, X-Aether-Session',
     });
     res.end();
     return;
@@ -558,6 +574,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
           lyric: lyricCache.getStats(),
         },
         providers: providerBreaker.getSnapshot(),
+        metrics: requestMetrics.getSnapshot(),
       });
     }
 
@@ -1850,7 +1867,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
     }
 
     // Proxies
-    if (pathname === '/api/proxy/audio' && req.method === 'GET') {
+    if (pathname === '/api/proxy/audio' && (req.method === 'GET' || req.method === 'HEAD')) {
       return await handleProxyAudio(req, res, urlObj);
     }
     if (pathname === '/api/proxy/image' && req.method === 'GET') {

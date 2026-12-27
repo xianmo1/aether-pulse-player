@@ -887,6 +887,16 @@ section[id], div[id] { scroll-margin-top: 84px; }
 }
 .primary-meta-row a { color: var(--accent-a); text-decoration: none; }
 .primary-meta-row a:hover { text-decoration: underline; }
+.primary-install-tip {
+  margin: 10px 0 0 !important;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(82, 219, 255, 0.08);
+  border: 1px solid rgba(82, 219, 255, 0.22);
+  font-size: 12.5px !important;
+  color: rgba(226, 240, 255, 0.88) !important;
+  line-height: 1.5;
+}
 .primary-dl-actions { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
 
 /* Collapsible Drawer */

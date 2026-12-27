@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.2',
+    date: '2026-12-27',
+    tag: '稳定性与转化',
+    title: '切歌竞态彻底消除 · 本地 FLAC 内存零泄漏 · 网关 HEAD 代理/延迟遥测 · 官网同步 v2.9.1',
+    highlights: [
+      '新增 playback-guard.js 单调世代锁：快速连切曲目时旧异步请求自动作废，彻底消除串歌/错词/错配色竞态；并追踪回收本地拖入音频 Blob URL 防止长时听歌内存堆积',
+      '服务端 /api/proxy/audio 补齐 HEAD 探测与 502 优雅降级，/api/health 暴露分路由 p50/p95 延迟与错误率环状遥测；官网同步全 6 端 v2.9.1 实测 SHA-256 并新增一键复制校验值与分系统安装提示',
+    ],
+  },
+  {
     version: 'v2.9.1',
     date: '2026-12-27',
     tag: '真机专项修复',

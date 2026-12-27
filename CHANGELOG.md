@@ -2,6 +2,20 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.2] - 2026-12-27
+### Batch E Audit Round 1: Stale Track-Switch Race Guard, Local Audio Memory Leak Fix, Gateway Metrics/HEAD Proxy & Live v2.9.1 Website Conversion Sync
+- **Eliminated Async Track-Switch & Cover-Palette Race Conditions + Local Audio Blob URL Leak (`public/js/playback-guard.js` + `public/js/app.js`)**:
+  - Added monotonic `createAsyncLatestGuard()` tokens guarding `playTrack()`, `tryCrossPlatformMatch()`, and `extractPaletteFromCover()` so rapidly skipping songs on slow networks can never hijack the currently selected track, overwrite lyrics with a previous track, or apply stale album colors.
+  - Added `createObjectUrlTracker()` tracking all dragged/dropped local audio `blob:` URLs and automatically revoking unused URLs when queues are replaced or on `pagehide` (preventing hundreds of MB of RAM buildup when dropping local FLAC albums). Conservative design choice: active queue URLs remain untouched so seeking/replaying never breaks.
+  - Hardened `playTrack()` and `tryCrossPlatformMatch()` JSON parsing with `parseJsonResponseSafe` + `formatReadableFetchError`.
+- **Gateway Streaming Proxy `HEAD` Support, Error Hardening & Rolling Latency Telemetry (`server/request-metrics.mjs` + `server/index.mjs`)**:
+  - Added `/api/proxy/audio` `HEAD` support (matching native iOS/Android proxies so HTML5 `<audio>` / range-probing players get `200`/`206` instead of `404`), wrapped upstream audio fetches in clean `502` error handling, and attached `.on('error')` cleanup on static file read streams.
+  - Added bounded zero-dependency circular ring-buffer metrics (`createRequestMetrics`) reporting per-route `p50Ms`, `p95Ms`, `avgMs`, `maxMs`, and `errorRate` on `/api/health`.
+- **Website Download Conversion & Trust Upgrade (`website/version.json` + `website/index.html` + `website/main.js` + `website/styles.css`)**:
+  - Synced all 10 freshly verified live **`v2.9.1`** 6-platform official SHA-256 digests and exact byte sizes into `website/version.json` so website visitors download the fixed `v2.9.1` iOS/Android/HarmonyOS/Desktop builds directly.
+  - Added a 1-click **`复制 SHA-256`** button (`#btnCopyPrimarySha`) and contextual per-OS install hint (`#primaryInstallTip`) directly on `#primaryDlCard`.
+- **Unit Tests**: Added `tests/playback-guard.test.mjs` and `tests/request-metrics.test.mjs` (**281 passing tests across 102 suites, 0 failures**).
+
 ## [2.9.1] - 2026-12-27
 ### Pixel-Verified 360px/390px Mobile Player Dock, Search Bar & Quality Popover Layout Polish
 - **Zero-Overlap Mobile Quality Popover (`public/styles.css`)**: Overrode `.glass-panel > *` relative positioning on `.player-dock > .dock-controls-row` (`position: static` + `.player-dock::before { z-index: -1 }`), anchoring `#qualityMenu` cleanly **above the entire `.player-dock`** (`9px` air gap above `00:00` / waveform scrubber / `01:36`, verified at both `360×800` and `390×844`!).
