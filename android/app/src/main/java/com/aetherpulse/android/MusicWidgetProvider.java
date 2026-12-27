@@ -39,6 +39,7 @@ public class MusicWidgetProvider extends AppWidgetProvider {
     private static final String PREFS_NAME = "aether_widget_state_v1";
     private static final int MAX_COVER_BYTES = 2 * 1024 * 1024;
     private static volatile String lastCoverUrl = "";
+    private static volatile String desiredCoverUrl = "";
     private static final ExecutorService WIDGET_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "AetherWidgetWorker");
         t.setDaemon(true);
@@ -141,15 +142,28 @@ public class MusicWidgetProvider extends AppWidgetProvider {
             return;
         }
 
-        final String targetCover = coverUrl != null ? coverUrl : "";
+        final String targetCover = coverUrl != null ? coverUrl.trim() : "";
+        desiredCoverUrl = targetCover;
         WIDGET_EXECUTOR.execute(() -> {
+            if (!targetCover.startsWith("http")) {
+                if (!lastCoverUrl.isEmpty()) {
+                    lastCoverUrl = "";
+                    try {
+                        File oldCover = getCoverCacheFile(appCtx);
+                        if (oldCover.exists()) oldCover.delete();
+                    } catch (Throwable ignored) {}
+                }
+                updateAllWidgets(appCtx);
+                return;
+            }
+
             updateAllWidgets(appCtx);
 
-            if (targetCover.startsWith("http") && !targetCover.equals(lastCoverUrl)) {
-                lastCoverUrl = targetCover;
+            if (!targetCover.equals(lastCoverUrl) && targetCover.equals(desiredCoverUrl)) {
+                final String requestUrl = targetCover.replace(" ", "%20");
                 HttpURLConnection conn = null;
                 try {
-                    conn = (HttpURLConnection) new URL(targetCover).openConnection();
+                    conn = (HttpURLConnection) new URL(requestUrl).openConnection();
                     conn.setConnectTimeout(8000);
                     conn.setReadTimeout(10000);
                     conn.setInstanceFollowRedirects(true);
@@ -157,13 +171,13 @@ public class MusicWidgetProvider extends AppWidgetProvider {
                         "User-Agent",
                         "Mozilla/5.0 (Linux; Android 12; HUAWEI) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
                     );
-                    if (targetCover.contains("qq.com") || targetCover.contains("gtimg")) {
+                    if (requestUrl.contains("qq.com") || requestUrl.contains("gtimg")) {
                         conn.setRequestProperty("Referer", "https://y.qq.com/");
-                    } else if (targetCover.contains("kugou") || targetCover.contains("kgimg")) {
+                    } else if (requestUrl.contains("kugou") || requestUrl.contains("kgimg")) {
                         conn.setRequestProperty("Referer", "https://www.kugou.com/");
-                    } else if (targetCover.contains("kuwo")) {
+                    } else if (requestUrl.contains("kuwo")) {
                         conn.setRequestProperty("Referer", "https://www.kuwo.cn/");
-                    } else if (targetCover.contains("126.net") || targetCover.contains("163.com")) {
+                    } else if (requestUrl.contains("126.net") || requestUrl.contains("163.com")) {
                         conn.setRequestProperty("Referer", "https://music.163.com/");
                     }
                     if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
@@ -178,24 +192,40 @@ public class MusicWidgetProvider extends AppWidgetProvider {
                                 baos.write(buf, 0, n);
                             }
                         }
+                        if (!targetCover.equals(desiredCoverUrl)) return;
                         if (baos.size() > 64 && baos.size() <= MAX_COVER_BYTES) {
                             Bitmap bmp = decodeSampledBitmap(baos.toByteArray(), 168);
                             if (bmp != null) {
                                 Bitmap rounded = makeRoundedBitmap(bmp, 144, 24f);
                                 bmp.recycle();
                                 if (rounded != null) {
-                                    File outFile = getCoverCacheFile(appCtx);
-                                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                                        rounded.compress(Bitmap.CompressFormat.PNG, 90, fos);
+                                    if (!targetCover.equals(desiredCoverUrl)) {
+                                        rounded.recycle();
+                                        return;
                                     }
-                                    rounded.recycle();
-                                    updateAllWidgets(appCtx);
+                                    File outFile = getCoverCacheFile(appCtx);
+                                    File tmpFile = new File(outFile.getParentFile(), outFile.getName() + ".tmp");
+                                    try (FileOutputStream fos = new FileOutputStream(tmpFile)) {
+                                        rounded.compress(Bitmap.CompressFormat.PNG, 90, fos);
+                                        fos.flush();
+                                    } finally {
+                                        rounded.recycle();
+                                    }
+                                    if (tmpFile.exists()) {
+                                        if (outFile.exists()) outFile.delete();
+                                        if (tmpFile.renameTo(outFile)) {
+                                            lastCoverUrl = targetCover;
+                                            updateAllWidgets(appCtx);
+                                        } else {
+                                            tmpFile.delete();
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 } catch (Throwable ignored) {
-                    // keep previous cover on transient fetch or OOM failure
+                    // keep previous cover on transient fetch failure and allow retry on next refresh
                 } finally {
                     if (conn != null) conn.disconnect();
                 }

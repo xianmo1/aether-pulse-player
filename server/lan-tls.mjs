@@ -30,6 +30,7 @@ function derInteger(bufOrNum) {
   let buf = typeof bufOrNum === 'number'
     ? Buffer.from(bufOrNum.toString(16).padStart(2, '0').replace(/^(.(..)*)$/, '0$1'), 'hex')
     : Buffer.from(bufOrNum);
+  if (!buf.length) buf = Buffer.from([0x00]);
   while (buf.length > 1 && buf[0] === 0x00 && (buf[1] & 0x80) === 0) {
     buf = buf.subarray(1);
   }
@@ -69,12 +70,17 @@ function derUtf8String(str) {
 
 function derUtcTime(date) {
   const pad = (n) => String(n).padStart(2, '0');
-  const yy = pad(date.getUTCFullYear() % 100);
+  const fullYear = date.getUTCFullYear();
   const mm = pad(date.getUTCMonth() + 1);
   const dd = pad(date.getUTCDate());
   const hh = pad(date.getUTCHours());
   const mi = pad(date.getUTCMinutes());
   const ss = pad(date.getUTCSeconds());
+  // RFC 5280: years >= 2050 MUST use GeneralizedTime (0x18), < 2050 use UTCTime (0x17)
+  if (fullYear >= 2050) {
+    return derTag(0x18, Buffer.from(`${fullYear}${mm}${dd}${hh}${mi}${ss}Z`, 'ascii'));
+  }
+  const yy = pad(fullYear % 100);
   return derTag(0x17, Buffer.from(`${yy}${mm}${dd}${hh}${mi}${ss}Z`, 'ascii'));
 }
 

@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.24',
+    date: '2026-12-27',
+    tag: '130 套件里程碑 · 安卓锁屏与小组件防串图',
+    title: 'Android/鸿蒙锁屏与 4×2 桌面小组件封面防串图原子落盘 · RFC 5280 TLS 与移动端缓存修复',
+    highlights: [
+      'Android/鸿蒙 MediaPlaybackService 与 MusicWidgetProvider 同步引入 desiredCoverUrl 世代校验，快切不串图、弱网失败可自动重试、切换无封面本地曲目自动清空旧封面，小组件封面改用 .tmp 原子落盘防 Launcher 并发读花图',
+      '补齐 lan-tls.mjs RFC 5280 空整数与 >=2050 广义时间编码并统一 MobileTtlCache 短 TTL 边界；官网同步 v2.9.21 全 6 端实测 SHA-256（130 套件 / 366 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.23',
     date: '2026-12-27',
     tag: '分享卡片双语与深链修复',

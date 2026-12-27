@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 分享深链闭环修复 · share.html 双语/复制兜底（363 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 安卓锁屏/小组件防串图原子落盘 · 130 套件 366 测试里程碑
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 分享深链形态双射修复、share.html 转化页双语/BPM/微信复制兜底（129 套件 / 363 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 130 套件 / 366 项测试里程碑：Android/鸿蒙锁屏与 4×2 小组件防串图原子落盘、RFC 5280 TLS 与缓存修复
 
             #### 零、本版核心修复
-            - **分享深链形态严格双射（`website/share-deeplink.js`）**：修复 `blackhole` 误映射至形态 `#4` 导致的分享落地页回跳形态错位，官网全 22 种形态（`0..21`）往返 100% 精准一致。
-            - **互动分享卡片页 `share.html` 转化精修**：25 宇宙徽章与卡片主题全量支持中英双语切换，点亮 `?b=<bpm>` 节拍徽章，并补齐 `execCommand('copy')` 兜底兼容微信/抖音内置 WebView。
-            - **播放器双语 i18n 补齐（`public/js/i18n.js`）**：补全 `Ctrl/⌘+K` 命令面板 25 宇宙中英文悬浮提示。
+            - **Android / 鸿蒙锁屏通知防串图（`MediaPlaybackService.java`）**：新增 `desiredArtUrl` 世代校验，快切曲目不串图、弱网失败允许重试、切换无封面本地曲目自动清除残留封面。
+            - **4×2 液态玻璃桌面小组件原子落盘（`MusicWidgetProvider.java`）**：封面缓存改为 `.tmp` 临时文件写入再 `renameTo` 原子替换防桌面并发读取花图，切至无封面曲目自动复位默认图标。
+            - **RFC 5280 LAN TLS & 移动缓存一致性（`server/lan-tls.mjs` / `public/js/mobile-cache.js`）**：补齐空整数防护与 `>=2050` GeneralizedTime 编码，修正 `MobileTtlCache.set()` 忽略 `<1s` 短 TTL 的问题，官网同步 `v2.9.21` 全 6 端实测 `SHA-256`。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

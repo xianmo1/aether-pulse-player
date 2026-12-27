@@ -69,6 +69,7 @@ public class MediaPlaybackService extends Service {
     private boolean curPlaying = false;
     private volatile Bitmap cachedArt = null;
     private volatile String cachedArtUrl = "";
+    private volatile String desiredArtUrl = "";
 
     private final ExecutorService artExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "AetherMediaArt");
@@ -332,13 +333,25 @@ public class MediaPlaybackService extends Service {
         }
     }
 
-    private void fetchCoverAsync(String urlStr) {
-        if (urlStr == null || !urlStr.startsWith("http") || urlStr.equals(cachedArtUrl)) return;
-        cachedArtUrl = urlStr;
+    private void fetchCoverAsync(String rawUrl) {
+        final String trimmed = rawUrl != null ? rawUrl.trim() : "";
+        if (!trimmed.startsWith("http")) {
+            desiredArtUrl = "";
+            if (cachedArt != null || !cachedArtUrl.isEmpty()) {
+                cachedArt = null;
+                cachedArtUrl = "";
+                publishSessionAndNotification();
+            }
+            return;
+        }
+        if (trimmed.equals(cachedArtUrl) && cachedArt != null && !cachedArt.isRecycled()) return;
+        desiredArtUrl = trimmed;
+        final String requestUrl = trimmed.replace(" ", "%20");
         artExecutor.execute(() -> {
+            if (!trimmed.equals(desiredArtUrl)) return;
             HttpURLConnection conn = null;
             try {
-                conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                conn = (HttpURLConnection) new URL(requestUrl).openConnection();
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(10000);
                 conn.setInstanceFollowRedirects(true);
@@ -346,13 +359,13 @@ public class MediaPlaybackService extends Service {
                     "User-Agent",
                     "Mozilla/5.0 (Linux; Android 12; HUAWEI) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
                 );
-                if (urlStr.contains("qq.com") || urlStr.contains("gtimg")) {
+                if (requestUrl.contains("qq.com") || requestUrl.contains("gtimg")) {
                     conn.setRequestProperty("Referer", "https://y.qq.com/");
-                } else if (urlStr.contains("kugou") || urlStr.contains("kgimg")) {
+                } else if (requestUrl.contains("kugou") || requestUrl.contains("kgimg")) {
                     conn.setRequestProperty("Referer", "https://www.kugou.com/");
-                } else if (urlStr.contains("kuwo")) {
+                } else if (requestUrl.contains("kuwo")) {
                     conn.setRequestProperty("Referer", "https://www.kuwo.cn/");
-                } else if (urlStr.contains("126.net") || urlStr.contains("163.com")) {
+                } else if (requestUrl.contains("126.net") || requestUrl.contains("163.com")) {
                     conn.setRequestProperty("Referer", "https://music.163.com/");
                 }
                 if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
@@ -367,6 +380,7 @@ public class MediaPlaybackService extends Service {
                             baos.write(buf, 0, n);
                         }
                     }
+                    if (!trimmed.equals(desiredArtUrl)) return;
                     byte[] data = baos.toByteArray();
                     if (data.length > 64 && data.length <= MAX_ART_BYTES) {
                         BitmapFactory.Options opts = new BitmapFactory.Options();
@@ -381,13 +395,18 @@ public class MediaPlaybackService extends Service {
                         opts.inPreferredConfig = Bitmap.Config.RGB_565;
                         Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
                         if (bmp != null) {
+                            if (!trimmed.equals(desiredArtUrl)) {
+                                bmp.recycle();
+                                return;
+                            }
                             cachedArt = bmp;
+                            cachedArtUrl = trimmed;
                             publishSessionAndNotification();
                         }
                     }
                 }
             } catch (Throwable ignored) {
-                // keep existing artwork
+                // Allow retry on next sync instead of locking cachedArtUrl on failure
             } finally {
                 if (conn != null) conn.disconnect();
             }

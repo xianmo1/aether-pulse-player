@@ -38,7 +38,7 @@ export class MobileTtlCache {
     }
     this.store.set(key, {
       value,
-      expiresAt: now + Math.max(1000, Number(ttlMs) || this.defaultTtlMs),
+      expiresAt: now + Math.max(100, Number(ttlMs) || this.defaultTtlMs),
     });
     return value;
   }

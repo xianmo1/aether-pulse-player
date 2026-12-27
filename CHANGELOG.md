@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.24] - 2026-12-27
+### Batch E Audit Round 23 (130 Test Suites Milestone!): Android Lock-Screen & Widget Artwork Race Fixes, Atomic Widget Cache & RFC 5280 TLS Hardening
+- **Android / HarmonyOS Lock-Screen MediaService Artwork Race Fix (`android/app/src/main/java/com/aetherpulse/android/MediaPlaybackService.java`)**:
+  - Tracked `desiredArtUrl` independently from `cachedArtUrl` so rapid track skips never let slow cover downloads overwrite the currently playing track's Lock-Screen/Notification artwork, failed downloads can retry instead of locking permanently, coverless local/demo tracks clear stale artwork cleanly, and URLs with spaces are safely `%20`-encoded.
+- **Android / HarmonyOS 4×2 Home-Screen Widget Atomic Cover & Stale-Clear Fix (`android/app/src/main/java/com/aetherpulse/android/MusicWidgetProvider.java`)**:
+  - Switched `widget_cover_rounded.png` persistence to atomic `.tmp` -> `renameTo()` writes (eliminating torn PNG decodes during concurrent Launcher refreshes), deleted stale cached cover files when switching to coverless local/demo tracks, and added `desiredCoverUrl` race cancellation + retryable error recovery.
+- **RFC 5280 LAN TLS Edge Cases, Mobile TTL Consistency & Live `v2.9.21` Sync (`server/lan-tls.mjs`, `public/js/mobile-cache.js`, `website/version.json`, `README.md`, `docs/hero-banner.svg`)**:
+  - Hardened `derInteger()` against empty buffers and added RFC 5280 `GeneralizedTime` (`0x18`) support for certificates with years `>= 2050` in `derUtcTime()`.
+  - Fixed `MobileTtlCache.set()` clamping explicit sub-second TTLs up to `1000ms` (now consistent with constructor's `100ms` floor).
+  - Synced verified live **`v2.9.21`** all-10 6-platform SHA-256 digests into `website/version.json` and refreshed `#statTests` / `README.md` / `docs/hero-banner.svg` to **130 Suites / 366 Tests**.
+- **Unit Tests**: Added `tests/android-media-widget-and-tls-cache.test.mjs` (**366 passing tests across 130 suites, 0 failures**).
+
 ## [2.9.23] - 2026-12-27
 ### Batch E Audit Round 22: Share Deep-Link Formation Bijection Fix, `share.html` Bilingual & WeChat Copy Polish, and `i18n` Sync
 - **Share Deep-Link Formation Round-Trip Fix (`website/share-deeplink.js`)**:
