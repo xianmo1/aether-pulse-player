@@ -50,8 +50,10 @@ export function parseMidiMessage(raw) {
  * burst intensity, and pitch-class chromatic hue (0..360).
  */
 export function midiNoteToStageBurst(note = 60, velocity = 96) {
-  const clampedNote = Math.max(0, Math.min(127, Math.round(Number(note) || 60)));
-  const normVel = Math.max(0.05, Math.min(1, (Number(velocity) || 96) / 127));
+  const rawNote = Number(note);
+  const rawVel = Number(velocity);
+  const clampedNote = Math.max(0, Math.min(127, Math.round(Number.isFinite(rawNote) ? rawNote : 60)));
+  const normVel = Math.max(0.05, Math.min(1, (Number.isFinite(rawVel) ? rawVel : 96) / 127));
   // Center active keyboard span across C2(36)..C7(96)
   const pitchNorm = Math.max(0, Math.min(1, (clampedNote - 36) / 60));
   const xNorm = 0.12 + pitchNorm * 0.76;
@@ -68,12 +70,14 @@ export function midiNoteToStageBurst(note = 60, velocity = 96) {
 }
 
 export class WebMidiStageBridge {
-  constructor({ onBurst, onCC, onStatus } = {}) {
+  constructor({ onBurst, onCC, onPitchBend, onStatus } = {}) {
     this.onBurst = onBurst || (() => {});
     this.onCC = onCC || (() => {});
+    this.onPitchBend = onPitchBend || (() => {});
     this.onStatus = onStatus || (() => {});
     this.access = null;
     this.active = false;
+    this._startToken = 0;
     this._boundInputs = new Set();
     this._onMessage = (ev) => {
       if (!this.active) return;
@@ -83,6 +87,8 @@ export class WebMidiStageBridge {
         this.onBurst(midiNoteToStageBurst(msg.note, msg.velocity), msg);
       } else if (msg.type === 'cc') {
         this.onCC(msg);
+      } else if (msg.type === 'pitch_bend') {
+        this.onPitchBend(msg);
       }
     };
   }
@@ -91,7 +97,12 @@ export class WebMidiStageBridge {
     if (typeof navigator === 'undefined' || typeof navigator.requestMIDIAccess !== 'function') {
       throw new Error('当前浏览器内核不支持 Web MIDI 接口');
     }
-    this.access = await navigator.requestMIDIAccess({ sysex: false });
+    const token = ++this._startToken;
+    const access = await navigator.requestMIDIAccess({ sysex: false });
+    if (token !== this._startToken) {
+      return 0;
+    }
+    this.access = access;
     this.active = true;
     this._bindAllInputs();
     this.access.onstatechange = () => {
@@ -124,6 +135,7 @@ export class WebMidiStageBridge {
   }
 
   stop() {
+    this._startToken++;
     this.active = false;
     for (const input of this._boundInputs) {
       try {

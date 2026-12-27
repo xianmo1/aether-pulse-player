@@ -160,7 +160,7 @@ export function pruneOrphanCacheFiles(idx = null, { staleTmpAgeMs = 5 * 60 * 100
       try {
         const st = fs.statSync(full);
         if (!st.isFile()) continue;
-        if (name.endsWith('.tmp') && now - st.mtimeMs < staleTmpAgeMs) continue;
+        if ((name.endsWith('.tmp') || name.endsWith('.part')) && now - st.mtimeMs < staleTmpAgeMs) continue;
         fs.unlinkSync(full);
         removedFiles += 1;
       } catch {
@@ -330,7 +330,7 @@ export function saveTrackToOfflineCache({
   const ext = (audioExt || safeExtFromMime(audioMime, 'mp3')).replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp3';
   const audioFile = `${key}.${ext}`;
   const audioPath = path.join(getAudioDir(), audioFile);
-  const tmpAudio = `${audioPath}.${process.pid}.part`;
+  const tmpAudio = `${audioPath}.${process.pid}.tmp`;
   fs.writeFileSync(tmpAudio, audioBuffer);
   fs.renameSync(tmpAudio, audioPath);
 
@@ -340,7 +340,9 @@ export function saveTrackToOfflineCache({
     const cExt = safeExtFromMime(coverMime, 'jpg');
     coverFile = `${key}.${cExt}`;
     const coverPath = path.join(getCoversDir(), coverFile);
-    fs.writeFileSync(coverPath, coverBuffer);
+    const tmpCover = `${coverPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpCover, coverBuffer);
+    fs.renameSync(tmpCover, coverPath);
     coverSize = coverBuffer.length;
   }
 
@@ -353,10 +355,13 @@ export function saveTrackToOfflineCache({
       lrc: String(lyric.lrc || ''),
       tlyric: String(lyric.tlyric || ''),
       yrc: String(lyric.yrc || ''),
+      ytlrc: String(lyric.ytlrc || ''),
       qrc: String(lyric.qrc || ''),
       krc: String(lyric.krc || ''),
     });
-    fs.writeFileSync(lyricPath, lrcJson, 'utf8');
+    const tmpLyric = `${lyricPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpLyric, lrcJson, 'utf8');
+    fs.renameSync(tmpLyric, lyricPath);
     lyricSize = Buffer.byteLength(lrcJson, 'utf8');
   }
 
@@ -365,6 +370,9 @@ export function saveTrackToOfflineCache({
   const prev = idx.entries[key];
   if (prev && prev.audioFile && prev.audioFile !== audioFile) {
     try { fs.unlinkSync(path.join(getAudioDir(), path.basename(prev.audioFile))); } catch { /* ignore */ }
+  }
+  if (prev && prev.coverFile && prev.coverFile !== coverFile) {
+    try { fs.unlinkSync(path.join(getCoversDir(), path.basename(prev.coverFile))); } catch { /* ignore */ }
   }
   idx.entries[key] = {
     key,
@@ -436,7 +444,28 @@ export async function cacheTrackFromUpstream({
     const cl = Number(audioRes.headers?.get?.('content-length') || 0);
     if (cl > MAX_SINGLE_TRACK_BYTES) return { ok: false, error: 'Track exceeds max single-track cache size' };
 
-    const audioBuffer = Buffer.from(await audioRes.arrayBuffer());
+    let audioBuffer;
+    if (audioRes.body && typeof audioRes.body.getReader === 'function') {
+      const reader = audioRes.body.getReader();
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_SINGLE_TRACK_BYTES) {
+          try { await reader.cancel(); } catch {}
+          return { ok: false, error: 'Track exceeds max single-track cache size' };
+        }
+        chunks.push(Buffer.from(value));
+      }
+      audioBuffer = Buffer.concat(chunks, total);
+    } else {
+      audioBuffer = Buffer.from(await audioRes.arrayBuffer());
+      if (audioBuffer.length > MAX_SINGLE_TRACK_BYTES) {
+        return { ok: false, error: 'Track exceeds max single-track cache size' };
+      }
+    }
     let coverBuffer = null;
     let coverMime = 'image/jpeg';
     const rawCover = String(coverUrl || track.cover || '').trim();

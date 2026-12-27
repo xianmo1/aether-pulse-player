@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.29] - 2026-12-27
+### Batch E Audit Round 28 (135 Test Suites Milestone!): Offline Cache Atomic Write Race & `ytlrc` Fix, Local MP3 ID3v2 GBK/UTF-8 Chinese Tag Decoding & MIDI/Website Locale Fixes
+- **Offline Audio Cache Atomic Staging, Chunked Size Cap & `ytlrc` Retention (`server/offline-cache.mjs`)**:
+  - Fixed a race where `saveTrackToOfflineCache()` wrote `.part` temp files while `pruneOrphanCacheFiles()` only spared `.tmp` files (concurrent cache writes could delete another track's in-progress audio temp file before rename!). Now writes atomic `.tmp` files for audio, cover, and lyrics, spares both `.tmp` and `.part` within `staleTmpAgeMs`, unlinks replaced `prev.coverFile` extensions, persists NetEase `ytlrc` bilingual lyrics, and enforces `MAX_SINGLE_TRACK_BYTES` even on chunked streams without `Content-Length`.
+- **Local MP3 ID3v2 GBK/UTF-8 Chinese Tag Decoding & Case-Insensitive `.LRC` (`server/local-library.mjs`)**:
+  - Fixed `decodeId3Text(0, ...)` blindly calling `.toString('latin1')` (which turned GBK/GB18030 & UTF-8 Chinese MP3 titles/artists into mojibake); now decodes strict UTF-8 -> GB18030/GBK (only when zero `\uFFFD`) -> ISO-8859-1 fallback, cleanly preserving ASCII, Chinese UTF-8/GBK, and Western accented Latin-1 tags!
+  - Added `resolveSiblingLrcPath()` checking `.lrc`, `.LRC`, and `.Lrc` so uppercase `.LRC` files are detected on case-sensitive Linux/macOS filesystems.
+- **MIDI `note=0` / `pitch_bend` / Cancel Race, Website Navbar EN Locale & Live `v2.9.26` Sync (`public/js/midi-bridge.js`, `website/main.js`, `website/version.json`)**:
+  - Fixed `midiNoteToStageBurst(0)` jumping to note 60, wired `pitch_bend` to `onPitchBend`, guarded `WebMidiStageBridge.start()` against `stop()` during permission prompts, translated `.nav-links a[href="#heroStage"]` (`Live Stage`) in Website EN mode, and synced verified live **`v2.9.26`** all-10 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/offline-cache-id3-midi-locale.test.mjs` (**381 passing tests across 135 suites, 0 failures**).
+
 ## [2.9.28] - 2026-12-27
 ### Batch E Audit Round 27: Tainted Cover Point-Cloud Recovery, Camera Orbit/Edge Fix & 60FPS Pearl Sprite Cache
 - **Cross-Origin Tainted `<canvas>` Recovery in Cover 3D RGB Point Cloud (`public/js/particle-morph-sampler.js`)**:

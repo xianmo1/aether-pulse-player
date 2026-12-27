@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.29',
+    date: '2026-12-27',
+    tag: '135 套件里程碑 · 本地 MP3 中文解码与离线缓存原子加固',
+    title: '彻底解决本地 MP3 ID3v2 中文乱码 · 修复离线缓存并发误删临时文件 · MIDI 竞态与官网导航双语',
+    highlights: [
+      'local-library.mjs 修复 ID3v2 encoding=0 强转 latin1 导致大量中文 MP3 曲名/歌手乱码的问题，依次以 UTF-8 -> GB18030 -> Latin-1 无损解码并兼容 Linux/macOS 大写 .LRC 歌词',
+      'offline-cache.mjs 统一音频/封面/歌词原子 .tmp 落盘并防止并发清理误删 .part，补齐 ytlrc 缓存与无 Content-Length 流上限；修复 MIDI note=0 跳变并同步 v2.9.26 全 6 端实测 SHA-256（135 套件 / 381 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.28',
     date: '2026-12-27',
     tag: '视觉核心防污染、运镜丝滑与零渐变分配',

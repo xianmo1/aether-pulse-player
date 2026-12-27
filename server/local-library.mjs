@@ -106,9 +106,23 @@ function readSynchsafe32(buf, offset) {
 function decodeId3Text(encoding, data) {
   if (!data || data.length === 0) return '';
   if (encoding === 0) {
-    // ISO-8859-1 (also fallback UTF-8 if valid multibyte)
-    const str = data.toString('latin1').replace(/\0+$/, '').trim();
-    return str;
+    // Strip trailing NULs first; try strict UTF-8, then GB18030/GBK (common in Chinese MP3 ID3v2 tags),
+    // and fall back cleanly to ISO-8859-1 for Western accented characters when GB18030 emits U+FFFD.
+    let end = data.length;
+    while (end > 0 && data[end - 1] === 0) end--;
+    const slice = data.subarray(0, end);
+    if (!slice.length) return '';
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(slice).trim();
+    } catch {
+      try {
+        const gbk = new TextDecoder('gb18030').decode(slice);
+        if (!gbk.includes('\uFFFD')) return gbk.trim();
+      } catch {
+        // ignore and fall back to latin1
+      }
+      return slice.toString('latin1').trim();
+    }
   }
   if (encoding === 1) {
     // UTF-16 with BOM
@@ -567,8 +581,7 @@ export function scanLocalFolders(folders = []) {
       const id = makeTrackId(filePath);
       if (nextById.has(id)) continue;
       const meta = parseAudioFileMetadata(filePath, { includeCover: false });
-      const lrcPath = filePath.replace(/\.[^.]+$/, '.lrc');
-      const hasLrc = fs.existsSync(lrcPath);
+      const hasLrc = Boolean(resolveSiblingLrcPath(filePath));
       const track = {
         uid: `local_lib:${id}`,
         id,
@@ -636,6 +649,14 @@ export function getLocalLibrarySummary(folders = []) {
   };
 }
 
+function resolveSiblingLrcPath(audioFilePath) {
+  const base = String(audioFilePath || '').replace(/\.[^.]+$/, '');
+  for (const ext of ['.lrc', '.LRC', '.Lrc']) {
+    const candidate = `${base}${ext}`;
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return '';
+}
 export function getLocalTrackRecord(id) {
   const clean = String(id || '').trim();
   const rec = trackById.get(clean);
@@ -666,9 +687,9 @@ export function readLocalTrackCover(id) {
 export function readLocalTrackLyric(id) {
   const rec = getLocalTrackRecord(id);
   if (!rec) return { lrc: '', tlyric: '' };
-  const lrcPath = rec.filePath.replace(/\.[^.]+$/, '.lrc');
+  const lrcPath = resolveSiblingLrcPath(rec.filePath);
   try {
-    if (fs.existsSync(lrcPath)) {
+    if (lrcPath) {
       return { lrc: decodeTextBufferAuto(fs.readFileSync(lrcPath)), tlyric: '' };
     }
   } catch {
