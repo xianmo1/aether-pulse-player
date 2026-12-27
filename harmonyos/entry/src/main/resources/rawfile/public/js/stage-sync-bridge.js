@@ -57,9 +57,12 @@ export function buildStageSyncPacket({
   };
 }
 
-export function expandBins16To64(bins16 = []) {
-  const out = new Float32Array(64);
-  if (!Array.isArray(bins16) || !bins16.length) return out;
+export function expandBins16To64(bins16 = [], targetBuf = null) {
+  const out = targetBuf instanceof Float32Array && targetBuf.length >= 64 ? targetBuf : new Float32Array(64);
+  if (!Array.isArray(bins16) || !bins16.length) {
+    out.fill(0, 0, 64);
+    return out;
+  }
   for (let i = 0; i < 64; i++) {
     const pos = (i / 63) * (bins16.length - 1);
     const lo = Math.floor(pos);
@@ -70,14 +73,14 @@ export function expandBins16To64(bins16 = []) {
   return out;
 }
 
-export function parseStageSyncPacket(raw) {
+export function parseStageSyncPacket(raw, scratchBins64 = null) {
   if (!raw || typeof raw !== 'object' || raw.v !== 2) return null;
   if (raw.metrics && Array.isArray(raw.metrics.bins16)) {
     return {
       ...raw,
       metrics: {
         ...raw.metrics,
-        bins64: expandBins16To64(raw.metrics.bins16),
+        bins64: expandBins16To64(raw.metrics.bins16, scratchBins64),
       },
     };
   }
@@ -91,13 +94,14 @@ export class StageSyncBridge {
     this.channel = null;
     this.lastSentAt = 0;
     this.connected = false;
+    this._recvBins64 = new Float32Array(64);
     if (typeof BroadcastChannel !== 'undefined') {
       try {
         this.channel = new BroadcastChannel(STAGE_CHANNEL_NAME);
         this.connected = true;
         if (this.role === 'stage' && typeof this.onPacket === 'function') {
           this.channel.onmessage = (ev) => {
-            const parsed = parseStageSyncPacket(ev.data);
+            const parsed = parseStageSyncPacket(ev.data, this._recvBins64);
             if (parsed) this.onPacket(parsed);
           };
         }

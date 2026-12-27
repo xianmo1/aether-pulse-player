@@ -10,7 +10,7 @@
 // 5. Day/Night & Four-Seasons / Holiday Atmosphere (Dawn Mist Blue, Afternoon Gold, Dusk Rose,
 //    Deep Space Violet, Christmas/Winter Snow, Spring Festival Red-Gold, Sakura Spring, Summer Aurora, Autumn Amber)
 
-import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.9.15';
+import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.9.16';
 
 const NEBULA_VERT = `#version 300 es
 precision highp float;
@@ -798,7 +798,7 @@ void main() {
     pos = vec3(sx, sy, sz);
   }
 
-  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering + v2.9.15 Gyro Liquid Tilt Flow
+  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering + v2.9.16 Gyro Liquid Tilt Flow
   float pLen = length(pos) + 0.001;
   float well = 1.0 / (0.7 + pLen * pLen * 0.45);
   pos += (pos / pLen) * (uGravityRecoil * (0.24 + 0.14 * aSeed.w) - uGravityPull * 0.22 * well);
@@ -1683,9 +1683,10 @@ export class WebGLStageEngine {
     const gwPull = Math.max(0, -this.gwDisp + this.gwBass * 0.26);
     const gwRecoil = Math.max(0, this.gwDisp);
 
-    // Scroll 64x32 spectrogram terrain texture smoothly (~28Hz)
+    // Scroll 64x32 spectrogram terrain texture smoothly (~28Hz); only upload to GPU when formation #6 (Terrain) is active!
+    const terrainActive = this.formA === 6 || this.formB === 6;
     this.terrainAccum += safeDt;
-    if (this.terrainAccum >= 0.036 && this.terrainTex) {
+    if (this.terrainAccum >= 0.036) {
       this.terrainAccum = 0;
       const C = 64, R = 32;
       this.terrainData.copyWithin(C, 0, (R - 1) * C);
@@ -1699,75 +1700,18 @@ export class WebGLStageEngine {
         const v = this.terrainScratch[Math.max(0, x - 1)] * 0.22 + this.terrainScratch[x] * 0.56 + this.terrainScratch[Math.min(C - 1, x + 1)] * 0.22;
         this.terrainData[x] = Math.max(0, Math.min(255, Math.round(v * 255)));
       }
+      this._terrainTexDirty = true;
+    }
+    if (terrainActive && this._terrainTexDirty && this.terrainTex) {
+      this._terrainTexDirty = false;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RED, gl.UNSIGNED_BYTE, this.terrainData);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 32, gl.RED, gl.UNSIGNED_BYTE, this.terrainData);
     }
 
     const sLerp = Math.min(1, safeDt * 6.0);
     this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
     this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
-
-    const drawParts = () => {
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.useProgram(this.partProg);
-      gl.bindVertexArray(this.partVao);
-      gl.uniform2f(this.uPart.res, this.canvas.width, this.canvas.height);
-      gl.uniform1f(this.uPart.time, this.time);
-      gl.uniform1f(this.uPart.bass, bass);
-      gl.uniform1f(this.uPart.mid, mid);
-      gl.uniform1f(this.uPart.treble, treble);
-      gl.uniform1f(this.uPart.beat, beat);
-      gl.uniform1f(this.uPart.energy, energy);
-      gl.uniform1f(this.uPart.formA, this.formA);
-      gl.uniform1f(this.uPart.formB, this.formB);
-      gl.uniform1f(this.uPart.morph, this.morph);
-      gl.uniform2f(this.uPart.mouse, this.mouse.x, this.mouse.y);
-      gl.uniform2f(this.uPart.mouseVel, this.mouse.vx, this.mouse.vy);
-      gl.uniform1f(this.uPart.mouseOn, this.mouse.active);
-      gl.uniform1f(this.uPart.dwell, this.mouse.dwell);
-      gl.uniform1f(this.uPart.charge, this.mouse.charge);
-      if (this.uPart.gyro) gl.uniform2f(this.uPart.gyro, this.gyro.x, this.gyro.y);
-      gl.uniform1f(this.uPart.season, this.season);
-      gl.uniform1f(this.uPart.sculptStrength, this.sculptStrength);
-      gl.uniform1f(this.uPart.sculptDisperse, this.sculptDisperse);
-      gl.uniform1f(this.uPart.gravityPull, gwPull);
-      gl.uniform1f(this.uPart.gravityRecoil, gwRecoil);
-      if (this.uPart.terrainTex) {
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
-        gl.uniform1i(this.uPart.terrainTex, 0);
-      }
-      gl.uniform4fv(this.uPart.bursts, this.burstFlat);
-      gl.uniform1fv(this.uPart.spec, this.spectrum32);
-      gl.uniform3fv(this.uPart.colA, this.palette.a);
-      gl.uniform3fv(this.uPart.colB, this.palette.b);
-      gl.uniform3fv(this.uPart.colC, this.palette.c);
-      gl.drawArrays(gl.POINTS, 0, Math.min(this.particleCount, this.activeDrawCount));
-      gl.bindVertexArray(null);
-    };
-
-    const drawNebula = () => {
-      gl.disable(gl.BLEND);
-      gl.useProgram(this.nebulaProg);
-      gl.bindVertexArray(this.nebulaVao);
-      gl.uniform2f(this.uNeb.res, this.canvas.width, this.canvas.height);
-      gl.uniform1f(this.uNeb.time, this.time);
-      gl.uniform1f(this.uNeb.bass, bass);
-      gl.uniform1f(this.uNeb.mid, mid);
-      gl.uniform1f(this.uNeb.treble, treble);
-      gl.uniform1f(this.uNeb.beat, beat);
-      gl.uniform2f(this.uNeb.mouse, this.mouse.x, this.mouse.y);
-      gl.uniform1f(this.uNeb.dwell, this.mouse.dwell);
-      if (this.uNeb.gyro) gl.uniform2f(this.uNeb.gyro, this.gyro.x, this.gyro.y);
-      gl.uniform3fv(this.uNeb.colA, this.palette.a);
-      gl.uniform3fv(this.uNeb.colB, this.palette.b);
-      gl.uniform3fv(this.uNeb.colC, this.palette.c);
-      gl.uniform3fv(this.uNeb.sky, this.skyTint);
-      gl.uniform1f(this.uNeb.mobile, this.isMobile ? 1.0 : 0.0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
 
     if (this.fluidTrailsEnabled && this.trailReady && this.trailProg && this.uTrail) {
       const rIdx = this.trailIdx;
@@ -1784,14 +1728,14 @@ export class WebGLStageEngine {
       if (this.uTrail.prismShift) gl.uniform1f(this.uTrail.prismShift, 0.0);
       if (this.uTrail.bloomLift) gl.uniform1f(this.uTrail.bloomLift, 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      drawParts();
+      this._drawParts(gl, bass, mid, treble, beat, energy, gwPull, gwRecoil);
 
       const prismShift = Math.min(0.0068, 0.0008 + Math.tanh(beat * 0.85) * 0.0044);
       const bloomLift = Math.min(0.38, 0.12 + Math.tanh(energy * 0.9) * 0.14 + Math.tanh(beat * 0.85) * 0.12);
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-      drawNebula();
+      this._drawNebula(gl, bass, mid, treble, beat);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(this.trailProg);
@@ -1806,9 +1750,70 @@ export class WebGLStageEngine {
       gl.bindVertexArray(null);
       this.trailIdx = wIdx;
     } else {
-      drawNebula();
-      drawParts();
+      this._drawNebula(gl, bass, mid, treble, beat);
+      this._drawParts(gl, bass, mid, treble, beat, energy, gwPull, gwRecoil);
     }
+  }
+
+  _drawParts(gl, bass, mid, treble, beat, energy, gwPull, gwRecoil) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(this.partProg);
+    gl.bindVertexArray(this.partVao);
+    gl.uniform2f(this.uPart.res, this.canvas.width, this.canvas.height);
+    gl.uniform1f(this.uPart.time, this.time);
+    gl.uniform1f(this.uPart.bass, bass);
+    gl.uniform1f(this.uPart.mid, mid);
+    gl.uniform1f(this.uPart.treble, treble);
+    gl.uniform1f(this.uPart.beat, beat);
+    gl.uniform1f(this.uPart.energy, energy);
+    gl.uniform1f(this.uPart.formA, this.formA);
+    gl.uniform1f(this.uPart.formB, this.formB);
+    gl.uniform1f(this.uPart.morph, this.morph);
+    gl.uniform2f(this.uPart.mouse, this.mouse.x, this.mouse.y);
+    gl.uniform2f(this.uPart.mouseVel, this.mouse.vx, this.mouse.vy);
+    gl.uniform1f(this.uPart.mouseOn, this.mouse.active);
+    gl.uniform1f(this.uPart.dwell, this.mouse.dwell);
+    gl.uniform1f(this.uPart.charge, this.mouse.charge);
+    if (this.uPart.gyro) gl.uniform2f(this.uPart.gyro, this.gyro.x, this.gyro.y);
+    gl.uniform1f(this.uPart.season, this.season);
+    gl.uniform1f(this.uPart.sculptStrength, this.sculptStrength);
+    gl.uniform1f(this.uPart.sculptDisperse, this.sculptDisperse);
+    gl.uniform1f(this.uPart.gravityPull, gwPull);
+    gl.uniform1f(this.uPart.gravityRecoil, gwRecoil);
+    if (this.uPart.terrainTex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+      gl.uniform1i(this.uPart.terrainTex, 0);
+    }
+    gl.uniform4fv(this.uPart.bursts, this.burstFlat);
+    gl.uniform1fv(this.uPart.spec, this.spectrum32);
+    gl.uniform3fv(this.uPart.colA, this.palette.a);
+    gl.uniform3fv(this.uPart.colB, this.palette.b);
+    gl.uniform3fv(this.uPart.colC, this.palette.c);
+    gl.drawArrays(gl.POINTS, 0, Math.min(this.particleCount, this.activeDrawCount));
+    gl.bindVertexArray(null);
+  }
+
+  _drawNebula(gl, bass, mid, treble, beat) {
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.nebulaProg);
+    gl.bindVertexArray(this.nebulaVao);
+    gl.uniform2f(this.uNeb.res, this.canvas.width, this.canvas.height);
+    gl.uniform1f(this.uNeb.time, this.time);
+    gl.uniform1f(this.uNeb.bass, bass);
+    gl.uniform1f(this.uNeb.mid, mid);
+    gl.uniform1f(this.uNeb.treble, treble);
+    gl.uniform1f(this.uNeb.beat, beat);
+    gl.uniform2f(this.uNeb.mouse, this.mouse.x, this.mouse.y);
+    gl.uniform1f(this.uNeb.dwell, this.mouse.dwell);
+    if (this.uNeb.gyro) gl.uniform2f(this.uNeb.gyro, this.gyro.x, this.gyro.y);
+    gl.uniform3fv(this.uNeb.colA, this.palette.a);
+    gl.uniform3fv(this.uNeb.colB, this.palette.b);
+    gl.uniform3fv(this.uNeb.colC, this.palette.c);
+    gl.uniform3fv(this.uNeb.sky, this.skyTint);
+    gl.uniform1f(this.uNeb.mobile, this.isMobile ? 1.0 : 0.0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   _renderFallback2D(audio) {

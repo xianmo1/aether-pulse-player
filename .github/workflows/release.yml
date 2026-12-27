@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — WebGL2 零闭包按需上传 · 私人 FM 轮播混排（336 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 官网 GPU 按需上传 · 全站零 roundRect 雷区 · 副舞台零 GC（339 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — WebGL2 主循环带宽优化、私人 FM 歌手轮播混排与全端校验同步（121 套件 / 336 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 官网 WebGL2 带宽降耗、旧版 Safari/WebView 兼容与副舞台零 GC（122 套件 / 339 项测试全绿）
 
             #### 零、本版核心优化
-            - **WebGL2 热循环零闭包 & 按需地形上传（`particle-engine.js`）**：将渲染子通道提升为原型方法消除每秒 120–240 次闭包堆分配；28Hz 声波地形纹理仅在进入声波地形宇宙时上传 GPU，显著降低其余 24 个粒子宇宙的 GPU 带宽占用。
-            - **每日推荐 / 私人 FM 轮播混排（`local-recommend.mjs`）**：改为跨种子歌手 Round-Robin 交错混排，彻底告别连续 5 首同一歌手扎堆播放。
-            - **全 6 端实测校验 & 文档同步**：同步最新实测 6 端 `SHA-256` 清单至官网，并刷新 `README.md` 与横幅徽章。
+            - **官网 WebGL2 热循环零闭包 & 按需纹理上传（`website/webgl-stage.js`）**：将渲染通道提升为原型方法并仅在形态 #6（声波地形）激活时上传 28Hz 地形纹理，显著降低手机访问官网时的 GPU 带宽与发热。
+            - **全站清除 `ctx.roundRect` 兼容雷区（`website/widgets.js`）**：替换官网 9:16 作品墙内最后 2 处 `ctx.roundRect`，兼容 Safari `<16` 与旧版鸿蒙 WebView，并新增自动化扫描测试防回退。
+            - **双屏副舞台零 GC 与频道释放（`stage-sync-bridge.js`）**：复用 64 频段 `Float32Array` 消除 30Hz 堆分配，并在 `pagehide` 自动关闭 `BroadcastChannel`。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

@@ -966,6 +966,7 @@ window.addEventListener('pagehide', () => {
   localBlobTracker.revokeAll();
   revokeAllMobileBlobUrls();
   try { visualStudio?.dispose?.(); } catch { /* ignore */ }
+  try { stageSyncBridge?.close?.(); } catch { /* ignore */ }
 });
 
 function updateNowPlayingUI(track, qualityText = '') {

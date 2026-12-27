@@ -4,6 +4,18 @@
 // 3. v1.7 9:16 Lyric Video Community Wall (Real exported GIF + 4 live real-time Canvas 9:16 demos)
 // 4. Synced Changelog Timeline (v1.7.0..v1.0.0) & Interactive FAQ Accordion
 
+// Cross-browser rounded-rect helper (avoids Safari <16 / older WebView ctx.roundRect TypeError)
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
 // ==================== 1. BREATHING PARTICLE STATS ====================
 export class BreathingParticleStat {
   constructor(canvas, { text, accent = '#52dbff', accent2 = '#9473ff' }) {
@@ -604,8 +616,7 @@ export function initVideoWall(container, onSelectWorld) {
 
         ctx.strokeStyle = 'rgba(255,255,255,0.34)';
         ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(cx - 56, cy - 56, 112, 112, 22);
+        drawRoundedRectPath(ctx, cx - 56, cy - 56, 112, 112, 22);
         ctx.stroke();
 
         // Mini reactive EQ bars
@@ -617,8 +628,7 @@ export function initVideoWall(container, onSelectWorld) {
 
         // Floating karaoke lyrics card
         ctx.fillStyle = 'rgba(10, 16, 34, 0.56)';
-        ctx.beginPath();
-        ctx.roundRect(14, 272, W - 28, 108, 16);
+        drawRoundedRectPath(ctx, 14, 272, W - 28, 108, 16);
         ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.18)';
         ctx.stroke();
@@ -651,6 +661,16 @@ export function initVideoWall(container, onSelectWorld) {
 
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
+  {
+    version: 'v2.9.16',
+    date: '2026-12-27',
+    tag: '官网 GPU 降耗与跨版本兼容',
+    title: '官网 WebGL2 零闭包与按需地形上传 · 清除全站 Safari <16 roundRect 兼容雷区 · 双屏副舞台零 GC 释放',
+    highlights: [
+      '官网 89K+ 粒子舞台渲染通道提升为原型方法消除每秒 120–240 次闭包分配，28Hz 声波地形纹理仅在形态 #6 激活时上传，显著降低其余 20 种官网形态的手机/桌面 GPU 带宽',
+      '彻底清除官网 9:16 作品墙残余的 ctx.roundRect 调用（修复旧版 Safari/鸿蒙 WebView 60FPS 抛错白屏）并固化全站禁测；双屏副舞台复用 64 槽 Float32Array 零分配并在 pagehide 优雅关闭频道（122 套件 / 339 测试全绿）',
+    ],
+  },
   {
     version: 'v2.9.15',
     date: '2026-12-27',

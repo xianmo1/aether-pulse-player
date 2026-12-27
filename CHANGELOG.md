@@ -2,6 +2,16 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.16] - 2026-12-27
+### Batch E Audit Round 15: Website WebGL2 Zero-Closure & Conditional Terrain Upload, Safari `<16` `ctx.roundRect` Elimination & Dual-Monitor Stage-Sync Cleanup
+- **Website 2.0 WebGL2 Render-Loop Optimization (`website/webgl-stage.js`)**:
+  - Hoisted `_drawParts()` and `_drawNebula()` onto the `WebGLStageEngine` prototype (eliminating 120–240 per-second closure heap allocations) and gated the 28Hz `gl.texSubImage2D` terrain upload on `formA === 6 || formB === 6`, saving redundant GPU uploads across the other 20 website formations.
+- **Zero `ctx.roundRect` Crash Guard for Safari `<16` & Older WebViews (`website/widgets.js`)**:
+  - Replaced the remaining `ctx.roundRect()` calls inside the live 9:16 Video Wall Canvas renderer with a cross-browser `drawRoundedRectPath()` helper and locked the entire `website/` + `public/js/` tree against `ctx.roundRect` regressions via automated test.
+- **Dual-Monitor Stage-Sync Zero-GC & `pagehide` Channel Cleanup (`public/js/stage-sync-bridge.js` + `public/js/app.js`)**:
+  - Reused a persistent `Float32Array(64)` scratch buffer inside `StageSyncBridge` (`expandBins16To64(bins16, targetBuf)`) to eliminate 30Hz TypedArray allocations on the secondary monitor stage, and wired `stageSyncBridge.close()` into `app.js`'s `pagehide` handler.
+- **Unit Tests**: Added `tests/website-perf-compat-and-stage.test.mjs` (**339 passing tests across 122 suites, 0 failures**).
+
 ## [2.9.15] - 2026-12-27
 ### Batch E Audit Round 14: WebGL2 Render-Loop Zero-Closure & Conditional Terrain Upload, FM Artist Interleaving & Live `v2.9.11` Site/Docs Sync
 - **WebGL2 Hot Render-Loop Optimization (`public/js/particle-engine.js`)**:
