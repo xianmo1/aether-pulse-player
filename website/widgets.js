@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.40',
+    date: '2026-12-28',
+    tag: '歌单导入加固 · 字幕格式净化 · 打轴防 NaN',
+    title: 'M3U/JSON 歌单封面协议白名单与连字符歌手修复 · LRC/SRT 导出净化 · 歌词打轴防 NaN 崩溃',
+    highlights: [
+      'public/js/playlist-io.js 严格白名单过滤导入封面协议（拦截 javascript:/data:text/html）与音源平台并限幅 2000 首，优先按带空格分隔符拆分连字符歌手（如 Jay-Z / Ne-Yo）避免误切',
+      'public/js/lyric-exporter.js 净化 LRC 内嵌换行与 SRT 空白行/--> 箭号确保剪映/Premiere 零报错导入；lyric-syncer.js 拦截 NaN 索引与时间戳崩溃，测试升至 146 套件 / 416 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.39',
     date: '2026-12-28',
     tag: '145 套件里程碑 · 音频零 GC · TLS 发前验签',

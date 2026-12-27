@@ -26,6 +26,18 @@ function sanitizeLrcMeta(val = '') {
   return String(val || '').replace(/[\r\n\]]+/g, ' ').trim();
 }
 
+function sanitizeLrcLine(val = '') {
+  return String(val || '').replace(/[\r\n]+/g, ' ').trim();
+}
+
+function sanitizeSrtLine(val = '') {
+  return String(val || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .replace(/-->/g, '->')
+    .trim();
+}
+
 function normalizeExportLines(lines = [], offsetSec = 0) {
   const shift = Number(offsetSec) || 0;
   return (Array.isArray(lines) ? lines : [])
@@ -64,9 +76,11 @@ export function exportLyricsToLrc(lines = [], {
   const norm = normalizeExportLines(lines, offsetSec);
   for (const item of norm) {
     const tag = formatLrcTimestamp(item.time);
-    rows.push(`${tag}${item.text}`);
+    const mainTxt = sanitizeLrcLine(item.text);
+    if (mainTxt) rows.push(`${tag}${mainTxt}`);
     if (includeTranslation && item.translation) {
-      rows.push(`${tag}${item.translation}`);
+      const transTxt = sanitizeLrcLine(item.translation);
+      if (transTxt) rows.push(`${tag}${transTxt}`);
     }
   }
   return rows.join('\n') + '\n';
@@ -87,7 +101,9 @@ export function exportLyricsToSrt(lines = [], {
     const end = next
       ? Math.max(start + 0.12, Math.min(Math.max(start + 0.6, rawEnd), Math.max(start + 0.12, next.time - 0.02)))
       : Math.max(start + 0.6, rawEnd);
-    const body = includeTranslation && cur.translation ? `${cur.text}\n${cur.translation}` : cur.text;
+    const mainTxt = sanitizeSrtLine(cur.text);
+    const transTxt = includeTranslation && cur.translation ? sanitizeSrtLine(cur.translation) : '';
+    const body = transTxt ? `${mainTxt}\n${transTxt}` : mainTxt;
     blocks.push(`${i + 1}\n${formatSrtTimestamp(start)} --> ${formatSrtTimestamp(end)}\n${body}`);
   }
   return blocks.join('\n\n') + (blocks.length ? '\n' : '');

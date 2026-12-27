@@ -81,8 +81,10 @@ export class LyricTapSyncSession {
 
   setLineTime(index, seconds) {
     const idx = Math.floor(Number(index));
-    if (idx < 0 || idx >= this.lines.length) return false;
-    const t = Math.max(0, Math.round((Number(seconds) || 0) * 100) / 100);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= this.lines.length) return false;
+    const rawSec = Number(seconds);
+    if (!Number.isFinite(rawSec)) return false;
+    const t = Math.max(0, Math.round(rawSec * 100) / 100);
     this.lines[idx].time = t;
     if (idx >= this.cursor) {
       this.cursor = idx + 1;

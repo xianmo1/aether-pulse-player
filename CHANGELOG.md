@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.40] - 2026-12-28
+### Batch E Audit Round 39: Playlist I/O Cover/Platform/Hyphen Hardening, LRC/SRT Sanitization & Lyric Syncer `NaN` Guard
+- **Playlist M3U/JSON Import Security & Hyphenated Artist Parsing (`public/js/playlist-io.js`)**:
+  - Allowlisted cover URL schemes (`https:`, `http:`, `data:image/*`, relative `/`) in `safeExportCover()` (blocking `javascript:` / `data:text/html` injection in imported playlists) and enforced `ALLOWED_IMPORT_PLATFORMS` + `MAX_IMPORT_TRACKS = 2000` across both M3U and JSON parsers.
+  - Updated `splitArtistTitle()` to prefer spaced separators (`\s+[-–—]\s+`) before tight hyphens so hyphenated artists like `"Jay-Z - Empire State"` and `"Ne-Yo - So Sick"` split cleanly instead of truncating at `"Jay"` / `"Ne"`.
+- **Calibrated `.LRC` / `.SRT` Subtitle Structural Sanitization (`public/js/lyric-exporter.js`)**:
+  - Stripped embedded newlines inside LRC lyric/translation rows so multi-line strings never emit untimestamped orphan lines, and normalized blank double-newlines and `-->` tokens inside SRT cues for strict CapCut/Jianying/Premiere compatibility.
+- **Interactive Tap-Sync Studio `NaN` Index/Time Guard (`public/js/lyric-syncer.js`)**:
+  - Guarded `LyricTapSyncSession.setLineTime()` with `Number.isInteger()` and `Number.isFinite()` so non-numeric indices or timestamps return `false` safely instead of throwing `TypeError`.
+- **Unit Tests**: Added `tests/playlist-lyric-io-hardening.test.mjs` (**416 passing tests across 146 suites, 0 failures**).
+
 ## [2.9.39] - 2026-12-28
 ### Batch E Audit Round 38: AudioEngine Log-Bin LUT/Zero-GC/Dispose, Pre-Send LAN TLS Pinning & Website Recorder Safety
 - **AudioEngine 60 FPS Log-Bin LUT, Zero-Alloc Metrics & Full `dispose()` (`public/js/audio-engine.js`, `public/js/app.js`)**:

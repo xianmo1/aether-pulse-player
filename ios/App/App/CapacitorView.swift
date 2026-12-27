@@ -62,7 +62,7 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
         wv.scrollView.bounces = false
         wv.scrollView.contentInsetAdjustmentBehavior = .never
 
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.39"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.40"
         let proxyBase = LocalMediaProxy.shared.baseUrl
         let bootstrapJS = """
         (function() {

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/xianmo1/aether-pulse-player/releases/latest"><img src="https://img.shields.io/github/v/release/xianmo1/aether-pulse-player?style=for-the-badge&color=52dbff&label=Release" alt="Latest Release" /></a>
   <a href="https://xianmo1.github.io/aether-pulse-player/"><img src="https://img.shields.io/badge/Website_2.0-Live_Playable_Stage-9473ff?style=for-the-badge" alt="Live Website" /></a>
-  <img src="https://img.shields.io/badge/Tests-413_Passing_(145_Suites)-42f5c5?style=for-the-badge" alt="413 Automated Tests across 145 Suites" />
+  <img src="https://img.shields.io/badge/Tests-416_Passing_(146_Suites)-42f5c5?style=for-the-badge" alt="416 Automated Tests across 146 Suites" />
   <img src="https://img.shields.io/badge/GPU_Universes-25_WebGL2_%2F_WebGPU_Probe-f28fe0?style=for-the-badge" alt="25 GPU Universes" />
   <img src="https://img.shields.io/badge/Platforms-Win_%7C_macOS_%7C_Linux_%7C_Android_%7C_iOS_%7C_HarmonyOS-3b82f6?style=for-the-badge" alt="6 Platforms" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ffffff?style=for-the-badge" alt="MIT License" /></a>
@@ -13,7 +13,7 @@
 
 # AETHER PULSE（星云律动）
 
-> **Apple 风格液态玻璃（Liquid Glass） · 25 大 3D 实时星芒粒子宇宙 · 抖音/B站一键歌词短视频导出 · 二维码互动分享卡片 · 145 大测试套件 413 项测试全绿全平台开源音乐播放器**
+> **Apple 风格液态玻璃（Liquid Glass） · 25 大 3D 实时星芒粒子宇宙 · 抖音/B站一键歌词短视频导出 · 二维码互动分享卡片 · 146 大测试套件 416 项测试全绿全平台开源音乐播放器**
 >
 > **产品官网（在线 89K+ 实时试玩舞台 & 国内加速下载）**：https://xianmo1.github.io/aether-pulse-player/ · **互动分享卡片预览**：https://xianmo1.github.io/aether-pulse-player/share.html
 
@@ -39,7 +39,7 @@
 
 ---
 
-## 核心特性（v2.9.39 · 145 套件 / 413 项测试全绿）
+## 核心特性（v2.9.40 · 146 套件 / 416 项测试全绿）
 
 ### 1. 视觉产品化、25 宇宙 WebGL2/WebGPU 探测与极致工程质量（v1.7.0 – v2.9.35 核心亮点）
 - **25 种 GPU 粒子星云宇宙 + 自适应稳帧调度 + WebGPU 路径探测（v2.2.0 – v2.9.0）**：在 8 大经典星云基础上，完整集齐 **封面 3D RGB 点阵（`9`）**、**64×32 滚动频谱 3D 声波地形（`0`）**、**4D 量子魔方超立方体（`Q`）**、**发光深海星母（`J`）**、**三层底鼓绽放星海莲台（`L`）**、**GPU 洛伦兹混沌蝶影（`X`）**、**(3,5) 编织三维莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**双曲面星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）**、**四重嵌套星象浑天仪（`O`）**、**六脉流光冠盖琉璃生命树（`Y`）**、**七扇荧光海扇琉璃珊瑚海（`R`）**、**托卡马克超导磁环量子磁通环（`V`）**、**八道抛物线液态琉璃光瀑（`F`）** 与全新 **九瓣圣莲九曜星曼陀罗（`M` / 官网 #21）**；配套 `Ctrl+K / ⌘K` Spotlight 液态玻璃快速命令面板、巴克桑德尔单旋钮音色倾斜 EQ（`温暖 ↔ 通透`）、录音室利萨如立体声相位示波器（`Goniometer`）、零削波余弦左右声道平衡与 USB DAC 输出切换、桌面悬浮歌词 4 套高对比配色、45 秒韦伯-费希纳对数助眠渐隐、零依赖服务端 TTL LRU 请求合并缓存与多音源三态熔断器、曲目时间轴热标书签与队列健康体检仪、零云端 DJ 能量曲线队列编排与多语法筛选、ITU-R BS.1770 K 加权 LUFS + 4× 真实峰值（`dBTP`）遥测、交互式 `⏱ 歌词打轴` 工坊、零云端听歌人格报告卡片、四档实时 FPS 自适应自动降档与迟滞回升（`perf-governor.js`）、异步 WebGPU 计算着色器探测与零报错 WebGL2 回退（`webgpu-probe.js`）以及 `<16ms` 首帧非阻塞极速启动（`boot-profiler.js`）。
@@ -71,7 +71,7 @@
 - **默认关闭的脱敏崩溃诊断（v1.7.0）**：在侧边视觉面板提供显式开关（**默认严格关闭**，零静默后台上报）；仅当用户主动开启并点击上报按钮时，才会打开已自动脱敏用户目录与凭据字段的 GitHub Issue 预填页面。
 - **Android 持久化签名与 CI 强校验（v1.6.0）**：CI 强制验证 4 项签名 Secret，确保后续版本固定密钥签名可无损覆盖升级。
 - **系统级凭据加密存储 & SHA-256 完整性校验**：桌面端通过 Windows DPAPI / macOS 钥匙串 / Linux 密钥环加密落盘登录态；所有 Release 安装包均附带 `SHA256SUMS.txt`，软件内更新下载完成后必须通过 SHA-256 校验才放行安装。
-- **自动化测试与 Push/PR CI**：内置 **413 项** `node:test` 单元测试（145 大套件，完整覆盖 25 种星云宇宙与天体/驻波/混沌几何、官网 375/390/430px 移动端分级降档与陀螺仪流光、BS2B 耳机自然串音、双耳脑波节拍、正念呼吸引导、LUFS/dBFS 电平遥测、心理声学低音激励、Web MIDI 舞台联控、双语 LRC/SRT 字幕导出、Slowed/K歌 DSP、三色和声调色盘、双屏副舞台同步、全生态一致守卫、Android 签名强校验、局域网 TLS 加密与 SSRF 防护、离线缓存原子落盘、本地标签 Fuzz、iOS 零端口直连桥与 SHA-256 校验）。
+- **自动化测试与 Push/PR CI**：内置 **416 项** `node:test` 单元测试（146 大套件，完整覆盖 25 种星云宇宙与天体/驻波/混沌几何、官网 375/390/430px 移动端分级降档与陀螺仪流光、BS2B 耳机自然串音、双耳脑波节拍、正念呼吸引导、LUFS/dBFS 电平遥测、心理声学低音激励、Web MIDI 舞台联控、双语 LRC/SRT 字幕导出、Slowed/K歌 DSP、三色和声调色盘、双屏副舞台同步、全生态一致守卫、Android 签名强校验、局域网 TLS 加密与 SSRF 防护、离线缓存原子落盘、本地标签 Fuzz、iOS 零端口直连桥与 SHA-256 校验）。
 
 ---
 
