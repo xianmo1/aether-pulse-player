@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.15',
+    date: '2026-12-27',
+    tag: 'GPU 渲染提速与私人 FM 混排',
+    title: 'WebGL2 主循环零闭包分配与按需纹理上传 · 每日推荐/私人 FM 歌手轮播混排 · 官网同步 v2.9.11 校验',
+    highlights: [
+      '粒子主渲染循环剥离每帧闭包分配，并将 28Hz 声波地形 gl.texSubImage2D 改为仅在声波地形宇宙激活时上传，为其余 24 个粒子宇宙节省冗余 GPU 带宽与 GC 压力',
+      '本地每日推荐与私人 FM 升级为多歌手轮询交错混排（告别同一歌手连续 5 首扎堆），并同步全 6 端 v2.9.11 实测 SHA-256 与 README/横幅里程碑徽章（121 套件 / 336 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.14',
     date: '2026-12-27',
     tag: '三端原生桥接深度加固',

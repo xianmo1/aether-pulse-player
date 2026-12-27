@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.15] - 2026-12-27
+### Batch E Audit Round 14: WebGL2 Render-Loop Zero-Closure & Conditional Terrain Upload, FM Artist Interleaving & Live `v2.9.11` Site/Docs Sync
+- **WebGL2 Hot Render-Loop Optimization (`public/js/particle-engine.js`)**:
+  - Hoisted `_drawParticlesPass()` and `_drawNebulaPass()` out of `render()` into prototype methods, eliminating 120–240 closure heap allocations per second inside the 60/120FPS GPU frame loop.
+  - Gated the 28Hz `64×32` `gl.texSubImage2D` terrain texture upload behind `terrainActive && _terrainTexDirty` so 24 of 25 particle universes skip redundant GPU texture uploads every second (while immediately uploading on enter into Acoustic Wave Terrain preset 9).
+- **Daily Recommendations & Private FM Artist-Interleaved Radio Mix (`server/local-recommend.mjs`)**:
+  - Upgraded `buildDailyRecommendations()` from sequential per-artist batch appending (which previously clumped 5 songs by the same artist back-to-back) to round-robin artist interleaving (`A1, B1, C1, D1, A2...`) for a genuine curated FM flow.
+- **Verified Live `v2.9.11` 6-Platform Digests & Docs Refresh (`website/version.json`, `README.md`, `docs/hero-banner.svg`)**:
+  - Synced all 10 verified live **`v2.9.11`** 6-platform SHA-256 digests and exact sizes into `website/version.json`, and updated `README.md` and `docs/hero-banner.svg` to `121 Suites / 336 Tests`.
+- **Unit Tests**: Added `tests/render-perf-and-fm-mix.test.mjs` (**336 passing tests across 121 suites, 0 failures**).
+
 ## [2.9.14] - 2026-12-27
 ### Batch E Audit Round 13 (120 Test Suites Milestone!): Native Android/iOS/HarmonyOS Proxy & Lock-Screen Artwork Hardening
 - **Android / HarmonyOS Native Loopback Proxy Hardening (`android/app/src/main/java/com/aetherpulse/android/LocalMediaProxy.java`)**:

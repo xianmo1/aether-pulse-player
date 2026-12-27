@@ -116,13 +116,21 @@ export async function buildDailyRecommendations({
         }
       })
     );
-    // Prioritize fresh songs not already in recent history first, then familiar favorites
-    for (const { q, items } of batches) {
+    // Round-robin interleave across seed artists (A1, B1, C1, D1, A2, B2...) so Daily Recommend / Private FM
+    // never clumps 5 consecutive songs by the same artist back-to-back!
+    const prepared = batches.map(({ q, items }) => {
       const fresh = items.filter((t) => !profile.knownUids.has(`${t.platform}:${t.id}`));
-      const picked = fresh.length >= 2 ? fresh : items;
-      for (const t of picked.slice(0, 5)) {
-        const reason = profile.hasPersonalHistory ? `本地偏好 · ${q}` : `今日精选 · ${q}`;
-        pushUnique(t, reason);
+      return {
+        q,
+        picked: (fresh.length >= 2 ? fresh : items).slice(0, 6),
+        reason: profile.hasPersonalHistory ? `本地偏好 · ${q}` : `今日精选 · ${q}`,
+      };
+    });
+    const maxPerSeed = Math.max(0, ...prepared.map((b) => b.picked.length));
+    for (let slot = 0; slot < maxPerSeed; slot++) {
+      for (const batch of prepared) {
+        const track = batch.picked[slot];
+        if (track) pushUnique(track, batch.reason);
       }
     }
   }

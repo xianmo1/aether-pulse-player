@@ -1398,6 +1398,10 @@ export class WebGLParticleEngine {
     this.fromPreset = this.morphProgress >= 0.99 ? this.toPreset : this.fromPreset;
     this.toPreset = idx;
     this.morphProgress = 0.0;
+    // Mark terrain texture dirty so switching into Acoustic Terrain (preset 9) uploads immediately on next frame
+    if (idx === 9) {
+      this._terrainTexDirty = true;
+    }
   }
 
   setDensity(scale) {
@@ -1527,6 +1531,70 @@ export class WebGLParticleEngine {
     return res.activeCount;
   }
 
+  _drawParticlesPass(gl, bass, mid, treble, energy, pf, gw, cam) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(this.particleProg);
+    gl.bindVertexArray(this.particleVao);
+
+    gl.uniform2f(this.uParticle.res, this.canvas.width, this.canvas.height);
+    gl.uniform1f(this.uParticle.time, this.time);
+    gl.uniform1f(this.uParticle.bass, bass);
+    gl.uniform1f(this.uParticle.mid, mid);
+    gl.uniform1f(this.uParticle.treble, treble);
+    gl.uniform1f(this.uParticle.beat, this.smoothBeat);
+    gl.uniform1f(this.uParticle.snare, this.smoothSnare);
+    gl.uniform1f(this.uParticle.energy, energy);
+    gl.uniform1f(this.uParticle.fromPreset, this.fromPreset);
+    gl.uniform1f(this.uParticle.toPreset, this.toPreset);
+    gl.uniform1f(this.uParticle.morph, this.morphProgress);
+    gl.uniform2f(this.uParticle.mouse, pf.x, pf.y);
+    gl.uniform2f(this.uParticle.mouseVel, pf.vx, pf.vy);
+    gl.uniform1f(this.uParticle.mouseActive, pf.active);
+    gl.uniform1f(this.uParticle.mouseDwell, pf.dwell);
+    gl.uniform1f(this.uParticle.mouseCharge, pf.charge);
+    gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
+    gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
+    gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);
+    gl.uniform1f(this.uParticle.gravityPull, gw.pull);
+    gl.uniform1f(this.uParticle.gravityRecoil, gw.recoil);
+    gl.uniform1f(this.uParticle.gravitySwirl, gw.swirlBoost);
+    if (this.uParticle.camRig) gl.uniform3f(this.uParticle.camRig, cam.yaw, cam.pitch, cam.zoomOffset);
+    if (this.uParticle.terrainTex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
+      gl.uniform1i(this.uParticle.terrainTex, 0);
+    }
+    gl.uniform1fv(this.uParticle.spectrum, this.spectrum64);
+    gl.uniform4fv(this.uParticle.bursts, this.burstFlat);
+    gl.uniform3fv(this.uParticle.colorA, this.palette.a);
+    gl.uniform3fv(this.uParticle.colorB, this.palette.b);
+    gl.uniform3fv(this.uParticle.colorC, this.palette.c);
+
+    gl.drawArrays(gl.POINTS, 0, this.activeParticles);
+    gl.bindVertexArray(null);
+  }
+
+  _drawNebulaPass(gl, bass, mid, treble) {
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.nebulaProg);
+    gl.bindVertexArray(this.nebulaVao);
+    gl.uniform2f(this.uNebula.res, this.canvas.width, this.canvas.height);
+    gl.uniform1f(this.uNebula.time, this.time);
+    gl.uniform1f(this.uNebula.bass, bass);
+    gl.uniform1f(this.uNebula.mid, mid);
+    gl.uniform1f(this.uNebula.treble, treble);
+    gl.uniform1f(this.uNebula.beat, this.smoothBeat);
+    gl.uniform2f(this.uNebula.mouse, this.mouse.x, this.mouse.y);
+    gl.uniform3fv(this.uNebula.colorA, this.palette.a);
+    gl.uniform3fv(this.uNebula.colorB, this.palette.b);
+    gl.uniform3fv(this.uNebula.colorC, this.palette.c);
+    if (this.uNebula.mobileMode) {
+      gl.uniform1f(this.uNebula.mobileMode, this.mobileFastNebula ? 1.0 : 0.0);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
   render(dt, audio) {
     if (!this.ready || this.contextLost || !this.gl || this.gl.isContextLost()) return;
     const gl = this.gl;
@@ -1597,11 +1665,16 @@ export class WebGLParticleEngine {
 
     const useTrails = Boolean(this.fluidTrailsEnabled && this.trailReady && this.trailProg);
 
-    // Update 64x32 rolling acoustic wave terrain spectrogram at ~28Hz
+    // Update 64x32 rolling acoustic wave terrain spectrogram at ~28Hz; only upload to GPU when Acoustic Terrain (preset 9) is visible!
+    const terrainActive = this.toPreset === 9 || (this.fromPreset === 9 && this.morphProgress < 0.99);
     this.terrainPushAccum += safeDt;
-    if (this.terrainPushAccum >= 0.036 && this.terrainTex) {
+    if (this.terrainPushAccum >= 0.036) {
       this.terrainPushAccum = 0;
       this.terrainHistory.pushSpectrum(this.spectrum64, { beatBoost: this.smoothBeat, mirror: true });
+      this._terrainTexDirty = true;
+    }
+    if (terrainActive && this._terrainTexDirty && this.terrainTex) {
+      this._terrainTexDirty = false;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
       gl.texSubImage2D(
@@ -1622,70 +1695,6 @@ export class WebGLParticleEngine {
     this.sculptStrength += (this.sculptTargetStrength - this.sculptStrength) * sLerp;
     this.sculptDisperse += (this.sculptTargetDisperse - this.sculptDisperse) * sLerp;
 
-    const drawParticlesPass = () => {
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.useProgram(this.particleProg);
-      gl.bindVertexArray(this.particleVao);
-
-      gl.uniform2f(this.uParticle.res, this.canvas.width, this.canvas.height);
-      gl.uniform1f(this.uParticle.time, this.time);
-      gl.uniform1f(this.uParticle.bass, bass);
-      gl.uniform1f(this.uParticle.mid, mid);
-      gl.uniform1f(this.uParticle.treble, treble);
-      gl.uniform1f(this.uParticle.beat, this.smoothBeat);
-      gl.uniform1f(this.uParticle.snare, this.smoothSnare);
-      gl.uniform1f(this.uParticle.energy, energy);
-      gl.uniform1f(this.uParticle.fromPreset, this.fromPreset);
-      gl.uniform1f(this.uParticle.toPreset, this.toPreset);
-      gl.uniform1f(this.uParticle.morph, this.morphProgress);
-      gl.uniform2f(this.uParticle.mouse, pf.x, pf.y);
-      gl.uniform2f(this.uParticle.mouseVel, pf.vx, pf.vy);
-      gl.uniform1f(this.uParticle.mouseActive, pf.active);
-      gl.uniform1f(this.uParticle.mouseDwell, pf.dwell);
-      gl.uniform1f(this.uParticle.mouseCharge, pf.charge);
-      gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
-      gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
-      gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);
-      gl.uniform1f(this.uParticle.gravityPull, gw.pull);
-      gl.uniform1f(this.uParticle.gravityRecoil, gw.recoil);
-      gl.uniform1f(this.uParticle.gravitySwirl, gw.swirlBoost);
-      if (this.uParticle.camRig) gl.uniform3f(this.uParticle.camRig, cam.yaw, cam.pitch, cam.zoomOffset);
-      if (this.uParticle.terrainTex) {
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.terrainTex);
-        gl.uniform1i(this.uParticle.terrainTex, 0);
-      }
-      gl.uniform1fv(this.uParticle.spectrum, this.spectrum64);
-      gl.uniform4fv(this.uParticle.bursts, this.burstFlat);
-      gl.uniform3fv(this.uParticle.colorA, this.palette.a);
-      gl.uniform3fv(this.uParticle.colorB, this.palette.b);
-      gl.uniform3fv(this.uParticle.colorC, this.palette.c);
-
-      gl.drawArrays(gl.POINTS, 0, this.activeParticles);
-      gl.bindVertexArray(null);
-    };
-
-    const drawNebulaPass = () => {
-      gl.disable(gl.BLEND);
-      gl.useProgram(this.nebulaProg);
-      gl.bindVertexArray(this.nebulaVao);
-      gl.uniform2f(this.uNebula.res, this.canvas.width, this.canvas.height);
-      gl.uniform1f(this.uNebula.time, this.time);
-      gl.uniform1f(this.uNebula.bass, bass);
-      gl.uniform1f(this.uNebula.mid, mid);
-      gl.uniform1f(this.uNebula.treble, treble);
-      gl.uniform1f(this.uNebula.beat, this.smoothBeat);
-      gl.uniform2f(this.uNebula.mouse, this.mouse.x, this.mouse.y);
-      gl.uniform3fv(this.uNebula.colorA, this.palette.a);
-      gl.uniform3fv(this.uNebula.colorB, this.palette.b);
-      gl.uniform3fv(this.uNebula.colorC, this.palette.c);
-      if (this.uNebula.mobileMode) {
-        gl.uniform1f(this.uNebula.mobileMode, this.mobileFastNebula ? 1.0 : 0.0);
-      }
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-
     if (useTrails) {
       const readIdx = this.trailIdx;
       const writeIdx = 1 - readIdx;
@@ -1701,7 +1710,7 @@ export class WebGLParticleEngine {
       if (this.uTrail.prismShift) gl.uniform1f(this.uTrail.prismShift, 0.0);
       if (this.uTrail.bloomLift) gl.uniform1f(this.uTrail.bloomLift, 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      drawParticlesPass();
+      this._drawParticlesPass(gl, bass, mid, treble, energy, pf, gw, cam);
 
       const postFx = computePrismPostFxParams({
         beatPulse: this.smoothBeat,
@@ -1712,7 +1721,7 @@ export class WebGLParticleEngine {
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-      drawNebulaPass();
+      this._drawNebulaPass(gl, bass, mid, treble);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(this.trailProg);
@@ -1727,8 +1736,8 @@ export class WebGLParticleEngine {
       gl.bindVertexArray(null);
       this.trailIdx = writeIdx;
     } else {
-      drawNebulaPass();
-      drawParticlesPass();
+      this._drawNebulaPass(gl, bass, mid, treble);
+      this._drawParticlesPass(gl, bass, mid, treble, energy, pf, gw, cam);
     }
   }
 }
