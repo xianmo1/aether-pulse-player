@@ -9,6 +9,8 @@
       --c2: #ad47ff;
       --c3: #ff61b8;
       --font-scale: 1;
+      --stroke-color: rgba(6, 10, 24, 0.55);
+      --pill-bg: transparent;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -31,6 +33,7 @@
       position: relative;
       transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
       border: 1px solid transparent;
+      background: var(--pill-bg);
       -webkit-app-region: drag;
     }
     body:not(.locked) .hud:hover {
@@ -96,7 +99,7 @@
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      -webkit-text-stroke: 0.6px rgba(6, 10, 24, 0.55);
+      -webkit-text-stroke: 0.6px var(--stroke-color);
       filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.92))
               drop-shadow(0 0 14px color-mix(in srgb, var(--c1) 55%, transparent));
       max-width: 100%;
@@ -126,6 +129,8 @@
       <div class="btns">
         <button id="btnSmaller" title="缩小字号">A-</button>
         <button id="btnLarger" title="放大字号">A+</button>
+        <button id="btnTheme" title="切换悬浮词配色（封面 / 纯白高对比 / 琥珀 / 翡翠）">🎨</button>
+        <button id="btnTrans" title="显示 / 隐藏译文行（切换精简单行模式）">译</button>
         <button id="btnPrev" title="上一首">⏮</button>
         <button id="btnPlay" title="播放/暂停">⏯</button>
         <button id="btnNext" title="下一首">⏭</button>
@@ -137,13 +142,60 @@
     <div class="sub-line" id="subLine">等待播放...</div>
   </div>
   <script>
-    let scale = 1.0;
-    const setScale = (s) => {
-      scale = Math.max(0.7, Math.min(1.5, s));
-      document.documentElement.style.setProperty('--font-scale', scale.toFixed(2));
+    const PREFS_KEY = 'aether_desktop_lyrics_prefs_v1';
+    const THEMES = [
+      { id: 'album', label: '封面', c1: null, c3: null, stroke: 'rgba(6, 10, 24, 0.58)', pillBg: 'transparent' },
+      { id: 'contrast', label: '纯白', c1: '#ffffff', c3: '#d8f4ff', stroke: 'rgba(0, 0, 0, 0.88)', pillBg: 'rgba(8, 12, 24, 0.62)' },
+      { id: 'amber', label: '琥珀', c1: '#ffd27a', c3: '#ff8ab8', stroke: 'rgba(20, 8, 4, 0.72)', pillBg: 'transparent' },
+      { id: 'aurora', label: '翡翠', c1: '#52f5d8', c3: '#7aa8ff', stroke: 'rgba(4, 16, 28, 0.72)', pillBg: 'transparent' },
+    ];
+    let prefs = { scale: 1.0, themeId: 'album', showSub: true };
+    let lastAlbumColors = ['#2ed9ff', '#ad47ff', '#ff61b8'];
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+      if (Number.isFinite(Number(saved.scale))) prefs.scale = Math.max(0.7, Math.min(1.65, Number(saved.scale)));
+      if (THEMES.some((t) => t.id === saved.themeId)) prefs.themeId = saved.themeId;
+      if (typeof saved.showSub === 'boolean') prefs.showSub = saved.showSub;
+    } catch {}
+    const savePrefs = () => {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
     };
-    document.getElementById('btnSmaller').onclick = () => setScale(scale - 0.1);
-    document.getElementById('btnLarger').onclick = () => setScale(scale + 0.1);
+    const applyAppearance = () => {
+      document.documentElement.style.setProperty('--font-scale', prefs.scale.toFixed(2));
+      const th = THEMES.find((t) => t.id === prefs.themeId) || THEMES[0];
+      document.documentElement.style.setProperty('--c1', th.c1 || lastAlbumColors[0]);
+      document.documentElement.style.setProperty('--c2', lastAlbumColors[1]);
+      document.documentElement.style.setProperty('--c3', th.c3 || lastAlbumColors[2]);
+      document.documentElement.style.setProperty('--stroke-color', th.stroke);
+      document.documentElement.style.setProperty('--pill-bg', th.pillBg);
+      const subEl = document.getElementById('subLine');
+      if (subEl) subEl.style.display = prefs.showSub ? '' : 'none';
+      const themeBtn = document.getElementById('btnTheme');
+      if (themeBtn) themeBtn.textContent = `🎨 ${th.label}`;
+    };
+    applyAppearance();
+
+    document.getElementById('btnSmaller').onclick = () => {
+      prefs.scale = Math.max(0.7, Number((prefs.scale - 0.1).toFixed(2)));
+      applyAppearance();
+      savePrefs();
+    };
+    document.getElementById('btnLarger').onclick = () => {
+      prefs.scale = Math.min(1.65, Number((prefs.scale + 0.1).toFixed(2)));
+      applyAppearance();
+      savePrefs();
+    };
+    document.getElementById('btnTheme').onclick = () => {
+      const idx = THEMES.findIndex((t) => t.id === prefs.themeId);
+      prefs.themeId = THEMES[(idx + 1) % THEMES.length].id;
+      applyAppearance();
+      savePrefs();
+    };
+    document.getElementById('btnTrans').onclick = () => {
+      prefs.showSub = !prefs.showSub;
+      applyAppearance();
+      savePrefs();
+    };
     document.getElementById('btnPrev').onclick = () => window.lyricsBridge?.sendCommand('prev');
     document.getElementById('btnPlay').onclick = () => window.lyricsBridge?.sendCommand('togglePlay');
     document.getElementById('btnNext').onclick = () => window.lyricsBridge?.sendCommand('next');
@@ -152,9 +204,8 @@
 
     window.lyricsBridge?.onState((st) => {
       if (st.colors && st.colors.length >= 3) {
-        document.documentElement.style.setProperty('--c1', st.colors[0]);
-        document.documentElement.style.setProperty('--c2', st.colors[1]);
-        document.documentElement.style.setProperty('--c3', st.colors[2]);
+        lastAlbumColors = st.colors;
+        if (prefs.themeId === 'album') applyAppearance();
       }
       const mainEl = document.getElementById('mainLine');
       mainEl.textContent = st.main || '♪ Aether Pulse ♪';

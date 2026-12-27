@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.8.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '桌面悬浮歌词升级：4 套高对比配色（含纯白暗底胶囊）+ 字号记忆 + 精简单行切换',
+    highlights: [
+      '桌面端透明悬浮歌词条新增「🎨 配色切换」（跟随封面 / 纯白高对比 / 琥珀暖金 / 翡翠极光）与「译」精简单行开关，自动记忆字号（0.70x–1.65x）与偏好，白底办公文档上同样清晰锐利',
+      '新增 desktop-lyrics-prefs.test.mjs 单元测试，全项目突破 263 项测试（97 大套件 100% 全绿）',
+    ],
+  },
+  {
     version: 'v2.8.0',
     date: '2026-12-27',
     tag: '2.8 重大里程碑',

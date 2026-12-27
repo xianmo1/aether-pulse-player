@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.8.1] - 2026-12-27
+### Desktop Floating Lyrics High-Contrast Glow Themes, Persistent Font Scale & Single-Line Mode (Batch E Cycle 9 · Suite #97)
+- **Desktop Floating Lyrics Upgrade (`electron/desktop-lyrics.html` + `public/js/desktop-lyrics-prefs.js`)**: Upgraded the Electron desktop floating lyrics bar with 4 switchable glow themes (`跟随封面 / 纯白高对比暗底胶囊 / 琥珀暖金 / 翡翠极光`, `#btnTheme`) for effortless legibility over white office documents or movies, a compact single-line translation toggle (`#btnTrans`), and automatic `localStorage` persistence of font scale (`0.70–1.65`), theme, and layout!
+- **Unit Tests**: Added `tests/desktop-lyrics-prefs.test.mjs` verifying preference clamping, 4-theme cycling, and HTML wiring (**263 passing `node:test` tests across 97 suites**).
+
 ## [2.8.0] - 2026-12-27
 ### Major Milestone: 24th GPU Particle Universe (Prismatic Glass Fountain / 琉璃光瀑) · 20 Website Formations & 260 Automated Tests!
 - **24th GPU Particle Universe (`public/js/glass-fountain-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `琉璃光瀑` (`glass_fountain`, Hotkey `F` in Player, Formation `#20` in Website 2.0): a pressurized central crystal spire jet surging skyward with bass/beat impulses, 8 symmetric ballistic parabolic liquid-light fountain arcs cascading into a concentric splash ripple basin with beat-triggered impact crowns, and floating refractive rainbow mist — wired into Stage Choreographer Buildup pool, `Ctrl/⌘+K` Command Palette, `AETHER1:` scene codes, bilingual `i18n`, and `share.html` deep-link loop!
