@@ -29,7 +29,10 @@ export function rgb01ToHex([r, g, b]) {
 }
 
 export function parseHexToRgb01(hex) {
-  const clean = String(hex || '').trim().replace(/^#/, '');
+  let clean = String(hex || '').trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(clean)) {
+    clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+  }
   if (!/^[0-9a-f]{6}$/i.test(clean)) return null;
   return [
     Number((parseInt(clean.slice(0, 2), 16) / 255).toFixed(4)),

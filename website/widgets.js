@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.34',
+    date: '2026-12-27',
+    tag: '140 套件里程碑 · WebGPU 异步诊断与跨平台备源修复',
+    title: 'WebGPU 异步 WGSL 编译校验与驱动防卡死超时 · 跨平台备源去重保留无损字段 · 热力图空态修复',
+    highlights: [
+      'webgpu-probe.js 遵循 W3C 规范补齐 shaderModule.getCompilationInfo() 异步编译错误校验，并为 requestAdapter/requestDevice 加上 3.5s 超时防卡死；track-matcher.js 修复无 uid 备源重复追加并保留 hash/mediaMid 供 QQ/酷狗无缝换源',
+      'listening-heatmap.js 空历史峰值改显 -- 消除误报 00:00，palette-studio.js 兼容 #5df 三位十六进制简写；官网同步 v2.9.31 全 6 端实测 SHA-256（140 套件 / 396 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.33',
     date: '2026-12-27',
     tag: 'WebGL2 显存即时回收与交互物理修复',

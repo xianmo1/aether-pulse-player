@@ -5,12 +5,11 @@ const EDITION_TAG_RE = /[\(\[（【][^)\]）】]*(?:live|remaster|remix|feat\.?|
 const PUNCT_SPACE_RE = /[\s\-_·•,.，。!！?？'’"“”:：/\\&]+/g;
 
 export function normalizeTrackString(str = '') {
-  return String(str || '')
-    .normalize('NFKC')
-    .replace(EDITION_TAG_RE, '')
-    .toLowerCase()
-    .replace(PUNCT_SPACE_RE, '')
-    .trim();
+  const base = String(str || '').normalize('NFKC');
+  const stripped = base.replace(EDITION_TAG_RE, '').toLowerCase().replace(PUNCT_SPACE_RE, '').trim();
+  if (stripped) return stripped;
+  // Preserve stem when entire title consisted of an edition tag like "(Live)" or "[Remix]"
+  return base.toLowerCase().replace(PUNCT_SPACE_RE, '').trim();
 }
 
 function bigramDice(a, b) {
@@ -59,6 +58,13 @@ export function computeTrackSimilarity(a = {}, b = {}) {
 /**
  * Collapse duplicate tracks across NetEase / QQ / Kugou / Open-Audio while attaching alternate sources for instant failover.
  */
+function sourceIdentity(t) {
+  if (!t) return '';
+  if (t.uid) return String(t.uid);
+  if (t.platform && t.id) return `${t.platform}:${t.id}`;
+  return '';
+}
+
 export function mergeCrossPlatformTracks(tracks = [], { threshold = 0.86 } = {}) {
   const merged = [];
   for (const raw of Array.isArray(tracks) ? tracks : []) {
@@ -67,21 +73,27 @@ export function mergeCrossPlatformTracks(tracks = [], { threshold = 0.86 } = {})
     if (!match) {
       merged.push({ ...raw, alternateSources: [] });
     } else {
-      const sameUid = raw.uid && existingHasUid(match, raw.uid);
-      if (!sameUid) {
-        match.alternateSources.push({
-          uid: raw.uid || '',
+      const key = sourceIdentity(raw);
+      const sameSource = key && existingHasSource(match, key);
+      if (!sameSource) {
+        const alt = {
+          uid: raw.uid || key,
           platform: raw.platform || '',
           id: raw.id || '',
           duration: raw.duration || 0,
-        });
+        };
+        if (raw.songId) alt.songId = raw.songId;
+        if (raw.mediaMid) alt.mediaMid = raw.mediaMid;
+        if (raw.hash) alt.hash = raw.hash;
+        if (raw.albumId) alt.albumId = raw.albumId;
+        match.alternateSources.push(alt);
       }
     }
   }
   return merged;
 }
 
-function existingHasUid(track, uid) {
-  if (track.uid === uid) return true;
-  return (track.alternateSources || []).some((s) => s.uid === uid);
+function existingHasSource(track, key) {
+  if (sourceIdentity(track) === key) return true;
+  return (track.alternateSources || []).some((s) => sourceIdentity(s) === key);
 }

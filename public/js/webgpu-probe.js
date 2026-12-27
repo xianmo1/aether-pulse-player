@@ -72,10 +72,24 @@ export function selectRenderBackend({
   return { active: 'canvas2d', fallback: 'none', reason: 'no_3d_context' };
 }
 
+function withTimeout(promise, ms, label = 'WebGPU probe timeout') {
+  const safeMs = Math.max(20, Number(ms) || 3500);
+  let timer = null;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(label)), safeMs);
+    }),
+  ]).finally(() => {
+    if (timer !== null) clearTimeout(timer);
+  });
+}
+
 export async function probeWebGpuCapability({
   nav = typeof navigator !== 'undefined' ? navigator : null,
   webgl2Supported = true,
   preferWebGpu = false,
+  timeoutMs = 3500,
 } = {}) {
   const base = {
     webgpuAvailable: false,
@@ -94,7 +108,11 @@ export async function probeWebGpuCapability({
   }
 
   try {
-    const adapter = await nav.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    const adapter = await withTimeout(
+      nav.gpu.requestAdapter({ powerPreference: 'high-performance' }),
+      timeoutMs,
+      'WebGPU adapter request timed out'
+    );
     if (!adapter) {
       return { ...base, fallbackReason: 'no compatible GPUAdapter' };
     }
@@ -112,14 +130,24 @@ export async function probeWebGpuCapability({
     }
 
     let computeReady = false;
+    let shaderError = '';
     if (typeof adapter.requestDevice === 'function') {
-      const device = await adapter.requestDevice();
+      const device = await withTimeout(adapter.requestDevice(), timeoutMs, 'WebGPU device request timed out');
       if (device) {
         try {
+          let shaderValid = true;
           if (typeof device.createShaderModule === 'function') {
-            device.createShaderModule({ code: WGSL_PARTICLE_COMPUTE_SHADER });
+            const mod = device.createShaderModule({ code: WGSL_PARTICLE_COMPUTE_SHADER });
+            if (mod && typeof mod.getCompilationInfo === 'function') {
+              const info = await withTimeout(mod.getCompilationInfo(), timeoutMs, 'WGSL compilation check timed out');
+              const errMsg = (info?.messages || []).find((m) => m?.type === 'error');
+              if (errMsg) {
+                shaderValid = false;
+                shaderError = `WGSL compile error: ${errMsg.message || 'invalid shader'}`;
+              }
+            }
           }
-          computeReady = maxWgX >= 128 && maxInvoc >= 128;
+          computeReady = shaderValid && maxWgX >= 128 && maxInvoc >= 128;
         } finally {
           try {
             device.destroy?.();
@@ -147,7 +175,7 @@ export async function probeWebGpuCapability({
       recommendedComputeParticles,
       shaderBytes: WGSL_PARTICLE_COMPUTE_SHADER.length,
       backend,
-      fallbackReason: computeReady ? '' : 'compute limits below 128-thread workgroup floor',
+      fallbackReason: computeReady ? '' : shaderError || 'compute limits below 128-thread workgroup floor',
     };
   } catch (err) {
     return {

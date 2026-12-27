@@ -55,8 +55,8 @@ export function computeListeningHeatmap(history = []) {
     intensities,
     weekdays,
     maxHourCount,
-    peakHour,
-    peakHourLabel: `${String(peakHour).padStart(2, '0')}:00`,
+    peakHour: maxHourCount > 0 ? peakHour : -1,
+    peakHourLabel: maxHourCount > 0 ? `${String(peakHour).padStart(2, '0')}:00` : '--',
     activeDays: daySet.size,
     longestStreak,
   };

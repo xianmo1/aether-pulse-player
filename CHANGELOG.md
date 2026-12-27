@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.34] - 2026-12-27
+### Batch E Audit Round 33 (140 Test Suites Milestone!): Cross-Platform Matcher Dedupe & Hi-Res Preservation, Async WebGPU WGSL Validation & Timeout, Heatmap/Hex Fixes
+- **Cross-Platform Fuzzy Matcher & Alternate-Source Hardening (`public/js/track-matcher.js`)**:
+  - Preserved edition-only stems (e.g., `"(Live)"` / `"[Remix]"`) in `normalizeTrackString()` instead of stripping them down to `''`.
+  - Deduplicated `mergeCrossPlatformTracks()` alternate failover sources by `uid || platform:id` (preventing duplicate mirrors on `uid`-less tracks) and preserved `songId`, `mediaMid`, `hash`, and `albumId` on attached `alternateSources` for seamless QQ/KuGou high-res failover.
+- **WebGPU Async WGSL Compilation Diagnostics & Driver Timeout Guard (`public/js/webgpu-probe.js`)**:
+  - Checked `shaderModule.getCompilationInfo()` for async WGSL errors (`createShaderModule()` never throws synchronously per W3C WebGPU spec) and bounded `requestAdapter()`/`requestDevice()` with a clean `timeoutMs` race (`default 3500ms`) so stalled GPU/Vulkan drivers never hang startup probes.
+- **Listening Heatmap Empty-State Accuracy, 3-Char CSS Hex Shorthand & Live `v2.9.31` Sync (`public/js/listening-heatmap.js`, `public/js/palette-studio.js`, `website/version.json`)**:
+  - Displayed `peakHourLabel: '--'` (`peakHour: -1`) when listening history is empty instead of misleading `"峰值 00:00"`.
+  - Added 3-char CSS hex shorthand support (`#5df` -> `#55ddff`) to `parseHexToRgb01()`, and machine-synced verified live **`v2.9.31`** all-10 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/matcher-webgpu-heatmap-palette.test.mjs` (**396 passing tests across 140 suites, 0 failures**).
+
 ## [2.9.33] - 2026-12-27
 ### Batch E Audit Round 32: WebGL2 Fluid-Trail VRAM Reclaim & Full `dispose()`, Pointer Edge-Zero Fix & Mood/Perf-Governor Polish
 - **WebGL2 Ping-Pong FBO VRAM Reclaim & Full `dispose()` (`public/js/particle-engine.js`, `public/js/app.js`)**:
