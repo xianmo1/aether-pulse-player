@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.7.0',
+    date: '2026-12-27',
+    tag: '2.7 重大里程碑',
+    title: '第 23 种星云宇宙「量子磁通环」+ 90 大测试套件 / 240 项全绿里程碑',
+    highlights: [
+      '89,000+ GPU 粒子化作超导托卡马克「量子磁通环」（快捷键 V / 官网巡游 #19）：螺旋磁约束等离子环、12 组随频谱呼吸的 D 形超导线圈、底鼓驱动极向喷流与外层偶极磁力弧',
+      '全栈刷新 README V2.7 动态横幅与 Open Graph 分享卡片，全项目自动化测试正式达成 240 项与 90 大套件 100% 全绿里程碑',
+    ],
+  },
+  {
     version: 'v2.6.5',
     date: '2026-12-27',
-    tag: '最新正式版',
+    tag: '立体声相位仪',
     title: '录音室利萨如立体声相位示波器（Goniometer）与实时相位相关度 Φ 仪',
     highlights: [
       '侧边「歌词与画面」新增「相位仪」开关（goniometer.js）：实时采集真立体声 L/R 波形绘制 45° Mid/Side 利萨如矢量云与皮尔逊相位相关度条（Φ -1.0~+1.0），直观观测 Mid/Side 声场宽度与声道平衡变化',

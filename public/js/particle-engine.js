@@ -34,6 +34,7 @@ export const PARTICLE_PRESETS = [
   { id: 'astrolabe', index: 19, name: '星象浑天仪', en: 'CELESTIAL ASTROLABE' },
   { id: 'crystal_tree', index: 20, name: '琉璃生命树', en: 'CRYSTAL PRISM TREE' },
   { id: 'coral_reef', index: 21, name: '琉璃珊瑚海', en: 'BIOLUMINESCENT CORAL REEF' },
+  { id: 'flux_torus', index: 22, name: '量子磁通环', en: 'QUANTUM FLUX TORUS' },
 ];
 
 export const COLOR_THEMES = [
@@ -696,6 +697,39 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float spiralA = ang + t * 0.32 + rise * 2.4;
       float rad = (0.45 + r0 * 1.95) * (1.0 + uBeat * 0.08);
       return vec3(cos(spiralA) * rad + sin(t * 1.8 + elev * 9.0) * 0.12, y, sin(spiralA) * rad);
+    }
+  } else if (preset == 22) {
+    // 22: QUANTUM FLUX TORUS — Helical tokamak plasma ring, 12 D-shaped field coils, polar solenoid jets & dipole arcs
+    if (layer < 0.34) {
+      float phi = ang + t * 0.42;
+      float theta = elev * TAU + phi * 5.0 - t * 1.4;
+      float minorR = (0.28 + r0 * 0.20) * (1.0 + uBass * 0.28 + uBeat * 0.22);
+      float majorR = 1.62 + sin(phi * 3.0 + t * 1.8) * 0.06;
+      float radial = majorR + cos(theta) * minorR;
+      return vec3(cos(phi) * radial, sin(theta) * minorR * 1.12, sin(phi) * radial);
+    } else if (layer < 0.66) {
+      float cIdx = floor(clamp(elev * 12.0, 0.0, 11.0));
+      float coilPhi = cIdx * 0.52359878 + t * 0.14;
+      float coilR = (0.58 + (r0 - 0.5) * 0.07) * (1.0 + specVal * 0.24 + uBass * 0.12);
+      float ca = cos(ang);
+      float dRadial = 1.62 + ca * coilR * (ca < 0.0 ? 0.78 : 1.08);
+      return vec3(cos(coilPhi) * dRadial, sin(ang) * coilR * 1.32, sin(coilPhi) * dRadial);
+    } else if (layer < 0.86) {
+      float jetHeight = 1.85 + uBass * 0.45 + uBeat * 0.55;
+      float yNorm = elev * 2.0 - 1.0;
+      float y = yNorm * jetHeight;
+      float flare = 0.16 + pow(abs(yNorm), 2.4) * (0.42 + uBeat * 0.28);
+      float rad = flare * (0.55 + r0 * 0.45);
+      float spin = ang + y * 2.4 + t * 1.1;
+      return vec3(cos(spin) * rad, y, sin(spin) * rad);
+    } else {
+      float colat = 0.22 + elev * 2.70159265;
+      float sinC = sin(colat);
+      float cosC = cos(colat);
+      float shellL = (2.35 + r0 * 0.65) * (1.0 + specVal * 0.14);
+      float dipoleR = shellL * sinC * sinC;
+      float az = ang + t * 0.22;
+      return vec3(dipoleR * sinC * cos(az), dipoleR * cosC * 1.25, dipoleR * sinC * sin(az));
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze

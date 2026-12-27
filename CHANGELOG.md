@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.7.0] - 2026-12-27
+### Major Milestone: 23rd GPU Particle Universe (Quantum Superconductor Flux Torus / 量子磁通环) & 90 Suites / 240 Automated Tests Milestone!
+- **23rd GPU Particle Universe (`public/js/flux-torus-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `量子磁通环` (`flux_torus`, Hotkey `V` in Player, Formation `#19` in Website 2.0): a helically wound `q=5` tokamak superconductor plasma torus, 12 D-shaped toroidal magnetic field coils rippling with FFT spectrum energy, a central solenoid firing beat-driven polar flux plumes, and quantized outer dipole field arcs (`r = L·sin²θ`) — wired into Stage Choreographer Drop pool, `Ctrl/⌘+K` Command Palette, `AETHER1:` scene codes, bilingual `i18n`, and `share.html` deep-link loop!
+- **90 Test Suites & 240 Automated Tests Milestone (`tests/flux-torus.test.mjs` + `tests/v2-ecosystem-e2e.test.mjs`)**: Reached **240 passing `node:test` automated tests across 90 suites (100% green, 0 failures)**!
+- **V2.7 Ecosystem Refresh (`docs/hero-banner.svg` + `README.md` + `website/assets/og-card.png`)**: Updated animated hero banner (`V2.7 · 23 GPU UNIVERSES · 240 TESTS`), refreshed Shields badges & `README.md`, and regenerated the `V2.7` Open Graph share card.
+
 ## [2.6.5] - 2026-12-27
 ### Studio Lissajous Stereo Phase Goniometer & Correlation Vectorscope (Batch E Cycle 6)
 - **Stereo Phase Goniometer (`public/js/goniometer.js` + `audio-engine.js` + `kinetic-overlay.js` + `public/index.html` + `app.js`, `#chkGoniometer`)**: Added a toggleable Apple Liquid Glass **利萨如立体声相位示波器 (`相位仪`)** tapping real stereo L/R time-domain frames off `masterGain` (zero cost when disabled) — projects 45°-rotated Mid/Side Lissajous traces and computes real-time Pearson phase correlation `Φ ∈ [-1.0, +1.0]` with `单声道居中 / 立体声均衡 / 超宽环绕 / 反相预警` status bar!

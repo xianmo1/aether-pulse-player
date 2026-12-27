@@ -5452,6 +5452,8 @@ function bindEvents() {
       setPresetUI('crystal_tree');
     } else if (e.key.toLowerCase() === 'r') {
       setPresetUI('coral_reef');
+    } else if (e.key.toLowerCase() === 'v') {
+      setPresetUI('flux_torus');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {
