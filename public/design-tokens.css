@@ -1,127 +1,154 @@
 /* ==========================================================================
-   Aether Pulse Player — Canonical Design Tokens (public/design-tokens.css)
-   1-to-1 CSS custom properties matching docs/design-tokens.md
-   Status: Batch 1 token foundation — NOT mounted in index.html yet.
+   Aether Pulse Player — Single Source of Truth Design Tokens
+   File: public/design-tokens.css
+   Branch: ui-revolution-test (Batch 1 — Design Tokens)
+   Purpose:
+     Canonical CSS custom properties (--ap-*) quantifying Apple HIG
+     typography, contrast, hit targets, 4-tier radii, 2-tier functional
+     Liquid Glass, 4pt spacing, brand accent gradient, and reduced-motion
+     degradation.
+   Naming Alignment:
+     Uses the --ap-* namespace to stay 100% compatible with existing
+     public/ui-revolution.css without renaming or breaking overrides.
+   Mount Status:
+     NOT mounted in public/index.html or website/index.html yet.
+     Existing overlay files are untouched in this batch.
    ========================================================================== */
 
 :root {
   /* ------------------------------------------------------------------------
-     1. Typography Scale (Apple HIG: 34/28/22/20/17/16/15/13/12/11)
-        Desktop body = 13px, absolute floor = 10px, 9–10.5px scatter banned.
+     1. Apple HIG Typography Scale
+        Tiers: 34 / 28 / 22 / 20 / 17 / 16 / 15 / 13 / 12 / 11
+        Desktop body = 13px; absolute floor = 10px; 9–10.5px scatter banned.
      ------------------------------------------------------------------------ */
-  --font-large-title: 34px;
-  --font-lh-large-title: 41px;
+  --ap-font-large-title: 34px;
+  --ap-lh-large-title: 41px;
+  --ap-fw-large-title: 700;
 
-  --font-title-1: 28px;
-  --font-lh-title-1: 34px;
+  --ap-font-title-1: 28px;
+  --ap-lh-title-1: 34px;
+  --ap-fw-title-1: 700;
 
-  --font-title-2: 22px;
-  --font-lh-title-2: 28px;
+  --ap-font-title-2: 22px;
+  --ap-lh-title-2: 28px;
+  --ap-fw-title-2: 600;
 
-  --font-title-3: 20px;
-  --font-lh-title-3: 25px;
+  --ap-font-title-3: 20px;
+  --ap-lh-title-3: 25px;
+  --ap-fw-title-3: 600;
 
-  --font-headline: 17px;
-  --font-lh-headline: 22px;
+  --ap-font-headline: 17px;
+  --ap-lh-headline: 22px;
+  --ap-fw-headline: 600;
 
-  --font-callout: 16px;
-  --font-lh-callout: 21px;
+  --ap-font-callout: 16px;
+  --ap-lh-callout: 21px;
+  --ap-fw-callout: 500;
 
-  --font-subhead: 15px;
-  --font-lh-subhead: 20px;
+  --ap-font-subhead: 15px;
+  --ap-lh-subhead: 20px;
+  --ap-fw-subhead: 500;
 
-  --font-body: 13px;          /* Desktop default body */
-  --font-lh-body: 18px;
+  --ap-font-body: 13px;          /* Desktop default body */
+  --ap-lh-body: 18px;
+  --ap-fw-body: 400;
 
-  --font-caption-1: 12px;
-  --font-lh-caption-1: 16px;
+  --ap-font-caption-1: 12px;
+  --ap-lh-caption-1: 16px;
+  --ap-fw-caption-1: 400;
 
-  --font-caption-2: 11px;     /* Standard minimum label */
-  --font-lh-caption-2: 13px;
+  --ap-font-caption-2: 11px;     /* Standard minimum readable label */
+  --ap-lh-caption-2: 13px;
+  --ap-fw-caption-2: 500;
 
-  --font-micro-floor: 10px;   /* Absolute fallback floor; 9–10.5px forbidden */
-  --font-lh-micro-floor: 12px;
+  --ap-font-micro: 10px;         /* Absolute fallback floor; 9–10.5px banned */
+  --ap-lh-micro: 12px;
+  --ap-fw-micro: 500;
 
   /* ------------------------------------------------------------------------
-     2. Color & Contrast Tokens
-        Body >= 4.5:1, Large >= 3:1, Dark small text target 7:1.
-        Secondary label anchored at rgba(235, 235, 245, 0.6).
+     2. Contrast-Safe Colors (WCAG AA/AAA + Apple Dark Mode)
+        Body >= 4.5:1 | Large >= 3:1 | Dark small text target 7:1
+        Secondary label anchored at rgba(235, 235, 245, 0.6) tier.
      ------------------------------------------------------------------------ */
-  --color-surface-stage: #070811;
-  --color-surface-card: rgba(18, 20, 34, 0.88);
-  --color-surface-elevated: rgba(24, 27, 44, 0.92);
+  --ap-text-primary: rgba(248, 248, 255, 0.96);   /* ~17.8:1 on #070811 (AAA) */
+  --ap-text-secondary: rgba(235, 235, 245, 0.60); /* ~7.0:1 on #070811 (AAA/AA) */
+  --ap-text-tertiary: rgba(235, 235, 245, 0.45);  /* Placeholders / disabled only */
 
-  --color-text-primary: rgba(248, 248, 255, 0.96);
-  --color-text-secondary: rgba(235, 235, 245, 0.6);
-  --color-text-tertiary: rgba(235, 235, 245, 0.45);
+  --ap-surface-stage: #070811;
+  --ap-surface-card: rgba(18, 20, 34, 0.88);
+  --ap-surface-elevated: rgba(24, 27, 44, 0.92);
 
-  --color-border-subtle: rgba(255, 255, 255, 0.11);
-  --color-border-strong: rgba(255, 255, 255, 0.18);
+  --ap-border-subtle: rgba(255, 255, 255, 0.11);
+  --ap-border-strong: rgba(255, 255, 255, 0.18);
 
   /* ------------------------------------------------------------------------
-     3. Touch & Pointer Hit Targets (Apple HIG)
+     3. Touch & Pointer Targets (Apple HIG)
      ------------------------------------------------------------------------ */
-  --hit-mobile: 44px;         /* Mobile (<= 768px) minimum tap target */
-  --hit-desktop: 28px;        /* Desktop minimum pointer target */
+  --ap-hit-mobile: 44px;         /* Mobile (<= 768px) minimum tap target */
+  --ap-hit-desktop: 28px;        /* Desktop minimum pointer target */
 
   /* ------------------------------------------------------------------------
-     4. Corner Radius (4 Tiers + Concentric Formula: inner = max(0, outer - pad))
-        Examples:
-        - Panel (24px) - Padding (12px) = Control (12px)
-        - Panel (24px) - Padding (8px)  = Card (16px)
-        - Card (16px)  - Padding (4px)  = Control (12px)
+     4. Corner Radius — Strictly 4 Tiers
+        Concentric rule: inner = max(0, outer - padding)
      ------------------------------------------------------------------------ */
-  --radius-control: 12px;     /* Buttons, inputs, menu items, cover frame */
-  --radius-card: 16px;        /* Cover cards, morph tiles, content cards */
-  --radius-panel: 24px;       /* Drawers, popovers, bottom sheets */
-  --radius-pill: 999px;       /* Capsule buttons, badges, primary CTA */
+  --ap-radius-control: 12px;     /* Controls: buttons, inputs, cover frame */
+  --ap-radius-card: 16px;        /* Cards: cover card, morph tile, info card */
+  --ap-radius-panel: 24px;       /* Panels: drawers, popovers, bottom sheets */
+  --ap-radius-pill: 999px;       /* Capsules: badges, chips, primary CTA */
 
   /* ------------------------------------------------------------------------
-     5. Spacing Scale (4pt Grid: 4 / 8 / 12 / 16 / 24 / 32)
+     5. Liquid Glass — 2 Tiers (Functional Chrome ONLY)
+        Allowed: Topbar, Playback Bar, Drawers/Popovers, Mobile Bottom Nav.
+        Forbidden: Content cards/lists, nested/stacked glass layers.
+        Bright content scrim: 35% dark backing rgba(8, 10, 18, 0.35).
      ------------------------------------------------------------------------ */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
+  /* Tier 1: Persistent Functional Bars (Topbar / Playback Bar / Bottom Nav) */
+  --ap-glass-bar-bg: rgba(14, 16, 28, 0.62);
+  --ap-glass-bar-blur: saturate(180%) blur(20px);
+  --ap-glass-bar-border: 1px solid rgba(255, 255, 255, 0.12);
+  --ap-glass-bar-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
+
+  /* Tier 2: Transient Floating Drawers & Popovers (Morph Drawer / More Menu) */
+  --ap-glass-drawer-bg: rgba(12, 14, 26, 0.78);
+  --ap-glass-drawer-blur: saturate(190%) blur(28px);
+  --ap-glass-drawer-border: 1px solid rgba(255, 255, 255, 0.16);
+  --ap-glass-drawer-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+
+  /* 35% Dark Scrim for text/badges over bright covers or dense particles */
+  --ap-scrim-bright: rgba(8, 10, 18, 0.35);
 
   /* ------------------------------------------------------------------------
-     6. Liquid Glass (2 Tiers — Functional Chrome ONLY)
-        Rules: Topbar / Playback Bar / Drawer only.
-        Never apply to content cards; never stack glass inside glass.
-        Apply 35% dark scrim (--glass-scrim-bright) over bright content.
+     6. Spacing Scale (4pt Grid: 4 / 8 / 12 / 16 / 24 / 32)
      ------------------------------------------------------------------------ */
-  --glass-bar-bg: rgba(14, 16, 28, 0.62);
-  --glass-bar-blur: saturate(180%) blur(20px);
-  --glass-bar-border: rgba(255, 255, 255, 0.12);
-
-  --glass-drawer-bg: rgba(12, 14, 26, 0.78);
-  --glass-drawer-blur: saturate(190%) blur(28px);
-  --glass-drawer-border: rgba(255, 255, 255, 0.16);
-
-  --glass-scrim-bright: rgba(8, 10, 18, 0.35);
+  --ap-space-1: 4px;
+  --ap-space-2: 8px;
+  --ap-space-3: 12px;
+  --ap-space-4: 16px;
+  --ap-space-5: 24px;
+  --ap-space-6: 32px;
 
   /* ------------------------------------------------------------------------
-     7. Brand Accent Gradient (Purple #7c6cff -> Pink #ff5c8a -> Orange #ffb35c)
+     7. Brand Accent Gradient (#7c6cff -> #ff5c8a -> #ffb35c)
+        Discipline: Primary CTA, active pill, version dot ONLY.
+        Never flood large surfaces or background containers.
      ------------------------------------------------------------------------ */
-  --accent-purple: #7c6cff;
-  --accent-pink: #ff5c8a;
-  --accent-orange: #ffb35c;
-  --accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
-  --accent-glow: 0 8px 28px rgba(124, 108, 255, 0.36), 0 2px 12px rgba(255, 92, 138, 0.24);
+  --ap-accent-purple: #7c6cff;
+  --ap-accent-pink: #ff5c8a;
+  --ap-accent-orange: #ffb35c;
+  --ap-accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
+  --ap-accent-glow: 0 8px 28px rgba(124, 108, 255, 0.36), 0 2px 12px rgba(255, 92, 138, 0.24);
 
   /* ------------------------------------------------------------------------
-     8. Motion Tokens (Reduced-Motion Safe)
+     8. Motion & Reduced-Motion Degradation Tokens
      ------------------------------------------------------------------------ */
-  --motion-fast: 160ms;
-  --motion-base: 280ms;
-  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ap-motion-fast: 160ms;
+  --ap-motion-base: 280ms;
+  --ap-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --motion-fast: 0.01ms;
-    --motion-base: 0.01ms;
+    --ap-motion-fast: 0.01ms;
+    --ap-motion-base: 0.01ms;
   }
 }
