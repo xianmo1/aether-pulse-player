@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.47',
+    date: '2026-12-28',
+    tag: 'M4A 标签重大修复 · LUFS 防溢出 · iOS 编译提速',
+    title: '彻底修复本地 M4A/MP4 标签全量丢失 · LUFS/真峰值防 NaN/Infinity · iOS 切至 Apple Silicon 云编译',
+    highlights: [
+      'server/local-library.mjs 修复 parseMp4Atoms 用 ascii 解码截断 0xA9 高位导致所有本地 .m4a 无法提取歌名/歌手/专辑的深层缺陷（改为 latin1），并修复文件名回退截断 Jay-Z/Lo-Fi 等连字符歌手',
+      'public/js/lufs-meter.js 隔离 PCM NaN/Infinity 尖峰并消除每帧 toFixed 字符串分配；.github/workflows/release.yml 将 iOS 云编译迁移至 macos-15 Apple Silicon 消除排队取消，测试达 153 套件 / 437 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.46',
     date: '2026-12-28',
     tag: '实体与进位修复 · 备份安全 · 防解压炸弹',

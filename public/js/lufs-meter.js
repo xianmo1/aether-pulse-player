@@ -15,7 +15,7 @@ export function kWeightingGainDb(freqHz = 1000) {
   const fHp = 38.13547087602444;
   const shelfDb = 4.0 / (1 + (fShelf / f) * (fShelf / f));
   const hpDb = -10 * Math.log10(1 + Math.pow(fHp / f, 4));
-  return Number((shelfDb + hpDb).toFixed(3));
+  return Math.round((shelfDb + hpDb) * 1000) / 1000;
 }
 
 export function kWeightingPowerFactor(freqHz = 1000) {
@@ -36,7 +36,13 @@ function catmullRom(y0, y1, y2, y3, t) {
 
 function ampToDb(amp, floorDb = LUFS_FLOOR) {
   if (!Number.isFinite(amp) || amp <= 1e-6) return floorDb;
-  return Math.max(floorDb, Number((20 * Math.log10(amp)).toFixed(2)));
+  const db = Math.round(20 * Math.log10(amp) * 100) / 100;
+  return Math.max(floorDb, db);
+}
+
+function safeSample(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
 }
 
 /**
@@ -51,14 +57,14 @@ export function estimateTruePeakDb(samples, floorDb = LUFS_FLOOR) {
   let maxTrue = 0;
   const n = samples.length;
   for (let i = 0; i < n; i++) {
-    const a = Math.abs(Number(samples[i]) || 0);
+    const a = Math.abs(safeSample(samples[i]));
     if (a > maxSample) maxSample = a;
     if (a > maxTrue) maxTrue = a;
     if (i >= 1 && i < n - 2) {
-      const y0 = samples[i - 1];
-      const y1 = samples[i];
-      const y2 = samples[i + 1];
-      const y3 = samples[i + 2];
+      const y0 = safeSample(samples[i - 1]);
+      const y1 = safeSample(samples[i]);
+      const y2 = safeSample(samples[i + 1]);
+      const y3 = safeSample(samples[i + 2]);
       const p1 = Math.abs(catmullRom(y0, y1, y2, y3, 0.25));
       const p2 = Math.abs(catmullRom(y0, y1, y2, y3, 0.5));
       const p3 = Math.abs(catmullRom(y0, y1, y2, y3, 0.75));
@@ -138,8 +144,8 @@ export class LufsLoudnessTracker {
 
   _powerToLufs(meanSquare) {
     if (!Number.isFinite(meanSquare) || meanSquare <= 1e-8) return this.floorLufs;
-    const val = -0.691 + 10 * Math.log10(meanSquare);
-    return Math.max(this.floorLufs, Math.min(3.0, Number(val.toFixed(1))));
+    const val = Math.round((-0.691 + 10 * Math.log10(meanSquare)) * 10) / 10;
+    return Math.max(this.floorLufs, Math.min(3.0, val));
   }
 
   update(dtSec = 0.05, { timeData = null, freqData = null, sampleRate = 48000, fftSize = 1024, energy = 0 } = {}) {
@@ -150,7 +156,7 @@ export class LufsLoudnessTracker {
     if (timeData && timeData.length) {
       let sumSq = 0;
       for (let i = 0; i < timeData.length; i++) {
-        const s = Number(timeData[i]) || 0;
+        const s = safeSample(timeData[i]);
         sumSq += s * s;
       }
       const kFactor = freqData ? computeSpectralKFactor(freqData, sampleRate, fftSize) : 1.0;
@@ -192,7 +198,7 @@ export class LufsLoudnessTracker {
         ? this._powerToLufs(this.integratedSum / this.integratedCount)
         : this.floorLufs;
 
-    const crestDb = Math.max(0, Number((this.truePeakHoldDbTp - shortTermLufs).toFixed(1)));
+    const crestDb = Math.max(0, Math.round((this.truePeakHoldDbTp - shortTermLufs) * 10) / 10);
     let dynamicsTag = '流行均衡';
     if (shortTermLufs <= this.floorLufs + 1) dynamicsTag = '静默';
     else if (crestDb >= 12) dynamicsTag = '澎湃动态';
@@ -202,10 +208,10 @@ export class LufsLoudnessTracker {
       momentaryLufs,
       shortTermLufs,
       integratedLufs,
-      truePeakDbTp: Number(this.truePeakHoldDbTp.toFixed(1)),
+      truePeakDbTp: Math.round(this.truePeakHoldDbTp * 10) / 10,
       crestDb,
       dynamicsTag,
-      streamingDeltaDb: Number((shortTermLufs - this.targetLufs).toFixed(1)),
+      streamingDeltaDb: Math.round((shortTermLufs - this.targetLufs) * 10) / 10,
     };
   }
 }

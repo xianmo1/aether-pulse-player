@@ -99,7 +99,7 @@ jobs:
 
   build-ios:
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.only_android != true) || startsWith(github.ref, 'refs/tags/v') }}
-    runs-on: macos-15-intel
+    runs-on: macos-15
     env:
       BUNDLE_ID: com.aetherpulse.ios
       SCHEME: App
@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 酷我实体/LRC修复 · 备份封面白名单 · KRC 防解压炸弹（434 测试）
+          name: Aether Pulse ${{ github.ref_name }} — M4A 标签重大修复 · LUFS 防溢出 · iOS ARM64 云编译提速（437 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 酷我歌手实体与 LRC 进位修复、备份导入封面白名单及 KRC 防解压炸弹加固（152 套件 / 434 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 修复本地 `.m4a/.mp4` 标签全量丢失、LUFS `Infinity`/`NaN` 防护与 iOS Apple Silicon 云编译提速（153 套件 / 437 项测试全绿）
 
             #### 零、本版核心修复
-            - **酷我歌手实体与 LRC 时间戳进位修复（`server/providers/kuwo.mjs`）**：修复含单引号/双引号实体被误拆为 ` / `，整数厘秒杜绝 `[00:60.00]` 非法时间戳与 `NaN`。
-            - **备份导入封面协议白名单与数组拦截（`server/store.mjs`）**：阻止恶意 `javascript:` / `data:text/html` 封面写入持久化存储。
-            - **酷狗 KRC 歌词防 zlib 解压炸弹与棱镜后处理 60 FPS 零 GC（`server/providers/kugou.mjs`、`public/js/prism-postfx.js`）**：全量 `node:test` 升至 **434 项测试（152 套件，0 失败）**。
+            - **本地 `.m4a/.mp4` 元数据重大修复与连字符歌手保留（`server/local-library.mjs`）**：修复 `parseMp4Atoms()` 用 `'ascii'` 解码导致 `©nam`/`©ART`/`©alb` 高位 `0xA9` 被截断为 `)` 从而丢失全部 M4A 歌名/歌手/专辑标签的深层 Bug（切换为 `'latin1'`）；文件名回退优先按带空格分隔符拆分保留 `"Jay-Z"` / `"Lo-Fi"`。
+            - **ITU-R BS.1770 LUFS / True Peak 防 `Infinity`/`NaN` 污染与零字符串分配（`public/js/lufs-meter.js`）**：过滤异常解码尖峰并消除 60 FPS `.toFixed()` 分配。
+            - **iOS 云编译切换 Apple Silicon `macos-15`（`.github/workflows/release.yml`）**：消除 `macos-15-intel` 池排队超时取消风险并加速 arm64 Xcode 打包；全量 `node:test` 升至 **437 项测试（153 套件，0 失败）**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

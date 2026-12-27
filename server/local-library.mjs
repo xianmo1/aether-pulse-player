@@ -87,9 +87,14 @@ export function parseFilenameFallback(filePath) {
   const base = path.basename(filePath, path.extname(filePath)).trim();
   // Strip leading track numbers like "01 - ", "01. ", "1、"
   const cleaned = base.replace(/^\d{1,3}\s*[.\-、_]\s*/, '').trim() || base;
-  const sep = cleaned.match(/^(.+?)\s*[-–—]\s*(.+)$/);
-  if (sep) {
-    return { artist: sep[1].trim(), title: sep[2].trim() };
+  // Prefer spaced separators so hyphenated artists ("Jay-Z - Empire State", "Lo-Fi - Rain") stay intact
+  const spaced = cleaned.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  if (spaced) {
+    return { artist: spaced[1].trim(), title: spaced[2].trim() };
+  }
+  const tight = cleaned.match(/^(.+?)\s*[-–—]\s*(.+)$/);
+  if (tight) {
+    return { artist: tight[1].trim(), title: tight[2].trim() };
   }
   return { artist: '本地歌手', title: cleaned || '未知曲目' };
 }
@@ -337,7 +342,8 @@ function parseMp4Atoms(buf, start, end, meta, includeCover, depth = 0) {
   while (pos + 8 <= end && atoms < 512) {
     atoms += 1;
     let size = buf.readUInt32BE(pos);
-    const type = buf.toString('ascii', pos + 4, pos + 8);
+    // Use latin1 (NOT ascii) so 0xA9 ('©') in ©nam / ©ART / ©alb atoms keeps its high bit!
+    const type = buf.toString('latin1', pos + 4, pos + 8);
     let headerSize = 8;
     if (size === 1) {
       if (pos + 16 > end) break;
@@ -374,7 +380,7 @@ function parseMp4Atoms(buf, start, end, meta, includeCover, depth = 0) {
       while (dPos + 16 <= bodyEnd && dSteps < 64) {
         dSteps += 1;
         const dSize = buf.readUInt32BE(dPos);
-        const dType = buf.toString('ascii', dPos + 4, dPos + 8);
+        const dType = buf.toString('latin1', dPos + 4, dPos + 8);
         if (dSize < 16 || dSize > bodyEnd - dPos) break;
         if (dType === 'data') {
           const dataFlag = buf.readUInt32BE(dPos + 8);

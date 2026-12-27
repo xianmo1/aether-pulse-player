@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.47] - 2026-12-28
+### Batch E Audit Round 46: Critical M4A `©nam`/`©ART`/`©alb` Tag Recovery, LUFS `Infinity`/`NaN` Guard & Apple Silicon iOS CI Runner
+- **Critical `.m4a` / `.mp4` Metadata Parsing Fix & Hyphenated Artist Preservation (`server/local-library.mjs`)**:
+  - Fixed `parseMp4Atoms()` reading atom FourCC codes with `'ascii'` (which stripped the `0x80` high bit and turned `0xA9` `'©'` into `0x29` `')'`, causing 100% of local `.m4a`/AAC/ALAC files to silently miss `©nam`, `©ART`, and `©alb` tags!) — switched to `'latin1'` so all Apple/iTunes M4A tags decode accurately.
+  - Updated `parseFilenameFallback()` to prefer spaced separators (`/\s+[-–—]\s+/`) before tight hyphens so hyphenated artists like `"Jay-Z - Empire State.m4a"` and `"Lo-Fi - Midnight Rain.flac"` never split mid-name.
+- **LUFS / 4× True Peak `Infinity`/`NaN` Immunity & Zero-GC Arithmetic (`public/js/lufs-meter.js`)**:
+  - Guarded `estimateTruePeakDb()` and `LufsLoudnessTracker.update()` against `NaN` and `±Infinity` PCM sample spikes, and replaced per-frame `.toFixed()` string allocations with arithmetic rounding.
+- **iOS CI Build Reliability & Speed (`.github/workflows/release.yml`)**:
+  - Migrated `build-ios` from scarce `macos-15-intel` (which timed out/cancelled waiting in the queue on `v2.9.37`) to native Apple Silicon `macos-15` for faster arm64 `xcodebuild` compilation and zero contention with `build-macos`.
+- **Unit Tests**: Added `tests/m4a-lufs-ci-ios-fixes.test.mjs` (**437 passing tests across 153 suites, 0 failures**).
+
 ## [2.9.46] - 2026-12-28
 ### Batch E Audit Round 45: Kuwo Entity/LRC Rollover Fix, Store Backup Cover Allowlist & KRC Zip-Bomb / Prism Zero-GC Guard
 - **Kuwo Artist HTML-Entity & LRC Minute-Rollover Fixes (`server/providers/kuwo.mjs`)**:
