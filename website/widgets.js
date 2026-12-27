@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.18',
+    date: '2026-12-27',
+    tag: 'iOS/安卓真机检索与浮层精修',
+    title: 'iOS 原生桥接防二次误报与搜索竞态守护 · 音质浮层零遮挡与双语 LRC/SRT 译文导出修复',
+    highlights: [
+      'iOS 原生直连桥接幂等冷启注入并杜绝 URLSession 报错后二次跌落回环代理触发 WebKit 异常；搜索新增请求序号防竞态并在全音源异常时直出原因与一键重试；音质弹窗全端锚定在播放栏上方不再遮挡进度条与时长，移动端 Toast 改用 max-content 防异常折行',
+      '修复双语 .lrc/.srt 导出静默丢失译文与密集字幕重叠、pf:local 漏筛桌面本地曲库及歌词打轴手改后导出乱序；官网同步 v2.9.17 全 6 端实测 SHA-256（124 套件 / 346 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.17',
     date: '2026-12-27',
     tag: '波形循环显亮与安全脱敏',

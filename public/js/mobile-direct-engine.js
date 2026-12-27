@@ -27,7 +27,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '2.9.17';
+const MOBILE_APP_VERSION = '2.9.18';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -248,7 +248,18 @@ export function createMobileDirectEngine({
     }
 
     // 1. iOS WKScriptMessageHandler zero-socket native URLSession bridge (immune to background socket kills!)
+    if (
+      typeof window !== 'undefined' &&
+      !window.__AetherIOSHttp?.request &&
+      window.webkit?.messageHandlers?.aetherIOS
+    ) {
+      // Cold-start grace window: wait briefly for CapacitorView bootstrapJS to attach __AetherIOSHttp
+      for (let i = 0; i < 9 && !window.__AetherIOSHttp?.request; i++) {
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    }
     if (typeof window !== 'undefined' && window.__AetherIOSHttp?.request) {
+      let bridgeReturnedResponse = false;
       try {
         const rawResp = await withBridgeTimeout(
           window.__AetherIOSHttp.request(
@@ -257,6 +268,7 @@ export function createMobileDirectEngine({
           bridgeTimeoutMs,
           'iOS 原生直连'
         );
+        bridgeReturnedResponse = true;
         const parsed = typeof rawResp === 'string' ? JSON.parse(rawResp) : rawResp;
         if (parsed?.error) throw new Error(parsed.error);
         return {
@@ -267,8 +279,9 @@ export function createMobileDirectEngine({
           base64: parsed?.base64 || '',
         };
       } catch (iosErr) {
-        // Fall through to loopback proxy if available; otherwise propagate error
-        if (!getLocalProxyBase()) throw iosErr;
+        // Only fall through to localhost loopback proxy if the bridge itself could not invoke;
+        // if URLSession already answered (or timed out), propagate its real error instead of double-faulting.
+        if (bridgeReturnedResponse || !getLocalProxyBase()) throw iosErr;
       }
     }
 
@@ -298,12 +311,21 @@ export function createMobileDirectEngine({
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(new Error('本地直连代理响应超时')), bridgeTimeoutMs) : null;
       try {
-        const r = await rawFetch(`${proxyBase}/native/http`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs }),
-          ...(ctrl ? { signal: ctrl.signal } : {}),
-        });
+        let r;
+        try {
+          r = await rawFetch(`${proxyBase}/native/http`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs }),
+            ...(ctrl ? { signal: ctrl.signal } : {}),
+          });
+        } catch (fetchErr) {
+          const rawMsg = String(fetchErr?.message || fetchErr || '');
+          if (/expected pattern|load failed|failed to fetch|networkerror/i.test(rawMsg)) {
+            throw new Error('手机内置直连代理暂时不可用，请检查网络后重试或重启应用');
+          }
+          throw fetchErr;
+        }
         const rawText = await r.text();
         let json = null;
         try {

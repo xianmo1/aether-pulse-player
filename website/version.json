@@ -1,74 +1,74 @@
 {
-  "version": "2.9.14",
-  "tag": "v2.9.14",
-  "name": "Aether Pulse v2.9.14 — 三端原生代理与锁屏防串图 · 双语 LRC 偏移 · 官网真后台休眠",
-  "publishedAt": "2026-12-27T04:58:44Z",
-  "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.14",
+  "version": "2.9.17",
+  "tag": "v2.9.17",
+  "name": "Aether Pulse v2.9.17 — A-B 波形高亮激活 · MIDI 拔插防漏 · 诊断密钥全脱敏（342 测试）",
+  "publishedAt": "2026-12-27T05:10:21Z",
+  "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.17",
   "notes": [
-    "Android/鸿蒙原生代理杜绝队列满载 Socket FD 泄漏、修复含空格/竖线音源 403 拦截并支持跨协议安全重定向；iOS 锁屏与灵动岛封面新增世代锁防串图；鸿蒙 NEXT 桥接支持 TLS 局域网同步",
-    "主播放器与官网同步支持单文件双语 .lrc 合并与标准 [offset:±ms] 偏移；M3U8/JSON 歌单与备份导入完整保留酷狗/QQ 无损与 Hi-Res 哈希",
-    "官网 9:16 直录轨道零泄漏与真 visibilitychange 后台省电休眠，全 6 端实测 SHA-256 完整性校验通过"
+    "补齐 ABLoopController.getState() 点亮微波形进度条 A-B 循环区间高亮带并修正曲尾边界裁剪；Web MIDI USB 断连自动解绑监听器防泄漏",
+    "崩溃诊断脱敏扩展拦截 JSON cookie/token、Bearer 鉴权头与 32 位局域网同步令牌；全站清除 ctx.roundRect 兼容雷区并降低 WebGL2 GPU 带宽",
+    "全 6 端实测 SHA-256 完整性校验通过，支持 Windows / macOS / Linux / Android & 鸿蒙 / iOS / HarmonyOS NEXT"
   ],
   "assets": {
     "win-setup": {
-      "name": "Aether-Pulse-Setup-2.9.14.exe",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-Setup-2.9.14.exe",
-      "size": 128934925,
-      "sha256": "7318eaa86263d33ba221f20ce0c72008b4232a7f56b32ffc3de810cd61547b08"
+      "name": "Aether-Pulse-Setup-2.9.17.exe",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-Setup-2.9.17.exe",
+      "size": 128935380,
+      "sha256": "4cb4a5f4614363a7b01634e353cd6ceef38a6c785aa869323971419888fdbfe7"
     },
     "win-portable": {
-      "name": "Aether-Pulse-Portable-2.9.14.exe",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-Portable-2.9.14.exe",
-      "size": 116874631,
-      "sha256": "54424dfc195b7fbb3f292193206499afb3e912896041907a265860d0f9b4f5a5"
+      "name": "Aether-Pulse-Portable-2.9.17.exe",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-Portable-2.9.17.exe",
+      "size": 116871314,
+      "sha256": "ec7e11e42315137734d2604f14382beb6765a56b76c58b9126b163f68565f502"
     },
     "linux-appimage": {
-      "name": "Aether-Pulse-2.9.14-linux-x86_64.AppImage",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-2.9.14-linux-x86_64.AppImage",
-      "size": 134616892,
-      "sha256": "40659761c85cbbf7cf3918ee711368d700c1e16da7422905e30ca8fb22066e9d"
+      "name": "Aether-Pulse-2.9.17-linux-x86_64.AppImage",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-2.9.17-linux-x86_64.AppImage",
+      "size": 134616895,
+      "sha256": "41fba656543530b56ab6cd90c4306774be139805b9439014a28d352cf5a4074d"
     },
     "mac-arm64-dmg": {
-      "name": "Aether-Pulse-2.9.14-mac-arm64.dmg",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-2.9.14-mac-arm64.dmg",
-      "size": 132748406,
-      "sha256": "d43cc4125b47c58550821c6d9f8b14ee022e0d110bcdb4b7254e05868ae29d59"
+      "name": "Aether-Pulse-2.9.17-mac-arm64.dmg",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-2.9.17-mac-arm64.dmg",
+      "size": 132748600,
+      "sha256": "ea2a528201be38c2bfdca8c41cf9e682688619c857d75e087e0ff27c0f02deae"
     },
     "mac-arm64-zip": {
-      "name": "Aether-Pulse-2.9.14-mac-arm64.zip",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-2.9.14-mac-arm64.zip",
-      "size": 127179599,
-      "sha256": "176cc00583a9254867c4723dafdced5ef381aec55f4039ca5fb549e131298943"
+      "name": "Aether-Pulse-2.9.17-mac-arm64.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-2.9.17-mac-arm64.zip",
+      "size": 127180442,
+      "sha256": "e68bb5fa06f2c289913a407eb799c3b06030cf39bfc0fca74042a2c50b0d9632"
     },
     "mac-x64-dmg": {
-      "name": "Aether-Pulse-2.9.14-mac-x64.dmg",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-2.9.14-mac-x64.dmg",
-      "size": 136910350,
-      "sha256": "9a8508eaea6f9f798bfc2f1f86f2242c6bae7f263e0577c21a396fab4985450e"
+      "name": "Aether-Pulse-2.9.17-mac-x64.dmg",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-2.9.17-mac-x64.dmg",
+      "size": 136903962,
+      "sha256": "9ebead48ccf67cf5f6797debb01418665b9b5ade83801757a13a5b80db32f3a7"
     },
     "mac-x64-zip": {
-      "name": "Aether-Pulse-2.9.14-mac-x64.zip",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-2.9.14-mac-x64.zip",
-      "size": 131323945,
-      "sha256": "c7e77939c14ef0ed784d41d03d0b454d1d1b9fd6d7e366b290b45be14e392022"
+      "name": "Aether-Pulse-2.9.17-mac-x64.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-2.9.17-mac-x64.zip",
+      "size": 131324788,
+      "sha256": "d2e2b551e2da5457732f14035f89c8697930c814565af12018afdfeba40c0d27"
     },
     "android-apk": {
-      "name": "Aether-Pulse-Android-HarmonyOS-2.9.14.apk",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-Android-HarmonyOS-2.9.14.apk",
-      "size": 5605964,
-      "sha256": "6103ec1437cb817fbf6fe88494e6d542ca42d4ebbfaf4a2b8e4e9792a468a877"
+      "name": "Aether-Pulse-Android-HarmonyOS-2.9.17.apk",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-Android-HarmonyOS-2.9.17.apk",
+      "size": 5606592,
+      "sha256": "1d42219010a0cd797e379c81a17ba059c3d1fad7b5e46e6907130d9de80b3e3e"
     },
     "ios-ipa": {
-      "name": "Aether-Pulse-iOS-2.9.14-unsigned.ipa",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-iOS-2.9.14-unsigned.ipa",
-      "size": 4019617,
-      "sha256": "db7324dc7fc4ee0b1acf52a6b438b56172898fb529eab207ce91e0b008de4e51"
+      "name": "Aether-Pulse-iOS-2.9.17-unsigned.ipa",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-iOS-2.9.17-unsigned.ipa",
+      "size": 4020253,
+      "sha256": "4b89a961bb510416f6b7dd4a91ccfaf878d3954be436910e3e9eedf56d0103b4"
     },
     "harmony-zip": {
-      "name": "Aether-Pulse-HarmonyOS-NEXT-Project-2.9.14.zip",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.14/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.14.zip",
-      "size": 4267052,
-      "sha256": "51f79ebd4fd759c2d57ed2a5101300705e298997fb2a707552ca74da6c83471e"
+      "name": "Aether-Pulse-HarmonyOS-NEXT-Project-2.9.17.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.17/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.17.zip",
+      "size": 4267689,
+      "sha256": "4bfe0bf66ce4078e560589fb1f6c8095fac68b62d9f1a4f1eba8e05588ca7f4c"
     }
   }
 }

@@ -979,8 +979,8 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
 
 .dock-right { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 
-/* Playback Bar Audio Quality Selector */
-.quality-wrap { position: relative; }
+/* Playback Bar Audio Quality Selector (anchor popover cleanly above entire player-dock, never covering progress bar) */
+.quality-wrap { position: static; }
 .quality-pill-btn {
   height: 32px; padding: 0 12px; border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.30);
@@ -997,7 +997,7 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
 .q-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-a); box-shadow: 0 0 8px var(--accent-a); }
 
 .quality-popover {
-  position: absolute; right: 0; bottom: calc(100% + 14px);
+  position: absolute; right: 16px; bottom: calc(100% + 12px);
   width: 242px; padding: 9px; border-radius: 22px;
   background: var(--liquid-fill-strong);
   display: flex; flex-direction: column; gap: 4px;
@@ -1498,6 +1498,7 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   .toast {
     top: auto;
     bottom: calc(126px + var(--safe-bottom));
+    width: max-content;
     max-width: calc(100vw - 28px);
     text-align: center;
     font-size: 12px;

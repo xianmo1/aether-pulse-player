@@ -2,6 +2,23 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.18] - 2026-12-27
+### Mobile Real-Device Hardening (iOS Search Bridge / Layout Polish) & Batch E Audit Round 17
+- **iOS Native Search Bridge & Search UX Hardening (`public/js/mobile-direct-engine.js`, `ios/App/App/CapacitorView.swift`, `public/js/app.js`)**:
+  - Eliminated double-fault masking on iOS (`nativeHttp`): once `window.__AetherIOSHttp.request` returns an explicit URLSession/upstream response or error, it no longer falls through to the localhost TCP loopback proxy (which previously wasted timeout latency and could surface Safari's raw `The string did not match the expected pattern.` if iOS suspended the background socket), added a short cold-start grace wait when `webkit.messageHandlers.aetherIOS` is already attached, and translated raw WebKit fetch errors cleanly.
+  - Made `CapacitorView.swift` `bootstrapJS` idempotent (`if (window.__AetherIOSHttp && window.AetherIOS) return;`) and re-evaluated it across `capacitorDidLoad` / `viewDidLoad` / `viewDidAppear` so cold launches never miss attaching the iOS native HTTP bridge.
+  - Added monotonic `searchRequestSeq` race protection to `runSearch()` and surfaced provider error summaries + Retry button when all search providers fail (`tracks.length === 0 && res.errors`).
+- **Cross-Device Quality Popover & Mobile Toast Polish (`public/styles.css`)**:
+  - Changed `.quality-wrap` to `position: static` so `#qualityMenu` anchors cleanly above `.player-dock` (`bottom: calc(100% + 12px)`) across Desktop, Landscape Mobile, and Portrait Mobile without ever covering the progress bar or duration label (`06:14`).
+  - Added `width: max-content; max-width: calc(100vw - 28px)` to mobile `.toast` so status pills stay single-line whenever space permits instead of shrinking to `50vw` and stranding a single character on line 2.
+- **Bilingual Lyric Export, Local-Library Queue Filter & Tap-Sync Ordering Fixes (`public/js/lyric-exporter.js`, `public/js/queue-filter.js`, `public/js/lyric-syncer.js`)**:
+  - Fixed `normalizeExportLines()` to read both `l.translation` and `l.trans` (the actual field emitted by `FloatingLyricsEngine.lines`, fixing production bilingual `.lrc`/`.srt` exports silently dropping translations!), clamped dense `<0.6s` SRT end times to avoid overlaps, and sanitized `[\r\n\]]+` in `[ti:]`/`[ar:]`/`[al:]`.
+  - Fixed `pf:local` (and `pf:local_lib`) in `queue-filter.js` to match both drag-and-drop `'local'` and desktop scanned `'local_lib'` tracks.
+  - Sorted stamped lines monotonically by timestamp in `LyricTapSyncSession.toLrcString()` so manual `setLineTime()` edits never produce out-of-order LRC timelines.
+- **Live `v2.9.17` 6-Platform SHA-256 Sync & Docs Refresh (`website/version.json`, `website/index.html`, `website/main.js`, `README.md`, `docs/hero-banner.svg`)**:
+  - Synced verified live **`v2.9.17`** all-10 6-platform SHA-256 digests and sizes into `website/version.json`, refreshed `#statTests` / `README.md` / `docs/hero-banner.svg` to `124 Suites / 346 Tests`.
+- **Unit Tests**: Added `tests/mobile-bridge-and-lyric-queue-fixes.test.mjs` (**346 passing tests across 124 suites, 0 failures**).
+
 ## [2.9.17] - 2026-12-27
 ### Batch E Audit Round 16: A-B Waveform Scrubber Highlight Fix, Web MIDI USB-Unplug Cleanup, Crash-Report Secret Redaction & Live `v2.9.14` Site Sync
 - **A-B Loop Waveform Scrubber Highlight & Edge-Case Fixes (`public/js/playback-tools.js`)**:

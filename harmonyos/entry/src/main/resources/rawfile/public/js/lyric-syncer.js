@@ -108,8 +108,10 @@ export class LyricTapSyncSession {
     if (artist) header.push(`[ar:${String(artist).replace(/[\r\n\]]+/g, ' ').trim()}]`);
     header.push('[by:Aether Pulse Tap-Sync Studio]');
     const body = this.lines
-      .filter((l) => typeof l.time === 'number')
-      .map((l) => `${formatLrcTimestamp(l.time)}${l.text}`);
+      .map((l, idx) => ({ l, idx }))
+      .filter(({ l }) => typeof l.time === 'number')
+      .sort((a, b) => a.l.time - b.l.time || a.idx - b.idx)
+      .map(({ l }) => `${formatLrcTimestamp(l.time)}${l.text}`);
     return [...header, ...body].join('\n');
   }
 }

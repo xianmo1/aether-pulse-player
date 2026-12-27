@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — A-B 波形高亮激活 · MIDI 拔插防漏 · 诊断密钥全脱敏（342 测试）
+          name: Aether Pulse ${{ github.ref_name }} — iOS/安卓直连与浮层精修 · 双语导出/本地筛选修复（346 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 微波形 A-B 高亮修复、MIDI 拔插零泄漏与诊断隐私全脱敏（123 套件 / 342 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 移动端直连桥接与浮层防遮挡精修、双语歌词导出与本地筛选修复（124 套件 / 346 项测试全绿）
 
             #### 零、本版核心修复
-            - **微波形进度条 A-B 循环区间高亮激活（`playback-tools.js`）**：补齐 `ABLoopController.getState()` 点亮波形进度条上的 A-B 循环高亮带，并修正贴近曲尾设置 A 点时的边界裁剪。
-            - **Web MIDI USB 拔插防泄漏（`midi-bridge.js`）**：热插拔断连时自动解绑 `midimessage` 监听器并回收已断开输入对象，防止设备计数异常叠加。
-            - **崩溃诊断隐私全脱敏 & 全端校验同步（`crash-diagnostics.js`）**：扩展脱敏正则全面屏蔽 JSON 凭据、Bearer 令牌与 32 位局域网同步路径，同步最新全 6 端实测 `SHA-256`。
+            - **iOS 原生桥接冷启加固与搜索竞态守护（`mobile-direct-engine.js` / `CapacitorView.swift` / `app.js`）**：幂等注入 iOS 原生 HTTP 桥接并消除 URLSession 返回后跌落回环代理引发的 Safari `expected pattern` 异常；跨平台搜索加入请求序号防竞态并在全音源报错时直接展示友好原因与重试按钮。
+            - **全端音质弹窗零遮挡 & 手机 Toast 排版优化（`styles.css`）**：音质选择器锚定至播放栏顶部之上，全端彻底杜绝遮挡进度条与时长标签；手机端 Toast 改用 `max-content` 宽度避免异常孤字折行。
+            - **双语 `.lrc`/`.srt` 译文导出、桌面 `pf:local` 筛选与打轴单调排序修复（`lyric-exporter.js` / `queue-filter.js` / `lyric-syncer.js`）**：补齐 `trans` 译文字段兼容并消除密集 SRT 字幕时间重叠；队列筛选 `pf:local` 完整命中本地扫描曲库；歌词打轴导出按时间戳自动排序。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

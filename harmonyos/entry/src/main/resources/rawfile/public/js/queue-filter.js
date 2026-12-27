@@ -15,6 +15,7 @@ const PLATFORM_ALIASES = Object.freeze({
   free: 'free',
   open: 'free',
   local: 'local',
+  local_lib: 'local',
   demo: 'demo',
 });
 
@@ -77,6 +78,7 @@ function matchesPlatformFilter(trackPlatform, allowed) {
   const pf = String(trackPlatform || '').toLowerCase();
   for (const target of allowed) {
     if (target === 'free' && (pf === 'kuwo' || pf === 'audius' || pf === 'free')) return true;
+    if (target === 'local' && (pf === 'local' || pf === 'local_lib')) return true;
     if (pf === target) return true;
   }
   return false;

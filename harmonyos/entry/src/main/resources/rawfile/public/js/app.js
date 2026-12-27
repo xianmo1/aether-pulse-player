@@ -1499,9 +1499,12 @@ function renderSearchHistoryRow() {
     .join('')}${!isStarter ? '<button type="button" class="mini-btn" id="btnClearSearchHistory" title="清空最近搜索记录">清空</button>' : ''}`;
 }
 
+let searchRequestSeq = 0;
+
 async function runSearch(query) {
   const q = query.trim();
   if (!q) return;
+  const reqSeq = ++searchRequestSeq;
   searchHistory.record(q);
   try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(searchHistory.toArray())); } catch {}
   renderSearchHistoryRow();
@@ -1514,10 +1517,16 @@ async function runSearch(query) {
       `/api/search?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(state.searchPlatform || 'all')}&limit=15`
     );
     const res = await parseJsonResponseSafe(resp);
+    if (reqSeq !== searchRequestSeq) return;
     if (res?.error && !Array.isArray(res?.tracks)) {
       throw new Error(res.error);
     }
     const tracks = Array.isArray(res?.tracks) ? res.tracks : [];
+    const providerErrEntries = res?.errors && typeof res.errors === 'object' ? Object.entries(res.errors).filter(([, msg]) => Boolean(msg)) : [];
+    if (tracks.length === 0 && providerErrEntries.length > 0) {
+      const firstErr = formatReadableFetchError(providerErrEntries[0][1]);
+      throw new Error(firstErr);
+    }
     const kwC = res.counts?.kuwo || 0;
     const audC = res.counts?.audius || 0;
     const ncmC = res.counts?.netease || 0;
@@ -1532,6 +1541,7 @@ async function runSearch(query) {
     $('searchMeta').textContent = `共找到 ${tracks.length} 首（${parts.join(' · ') || '全平台'}）· 免登录直接播完整版`;
     renderTrackRows($('searchResultsList'), tracks, { replaceQueue: false });
   } catch (err) {
+    if (reqSeq !== searchRequestSeq) return;
     const friendly = formatReadableFetchError(err);
     $('searchMeta').textContent = `检索异常: ${friendly}`;
     const hasCustomGateway = Boolean(getGatewayBase());

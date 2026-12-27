@@ -22,15 +22,26 @@ export function formatSrtTimestamp(sec = 0) {
   return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
 }
 
+function sanitizeLrcMeta(val = '') {
+  return String(val || '').replace(/[\r\n\]]+/g, ' ').trim();
+}
+
 function normalizeExportLines(lines = [], offsetSec = 0) {
   const shift = Number(offsetSec) || 0;
   return (Array.isArray(lines) ? lines : [])
     .filter((l) => l && typeof l.text === 'string' && l.text.trim())
-    .map((l) => ({
-      time: Math.max(0, (Number(l.time) || 0) + shift),
-      text: l.text.trim(),
-      translation: typeof l.translation === 'string' ? l.translation.trim() : '',
-    }))
+    .map((l) => {
+      const rawTrans = typeof l.translation === 'string' && l.translation.trim()
+        ? l.translation
+        : typeof l.trans === 'string'
+          ? l.trans
+          : '';
+      return {
+        time: Math.max(0, (Number(l.time) || 0) + shift),
+        text: l.text.trim(),
+        translation: rawTrans.trim(),
+      };
+    })
     .sort((a, b) => a.time - b.time);
 }
 
@@ -42,9 +53,12 @@ export function exportLyricsToLrc(lines = [], {
   includeTranslation = true,
 } = {}) {
   const rows = [];
-  if (title) rows.push(`[ti:${String(title).trim()}]`);
-  if (artist) rows.push(`[ar:${String(artist).trim()}]`);
-  if (album) rows.push(`[al:${String(album).trim()}]`);
+  const safeTitle = sanitizeLrcMeta(title);
+  const safeArtist = sanitizeLrcMeta(artist);
+  const safeAlbum = sanitizeLrcMeta(album);
+  if (safeTitle) rows.push(`[ti:${safeTitle}]`);
+  if (safeArtist) rows.push(`[ar:${safeArtist}]`);
+  if (safeAlbum) rows.push(`[al:${safeAlbum}]`);
   rows.push('[by:Aether Pulse]');
 
   const norm = normalizeExportLines(lines, offsetSec);
@@ -70,7 +84,9 @@ export function exportLyricsToSrt(lines = [], {
     const next = norm[i + 1];
     const start = cur.time;
     const rawEnd = next ? Math.min(start + defaultLineDurationSec * 1.5, next.time - 0.04) : start + defaultLineDurationSec;
-    const end = Math.max(start + 0.6, rawEnd);
+    const end = next
+      ? Math.max(start + 0.12, Math.min(Math.max(start + 0.6, rawEnd), Math.max(start + 0.12, next.time - 0.02)))
+      : Math.max(start + 0.6, rawEnd);
     const body = includeTranslation && cur.translation ? `${cur.text}\n${cur.translation}` : cur.text;
     blocks.push(`${i + 1}\n${formatSrtTimestamp(start)} --> ${formatSrtTimestamp(end)}\n${body}`);
   }
