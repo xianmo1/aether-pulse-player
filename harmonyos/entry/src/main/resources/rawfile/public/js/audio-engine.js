@@ -113,6 +113,7 @@ import { BINAURAL_MODES, BinauralBeatEngine } from './binaural-beats.js';
 import { CROSSFEED_PRESETS, resolveCrossfeedPreset, computeCrossfeedMetrics } from './crossfeed-dsp.js';
 import { computeReplayGainLinear } from './replaygain.js';
 import { resolveStereoWidthPreset, computeMidSideMatrix } from './stereo-width.js';
+import { computeStereoBalanceGains } from './audio-balance.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -545,11 +546,14 @@ export class AudioEngine {
     this.bassExciterEnabled = false;
     this.crossfeedMode = 'off';
     this.stereoWidthMode = 'natural';
+    this.channelBalance = 0;
+    this.outputSinkId = '';
     this.replayGainLinear = 1.0;
     this.tapeWarmthFilter = null;
     this.bassExciterNodes = null;
     this.crossfeedNodes = null;
     this.stereoWidthNodes = null;
+    this.balanceNodes = null;
     this.masterSoftClipper = null;
     this.spatialOrbitTime = 0;
     this.irCache = new Map();
@@ -807,7 +811,19 @@ export class AudioEngine {
       swRR.connect(swMerge, 0, 1);
       swRL.connect(swMerge, 0, 1);
       this.applyStereoWidthParams();
-      swMerge.connect(this.masterGain);
+      // v2.6.3: Constant-Headroom L/R Stereo Balance Attenuator
+      const balSplit = this.ctx.createChannelSplitter(2);
+      const balMerge = this.ctx.createChannelMerger(2);
+      const balL = this.ctx.createGain();
+      const balR = this.ctx.createGain();
+      this.balanceNodes = { balL, balR };
+      swMerge.connect(balSplit);
+      balSplit.connect(balL, 0);
+      balSplit.connect(balR, 1);
+      balL.connect(balMerge, 0, 0);
+      balR.connect(balMerge, 0, 1);
+      this.applyChannelBalanceParams();
+      balMerge.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       this.ambientMixer.attach(this.ctx, this.masterGain);
@@ -922,6 +938,32 @@ export class AudioEngine {
     this.stereoWidthMode = p.id;
     this.applyStereoWidthParams();
     return p;
+  }
+
+  applyChannelBalanceParams() {
+    if (!this.balanceNodes || !this.ctx) return;
+    const g = computeStereoBalanceGains(this.channelBalance);
+    const now = this.ctx.currentTime || 0;
+    this.balanceNodes.balL.gain.setTargetAtTime(g.left, now, 0.025);
+    this.balanceNodes.balR.gain.setTargetAtTime(g.right, now, 0.025);
+  }
+
+  setChannelBalance(pan = 0) {
+    const g = computeStereoBalanceGains(pan);
+    this.channelBalance = g.pan;
+    this.applyChannelBalanceParams();
+    return g;
+  }
+
+  async setOutputSinkId(sinkId = '') {
+    this.ensureContext();
+    const cleanId = String(sinkId || '').trim();
+    this.outputSinkId = cleanId;
+    if (this.ctx && typeof this.ctx.setSinkId === 'function') {
+      await this.ctx.setSinkId(cleanId);
+      return { supported: true, sinkId: cleanId };
+    }
+    return { supported: false, sinkId: cleanId };
   }
 
   applySpatialParams() {

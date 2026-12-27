@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.6.3] - 2026-12-27
+### Audiophile Constant-Headroom L/R Stereo Balance & Output Sink Switcher (230 Tests Milestone · Batch E Cycle 5)
+- **Stereo L/R Balance Attenuator (`public/js/audio-balance.js` + `audio-engine.js` + `public/index.html` + `app.js`, `#balanceSlider`)**: Added a zero-clipping cosine-taper Left/Right channel balance stage right before master gain (`-100% L ↔ 居中 C ↔ +100% R`, click badge to instant-center) for asymmetric hearing or off-center room speaker calibration.
+- **Audio Output Device Switcher (`#audioOutputSelect` + `#btnRefreshAudioOutputs`)**: Added Web Audio `AudioContext.setSinkId` output routing for switching between USB Hi-Fi DACs, studio headphones, and Bluetooth speakers directly from the player with idle enumeration and graceful Safari/WebView fallback.
+- **230 Automated Tests Milestone**: Added `tests/audio-balance.test.mjs` verifying deadzone center bypass, cosine attenuation headroom safety, and output device deduplication (**230 passing `node:test` tests across 87 suites**).
+
 ## [2.6.2] - 2026-12-27
 ### Apple Spotlight-Style Liquid Glass Command Palette (`Ctrl+K` / `⌘K` · Batch E Cycle 5)
 - **Liquid Glass Command Palette (`public/js/command-palette.js` + `public/index.html` + `public/js/app.js`, `#btnCommandPalette` / `#commandPaletteModal`)**: Press `Ctrl+K` / `Cmd+K` (or tap `⌘K` in the top bar) to fuzzy-search and launch any of the **22 GPU particle universes**, **5 scene presets**, **5 EQ curves**, **5 spatial audio modes**, or **12 studio/sync/export tools** in Chinese or English with full `↑ / ↓ / Enter / Esc` keyboard navigation.

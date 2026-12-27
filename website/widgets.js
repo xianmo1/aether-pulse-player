@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.6.2',
+    version: 'v2.6.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '发烧级左右声道平衡（防削波余弦衰减）+ USB DAC/蓝牙输出设备切换 · 230 项测试里程碑',
+    highlights: [
+      '音频母带链路新增零削波余弦左右声道平衡滑杆（-100% L ↔ 居中 C ↔ +100% R，点击标签一键归中）与 Web Audio 输出设备切换（支持直切 USB DAC / 耳机 / 蓝牙音箱）',
+      '新增 audio-balance.test.mjs 单元测试，全项目自动化测试正式突破 230 项（87 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.6.2',
+    date: '2026-12-27',
+    tag: '命令面板',
     title: 'Apple Spotlight 液态玻璃命令面板（Ctrl/⌘+K 中英模糊直达全部 22 宇宙与工坊）',
     highlights: [
       '顶部栏新增「⌘K」与全局 Ctrl+K / Cmd+K 液态玻璃命令面板（command-palette.js）：支持中英文模糊检索并一键直达 22 种粒子宇宙、5 套一键场景、5 段 EQ、5 档空间声场及 12 项创作/同步/遥测工具',

@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.6.2</span>
+        <span id="updateBtnLabel">v2.6.3</span>
       </button>
       <button class="pill-btn" id="btnCommandPalette" title="快速命令面板：一键直达 22 种粒子宇宙、音效与工坊 (Ctrl+K / ⌘K)">⌘K</button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
@@ -327,6 +327,18 @@
         <button type="button" class="fx-pill active" data-width="natural" title="原始母带立体声直通">原声</button>
         <button type="button" class="fx-pill" data-width="cinema" title="+32% 侧声道宽银幕声场">宽银幕</button>
         <button type="button" class="fx-pill" data-width="nebula_wide" title="超宽沉浸环绕声场（等功率防削波）">星云拓宽</button>
+      </div>
+      <div class="rail-label" style="margin-top:7px;">
+        <span>左右声道平衡 (L/R)</span>
+        <span id="balanceVal" title="点击复位至居中 C" style="cursor:pointer;">居中 C</span>
+      </div>
+      <input type="range" id="balanceSlider" min="-100" max="100" value="0" class="cyber-range" aria-label="左右声道平衡" />
+      <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
+        <span style="font-size:11px;opacity:0.75;white-space:nowrap;">输出设备</span>
+        <select id="audioOutputSelect" class="rail-select" style="flex:1;" aria-label="选择音频输出设备">
+          <option value="">系统默认音频输出</option>
+        </select>
+        <button type="button" class="mini-btn" id="btnRefreshAudioOutputs" title="刷新可用音频输出设备（耳机 / USB DAC / 蓝牙）">↻</button>
       </div>
       <div class="rail-label" style="margin-top:7px;"><span>氛围白噪音叠音（可多选）</span></div>
       <div class="perf-tier-row" id="ambientMixerPills">
@@ -1166,7 +1178,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.6.2</strong>
+          <strong id="updCurrentVer">v2.6.3</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1206,7 +1218,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.6.2) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.6.3) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1221,7 +1233,7 @@
     </div>
   </div>
 
-  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.6.2) -->
+  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.6.3) -->
   <div class="modal-backdrop" id="lyricSyncerModal" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:600px;width:94vw;">
       <div class="modal-head">
@@ -1250,7 +1262,7 @@
     </div>
   </div>
 
-  <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.6.2 · Ctrl/Cmd+K) -->
+  <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.6.3 · Ctrl/Cmd+K) -->
   <div class="modal-backdrop" id="commandPaletteModal" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:560px;width:92vw;">
       <div class="modal-head" style="padding-bottom:10px;">
@@ -1267,7 +1279,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.6.2) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.6.3) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

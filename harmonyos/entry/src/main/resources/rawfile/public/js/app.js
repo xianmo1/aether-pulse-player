@@ -83,6 +83,7 @@ import { formatLrcTimestamp, LyricTapSyncSession } from './lyric-syncer.js';
 import { LufsLoudnessTracker } from './lufs-meter.js';
 import { filterQueueTracks } from './queue-filter.js';
 import { buildCommandCatalog, searchCommands } from './command-palette.js';
+import { normalizeOutputDevices } from './audio-balance.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -4416,6 +4417,54 @@ function bindEvents() {
     savePreferencesPatch({ stereoWidthMode: p.id });
     showToast(`声场宽度已切换：${p.label} · ${p.desc}`);
   });
+
+  // v2.6.3 Constant-Headroom L/R Stereo Balance & Output Sink Switcher
+  $('balanceSlider')?.addEventListener('input', (e) => {
+    const pan = (Number(e.target.value) || 0) / 100;
+    const g = audio.setChannelBalance(pan);
+    if ($('balanceVal')) $('balanceVal').textContent = g.label;
+  });
+  $('balanceVal')?.addEventListener('click', () => {
+    if ($('balanceSlider')) $('balanceSlider').value = '0';
+    const g = audio.setChannelBalance(0);
+    if ($('balanceVal')) $('balanceVal').textContent = g.label;
+    showToast('左右声道平衡已复位居中 C');
+  });
+  const refreshAudioOutputDevices = async (silent = false) => {
+    const sel = $('audioOutputSelect');
+    if (!sel || !navigator.mediaDevices?.enumerateDevices) {
+      if (!silent) showToast('当前环境不支持切换自定义输出设备，将沿用系统默认输出');
+      return;
+    }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const outputs = normalizeOutputDevices(devices);
+      const prev = sel.value;
+      sel.innerHTML = outputs
+        .map((d) => `<option value="${escapeHtml(d.deviceId)}">${escapeHtml(d.label)}</option>`)
+        .join('');
+      if (outputs.some((d) => d.deviceId === prev)) sel.value = prev;
+      if (!silent) showToast(`已检测到 ${Math.max(1, outputs.length - 1)} 台音频输出设备`);
+    } catch {
+      if (!silent) showToast('无法枚举音频输出设备');
+    }
+  };
+  $('btnRefreshAudioOutputs')?.addEventListener('click', () => refreshAudioOutputDevices(false));
+  $('audioOutputSelect')?.addEventListener('change', async (e) => {
+    const sinkId = e.target.value || '';
+    try {
+      const res = await audio.setOutputSinkId(sinkId);
+      const label = e.target.selectedOptions?.[0]?.textContent || '系统默认音频输出';
+      showToast(
+        res.supported
+          ? `音频输出已切换至：${label}`
+          : '当前浏览器内核未开放 AudioContext.setSinkId，请在系统声音设置中切换输出设备'
+      );
+    } catch (err) {
+      showToast(`切换输出设备失败：${err?.message || '权限受限'}`);
+    }
+  });
+  scheduleIdleBootTask(() => refreshAudioOutputDevices(true));
 
   $('autoEqSelect')?.addEventListener('change', (e) => {
     const id = e.target.value || 'off';
