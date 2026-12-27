@@ -3774,6 +3774,10 @@ function bindEvents() {
     if (hud) hud.hidden = !state.telemetryHudVisible;
     showToast(state.telemetryHudVisible ? '实时渲染遥测 HUD 已开启（快捷键 I）' : '已隐藏实时遥测 HUD');
   });
+  $('chkGoniometer')?.addEventListener('change', (e) => {
+    vfx.showGoniometer = Boolean(e.target.checked);
+    showToast(vfx.showGoniometer ? '录音室利萨如立体声相位仪已开启（右下角实时观测 Mid/Side 声场）' : '已关闭立体声相位仪');
+  });
   $('cameraModePills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-cam-mode]');
     if (!btn) return;
@@ -5668,6 +5672,7 @@ function frame(now) {
     }
 
     particles.render(dt, metrics);
+    vfx.stereoFrames = vfx.showGoniometer ? audio.getStereoScopeFrames() : null;
     vfx.render(dt, metrics);
     if (visualStudio.isRecording()) {
       visualStudio.drawVideoFrame(metrics);

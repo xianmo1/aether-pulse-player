@@ -826,6 +826,17 @@ export class AudioEngine {
       balMerge.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
+      // v2.6.5: Lightweight stereo L/R time-domain tap for Studio Phase Goniometer (zero FFT cost when hidden)
+      const scopeSplit = this.ctx.createChannelSplitter(2);
+      this.analyserL = this.ctx.createAnalyser();
+      this.analyserR = this.ctx.createAnalyser();
+      this.analyserL.fftSize = 256;
+      this.analyserR.fftSize = 256;
+      this.scopeBufL = new Float32Array(256);
+      this.scopeBufR = new Float32Array(256);
+      this.masterGain.connect(scopeSplit);
+      scopeSplit.connect(this.analyserL, 0);
+      scopeSplit.connect(this.analyserR, 1);
       this.ambientMixer.attach(this.ctx, this.masterGain);
       this.binauralEngine.attach(this.ctx, this.masterGain);
 
@@ -846,6 +857,14 @@ export class AudioEngine {
       this.analyser.connect(this.recordDest);
     }
     return this.recordDest?.stream || null;
+  }
+
+  getStereoScopeFrames() {
+    if (!this.analyserL || !this.analyserR || !this.scopeBufL || !this.scopeBufR) return null;
+    if (typeof this.analyserL.getFloatTimeDomainData !== 'function') return null;
+    this.analyserL.getFloatTimeDomainData(this.scopeBufL);
+    this.analyserR.getFloatTimeDomainData(this.scopeBufR);
+    return { left: this.scopeBufL, right: this.scopeBufR };
   }
 
   effectiveVolume() {

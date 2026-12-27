@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.6.4',
+    version: 'v2.6.5',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '录音室利萨如立体声相位示波器（Goniometer）与实时相位相关度 Φ 仪',
+    highlights: [
+      '侧边「歌词与画面」新增「相位仪」开关（goniometer.js）：实时采集真立体声 L/R 波形绘制 45° Mid/Side 利萨如矢量云与皮尔逊相位相关度条（Φ -1.0~+1.0），直观观测 Mid/Side 声场宽度与声道平衡变化',
+      '新增 goniometer.test.mjs 立体声相关度与矢量投影单测，全项目达 236 项自动化测试（89 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.6.4',
+    date: '2026-12-27',
+    tag: 'DJ 编排 & 同步',
     title: '全 6 端 v2.6.0 实测 SHA-256 同步 + 零云端 DJ 能量曲线队列编排（暖场→高潮→舒缓）',
     highlights: [
       '同步最新全 6 端 v2.6.0 重大里程碑实测 SHA-256 校验码与包体积至官网下载中心（含 22 宇宙、渲染主循环热修、LUFS 遥测与全绿 iOS IPA）',

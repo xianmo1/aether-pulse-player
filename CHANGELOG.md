@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.6.5] - 2026-12-27
+### Studio Lissajous Stereo Phase Goniometer & Correlation Vectorscope (Batch E Cycle 6)
+- **Stereo Phase Goniometer (`public/js/goniometer.js` + `audio-engine.js` + `kinetic-overlay.js` + `public/index.html` + `app.js`, `#chkGoniometer`)**: Added a toggleable Apple Liquid Glass **利萨如立体声相位示波器 (`相位仪`)** tapping real stereo L/R time-domain frames off `masterGain` (zero cost when disabled) — projects 45°-rotated Mid/Side Lissajous traces and computes real-time Pearson phase correlation `Φ ∈ [-1.0, +1.0]` with `单声道居中 / 立体声均衡 / 超宽环绕 / 反相预警` status bar!
+- **Unit Tests**: Added `tests/goniometer.test.mjs` verifying `+1.0` mono correlation, `-1.0` anti-phase detection, `~0.0` quadrature stereo width, Mid/Side coordinate projection, and UI wiring (**236 passing `node:test` tests across 89 suites**).
+
 ## [2.6.4] - 2026-12-27
 ### Live 6-Platform v2.6.0 SHA-256 Sync & Zero-Cloud DJ Energy-Arc Queue Flow Sorter (Batch E Cycle 6)
 - **Live v2.6.0 6-Platform Digest Sync (`website/version.json`)**: Synced all 10 freshly built, 100%-green `v2.6.0` binaries (carrying the 22nd GPU Universe Bioluminescent Coral Reef, render-loop scope hotfix, LUFS/True Peak telemetry, Lyric Tap-Sync Studio, and iOS zero-socket HTTP bridge) with exact SHA-256 digests and byte sizes into `website/version.json`.

@@ -1,6 +1,7 @@
 // Aether Pulse — Canvas2D Liquid-Glass Refraction & Fluid Silk Overlay
 // Zero harsh flicker / zero lightning strobe: smooth water-ripple rings, buoyant glass pearls,
-// continuous fluid ribbon wave horizon, and smooth organic orbital harmonic wave
+// continuous fluid ribbon wave horizon, smooth organic orbital harmonic wave, and studio Lissajous Goniometer
+import { renderGoniometerOverlay } from './goniometer.js';
 
 export class KineticOverlay {
   constructor(canvas, { maxDpr = 2, mobileLight = false } = {}) {
@@ -17,6 +18,8 @@ export class KineticOverlay {
     this.showHorizon = true;
     this.showHalo = false;
     this.showMeteors = false;
+    this.showGoniometer = false;
+    this.stereoFrames = null;
     this.haloAnchor = null;
     this.time = 0;
     this.nextPearlIn = 0.25;
@@ -462,5 +465,17 @@ export class KineticOverlay {
     this.renderLiquidHorizon(ctx);
 
     ctx.globalCompositeOperation = 'source-over';
+
+    // 6. Optional Studio Lissajous Stereo Phase Goniometer (v2.6.5)
+    if (this.showGoniometer && this.stereoFrames) {
+      const r = this.width < 520 ? 48 : 62;
+      renderGoniometerOverlay(ctx, this.stereoFrames.left, this.stereoFrames.right, {
+        cx: this.width - r - 28,
+        cy: this.height - r - 148,
+        radius: r,
+        colorA: this.colors[0],
+        colorB: this.colors[2] || this.colors[1],
+      });
+    }
   }
 }
