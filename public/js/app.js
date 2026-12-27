@@ -84,6 +84,7 @@ import { LufsLoudnessTracker } from './lufs-meter.js';
 import { filterQueueTracks } from './queue-filter.js';
 import { buildCommandCatalog, searchCommands } from './command-palette.js';
 import { normalizeOutputDevices } from './audio-balance.js';
+import { sortQueueByDjFlow } from './dj-flow.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -3533,6 +3534,18 @@ function bindEvents() {
     state.currentIndex = res.currentIndex;
     renderQueueList();
     showToast(`已按歌手打散智能随机重排队列（共 ${state.queue.length} 首 · 可点「撤销」还原）`);
+  });
+  let djFlowMode = 'arc';
+  $('btnDjSortQueue')?.addEventListener('click', () => {
+    if (state.queue.length <= 2) return showToast('队列曲目少于 3 首，暂无需 DJ 编排');
+    queueUndo.push(state.queue, state.currentIndex, 'DJ 能量编排前');
+    const res = sortQueueByDjFlow(state.queue, state.currentIndex, djFlowMode);
+    state.queue = res.queue;
+    state.currentIndex = res.currentIndex;
+    renderQueueList();
+    const label = djFlowMode === 'arc' ? '暖场 → 高潮 → 舒缓（Live 曲线）' : '深夜渐静（助眠降能）';
+    djFlowMode = djFlowMode === 'arc' ? 'wind_down' : 'arc';
+    showToast(`已完成 DJ 队列编排：${label} · 再点切换模式 / 可撤销`);
   });
   $('btnDedupeQueue')?.addEventListener('click', () => {
     queueUndo.push(state.queue, state.currentIndex, '跨平台去重前');

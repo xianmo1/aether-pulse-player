@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.6.3',
+    version: 'v2.6.4',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '全 6 端 v2.6.0 实测 SHA-256 同步 + 零云端 DJ 能量曲线队列编排（暖场→高潮→舒缓）',
+    highlights: [
+      '同步最新全 6 端 v2.6.0 重大里程碑实测 SHA-256 校验码与包体积至官网下载中心（含 22 宇宙、渲染主循环热修、LUFS 遥测与全绿 iOS IPA）',
+      '队列页新增「🎛 DJ 编排」零云端能量弧排序（支持 Live 暖场→高潮→舒缓曲线与深夜渐静双模式切换，无缝接入 20 步撤销栈），全项目达 233 项测试（88 大套件全绿）',
+    ],
+  },
+  {
+    version: 'v2.6.3',
+    date: '2026-12-27',
+    tag: '声道平衡 & DAC',
     title: '发烧级左右声道平衡（防削波余弦衰减）+ USB DAC/蓝牙输出设备切换 · 230 项测试里程碑',
     highlights: [
       '音频母带链路新增零削波余弦左右声道平衡滑杆（-100% L ↔ 居中 C ↔ +100% R，点击标签一键归中）与 Web Audio 输出设备切换（支持直切 USB DAC / 耳机 / 蓝牙音箱）',

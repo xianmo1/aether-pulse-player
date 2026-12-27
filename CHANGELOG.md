@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.6.4] - 2026-12-27
+### Live 6-Platform v2.6.0 SHA-256 Sync & Zero-Cloud DJ Energy-Arc Queue Flow Sorter (Batch E Cycle 6)
+- **Live v2.6.0 6-Platform Digest Sync (`website/version.json`)**: Synced all 10 freshly built, 100%-green `v2.6.0` binaries (carrying the 22nd GPU Universe Bioluminescent Coral Reef, render-loop scope hotfix, LUFS/True Peak telemetry, Lyric Tap-Sync Studio, and iOS zero-socket HTTP bridge) with exact SHA-256 digests and byte sizes into `website/version.json`.
+- **Zero-Cloud DJ Energy-Arc Queue Sorter (`public/js/dj-flow.js` + `public/index.html` + `public/js/app.js`, `#btnDjSortQueue`)**: Added 1-click `🎛 DJ 编排` inside the Queue tab alternating between **Live Energy Arc** (`暖场 → 峰值高潮 → 舒缓收尾`) and **Late-Night Wind-Down** (`深夜渐静`), pinning the active track cleanly and pushing a reversible snapshot to the 20-step Queue Undo Stack.
+- **Unit Tests**: Added `tests/dj-flow.test.mjs` verifying acoustic energy estimation, energy-arc climax placement, monotonic wind-down sorting, and `v2.6.0` `version.json` sync (**233 passing `node:test` tests across 88 suites**).
+
 ## [2.6.3] - 2026-12-27
 ### Audiophile Constant-Headroom L/R Stereo Balance & Output Sink Switcher (230 Tests Milestone · Batch E Cycle 5)
 - **Stereo L/R Balance Attenuator (`public/js/audio-balance.js` + `audio-engine.js` + `public/index.html` + `app.js`, `#balanceSlider`)**: Added a zero-clipping cosine-taper Left/Right channel balance stage right before master gain (`-100% L ↔ 居中 C ↔ +100% R`, click badge to instant-center) for asymmetric hearing or off-center room speaker calibration.
