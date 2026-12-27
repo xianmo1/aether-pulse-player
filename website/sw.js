@@ -1,7 +1,7 @@
-// Aether Pulse Website 2.0 (v1.8.7) — Lightweight Offline PWA Service Worker
+// Aether Pulse Website 2.0 — Lightweight Offline PWA Service Worker
 // Caches core shaders, WebAudio synth & icons for instant offline local-MP3 playback.
 
-const CACHE_NAME = 'aether-pulse-web-v2.9.9';
+const CACHE_NAME = 'aether-pulse-web-v2.9.10';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const CORE_SHELL = [
   './widgets.js',
   './manifest.webmanifest',
   './assets/app-icon.png',
+  './assets/og-card.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -42,23 +43,30 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for version.json & HTML so release links stay fresh
+  // Network-first for version.json & HTML navigations; never poison cache with HTTP 4xx/5xx error pages,
+  // and match cached assets ignoring cache-bust query strings (?v= / ?t=) when offline.
   if (url.pathname.endsWith('version.json') || req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() =>
+          caches
+            .match(req, { ignoreSearch: true })
+            .then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+        )
     );
     return;
   }
 
-  // Stale-while-revalidate for JS/CSS/media assets
+  // Stale-while-revalidate for JS/CSS/media assets with ignoreSearch offline fallback (?v=2.9.x)
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       const fetched = fetch(req)
         .then((res) => {
           if (res && res.ok) {

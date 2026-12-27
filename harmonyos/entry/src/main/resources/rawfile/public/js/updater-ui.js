@@ -21,17 +21,22 @@ function formatBytes(bytes = 0) {
   return `${b} B`;
 }
 
-function detectClientPlatform() {
-  if (window.aetherDesktop?.isDesktop) {
-    if (window.aetherDesktop.platform === 'darwin') return 'darwin';
-    if (window.aetherDesktop.platform === 'linux') return 'linux';
+export function detectClientPlatform(env = null) {
+  const win = env?.window ?? (typeof window !== 'undefined' ? window : {});
+  const nav = env?.navigator ?? (typeof navigator !== 'undefined' ? navigator : {});
+  if (win.aetherDesktop?.isDesktop) {
+    if (win.aetherDesktop.platform === 'darwin') return 'darwin';
+    if (win.aetherDesktop.platform === 'linux') return 'linux';
     return 'win32';
   }
-  if (window.__AETHER_HARMONY__) return 'harmony';
-  if (window.__AETHER_IOS_NATIVE__ || window.AetherIOS) return 'ios';
-  if (window.AetherNative?.canInAppUpdate?.()) return 'android';
-  const ua = navigator.userAgent || '';
+  if (win.__AETHER_HARMONY__) return 'harmony';
+  if (win.__AETHER_IOS_NATIVE__ || win.AetherIOS) return 'ios';
+  if (win.AetherNative?.canInAppUpdate?.()) return 'android';
+  const ua = String(nav.userAgent || '');
+  const maxTouchPoints = Number(nav.maxTouchPoints || 0);
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+  // iPadOS 13+ Safari reports Macintosh UA with multi-touch support -> serve iOS IPA, not macOS dmg
+  if (/Mac OS X|Macintosh/i.test(ua) && maxTouchPoints > 1) return 'ios';
   if (/Android/i.test(ua)) return 'android';
   if (/Mac OS X|Macintosh/i.test(ua)) return 'darwin';
   if (/Linux|X11/i.test(ua)) return 'linux';
@@ -89,7 +94,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   const uState = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
-    currentVersion: '2.9.9',
+    currentVersion: '2.9.10',
     latestVersion: '',
     hasUpdate: false,
     releaseInfo: null,
@@ -341,7 +346,9 @@ export function initInAppUpdater({ showToast } = {}) {
           current: curVer,
           platform: uState.platform,
         });
-        const info = await fetch(`/api/update/check?${qs}`).then((r) => r.json());
+        const resp = await fetch(`/api/update/check?${qs}`);
+        if (!resp.ok) throw new Error(`更新服务器响应异常 (HTTP ${resp.status})`);
+        const info = await resp.json();
         if (info?.error) throw new Error(info.error);
         uState.currentVersion = info.currentVersion || curVer;
         uState.latestVersion = info.latestVersion || '';
@@ -525,6 +532,11 @@ export function initInAppUpdater({ showToast } = {}) {
   $('btnCloseUpdateModal')?.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) {
+      closeModal();
+    }
   });
   $('btnUpdRecheck')?.addEventListener('click', () => checkForUpdates({ silent: false }));
   $('btnUpdPrimary')?.addEventListener('click', startUpdateAction);

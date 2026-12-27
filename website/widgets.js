@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.10',
+    date: '2026-12-27',
+    tag: '网关安全与 PWA 离线加固',
+    title: '网关路径与持久化清洗加固 · 官网 PWA 离线防毒化与带参命中 · iPadOS 更新识别与文档同步',
+    highlights: [
+      '本地网关静态服务加固同前缀目录越界校验并补齐 HEAD / Content-Length，收藏与播放历史写入前统一经 sanitizeTrackForStorage 清洗（保留酷狗/QQ 无损哈希同时剔除失效 blob: 与冗余字段）',
+      '官网 PWA Service Worker 禁止缓存 4xx/5xx 错误响应并启用 ignoreSearch 匹配带版本号资源确保彻底离线可用；修复 iPadOS 13+ 误判 macOS 安装包问题，同步 v2.9.7 全 6 端实测 SHA-256 与 README/横幅徽章（116 套件 / 323 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.9',
     date: '2026-12-27',
     tag: '播放稳态与渲染自愈',

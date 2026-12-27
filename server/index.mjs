@@ -477,13 +477,22 @@ function serveStatic(req, res, pathname, publicDir = DEFAULT_PUBLIC_DIR) {
     return;
   }
   const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
-  const fullPath = path.join(publicDir, safePath);
-  if (!fullPath.startsWith(publicDir)) {
+  const resolvedPublic = path.resolve(publicDir);
+  const fullPath = path.resolve(resolvedPublic, safePath.replace(/^[/\\]+/, ''));
+  if (fullPath !== resolvedPublic && !fullPath.startsWith(resolvedPublic + path.sep)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
   }
-  if (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+  let stat;
+  try {
+    stat = fs.statSync(fullPath);
+  } catch {
+    res.writeHead(404);
+    res.end('Not Found');
+    return;
+  }
+  if (stat.isDirectory()) {
     res.writeHead(404);
     res.end('Not Found');
     return;
@@ -491,8 +500,13 @@ function serveStatic(req, res, pathname, publicDir = DEFAULT_PUBLIC_DIR) {
   const ext = path.extname(fullPath).toLowerCase();
   res.writeHead(200, {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+    'Content-Length': String(stat.size),
     'Cache-Control': 'no-cache',
   });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
   const rs = fs.createReadStream(fullPath);
   rs.on('error', () => {
     if (!res.writableEnded) res.end();
@@ -500,13 +514,15 @@ function serveStatic(req, res, pathname, publicDir = DEFAULT_PUBLIC_DIR) {
   rs.pipe(res);
 }
 
-function sanitizeTrackForStorage(raw) {
+export function sanitizeTrackForStorage(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const platform = String(raw.platform || 'netease').slice(0, 16);
   const id = String(raw.id || '').slice(0, 128);
   const uid = String(raw.uid || `${platform}:${id}`).slice(0, 160);
   if (!uid || !raw.title) return null;
-  return {
+  const rawCover = String(raw.cover || '').trim();
+  const safeCover = rawCover.toLowerCase().startsWith('blob:') ? '' : rawCover.slice(0, 600);
+  const out = {
     uid,
     platform,
     id,
@@ -521,11 +537,17 @@ function sanitizeTrackForStorage(raw) {
     title: String(raw.title).slice(0, 200),
     artist: String(raw.artist || '未知歌手').slice(0, 200),
     album: String(raw.album || '').slice(0, 200),
-    cover: String(raw.cover || '').slice(0, 600),
-    duration: Number(raw.duration || 0),
+    cover: safeCover,
+    duration: Number.isFinite(Number(raw.duration)) ? Math.max(0, Number(raw.duration)) : 0,
     vip: Boolean(raw.vip),
     fee: Number(raw.fee || 0),
   };
+  if (raw.isLocal || platform === 'local') {
+    out.isLocal = true;
+    if (raw.localId) out.localId = String(raw.localId).slice(0, 128);
+    if (raw.fileName) out.fileName = String(raw.fileName).slice(0, 260);
+  }
+  return out;
 }
 
 function interleaveLists(...lists) {
@@ -542,7 +564,12 @@ function interleaveLists(...lists) {
 export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
   return http.createServer(async (req, res) => {
   const reqStartMs = Date.now();
-  const urlObj = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+  let urlObj;
+  try {
+    urlObj = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+  } catch {
+    return sendJson(res, 400, { error: 'Malformed request URL or Host header' });
+  }
   const { pathname } = urlObj;
   res.on('finish', () => {
     requestMetrics.record(pathname, Date.now() - reqStartMs, res.statusCode);
@@ -609,8 +636,8 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
 
     if (pathname === '/api/favorites/toggle' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const track = body?.track;
-      if (!track || !track.title) return sendJson(res, 400, { error: 'Missing track payload' });
+      const track = sanitizeTrackForStorage(body?.track);
+      if (!track) return sendJson(res, 400, { error: 'Missing track payload' });
       const key = `${track.platform || 'local'}:${track.id || track.title}`;
       let liked = false;
       const next = updateStore((s) => {
@@ -636,8 +663,8 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
 
     if (pathname === '/api/history/add' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const track = body?.track;
-      if (!track || !track.title) return sendJson(res, 400, { error: 'Missing track payload' });
+      const track = sanitizeTrackForStorage(body?.track);
+      if (!track) return sendJson(res, 400, { error: 'Missing track payload' });
       const key = `${track.platform || 'local'}:${track.id || track.title}`;
       const next = updateStore((s) => {
         const list = Array.isArray(s.history) ? s.history : [];
@@ -1951,8 +1978,8 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       return sendJson(res, 200, { ok: true, orbitText: wallpaperBridge.orbitText, updatedAt: wallpaperBridge.orbitTextUpdatedAt });
     }
 
-    // Static files
-    if (req.method === 'GET') {
+    // Static files (GET + HEAD)
+    if (req.method === 'GET' || req.method === 'HEAD') {
       return serveStatic(req, res, pathname, publicDir);
     }
 

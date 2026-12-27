@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 快切进度防错跳 · 视频导出零泄漏 · 官网 WebGL2 自动重建（318 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 网关安全清洗 · PWA 离线加固 · iPadOS 精准更新（323 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 音频快切稳态、视频导出零泄漏与官网 WebGL2 上下文自愈（115 套件 / 318 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 本地网关安全清洗、官网 PWA 离线防毒化与 iPadOS 适配（116 套件 / 323 项测试全绿）
 
             #### 零、本版核心修复
-            - **音频引擎快切进度竞态 & 越界裁剪修复**：追踪并及时注销前序未触发的 `loadedmetadata` 跳转回调，避免快速切歌或切换音质时旧进度误跳到新曲；新增 `clampSeekTime` 防止贴近曲尾触发异常跳播。
-            - **视觉工坊视频导出轨道/缓冲释放 & 跨域封面防崩**：录制结束、出错或页面隐藏时自动停止 30fps 画布捕获流、清空分片内存并释放视频 Blob URL；防护无 CORS 封面图导致视频/分享卡片导出抛出 `SecurityError`。
-            - **官网 WebGL2 上下文丢失自动重建**：补齐 `website/webgl-stage.js` 的 `webglcontextrestored` 全管线恢复逻辑，手机锁屏或显卡驱动重置切回后自动复活 89K+ 粒子舞台，不再黑屏。
+            - **网关静态路径边界与存储清洗加固**：修复同前缀目录路径越界风险并补齐 `HEAD` / `Content-Length` 与异常 Host 400 防护；收藏与播放历史落盘前统一清洗冗余字段与临时 `blob:` 链接，同时完整保留无损音质哈希。
+            - **官网 PWA Service Worker 离线修复**：禁止将瞬时 4xx/5xx 响应写入缓存覆盖正常页面，并启用 `ignoreSearch` 使离线状态下带 `?v=` / `?t=` 参数的脚本与清单精准命中缓存。
+            - **iPadOS 13+ 更新包精准识别 & 文档同步**：修复 iPadOS Safari 被误判为 macOS 桌面端的问题并新增更新弹窗 `Esc` 关闭；同步全 6 端最新实测 `SHA-256`、`README.md` 与横幅数据。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

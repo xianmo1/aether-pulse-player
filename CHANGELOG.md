@@ -2,6 +2,19 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.10] - 2026-12-27
+### Batch E Audit Round 9: Gateway Security & Storage Hygiene, PWA Offline Cache Poisoning Fix, iPadOS 13+ Updater Detection & Docs Sync
+- **Gateway Server Static Path-Prefix Security, `HEAD` Support & Storage Sanitization (`server/index.mjs`)**:
+  - Hardened `serveStatic()` against sibling-prefix path collisions (`resolvedFull.startsWith(resolvedPublic + path.sep)`), added `Content-Length` headers and proper `HEAD` responses, and wrapped `new URL(req.url, ...)` against malformed Host/URL 400 errors.
+  - Exported and wired `sanitizeTrackForStorage()` into `/api/favorites/toggle` and `/api/history/add` (preserving KuGou/QQ Hi-Res hashes & local-track metadata while stripping ephemeral `blob:` covers and untrusted client fields before writing `session.json`).
+- **Website 2.0 PWA Service Worker Non-OK Cache Poisoning & Offline Query-String Fix (`website/sw.js`)**:
+  - Guarded network-first cache writes with `if (res && res.ok)` so transient `404`/`502`/`503` responses never overwrite valid cached `index.html` or `version.json`.
+  - Enabled `caches.match(req, { ignoreSearch: true })` (plus `./index.html` navigation fallback) so offline PWA loads of cache-busted `./main.js?v=...`, `./styles.css?v=...`, `./version.json?t=...`, and `./share.html?t=...` hit pre-cached shell assets cleanly, and added `./assets/og-card.png` to `CORE_SHELL`.
+- **iPadOS 13+ Updater Platform Fix, Modal Escape Support & Docs/Manifest Drift Sync (`public/js/updater-ui.js`, `website/version.json`, `README.md`, `docs/hero-banner.svg`)**:
+  - Fixed `detectClientPlatform()` so iPadOS 13+ Safari (`Macintosh` UA + `maxTouchPoints > 1`) receives iOS `.ipa` updates instead of macOS `.dmg`/`.zip`, added HTTP status checks on `/api/update/check`, and wired `Escape` key dismissal on `#updateModal`.
+  - Synced verified live **`v2.9.7`** 6-platform SHA-256 digests into `website/version.json` and refreshed `README.md` (fixing English overview `20 -> 25 universes` drift) & `docs/hero-banner.svg` to `323 Tests / 116 Suites`.
+- **Unit Tests**: Added `tests/gateway-sw-updater.test.mjs` (**323 passing tests across 116 suites, 0 failures**).
+
 ## [2.9.9] - 2026-12-27
 ### Batch E Audit Round 8: Audio Seek-Race & EOF Clamping Fix, Visual Studio Track/Chunk Leak & CORS Guard, and Website WebGL2 Context-Restore Recovery
 - **Audio Engine Rapid-Switch Seek Race & Duration Clamping Fix (`public/js/audio-engine.js`)**:

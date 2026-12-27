@@ -65,11 +65,11 @@
   <rect x="44" y="36" width="748" height="248" rx="26" fill="url(#glassCard)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.4" />
 
   <!-- Top Live Pill -->
-  <rect x="74" y="64" width="388" height="30" rx="15" fill="#52dbff" fill-opacity="0.14" stroke="#52dbff" stroke-opacity="0.42" />
+  <rect x="74" y="64" width="400" height="30" rx="15" fill="#52dbff" fill-opacity="0.14" stroke="#52dbff" stroke-opacity="0.42" />
   <circle cx="94" cy="79" r="4.5" fill="#42f5c5">
     <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite" />
   </circle>
-  <text x="108" y="84" fill="#c8f2ff" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC',sans-serif" font-size="13" font-weight="600" letter-spacing="0.06em">V2.9.5 · 25 GPU UNIVERSES · 108 SUITES · 300 TESTS</text>
+  <text x="108" y="84" fill="#c8f2ff" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC',sans-serif" font-size="13" font-weight="600" letter-spacing="0.06em">V2.9.10 · 25 GPU UNIVERSES · 116 SUITES · 323 TESTS</text>
 
   <!-- Main Title -->
   <text x="74" y="152" fill="url(#titleGrad)" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Display','PingFang SC',sans-serif" font-size="54" font-weight="800" letter-spacing="0.04em">AETHER PULSE</text>
