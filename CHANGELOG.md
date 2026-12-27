@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.32] - 2026-12-27
+### Batch E Audit Round 31 (390 Automated Tests Milestone!): IndexedDB Retry & Blob Invalidation, Updater Check-Race Guard & Crash-Report Forward-Slash Path Redaction
+- **Mobile IndexedDB Offline Cache Retry & Quality Re-Cache Fix (`public/js/offline-cache-client.js`)**:
+  - Reset `dbPromise = null` when `indexedDB.open()` transiently fails so cold-start or temporary storage locks no longer permanently disable mobile offline cache for the rest of the session.
+  - Invalidated `blobUrlCache.delete(key)` in `saveMobileCachedTrack()` so re-caching a track at higher audio quality immediately serves the new Blob URL instead of the stale low-bitrate audio, recognized `ytlrc` in `hasLyric`, and detected `m4a`/`ogg`/`wav`/`flac` MIME types cleanly.
+- **In-App Updater Concurrency & Active-Download Protection (`public/js/updater-ui.js`)**:
+  - Guarded `checkForUpdates()` with monotonic `checkSeq` and active-state checks so overlapping checks or the 3.2s startup auto-check never clobber an active download/install progress bar; cleared stale Android error banners when backup mirror retries enter `downloading`/`downloaded`, and escaped `>` in release notes HTML.
+- **Crash-Diagnostics Windows ESM Path & Secret Redaction + Live `v2.9.30` Sync (`public/js/crash-diagnostics.js`, `website/version.json`)**:
+  - Fixed Windows Chromium/Electron stack trace username leak (`file:///C:/Users/<name>/...` uses forward slashes, previously bypassed by backslash-only regex) and expanded redaction to cover `p_skey`, `skey`, `p_uin`, `KugooID`, `kg_mid`, `kg_dfid`, `accesskey`, `Authorization:` headers, and LAN TLS `?fp=` fingerprints.
+  - Synced verified live **`v2.9.30`** all-10 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/idb-updater-crash-redaction.test.mjs` (**390 passing tests across 138 suites, 0 failures**).
+
 ## [2.9.31] - 2026-12-27
 ### Batch E Audit Round 30: Full Chinese Share Card QR Payload (Universe + BPM), CORS-Clean Export Probe & 16:9 Watermark Fix
 - **Full Chinese Share Card QR Round-Trip (`public/js/share-link.js`, `public/js/visual-studio.js`, `public/js/app.js`)**:

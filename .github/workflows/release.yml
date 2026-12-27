@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 中文分享卡片完整二维码 · 跨域无损导出 · 16:9 水印修复（387 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 移动端缓存自愈 · 更新并发保护 · 390 项测试里程碑
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 中文分享卡片完整二维码（含宇宙/BPM）、跨域安全导出与 16:9 水印修复（137 套件 / 387 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 移动端 IndexedDB 自愈、软件内更新防并发覆盖与崩溃隐私脱敏补齐（138 套件 / 390 项测试全绿）
 
             #### 零、本版核心修复
-            - **中文分享卡片完整扫码还原（`public/js/share-link.js`、`public/js/visual-studio.js`、`public/js/app.js`）**：打通 V15 二维码扩容（`maxUrlChars: 440`）并传入当前 3D 粒子宇宙与实时 BPM，扫码落地页完整还原中文歌名、歌手、精选歌词、宇宙形态与节拍。
-            - **分享卡片跨域安全探针与录制销毁防泄漏（`public/js/visual-studio.js`）**：绘制封面前先做 1×1 探针拦截跨域污染，确保保存 PNG / 复制剪贴板永不失败，并阻断 `dispose()` 后残余 `onstop` 泄漏 ObjectURL。
-            - **16:9 横屏视频水印比例修正与 `v2.9.27` 摘要同步（`public/js/visual-studio.js`、`public/js/export-presets.js`、`website/version.json`）**：按短边缩放水印胶囊避免遮挡底栏频谱，并同步 `v2.9.27` 全 6 端实测 SHA-256。
+            - **移动端 IndexedDB 离线缓存自愈与音质更新失效（`public/js/offline-cache-client.js`）**：打开失败重置 `dbPromise` 不再整场失效；覆盖缓存高音质时即时失效旧 Blob URL，补齐 `m4a`/`ogg`/`wav` 与 `ytlrc` 识别。
+            - **软件内更新器并发竞态保护（`public/js/updater-ui.js`）**：引入单调 `checkSeq` 与下载态保护，杜绝自动检测覆盖进行中的下载进度条，并清理安卓备用线路重试成功后的残留报错。
+            - **崩溃诊断 Windows 正斜杠路径与全平台密钥脱敏（`public/js/crash-diagnostics.js`、`website/version.json`）**：补全 `file:///C:/Users/<用户名>`、`p_skey`/`KugooID`/`Authorization`/`?fp=` 脱敏，并同步 `v2.9.30` 全 6 端实测 SHA-256。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

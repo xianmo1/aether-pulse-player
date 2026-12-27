@@ -106,7 +106,11 @@ function openDb() {
     } catch (err) {
       reject(err);
     }
-  }).catch(() => null);
+  }).catch(() => {
+    // Allow future calls to retry IndexedDB open instead of permanently caching null
+    dbPromise = null;
+    return null;
+  });
   return dbPromise;
 }
 
@@ -215,7 +219,7 @@ export async function getMobileOfflineCacheSummary({ enabled = true, maxMb = 512
     cacheSize: Number(r.audioSize || r.audioBlob?.size || 0),
     qualityLabel: r.qualityLabel || '',
     br: Number(r.br || 0),
-    hasLyric: Boolean(r.lyric && (r.lyric.lrc || r.lyric.yrc || r.lyric.qrc || r.lyric.krc)),
+    hasLyric: Boolean(r.lyric && (r.lyric.lrc || r.lyric.yrc || r.lyric.ytlrc || r.lyric.qrc || r.lyric.krc)),
     cachedAt: r.cachedAt,
     lastPlayedAt: r.lastPlayedAt,
   }));
@@ -238,12 +242,22 @@ export async function getMobileCachedAudioUrl(platform, id) {
   rec.lastPlayedAt = Date.now();
   putRecord(rec).catch(() => {});
   const url = blobUrlCache.getOrCreate(key, rec.audioBlob);
+  const mime = String(rec.audioMime || '').toLowerCase();
+  const type = mime.includes('flac')
+    ? 'flac'
+    : mime.includes('mp4') || mime.includes('m4a') || mime.includes('aac')
+      ? 'm4a'
+      : mime.includes('ogg')
+        ? 'ogg'
+        : mime.includes('wav')
+          ? 'wav'
+          : 'mp3';
   return {
     url,
     proxyUrl: url,
     cached: true,
     br: Number(rec.br || 0),
-    type: rec.audioMime?.includes('flac') ? 'flac' : 'mp3',
+    type,
     qualityLabel: rec.qualityLabel || '离线缓存',
     isTrial: false,
   };
@@ -258,6 +272,8 @@ export async function saveMobileCachedTrack({ track, audioBlob, lyric = null, qu
   if (!isIdbAvailable() || !track?.platform || !track?.id || !audioBlob) return { ok: false };
   if (audioBlob.size < MIN_AUDIO_BYTES || audioBlob.size > MAX_SINGLE_TRACK_BYTES) return { ok: false };
   const key = makeMobileCacheKey(track.platform, track.id);
+  // Invalidate any cached Blob URL for this track so quality upgrades serve the newly saved Blob
+  blobUrlCache.delete(key);
   const now = Date.now();
   const ok = await putRecord({
     key,

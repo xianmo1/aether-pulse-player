@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.32',
+    date: '2026-12-27',
+    tag: '390 测试里程碑 · 移动端离线重试与隐私脱敏加固',
+    title: '修复移动端 IndexedDB 失败锁死与切高音质缓存旧读 · 更新器并发防覆盖 · 崩溃报告脱敏补齐',
+    highlights: [
+      'offline-cache-client.js 在 IndexedDB 瞬时打开失败时重置 dbPromise 允许自愈重试，重存更高音质时主动失效旧 Blob URL，补齐 m4a/ogg/wav 与 ytlrc 识别；updater-ui.js 防止启动自动检测覆盖进行中的下载进度条',
+      'crash-diagnostics.js 修复 Windows Electron 堆栈正斜杠路径 file:///C:/Users/<用户名> 脱敏遗漏，并补充 p_skey/KugooID/Authorization/?fp= 密钥屏蔽；官网同步 v2.9.30 全 6 端实测 SHA-256（138 套件 / 390 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.31',
     date: '2026-12-27',
     tag: '中文分享卡片完整二维码与 16:9 水印修复',

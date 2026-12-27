@@ -6,13 +6,22 @@ const MAX_REPORTS = 10;
 
 export function sanitizeCrashText(raw = '') {
   return String(raw || '')
-    .replace(/[A-Za-z]:\\Users\\[^\\/\s]+/gi, '<USER_HOME>')
-    .replace(/\/Users\/[^/\s]+/g, '<USER_HOME>')
-    .replace(/\/home\/[^/\s]+/g, '<USER_HOME>')
-    .replace(/(MUSIC_U|qm_keyst|qqmusic_key|token|cookie|sessionId|x-aether-session)=[^;\s&]+/gi, '$1=<REDACTED>')
-    .replace(/"(MUSIC_U|qm_keyst|qqmusic_key|token|cookie|sessionId)"\s*:\s*"[^"]*"/gi, '"$1":"<REDACTED>"')
+    // Redact both Windows backslash (C:\Users\name) and Chromium/ESM forward-slash (file:///C:/Users/name) paths
+    .replace(/[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s:]+/gi, '<USER_HOME>')
+    .replace(/\/Users\/[^/\s:]+/g, '<USER_HOME>')
+    .replace(/\/home\/[^/\s:]+/g, '<USER_HOME>')
+    .replace(
+      /(MUSIC_U|qm_keyst|qqmusic_key|p_skey|skey|p_uin|KugooID|kg_mid|kg_dfid|accesskey|token|cookie|sessionId|x-aether-session)=[^;\s&"']+/gi,
+      '$1=<REDACTED>'
+    )
+    .replace(
+      /"(MUSIC_U|qm_keyst|qqmusic_key|p_skey|skey|p_uin|KugooID|token|cookie|sessionId)"\s*:\s*"[^"]*"/gi,
+      '"$1":"<REDACTED>"'
+    )
+    .replace(/Authorization:\s*[^\r\n]+/gi, 'Authorization: <REDACTED>')
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer <REDACTED>')
     .replace(/\/sync\/[a-f0-9]{32}/gi, '/sync/<REDACTED>')
+    .replace(/([?&]fp=)[a-f0-9]{32,128}/gi, '$1<REDACTED>')
     .slice(0, 1200);
 }
 

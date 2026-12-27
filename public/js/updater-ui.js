@@ -94,7 +94,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   const uState = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
-    currentVersion: '2.9.31',
+    currentVersion: '2.9.32',
     latestVersion: '',
     hasUpdate: false,
     releaseInfo: null,
@@ -177,7 +177,7 @@ export function initInAppUpdater({ showToast } = {}) {
       const notes = info?.notes || [];
       if (notes.length) {
         notesEl.innerHTML = notes
-          .map((line) => `<li>${String(line).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`)
+          .map((line) => `<li>${String(line).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`)
           .join('');
       } else {
         notesEl.innerHTML = '<li>内置国内多节点高速镜像，支持免代理软件内检测与升级</li>';
@@ -319,7 +319,19 @@ export function initInAppUpdater({ showToast } = {}) {
     renderUI();
   }
 
+  let checkSeq = 0;
+
   async function checkForUpdates({ silent = true } = {}) {
+    // Never clobber an active check, download, ready-to-install package, or installer launch
+    if (
+      uState.status === 'checking' ||
+      uState.status === 'downloading' ||
+      uState.status === 'installing' ||
+      (silent && uState.status === 'downloaded')
+    ) {
+      return;
+    }
+    const seq = ++checkSeq;
     uState.status = 'checking';
     uState.error = '';
     renderUI();
@@ -329,6 +341,7 @@ export function initInAppUpdater({ showToast } = {}) {
         const res = await window.aetherDesktop.updater.check(
           testCurrentOverride ? { currentVersionOverride: testCurrentOverride } : {}
         );
+        if (seq !== checkSeq || uState.status === 'downloading' || uState.status === 'installing') return;
         applyDesktopState(res);
       } else {
         let curVer = testCurrentOverride || uState.currentVersion;
@@ -350,6 +363,7 @@ export function initInAppUpdater({ showToast } = {}) {
         if (!resp.ok) throw new Error(`更新服务器响应异常 (HTTP ${resp.status})`);
         const info = await resp.json();
         if (info?.error) throw new Error(info.error);
+        if (seq !== checkSeq || uState.status === 'downloading' || uState.status === 'installing') return;
         uState.currentVersion = info.currentVersion || curVer;
         uState.latestVersion = info.latestVersion || '';
         uState.hasUpdate = Boolean(info.hasUpdate);
@@ -366,6 +380,7 @@ export function initInAppUpdater({ showToast } = {}) {
         showToast?.(`当前已是最新版本 v${uState.currentVersion}`);
       }
     } catch (err) {
+      if (seq !== checkSeq || uState.status === 'downloading' || uState.status === 'installing') return;
       uState.status = 'error';
       uState.error = err?.message || '检查更新失败';
       renderUI();
@@ -494,7 +509,11 @@ export function initInAppUpdater({ showToast } = {}) {
     if (ev.speedBps !== undefined) uState.speedBps = Number(ev.speedBps);
     if (ev.mirrorLabel) uState.mirrorLabel = ev.mirrorLabel;
     if (ev.sha256Verified !== undefined) uState.sha256Verified = Boolean(ev.sha256Verified);
-    if (ev.error) uState.error = ev.error;
+    if (ev.status === 'downloading' || ev.status === 'downloaded') {
+      uState.error = '';
+    } else if (ev.error) {
+      uState.error = ev.error;
+    }
     renderUI();
     if (ev.status === 'downloaded') {
       showToast?.('✨ 新版 APK 下载完成，正在唤起系统安装界面...');
