@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.7.3] - 2026-12-27
+### Zero-Cloud Recent Search History & Quick-Discover Chips (250+ Automated Tests Milestone · Batch E Cycle 8)
+- **Smart Search History & Starter Chips (`public/js/search-history.js` + `public/index.html` + `public/js/app.js`, `#searchHistoryRow`)**: Added a bounded 12-item local LRU recent search pill bar inside the Search tab (1-tap re-search, right-click single removal, 1-click clear) plus 6 curated open-library starter discovery chips when empty so first-time users can jump straight into music on desktop & mobile!
+- **250+ Automated Tests Milestone**: Added `tests/search-history.test.mjs` verifying keyword sanitization, case-insensitive LRU deduplication, eviction, and UI wiring (**252 passing `node:test` tests across 94 suites**).
+
 ## [2.7.2] - 2026-12-27
 ### Per-Provider 3-State Circuit Breaker & Timestamped Track Hot-Cue Bookmarks (Batch E Cycle 7)
 - **Upstream Resilience Circuit Breaker (`server/circuit-breaker.mjs` + `server/index.mjs`)**: Added a zero-dependency 3-state circuit breaker (`CLOSED → OPEN → HALF_OPEN`) wrapping all 5 music providers (`kuwo`, `netease`, `qq`, `kugou`, `audius`) in `/api/search`. After 3 consecutive failures, a stalled or blocked provider short-circuits in `0 ms` with exponential cooldown backoff (`45s → 90s → 180s → 300s`) and automatic `HALF_OPEN` self-healing probes, keeping the other 4 healthy platforms instantaneous while exposing per-provider health on `/api/health`.

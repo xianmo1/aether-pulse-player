@@ -90,6 +90,11 @@ import {
   formatCueTimestamp,
   TrackBookmarkStore,
 } from './track-bookmarks.js';
+import {
+  SEARCH_HISTORY_KEY,
+  STARTER_SEARCH_CHIPS,
+  SearchHistoryStore,
+} from './search-history.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -286,6 +291,10 @@ const lyricOffsets = new LyricOffsetManager();
 const trackBookmarks = new TrackBookmarkStore();
 try {
   trackBookmarks.loadFromObject(JSON.parse(localStorage.getItem(BOOKMARKS_STORAGE_KEY) || '{}'));
+} catch {}
+const searchHistory = new SearchHistoryStore({ maxItems: 12 });
+try {
+  searchHistory.loadFromArray(JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]'));
 } catch {}
 const focusTimer = new FocusPomodoroTimer();
 const breathingCoach = new BreathingCoachController();
@@ -1340,9 +1349,27 @@ function switchDrawerTab(tabName) {
   if (tabName === 'custom') renderCustomPlaylistsView();
 }
 
+function renderSearchHistoryRow() {
+  const row = $('searchHistoryRow');
+  if (!row) return;
+  const recent = searchHistory.list();
+  const isStarter = recent.length === 0;
+  const items = isStarter ? STARTER_SEARCH_CHIPS : recent;
+  const label = isStarter ? '推荐热搜：' : '最近搜索：';
+  row.innerHTML = `<span style="font-size:11px;opacity:0.68;">${label}</span>${items
+    .map(
+      (kw) =>
+        `<button type="button" class="mini-btn" data-search-chip="${escapeHtml(kw)}" title="${isStarter ? '点击一键试搜' : '点击重新检索 · 右键移除'}">${escapeHtml(kw)}</button>`
+    )
+    .join('')}${!isStarter ? '<button type="button" class="mini-btn" id="btnClearSearchHistory" title="清空最近搜索记录">清空</button>' : ''}`;
+}
+
 async function runSearch(query) {
   const q = query.trim();
   if (!q) return;
+  searchHistory.record(q);
+  try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(searchHistory.toArray())); } catch {}
+  renderSearchHistoryRow();
   openDrawer('search');
   $('searchMeta').textContent = `正在检索「${q}」...`;
   $('searchResultsList').innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">正在跨平台高速查询...</div>';
@@ -3469,6 +3496,30 @@ function bindEvents() {
   $('searchForm').addEventListener('submit', (e) => {
     e.preventDefault();
     runSearch($('searchInput').value);
+  });
+  renderSearchHistoryRow();
+  $('searchHistoryRow')?.addEventListener('click', (e) => {
+    if (e.target.closest('#btnClearSearchHistory')) {
+      searchHistory.clear();
+      try { localStorage.removeItem(SEARCH_HISTORY_KEY); } catch {}
+      renderSearchHistoryRow();
+      showToast('已清空最近搜索记录');
+      return;
+    }
+    const chip = e.target.closest('[data-search-chip]');
+    if (!chip) return;
+    const kw = chip.dataset.searchChip || '';
+    if ($('searchInput')) $('searchInput').value = kw;
+    runSearch(kw);
+  });
+  $('searchHistoryRow')?.addEventListener('contextmenu', (e) => {
+    const chip = e.target.closest('[data-search-chip]');
+    if (!chip || searchHistory.list().length === 0) return;
+    e.preventDefault();
+    if (searchHistory.remove(chip.dataset.searchChip)) {
+      try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(searchHistory.toArray())); } catch {}
+      renderSearchHistoryRow();
+    }
   });
 
   // Drawer & Tabs

@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.7.3',
+    date: '2026-12-27',
+    tag: '250+ 测试里程碑',
+    title: '本机最近搜索历史胶囊 + 一键热搜发现条 · 正式突破 250 项自动化测试',
+    highlights: [
+      '搜索面板顶部新增 12 条有界本机 LRU 最近搜索历史胶囊（单击复搜、右键单删、一键清空）与首次免输入热搜发现标签，手机端与桌面端检索更顺手',
+      '新增 search-history.test.mjs 单元测试，全项目正式突破 252 项自动化测试（94 大套件 100% 全绿）',
+    ],
+  },
+  {
     version: 'v2.7.2',
     date: '2026-12-27',
-    tag: '最新正式版',
+    tag: '熔断器 & 书签',
     title: '多音源三态熔断器（防卡死自愈）+ 曲目时间轴热标书签（📌 标亮点）',
     highlights: [
       '服务端跨平台检索接入零依赖三态熔断器（server/circuit-breaker.mjs）：单一音源连续失败 3 次自动 0ms 快速熔断并指数退避（45s→300s），避免拖慢其余 4 路健康音源并支持到期自动探活自愈',
