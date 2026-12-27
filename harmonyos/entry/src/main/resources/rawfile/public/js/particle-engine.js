@@ -1220,14 +1220,14 @@ export class WebGLParticleEngine {
     this.particleVao = gl.createVertexArray();
     gl.bindVertexArray(this.particleVao);
 
-    const seedBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
+    this.seedBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.seedBuf);
     gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
 
-    const extraBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, extraBuf);
+    this.extraBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.extraBuf);
     gl.bufferData(gl.ARRAY_BUFFER, extras, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
@@ -1342,11 +1342,60 @@ export class WebGLParticleEngine {
     this._ensureTrailBuffers(w, h);
   }
 
+  _releaseTrailBuffers() {
+    const gl = this.gl;
+    if (gl && !gl.isContextLost()) {
+      for (let i = 0; i < 2; i++) {
+        if (this.trailTexs[i]) gl.deleteTexture(this.trailTexs[i]);
+        if (this.trailFbos[i]) gl.deleteFramebuffer(this.trailFbos[i]);
+      }
+    }
+    this.trailTexs = [null, null];
+    this.trailFbos = [null, null];
+    this.trailWidth = 0;
+    this.trailHeight = 0;
+    this.trailReady = false;
+  }
+
   setFluidTrailsEnabled(flag) {
     this.fluidTrailsEnabled = Boolean(flag);
     if (this.fluidTrailsEnabled && this.ready && this.canvas) {
       this._ensureTrailBuffers(this.canvas.width, this.canvas.height);
+    } else if (!this.fluidTrailsEnabled) {
+      // Immediately reclaim full-screen Ping-Pong RGBA8 FBO VRAM (up to 32MB on 4K/Retina)
+      this._releaseTrailBuffers();
     }
+  }
+
+  dispose() {
+    this._releaseTrailBuffers();
+    const gl = this.gl;
+    if (gl && !gl.isContextLost()) {
+      for (const tex of [this.terrainTex]) {
+        if (tex) gl.deleteTexture(tex);
+      }
+      for (const buf of [this.seedBuf, this.extraBuf, this.morphTargetBuf, this.cloudPosBuf, this.cloudColBuf]) {
+        if (buf) gl.deleteBuffer(buf);
+      }
+      for (const vao of [this.nebulaVao, this.particleVao]) {
+        if (vao) gl.deleteVertexArray(vao);
+      }
+      for (const prog of [this.nebulaProg, this.particleProg, this.trailProg]) {
+        if (prog) gl.deleteProgram(prog);
+      }
+    }
+    this.terrainTex = null;
+    this.seedBuf = null;
+    this.extraBuf = null;
+    this.morphTargetBuf = null;
+    this.cloudPosBuf = null;
+    this.cloudColBuf = null;
+    this.nebulaVao = null;
+    this.particleVao = null;
+    this.nebulaProg = null;
+    this.particleProg = null;
+    this.trailProg = null;
+    this.ready = false;
   }
 
   _ensureTrailBuffers(w, h) {

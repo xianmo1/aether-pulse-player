@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.33] - 2026-12-27
+### Batch E Audit Round 32: WebGL2 Fluid-Trail VRAM Reclaim & Full `dispose()`, Pointer Edge-Zero Fix & Mood/Perf-Governor Polish
+- **WebGL2 Ping-Pong FBO VRAM Reclaim & Full `dispose()` (`public/js/particle-engine.js`, `public/js/app.js`)**:
+  - Reclaimed both full-screen RGBA8 Ping-Pong fluid-trail textures and FBOs (`_releaseTrailBuffers()`, saving up to ~32 MB VRAM on 4K/Retina displays) immediately when `setFluidTrailsEnabled(false)` is called.
+  - Stored `seedBuf`/`extraBuf` references, added complete `ParticleEngine.dispose()` releasing all shader programs, VAOs, VBOs, textures, and FBOs, and wired `particles?.dispose?.()` into `app.js`'s `pagehide` handler.
+- **Pointer Gravity Edge-Zero Teleport Fix & `cancelCharge()` (`public/js/pointer-gravity.js`)**:
+  - Fixed `Number(normX) || 0.5` / `Number(normY) || 0.5` snapping the 3D particle gravity vortex back to screen center whenever the cursor/finger touched the left (`0`) or top (`0`) edge; added `cancelCharge()` to clear stuck singularities on blur/cancel.
+- **Startup Mood Switch & Alt-Tab Wake-Up GPU Streak Reset (`public/js/mood-palette.js`, `public/js/perf-governor.js`)**:
+  - Initialized `MoodPaletteTracker.lastSwitchMs = -Infinity` so the first mood switch happens immediately after launch without a 2.4s cold freeze, and removed 60FPS `.toFixed(3)` string allocations inside `estimateSpectralMode()`.
+  - Reset `lowStreak`/`highStreak` inside `AdaptivePerfGovernor.sample()` during `throttledMode` so returning from a background/screensaver tab never triggers a false GPU tier downshift on the first wake frame.
+- **Unit Tests**: Added `tests/webgl-vram-pointer-mood-perf.test.mjs` (**393 passing tests across 139 suites, 0 failures**).
+
 ## [2.9.32] - 2026-12-27
 ### Batch E Audit Round 31 (390 Automated Tests Milestone!): IndexedDB Retry & Blob Invalidation, Updater Check-Race Guard & Crash-Report Forward-Slash Path Redaction
 - **Mobile IndexedDB Offline Cache Retry & Quality Re-Cache Fix (`public/js/offline-cache-client.js`)**:

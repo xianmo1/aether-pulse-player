@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.33',
+    date: '2026-12-27',
+    tag: 'WebGL2 显存即时回收与交互物理修复',
+    title: '关闭流体拖尾即时释放 4K 双屏 FBO 显存 · 修复光标左/上边缘回中跳变 · 切标签唤醒不误降档',
+    highlights: [
+      'particle-engine.js 关闭流体拖尾时立即释放双帧缓冲 RGBA8 纹理显存（4K/Retina 可省约 32MB），新增完整 dispose() 在 pagehide 时释放全部着色器/VAO/VBO/纹理',
+      'pointer-gravity.js 修复 normX/Y=0 边缘坐标误跳回中心并补齐 cancelCharge()；mood-palette.js 取消启动首 2.4s 换色冻结并零字符串分配；perf-governor.js 节流态清零计数防切回误降档（139 套件 / 393 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.32',
     date: '2026-12-27',
     tag: '390 测试里程碑 · 移动端离线重试与隐私脱敏加固',

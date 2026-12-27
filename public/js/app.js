@@ -989,6 +989,7 @@ window.addEventListener('pagehide', () => {
   try { audio.binauralEngine?.dispose?.(); } catch { /* ignore */ }
   try { audio.clearSleepTimer?.(); } catch { /* ignore */ }
   try { lyrics?.pipWindow?.close?.(); } catch { /* ignore */ }
+  try { particles?.dispose?.(); } catch { /* ignore */ }
   try { visualStudio?.dispose?.(); } catch { /* ignore */ }
   try { stageSyncBridge?.close?.(); } catch { /* ignore */ }
 });

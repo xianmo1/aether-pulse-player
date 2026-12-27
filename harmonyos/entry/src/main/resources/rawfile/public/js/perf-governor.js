@@ -111,6 +111,11 @@ export class AdaptivePerfGovernor {
    * Returns { changed, direction, tier, profile, emaFps }.
    */
   sample(fps, nowMs = Date.now(), { throttledMode = false } = {}) {
+    if (throttledMode) {
+      // Clear partial streaks when background/screensaver throttling is active so waking never triggers a false downshift
+      this.lowStreak = 0;
+      this.highStreak = 0;
+    }
     if (!this.enabled || throttledMode || !Number.isFinite(fps) || fps <= 0) {
       return {
         changed: false,

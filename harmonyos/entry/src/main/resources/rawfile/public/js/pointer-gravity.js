@@ -19,8 +19,10 @@ export class PointerGravityField {
   }
 
   move(normX, normY, nowMs = Date.now()) {
-    const nx = Math.max(0, Math.min(1, Number(normX) || 0.5));
-    const ny = Math.max(0, Math.min(1, 1 - (Number(normY) || 0.5))); // WebGL Y-up
+    const rawX = Number(normX);
+    const rawY = Number(normY);
+    const nx = Math.max(0, Math.min(1, Number.isFinite(rawX) ? rawX : 0.5));
+    const ny = Math.max(0, Math.min(1, 1 - (Number.isFinite(rawY) ? rawY : 0.5))); // WebGL Y-up
     const dx = nx - this.tx;
     const dy = ny - this.ty;
     if (this.lastMoveMs === 0 || Math.hypot(dx, dy) > 0.0035) {
@@ -37,6 +39,11 @@ export class PointerGravityField {
   beginCharge(normX, normY, nowMs = Date.now()) {
     this.move(normX, normY, nowMs);
     this.charging = true;
+  }
+
+  cancelCharge() {
+    this.charging = false;
+    this.charge = 0;
   }
 
   releaseCharge() {

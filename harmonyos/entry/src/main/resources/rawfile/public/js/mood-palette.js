@@ -130,8 +130,8 @@ export function estimateSpectralMode(bins = []) {
   else if (brightness <= 0.34 || lowRatio > 0.52) mode = 'minor';
 
   return {
-    brightness: Number(brightness.toFixed(3)),
-    warmth: Number((midEnergy / total).toFixed(3)),
+    brightness: Math.round(brightness * 1000) / 1000,
+    warmth: Math.round((midEnergy / total) * 1000) / 1000,
     mode,
   };
 }
@@ -165,7 +165,7 @@ export class MoodPaletteTracker {
     this.energyEma = 0.45;
     this.mode = 'balanced';
     this.currentMood = MOOD_PALETTES.prism_groove;
-    this.lastSwitchMs = 0;
+    this.lastSwitchMs = -Infinity;
   }
 
   reset() {
@@ -176,7 +176,7 @@ export class MoodPaletteTracker {
     this.energyEma = 0.45;
     this.mode = 'balanced';
     this.currentMood = MOOD_PALETTES.prism_groove;
-    this.lastSwitchMs = 0;
+    this.lastSwitchMs = -Infinity;
   }
 
   update(nowMs, { beat = false, bins64 = null, energy = 0.45, bpmHint = 0 } = {}) {

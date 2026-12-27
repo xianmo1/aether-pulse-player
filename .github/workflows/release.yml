@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 移动端缓存自愈 · 更新并发保护 · 390 项测试里程碑
+          name: Aether Pulse ${{ github.ref_name }} — WebGL2 显存回收 · 引力场边缘修复 · 稳帧防误降档（393 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 移动端 IndexedDB 自愈、软件内更新防并发覆盖与崩溃隐私脱敏补齐（138 套件 / 390 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — WebGL2 拖尾显存即时回收与全量 `dispose()`、指针引力场修复及稳帧防误降档（139 套件 / 393 项测试全绿）
 
             #### 零、本版核心修复
-            - **移动端 IndexedDB 离线缓存自愈与音质更新失效（`public/js/offline-cache-client.js`）**：打开失败重置 `dbPromise` 不再整场失效；覆盖缓存高音质时即时失效旧 Blob URL，补齐 `m4a`/`ogg`/`wav` 与 `ytlrc` 识别。
-            - **软件内更新器并发竞态保护（`public/js/updater-ui.js`）**：引入单调 `checkSeq` 与下载态保护，杜绝自动检测覆盖进行中的下载进度条，并清理安卓备用线路重试成功后的残留报错。
-            - **崩溃诊断 Windows 正斜杠路径与全平台密钥脱敏（`public/js/crash-diagnostics.js`、`website/version.json`）**：补全 `file:///C:/Users/<用户名>`、`p_skey`/`KugooID`/`Authorization`/`?fp=` 脱敏，并同步 `v2.9.30` 全 6 端实测 SHA-256。
+            - **WebGL2 双帧缓冲显存回收与 `dispose()`（`public/js/particle-engine.js`、`public/js/app.js`）**：关闭流体拖尾立即释放两张全屏 RGBA8 纹理显存（4K/Retina 最高可省 ~32MB），并在页面退出时完整释放全部着色器、VAO、VBO 与纹理对象。
+            - **指针引力场边缘 `0` 坐标修复（`public/js/pointer-gravity.js`）**：消除鼠标或手指贴近左/上边缘时漩涡跳回屏幕中心的问题，并补充 `cancelCharge()`。
+            - **首帧情绪配色即时响应与节流态清零（`public/js/mood-palette.js`、`public/js/perf-governor.js`）**：消除启动前 2.4s 配色冻结及 60FPS `.toFixed` 分配，并防止从后台切回标签页的首帧误触 GPU 降档。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。
