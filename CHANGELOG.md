@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.23] - 2026-12-27
+### Batch E Audit Round 22: Share Deep-Link Formation Bijection Fix, `share.html` Bilingual & WeChat Copy Polish, and `i18n` Sync
+- **Share Deep-Link Formation Round-Trip Fix (`website/share-deeplink.js`)**:
+  - Fixed `PRESET_TO_WEB_FORMATION.blackhole` erroneously mapping to formation `4` (`galaxy`) instead of `3` (`blackhole`), making all 22 Website 2.0 formations (`0..21`) strictly bijective across `buildWebsiteShareLandingUrl()` -> `share.html` -> `parseIncomingStageDeepLink()`.
+  - Exported `PRESET_DISPLAY_NAMES` covering all 25 GPU particle universes in both Chinese and English.
+- **`share.html` Conversion Landing Page Upgrade (`website/share.html`)**:
+  - Localized `#presetBadge` and `#themeBadge` cleanly across `zh-CN` / `en` (replacing raw snake_case IDs like `star_mandala` with `九曜星曼陀罗` / `Celestial Star Mandala`), displayed the `?b=<bpm>` badge when passed, and added a zero-dependency `execCommand('copy')` fallback so copy-link works inside WeChat/Douyin/iOS in-app WebViews.
+- **Player Bilingual `i18n` Parity (`public/js/i18n.js`)**:
+  - Wired `nav.cmdPaletteTitle` (accurate `25` GPU universes in both `zh-CN` and `en`) into `applyPlayerI18n()`.
+- **Unit Tests**: Added `tests/share-bijection-and-i18n-polish.test.mjs` (**363 passing tests across 129 suites, 0 failures**).
+
 ## [2.9.22] - 2026-12-27
 ### Batch E Audit Round 21 (360 Tests Milestone!): Ambient/Binaural AudioNode Teardown, Mic Permission Race Guard & Shortcuts/Session Sync
 - **Zero-Idle-CPU Ambient Mixer & Binaural Beat Teardown (`public/js/ambient-mixer.js`, `public/js/binaural-beats.js`)**:

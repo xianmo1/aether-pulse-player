@@ -20,6 +20,7 @@ export const I18N_DICT = Object.freeze({
     'nav.zenBtn': '沉浸',
     'nav.localeBtn': 'EN',
     'nav.localeTitle': 'Switch UI Language to English',
+    'nav.cmdPaletteTitle': '快速命令面板：一键直达 25 种粒子宇宙、音效与工坊 (Ctrl+K / ⌘K)',
     // Platform Chips
     'pf.all': '全网',
     'pf.free': '开放源',
@@ -59,7 +60,7 @@ export const I18N_DICT = Object.freeze({
     'scene.cover_gallery': '封面画廊',
     'scene.zen_sakura': '琉璃花禅',
     'scene.eco_focus': '极简省电',
-    // 20 GPU Particle Universes
+    // 25 GPU Particle Universes
     'preset.supernova': '液态环',
     'preset.galaxy': '丝绸系',
     'preset.dna': '双螺旋',
@@ -117,6 +118,7 @@ export const I18N_DICT = Object.freeze({
     'nav.zenBtn': 'Zen',
     'nav.localeBtn': '中文',
     'nav.localeTitle': '切换界面语言为简体中文',
+    'nav.cmdPaletteTitle': 'Quick Command Palette: jump to all 25 GPU universes, audio DSP & tools (Ctrl+K / ⌘K)',
     // Platform Chips
     'pf.all': 'All',
     'pf.free': 'Open',
@@ -156,7 +158,7 @@ export const I18N_DICT = Object.freeze({
     'scene.cover_gallery': 'Cover Gallery',
     'scene.zen_sakura': 'Glass Sakura',
     'scene.eco_focus': 'Eco Focus',
-    // 20 GPU Particle Universes
+    // 25 GPU Particle Universes
     'preset.supernova': 'Liquid Ring',
     'preset.galaxy': 'Silk Galaxy',
     'preset.dna': 'Double Helix',
@@ -249,6 +251,8 @@ export function applyPlayerI18n(doc, locale = 'zh-CN') {
   setText('btnLocaleToggle', 'nav.localeBtn');
   const locBtn = doc.getElementById?.('btnLocaleToggle');
   if (locBtn) locBtn.title = t('nav.localeTitle', loc);
+  const cmdBtn = doc.getElementById?.('btnCommandPalette');
+  if (cmdBtn) cmdBtn.title = t('nav.cmdPaletteTitle', loc);
 
   const drawerBtn = doc.getElementById?.('btnDrawerToggle');
   if (drawerBtn) {

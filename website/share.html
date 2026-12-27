@@ -217,6 +217,8 @@
   </main>
 
   <script type="module">
+    import { PRESET_DISPLAY_NAMES } from './share-deeplink.js';
+
     const VALID_HEX = /^#[0-9a-f]{6}$/i;
     const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
     const cleanHex = (s, fb) => {
@@ -229,16 +231,16 @@
     const cols = String(p.get('c') || '').split('-');
     const accentA = cleanHex(cols[0], '#52dbff');
     const accentB = cleanHex(cols[1], '#9473ff');
-    const preset = clean(p.get('p') || 'supernova', 24).replace(/[^a-z0-9_]/gi, '') || 'supernova';
-    const theme = clean(p.get('m') || 'liquid', 16) || 'liquid';
+    const preset = clean(p.get('p') || 'supernova', 24).replace(/[^a-z0-9_]/gi, '').toLowerCase() || 'supernova';
+    const theme = clean(p.get('m') || 'liquid', 16).toLowerCase() || 'liquid';
+    const bpmRaw = Math.round(Number(p.get('b') || 0));
+    const bpm = bpmRaw >= 40 && bpmRaw <= 240 ? bpmRaw : 0;
 
     document.documentElement.style.setProperty('--accent-a', accentA);
     document.documentElement.style.setProperty('--accent-b', accentB);
     document.getElementById('shareTitle').textContent = clean(p.get('t'), 48) || '星海脉动 · Supernova Pulse';
     document.getElementById('shareArtist').textContent = clean(p.get('a'), 36) || 'Aether Pulse Studio';
     document.getElementById('shareQuote').textContent = clean(p.get('q'), 96) || '打开星门的那一秒，八万九千颗星芒在指尖聚成海。';
-    document.getElementById('presetBadge').textContent = `✦ ${preset}`;
-    document.getElementById('themeBadge').textContent = theme === 'vinyl' ? '暗夜黑胶' : theme === 'letter' ? '暖金信笺' : '液态极光';
     const stageParams = new URLSearchParams();
     stageParams.set('c', `${accentA.slice(1)}-${accentB.slice(1)}`);
     stageParams.set('p', preset);
@@ -248,7 +250,17 @@
 
     let isEn = /^en/i.test(navigator.language || '');
     function renderLocale() {
+      const presetEntry = PRESET_DISPLAY_NAMES[preset];
+      const presetName = presetEntry ? (isEn ? presetEntry.en : presetEntry.zh) : preset;
+      const themeName =
+        theme === 'vinyl'
+          ? (isEn ? 'Midnight Vinyl' : '暗夜黑胶')
+          : theme === 'letter'
+            ? (isEn ? 'Warm Letter' : '暖金信笺')
+            : (isEn ? 'Liquid Aurora' : '液态极光');
       document.documentElement.lang = isEn ? 'en' : 'zh-CN';
+      document.getElementById('presetBadge').textContent = bpm ? `✦ ${presetName} · ${bpm} BPM` : `✦ ${presetName}`;
+      document.getElementById('themeBadge').textContent = themeName;
       document.getElementById('brandSub').textContent = isEn ? 'Liquid Glass Lyric Share Card' : '星云律动 · 液态玻璃分享卡片';
       document.getElementById('btnLaunchStage').textContent = isEn ? '✦ Launch Live 89K+ Particle Stage' : '✦ 在线试玩 89K+ 粒子舞台';
       document.getElementById('btnDownloadApp').textContent = isEn ? '⬇ Free Open-Source Download (6 Platforms)' : '⬇ 免费下载 6 端开源版（国内加速）';
@@ -263,15 +275,34 @@
       isEn = !isEn;
       renderLocale();
     });
+    async function copyTextWithFallback(text) {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          // fall through to execCommand fallback for WeChat/iOS in-app WebViews
+        }
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      return ok;
+    }
     document.getElementById('btnCopyShareUrl').addEventListener('click', async () => {
       const btn = document.getElementById('btnCopyShareUrl');
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        btn.textContent = isEn ? '✓ Link Copied!' : '✓ 已复制互动卡片链接';
-        setTimeout(renderLocale, 2000);
-      } catch {
-        btn.textContent = isEn ? 'Copy from address bar' : '请从浏览器地址栏复制链接';
-      }
+      const ok = await copyTextWithFallback(window.location.href);
+      btn.textContent = ok
+        ? (isEn ? '✓ Link Copied!' : '✓ 已复制互动卡片链接')
+        : (isEn ? 'Copy from address bar' : '请从浏览器地址栏复制链接');
+      setTimeout(renderLocale, 2000);
     });
 
     // Lightweight live floating starfield aura

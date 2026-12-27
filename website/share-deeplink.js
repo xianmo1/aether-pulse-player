@@ -7,7 +7,7 @@ export const PRESET_TO_WEB_FORMATION = Object.freeze({
   dna: 2,
   quantum: 1,
   portal: 4,
-  blackhole: 4,
+  blackhole: 3,
   phoenix: 1,
   sakura: 2,
   covercloud: 5,
@@ -74,6 +74,34 @@ export function parseIncomingStageDeepLink(search = '') {
     ],
   };
 }
+
+export const PRESET_DISPLAY_NAMES = Object.freeze({
+  supernova: Object.freeze({ zh: '液态星环', en: 'Liquid Halo' }),
+  galaxy: Object.freeze({ zh: '丝绸星系', en: 'Silk Galaxy' }),
+  dna: Object.freeze({ zh: '流体双螺旋', en: 'Fluid Helix' }),
+  quantum: Object.freeze({ zh: '极光声海', en: 'Aurora Sea' }),
+  portal: Object.freeze({ zh: '光影折跃', en: 'Prism Flow' }),
+  blackhole: Object.freeze({ zh: '引力透镜', en: 'Gravity Lens' }),
+  phoenix: Object.freeze({ zh: '流光星翼', en: 'Light Wings' }),
+  sakura: Object.freeze({ zh: '琉璃花雨', en: 'Glass Petals' }),
+  covercloud: Object.freeze({ zh: '封面点阵', en: 'Cover Matrix' }),
+  terrain: Object.freeze({ zh: '声波地形', en: 'Wave Terrain' }),
+  tesseract: Object.freeze({ zh: '量子魔方', en: '4D Tesseract' }),
+  jellyfish: Object.freeze({ zh: '深海星母', en: 'Space Jellyfish' }),
+  lotus: Object.freeze({ zh: '星海莲台', en: 'Celestial Lotus' }),
+  lorenz: Object.freeze({ zh: '混沌蝶影', en: 'Lorenz Chaos' }),
+  torusknot: Object.freeze({ zh: '莫比乌斯环', en: 'Mobius Knot' }),
+  saturn: Object.freeze({ zh: '星环土星', en: 'Celestial Saturn' }),
+  aurora_curtain: Object.freeze({ zh: '极光幕布', en: 'Auroral Curtain' }),
+  hourglass: Object.freeze({ zh: '星沙漏斗', en: 'Starlight Hourglass' }),
+  harp: Object.freeze({ zh: '星弦竖琴', en: 'Celestial Harp' }),
+  astrolabe: Object.freeze({ zh: '星象浑天仪', en: 'Celestial Astrolabe' }),
+  crystal_tree: Object.freeze({ zh: '琉璃生命树', en: 'Crystal Prism Tree' }),
+  coral_reef: Object.freeze({ zh: '琉璃珊瑚海', en: 'Bioluminescent Coral Reef' }),
+  flux_torus: Object.freeze({ zh: '量子磁通环', en: 'Quantum Flux Torus' }),
+  glass_fountain: Object.freeze({ zh: '琉璃光瀑', en: 'Prismatic Glass Fountain' }),
+  star_mandala: Object.freeze({ zh: '九曜星曼陀罗', en: 'Celestial Star Mandala' }),
+});
 
 export const WEB_FORMATION_TO_PRESET = Object.freeze({
   0: 'supernova',

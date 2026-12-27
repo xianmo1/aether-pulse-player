@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.23',
+    date: '2026-12-27',
+    tag: '分享卡片双语与深链修复',
+    title: '修复分享深链黑洞形态串位 · share.html 中英双语宇宙/BPM 徽章与微信内置浏览器复制兜底',
+    highlights: [
+      '修复 share-deeplink.js 中 blackhole 误映射至星系形态 #4 导致分享落地页回跳形态错位的问题，22 个官网形态全部严格一对一闭环往返',
+      'share.html 全面支持 25 宇宙中英双语徽章与 BPM 显示，新增 execCommand 复制降级兼容微信/抖音内置浏览器；同步补全中英双语命令面板提示（129 套件 / 363 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.22',
     date: '2026-12-27',
     tag: '360 项测试里程碑 · 零后台空转',
