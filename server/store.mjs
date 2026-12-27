@@ -370,13 +370,23 @@ export function exportSafeBackup(sessionId = null) {
   };
 }
 
+const SAFE_BACKUP_DATA_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif|avif|bmp);/i;
+
+function sanitizeBackupCover(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s.slice(0, 600);
+  if (s.startsWith('/') && !s.startsWith('//')) return s.slice(0, 600);
+  if (SAFE_BACKUP_DATA_IMAGE_RE.test(s)) return s.slice(0, 600);
+  return '';
+}
+
 function sanitizeBackupTrack(raw) {
   if (!raw || typeof raw !== 'object' || !raw.title) return null;
   const platform = String(raw.platform || 'local').slice(0, 16);
   const id = String(raw.id || '').slice(0, 128);
   const uid = String(raw.uid || `${platform}:${id || raw.title}`).slice(0, 160);
-  const rawCover = String(raw.cover || '').trim();
-  const safeCover = rawCover.toLowerCase().startsWith('blob:') ? '' : rawCover.slice(0, 600);
+  const safeCover = sanitizeBackupCover(raw.cover);
   const clean = {
     uid,
     platform,
@@ -395,7 +405,7 @@ function sanitizeBackupTrack(raw) {
     cover: safeCover,
     duration: Number.isFinite(Number(raw.duration)) ? Math.max(0, Number(raw.duration)) : 0,
     vip: Boolean(raw.vip),
-    fee: Number(raw.fee || 0),
+    fee: Number.isFinite(Number(raw.fee)) ? Number(raw.fee) : 0,
   };
   if (raw.likedAt && Number.isFinite(Number(raw.likedAt))) clean.likedAt = Number(raw.likedAt);
   if (raw.playedAt && Number.isFinite(Number(raw.playedAt))) clean.playedAt = Number(raw.playedAt);
@@ -447,7 +457,7 @@ function sanitizeImportedPreferences(rawPrefs) {
  * Merges an imported backup cleanly without wiping existing playlists/favorites or accepting untrusted credentials.
  */
 export function importSafeBackup(backup, sessionId = null) {
-  if (!backup || typeof backup !== 'object') {
+  if (!backup || typeof backup !== 'object' || Array.isArray(backup)) {
     throw new Error('备份文件格式无效');
   }
   const incomingPlaylists = Array.isArray(backup.customPlaylists) ? backup.customPlaylists : [];
@@ -483,12 +493,11 @@ export function importSafeBackup(backup, sessionId = null) {
         }
         existing.updatedAt = Date.now();
       } else {
-        const rawPlCover = String(pl.cover || tracks[0]?.cover || '').trim();
         byId.set(pid, {
           id: pid,
           name: String(pl.name).slice(0, 80),
           description: String(pl.description || '').slice(0, 200),
-          cover: rawPlCover.toLowerCase().startsWith('blob:') ? '' : rawPlCover.slice(0, 600),
+          cover: sanitizeBackupCover(pl.cover) || tracks[0]?.cover || '',
           createdAt: Number(pl.createdAt) || Date.now(),
           updatedAt: Date.now(),
           tracks,

@@ -46,14 +46,16 @@ function decodeHtmlEntities(str = '') {
     .trim();
 }
 
-function decodeArtist(str = '') {
+export function decodeArtist(str = '') {
   return String(str || '')
     .replace(/&nbsp;/gi, ' ')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
     .replace(/\\u0026/gi, ' / ')
     .replace(/&amp;/gi, ' / ')
     .replace(/&/g, ' / ')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&quot;/gi, '"')
     .replace(/\s*\/\s*/g, ' / ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -277,11 +279,16 @@ export async function getKuwoSongUrl(id, { quality = 'exhigh', needCover = false
   return { url: '', br: 0, type: '', level: quality, isTrial: false, cover: await coverPromise };
 }
 
-function formatLrcTimestamp(secStr) {
-  const sec = Math.max(0, Number(secStr || 0));
-  const m = Math.floor(sec / 60);
-  const s = (sec % 60).toFixed(2).padStart(5, '0');
-  return `[${String(m).padStart(2, '0')}:${s}]`;
+export function formatLrcTimestamp(secStr) {
+  const raw = Number(secStr);
+  const safeSec = Number.isFinite(raw) && raw > 0 ? raw : 0;
+  // Convert to integer centiseconds so 59.996 rolls over cleanly to [01:00.00] instead of invalid [00:60.00]
+  const totalCs = Math.round(safeSec * 100);
+  const m = Math.floor(totalCs / 6000);
+  const remCs = totalCs % 6000;
+  const s = String(Math.floor(remCs / 100)).padStart(2, '0');
+  const cs = String(remCs % 100).padStart(2, '0');
+  return `[${String(m).padStart(2, '0')}:${s}.${cs}]`;
 }
 
 export async function getKuwoLyric(id) {

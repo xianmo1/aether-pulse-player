@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.46] - 2026-12-28
+### Batch E Audit Round 45: Kuwo Entity/LRC Rollover Fix, Store Backup Cover Allowlist & KRC Zip-Bomb / Prism Zero-GC Guard
+- **Kuwo Artist HTML-Entity & LRC Minute-Rollover Fixes (`server/providers/kuwo.mjs`)**:
+  - Fixed `decodeArtist()` ordering so apostrophe/quote entities (`&#39;`, `&apos;`, `&quot;`) are decoded **before** replacing bare `&` with ` / ` (fixing corrupted artist names like `"B / apos;z"` and `"Guns / #39;n / #39;Roses"`).
+  - Rewrote `formatLrcTimestamp()` using integer centiseconds so values like `59.996s` roll over cleanly to `[01:00.00]` instead of emitting invalid `[00:60.00]`, and guarded against `NaN`/negative timestamps.
+- **Session Store Backup Cover Scheme Allowlist & Array Rejection (`server/store.mjs`)**:
+  - Added `sanitizeBackupCover()` (`https:`, `http:`, raster `data:image/*`, safe relative `/`) across track and playlist covers in `importSafeBackup()`, rejected JSON array root payloads cleanly, and guarded `fee` against `NaN`.
+- **KuGou KRC Zlib Decompression-Bomb Protection & Prism Post-FX Zero-GC (`server/providers/kugou.mjs`, `public/js/prism-postfx.js`)**:
+  - Enforced `'krc1'` 4-byte magic validation, a 2 MB compressed input cap, and `zlib.inflateSync(..., { maxOutputLength: 2 MB })` in `decryptKrcBuffer()` to block malicious decompression bombs from OOM-crashing the local gateway.
+  - Replaced 60 FPS `.toFixed(6)` / `.toFixed(4)` string allocations in `computePrismPostFxParams()` with arithmetic rounding.
+- **Unit Tests**: Added `tests/kuwo-store-krc-prism-fixes.test.mjs` (**434 passing tests across 152 suites, 0 failures**).
+
 ## [2.9.45] - 2026-12-28
 ### Batch E Audit Round 44: Circuit-Breaker Storm/Clock Guard, Mosaic Proxy Dedupe & XSS Fix, Updater Unhandled-Rejection Safety
 - **Circuit Breaker Backoff-Escalation & Backward-Clock Guard (`server/circuit-breaker.mjs`)**:

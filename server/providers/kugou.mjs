@@ -120,16 +120,20 @@ function normalizeSearchItem(item) {
   };
 }
 
+const MAX_KRC_INPUT_BYTES = 2 * 1024 * 1024;
+const MAX_KRC_INFLATED_BYTES = 2 * 1024 * 1024;
+
 export function decryptKrcBuffer(buf) {
-  // KRC starts with 4-byte magic 'krc1'
-  if (!buf || typeof buf.length !== 'number' || buf.length < 8) return '';
+  // KRC starts with 4-byte magic 'krc1' (0x6b 0x72 0x63 0x31)
+  if (!buf || typeof buf.length !== 'number' || buf.length < 8 || buf.length > MAX_KRC_INPUT_BYTES) return '';
+  if (buf[0] !== 0x6b || buf[1] !== 0x72 || buf[2] !== 0x63 || buf[3] !== 0x31) return '';
   const body = buf.subarray(4);
   const decoded = Buffer.alloc(body.length);
   for (let i = 0; i < body.length; i++) {
     decoded[i] = body[i] ^ KRC_XOR_KEY[i % KRC_XOR_KEY.length];
   }
   try {
-    return zlib.inflateSync(decoded).toString('utf8');
+    return zlib.inflateSync(decoded, { maxOutputLength: MAX_KRC_INFLATED_BYTES }).toString('utf8');
   } catch {
     return '';
   }

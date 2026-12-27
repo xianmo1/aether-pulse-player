@@ -22,14 +22,12 @@ export function computePrismPostFxParams({
   const snareSmooth = Math.tanh(s * 0.7);
   const energySmooth = Math.tanh(e * 0.9);
 
-  // Max radial RGB prism split stays strictly subtle (<= 0.0072 UV units)
-  const chromaticShift = Number(
-    Math.min(0.0072, 0.0008 + beatSmooth * 0.0044 + snareSmooth * 0.0018).toFixed(6)
-  );
+  // Max radial RGB prism split stays strictly subtle (<= 0.0072 UV units) — zero per-frame string allocation
+  const rawShift = Math.min(0.0072, 0.0008 + beatSmooth * 0.0044 + snareSmooth * 0.0018);
+  const chromaticShift = Math.round(rawShift * 1_000_000) / 1_000_000;
   // Subtle 4-tap silky bloom glow lift (<= 0.42)
-  const bloomLift = Number(
-    Math.min(0.42, 0.12 + energySmooth * 0.14 + beatSmooth * 0.16).toFixed(4)
-  );
+  const rawBloom = Math.min(0.42, 0.12 + energySmooth * 0.14 + beatSmooth * 0.16);
+  const bloomLift = Math.round(rawBloom * 10_000) / 10_000;
 
   return { chromaticShift, bloomLift };
 }

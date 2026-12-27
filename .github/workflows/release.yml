@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 熔断防雪崩 · 2×2 封面拼贴修复 · 431 项测试全绿
+          name: Aether Pulse ${{ github.ref_name }} — 酷我实体/LRC修复 · 备份封面白名单 · KRC 防解压炸弹（434 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 熔断器防并发退避雪崩、2×2 封面代理拼贴修复与更新超时安全加固（151 套件 / 431 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 酷我歌手实体与 LRC 进位修复、备份导入封面白名单及 KRC 防解压炸弹加固（152 套件 / 434 项测试全绿）
 
             #### 零、本版核心修复
-            - **音源熔断器防并发退避雪崩与时钟回拨（`server/circuit-breaker.mjs`）**：在途失败不再重复升级已熔断冷却时间，免疫 NTP 系统时钟回拨长锁。
-            - **2×2 歌单封面拼贴修复代理 URL 塌缩与协议白名单（`public/js/mosaic-cover.js`）**：保留 `url`/`id` 标识参数让 `/api/cover?url=` 与本地曲库正确拼出四宫格，拦截非法协议。
-            - **更新器超时防 `unhandledRejection` 与 Windows 校验路径兼容（`server/updater-core.mjs`、`website/local-audio-helper.js`）**：全量 `node:test` 升至 **431 项测试（151 套件，0 失败）**。
+            - **酷我歌手实体与 LRC 时间戳进位修复（`server/providers/kuwo.mjs`）**：修复含单引号/双引号实体被误拆为 ` / `，整数厘秒杜绝 `[00:60.00]` 非法时间戳与 `NaN`。
+            - **备份导入封面协议白名单与数组拦截（`server/store.mjs`）**：阻止恶意 `javascript:` / `data:text/html` 封面写入持久化存储。
+            - **酷狗 KRC 歌词防 zlib 解压炸弹与棱镜后处理 60 FPS 零 GC（`server/providers/kugou.mjs`、`public/js/prism-postfx.js`）**：全量 `node:test` 升至 **434 项测试（152 套件，0 失败）**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

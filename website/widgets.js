@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.46',
+    date: '2026-12-28',
+    tag: '实体与进位修复 · 备份安全 · 防解压炸弹',
+    title: '酷我歌手实体与 LRC 60秒进位修复 · 备份封面白名单 · 酷狗 KRC 防 zlib 解压炸弹与棱镜零分配',
+    highlights: [
+      'server/providers/kuwo.mjs 修复 decodeArtist 先拆分 & 导致 B\'z 等含引号歌手名乱码的缺陷，并以整数厘秒重写 LRC 时间戳杜绝 [00:60.00] 非法进位；server/store.mjs 为备份导入增加封面协议白名单与数组载荷拦截',
+      'server/providers/kugou.mjs 校验 krc1 魔数并对 zlib.inflateSync 实施 2MB 解压上限防内存炸弹；public/js/prism-postfx.js 消除 60FPS toFixed 字符串分配，测试达 152 套件 / 434 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.45',
     date: '2026-12-28',
     tag: '熔断防雪崩 · 拼贴修复 · 更新零未捕获异常',
