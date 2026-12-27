@@ -1,0 +1,373 @@
+/* ==========================================================================
+   Aether Pulse Website — UI Revolution Overlay (website/ui-revolution.css)
+   Implements:
+   1. Apple HIG Design Tokens (Spacing, 4-tier Radii, Typography, >=4.5:1 Contrast)
+   2. High-Craft Editorial Hero (Fullscreen Particle Backdrop + Giant Italic Serif
+      "Aether" Watermark + Centered CN Headline + Single Glowing Smart CTA + Minimal Pill Nav)
+   3. Scroll Storytelling & Cool-to-Warm Section Temperature Progression
+   4. Complete Mobile Breakpoints (430px / 390px / 360px, single column, zero x-scroll)
+   ========================================================================== */
+
+:root {
+  /* Spacing Scale (4 / 8 / 12 / 16 / 24 / 32) */
+  --web-space-1: 4px;
+  --web-space-2: 8px;
+  --web-space-3: 12px;
+  --web-space-4: 16px;
+  --web-space-5: 24px;
+  --web-space-6: 32px;
+
+  /* 4-Tier Radius System */
+  --web-radius-control: 12px;
+  --web-radius-card: 16px;
+  --web-radius-panel: 24px;
+  --web-radius-pill: 999px;
+
+  /* Apple HIG Typography Scale */
+  --web-font-display: clamp(34px, 5.2vw, 64px);
+  --web-font-large-title: 34px;
+  --web-font-title-1: 28px;
+  --web-font-title-2: 22px;
+  --web-font-title-3: 20px;
+  --web-font-headline: 17px;
+  --web-font-callout: 16px;
+  --web-font-subhead: 15px;
+  --web-font-body: 13px;
+  --web-font-caption-1: 12px;
+  --web-font-caption-2: 11px;
+
+  /* Contrast-Safe Text & Cool/Warm Storytelling Palettes */
+  --web-text-primary: rgba(248, 248, 255, 0.96);
+  --web-text-secondary: rgba(235, 235, 245, 0.68);
+  --web-scrim-text-safe: radial-gradient(ellipse at center, rgba(7, 8, 18, 0.62) 0%, rgba(7, 8, 18, 0.35) 52%, rgba(7, 8, 18, 0) 80%);
+
+  /* Cool -> Transitional -> Warm Section Backgrounds */
+  --web-bg-cool: #070914;
+  --web-bg-transition: #0d0a18;
+  --web-bg-warm: #150d12;
+
+  /* Accent Gradient (Purple -> Pink -> Orange) */
+  --web-accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
+  --web-cta-glow: 0 10px 36px rgba(124, 108, 255, 0.44), 0 4px 18px rgba(255, 92, 138, 0.32);
+
+  /* Liquid Glass — Functional Nav Chrome Only */
+  --web-glass-nav-bg: rgba(10, 12, 24, 0.58);
+  --web-glass-nav-blur: saturate(180%) blur(20px);
+}
+
+html,
+body.ap-web-rev {
+  max-width: 100%;
+  overflow-x: clip;
+  background-color: var(--web-bg-cool);
+  color: var(--web-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   Minimal Floating Pill Navigation
+   ========================================================================== */
+
+body.ap-web-rev header,
+body.ap-web-rev .site-nav,
+body.ap-web-rev nav.navbar {
+  position: fixed;
+  top: var(--web-space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  width: min(1080px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--web-space-3);
+  padding: var(--web-space-2) var(--web-space-4);
+  border-radius: var(--web-radius-pill);
+  background: var(--web-glass-nav-bg);
+  -webkit-backdrop-filter: var(--web-glass-nav-blur);
+  backdrop-filter: var(--web-glass-nav-blur);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+body.ap-web-rev header a,
+body.ap-web-rev .site-nav a {
+  font-size: var(--web-font-body);
+  color: var(--web-text-secondary);
+  text-decoration: none;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  transition: color 160ms ease;
+}
+
+body.ap-web-rev header a:hover,
+body.ap-web-rev .site-nav a:hover {
+  color: var(--web-text-primary);
+}
+
+.ap-nav-pill-btn {
+  padding: 6px var(--web-space-4);
+  border-radius: var(--web-radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--web-text-primary) !important;
+  font-size: var(--web-font-caption-1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Immersive Editorial Hero (Fullscreen Particles + Giant Serif "Aether")
+   ========================================================================== */
+
+body.ap-web-rev .hero,
+body.ap-web-rev #hero,
+body.ap-web-rev section.hero-section {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: calc(var(--web-space-6) * 3) var(--web-space-5) var(--web-space-6);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Fullscreen particle canvas backdrop */
+body.ap-web-rev .hero canvas,
+body.ap-web-rev #hero canvas,
+body.ap-web-rev #webgl-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Giant translucent italic serif English wordmark spanning viewport */
+.ap-hero-serif-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -54%);
+  z-index: 1;
+  font-family: "Playfair Display", "Cormorant Garamond", "Georgia", "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(84px, 21vw, 260px);
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  color: rgba(245, 245, 255, 0.085);
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Safe zone scrim over particle text area for >=4.5:1 legibility */
+.ap-hero-safe-zone {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+  padding: var(--web-space-6) var(--web-space-5);
+  border-radius: var(--web-radius-panel);
+  background: var(--web-scrim-text-safe);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--web-space-4);
+}
+
+body.ap-web-rev .hero h1,
+body.ap-web-rev #hero h1 {
+  font-size: var(--web-font-display);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--web-text-primary);
+  margin: 0;
+}
+
+body.ap-web-rev .hero p,
+body.ap-web-rev #hero p {
+  font-size: var(--web-font-callout);
+  line-height: 1.6;
+  color: var(--web-text-secondary);
+  max-width: 52ch;
+  margin: 0;
+}
+
+/* Single Glowing Primary Download CTA (device-aware) */
+.ap-hero-primary-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--web-space-2);
+  min-height: 48px;
+  padding: 0 var(--web-space-6);
+  border: 0;
+  border-radius: var(--web-radius-pill);
+  background: var(--web-accent-gradient);
+  color: #ffffff !important;
+  font-size: var(--web-font-subhead);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--web-cta-glow);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.ap-hero-primary-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 44px rgba(124, 108, 255, 0.56), 0 6px 24px rgba(255, 179, 92, 0.34);
+}
+
+/* ==========================================================================
+   Scroll Storytelling & Cool-to-Warm Post-Hero Structured Grid
+   ========================================================================== */
+
+body.ap-web-rev section[data-ap-temp="cool"] {
+  background: linear-gradient(180deg, var(--web-bg-cool) 0%, var(--web-bg-transition) 100%);
+}
+
+body.ap-web-rev section[data-ap-temp="transition"] {
+  background: linear-gradient(180deg, var(--web-bg-transition) 0%, #110b16 100%);
+}
+
+body.ap-web-rev section[data-ap-temp="warm"] {
+  background: linear-gradient(180deg, #110b16 0%, var(--web-bg-warm) 100%);
+}
+
+.ap-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Content cards below hero: crisp solid surface, no stacked glass */
+body.ap-web-rev .feature-card,
+body.ap-web-rev .download-card,
+body.ap-web-rev .changelog-card {
+  border-radius: var(--web-radius-card);
+  background: rgba(20, 22, 36, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ==========================================================================
+   Mobile Breakpoints: 430px / 390px / 360px (Single Column, Zero X-Overflow)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  body.ap-web-rev button,
+  body.ap-web-rev a.btn,
+  body.ap-web-rev .ap-hero-primary-cta,
+  body.ap-web-rev .ap-nav-pill-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  body.ap-web-rev .grid,
+  body.ap-web-rev .features-grid,
+  body.ap-web-rev .download-grid,
+  body.ap-web-rev .cards-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: var(--web-space-4) !important;
+  }
+}
+
+/* iPhone 15/16 Pro Max (430px) */
+@media (max-width: 430px) {
+  body.ap-web-rev header,
+  body.ap-web-rev .site-nav,
+  body.ap-web-rev nav.navbar {
+    top: var(--web-space-3);
+    width: calc(100vw - 24px);
+    padding: var(--web-space-2) var(--web-space-3);
+  }
+
+  .ap-hero-safe-zone {
+    padding: var(--web-space-5) var(--web-space-4);
+  }
+
+  body.ap-web-rev .hero h1,
+  body.ap-web-rev #hero h1 {
+    font-size: 34px;
+  }
+
+  .ap-hero-serif-watermark {
+    font-size: clamp(72px, 24vw, 112px);
+  }
+}
+
+/* iPhone 14/15/16 Standard (390px) */
+@media (max-width: 390px) {
+  body.ap-web-rev .hero,
+  body.ap-web-rev #hero {
+    padding: 96px var(--web-space-4) var(--web-space-5);
+  }
+
+  body.ap-web-rev .hero h1,
+  body.ap-web-rev #hero h1 {
+    font-size: 28px;
+  }
+
+  body.ap-web-rev .hero p,
+  body.ap-web-rev #hero p {
+    font-size: 15px;
+  }
+
+  .ap-hero-primary-cta {
+    width: 100%;
+    padding: 0 var(--web-space-4);
+  }
+}
+
+/* Compact Android / Small Viewport (360px) */
+@media (max-width: 360px) {
+  body.ap-web-rev header,
+  body.ap-web-rev .site-nav,
+  body.ap-web-rev nav.navbar {
+    width: calc(100vw - 16px);
+    padding: var(--web-space-1) var(--web-space-3);
+    gap: var(--web-space-2);
+  }
+
+  .ap-hero-safe-zone {
+    padding: var(--web-space-4) var(--web-space-3);
+  }
+
+  body.ap-web-rev .hero h1,
+  body.ap-web-rev #hero h1 {
+    font-size: 26px;
+  }
+
+  .ap-hero-serif-watermark {
+    font-size: 64px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .ap-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  body.ap-web-rev *,
+  body.ap-web-rev *::before,
+  body.ap-web-rev *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
