@@ -4525,6 +4525,17 @@ function bindEvents() {
     if ($('balanceVal')) $('balanceVal').textContent = g.label;
     showToast('左右声道平衡已复位居中 C');
   });
+  $('tiltSlider')?.addEventListener('input', (e) => {
+    const db = (Number(e.target.value) || 0) / 10;
+    const p = audio.setToneTiltDb(db);
+    if ($('tiltVal')) $('tiltVal').textContent = p.label;
+  });
+  $('tiltVal')?.addEventListener('click', () => {
+    if ($('tiltSlider')) $('tiltSlider').value = '0';
+    const p = audio.setToneTiltDb(0);
+    if ($('tiltVal')) $('tiltVal').textContent = p.label;
+    showToast('母带音色倾斜已复位平直 0.0dB');
+  });
   const refreshAudioOutputDevices = async (silent = false) => {
     const sel = $('audioOutputSelect');
     if (!sel || !navigator.mediaDevices?.enumerateDevices) {

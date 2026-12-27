@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.8.1</span>
+        <span id="updateBtnLabel">v2.8.2</span>
       </button>
       <button class="pill-btn" id="btnCommandPalette" title="快速命令面板：一键直达 22 种粒子宇宙、音效与工坊 (Ctrl+K / ⌘K)">⌘K</button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
@@ -336,6 +336,11 @@
         <span id="balanceVal" title="点击复位至居中 C" style="cursor:pointer;">居中 C</span>
       </div>
       <input type="range" id="balanceSlider" min="-100" max="100" value="0" class="cyber-range" aria-label="左右声道平衡" />
+      <div class="rail-label" style="margin-top:7px;">
+        <span>母带音色倾斜 (温暖 ↔ 通透)</span>
+        <span id="tiltVal" title="点击复位至平直 0.0dB" style="cursor:pointer;">平直 0.0dB</span>
+      </div>
+      <input type="range" id="tiltSlider" min="-60" max="60" value="0" class="cyber-range" aria-label="巴克桑德尔单旋钮音色倾斜均衡器" />
       <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
         <span style="font-size:11px;opacity:0.75;white-space:nowrap;">输出设备</span>
         <select id="audioOutputSelect" class="rail-select" style="flex:1;" aria-label="选择音频输出设备">
@@ -1185,7 +1190,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.8.1</strong>
+          <strong id="updCurrentVer">v2.8.2</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1225,7 +1230,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.8.1) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.8.2) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1240,7 +1245,7 @@
     </div>
   </div>
 
-  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.8.1) -->
+  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.8.2) -->
   <div class="modal-backdrop" id="lyricSyncerModal" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:600px;width:94vw;">
       <div class="modal-head">
@@ -1269,7 +1274,7 @@
     </div>
   </div>
 
-  <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.8.1 · Ctrl/Cmd+K) -->
+  <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.8.2 · Ctrl/Cmd+K) -->
   <div class="modal-backdrop" id="commandPaletteModal" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:560px;width:92vw;">
       <div class="modal-head" style="padding-bottom:10px;">
@@ -1286,7 +1291,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.8.1) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.8.2) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

@@ -115,6 +115,7 @@ import { computeReplayGainLinear } from './replaygain.js';
 import { resolveStereoWidthPreset, computeMidSideMatrix } from './stereo-width.js';
 import { computeStereoBalanceGains } from './audio-balance.js';
 import { computeSleepFadeCurve } from './sleep-fader.js';
+import { computeBaxandallTiltParams } from './master-tone.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -548,6 +549,7 @@ export class AudioEngine {
     this.crossfeedMode = 'off';
     this.stereoWidthMode = 'natural';
     this.channelBalance = 0;
+    this.toneTiltDb = 0;
     this.outputSinkId = '';
     this.replayGainLinear = 1.0;
     this.tapeWarmthFilter = null;
@@ -555,6 +557,7 @@ export class AudioEngine {
     this.crossfeedNodes = null;
     this.stereoWidthNodes = null;
     this.balanceNodes = null;
+    this.tiltNodes = null;
     this.masterSoftClipper = null;
     this.spatialOrbitTime = 0;
     this.irCache = new Map();
@@ -824,7 +827,18 @@ export class AudioEngine {
       balL.connect(balMerge, 0, 0);
       balR.connect(balMerge, 0, 1);
       this.applyChannelBalanceParams();
-      balMerge.connect(this.masterGain);
+      // v2.8.2: Studio Baxandall Single-Knob Tone Tilt Equalizer (340Hz lowshelf / 2100Hz highshelf)
+      const tiltLow = this.ctx.createBiquadFilter();
+      tiltLow.type = 'lowshelf';
+      tiltLow.frequency.value = 340;
+      const tiltHigh = this.ctx.createBiquadFilter();
+      tiltHigh.type = 'highshelf';
+      tiltHigh.frequency.value = 2100;
+      this.tiltNodes = { tiltLow, tiltHigh };
+      balMerge.connect(tiltLow);
+      tiltLow.connect(tiltHigh);
+      this.applyToneTiltParams();
+      tiltHigh.connect(this.masterGain);
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
       // v2.6.5: Lightweight stereo L/R time-domain tap for Studio Phase Goniometer (zero FFT cost when hidden)
@@ -973,6 +987,23 @@ export class AudioEngine {
     this.channelBalance = g.pan;
     this.applyChannelBalanceParams();
     return g;
+  }
+
+  applyToneTiltParams() {
+    if (!this.tiltNodes || !this.ctx) return;
+    const p = computeBaxandallTiltParams(this.toneTiltDb);
+    const now = this.ctx.currentTime || 0;
+    this.tiltNodes.tiltLow.frequency.setTargetAtTime(p.lowFreqHz, now, 0.02);
+    this.tiltNodes.tiltHigh.frequency.setTargetAtTime(p.highFreqHz, now, 0.02);
+    this.tiltNodes.tiltLow.gain.setTargetAtTime(p.lowGainDb, now, 0.03);
+    this.tiltNodes.tiltHigh.gain.setTargetAtTime(p.highGainDb, now, 0.03);
+  }
+
+  setToneTiltDb(tiltDb = 0) {
+    const p = computeBaxandallTiltParams(tiltDb);
+    this.toneTiltDb = p.tiltDb;
+    this.applyToneTiltParams();
+    return p;
   }
 
   async setOutputSinkId(sinkId = '') {

@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.8.2] - 2026-12-27
+### Studio Baxandall Single-Knob Tone Tilt Equalizer (`温暖 ↔ 通透` · Batch E Cycle 9 · Suite #98)
+- **Baxandall Tone Tilt EQ (`public/js/master-tone.js` + `audio-engine.js` + `public/index.html` + `app.js`, `#tiltSlider` / `#tiltVal`)**: Added a classic studio single-slider Baxandall Tilt Equalizer pivoting `340 Hz` low-shelf and `2100 Hz` high-shelf strictly symmetrically (`±6.0 dB` zero-sum) — glide left for velvety analog warmth or right for airy crystal sparkle in 1 gesture, click the badge to instant-flatten!
+- **Unit Tests**: Added `tests/master-tone.test.mjs` verifying deadzone bypass, `±6.0 dB` clamping, zero-sum shelf symmetry, and AudioEngine/UI wiring (**266 passing `node:test` tests across 98 suites**).
+
 ## [2.8.1] - 2026-12-27
 ### Desktop Floating Lyrics High-Contrast Glow Themes, Persistent Font Scale & Single-Line Mode (Batch E Cycle 9 · Suite #97)
 - **Desktop Floating Lyrics Upgrade (`electron/desktop-lyrics.html` + `public/js/desktop-lyrics-prefs.js`)**: Upgraded the Electron desktop floating lyrics bar with 4 switchable glow themes (`跟随封面 / 纯白高对比暗底胶囊 / 琥珀暖金 / 翡翠极光`, `#btnTheme`) for effortless legibility over white office documents or movies, a compact single-line translation toggle (`#btnTrans`), and automatic `localStorage` persistence of font scale (`0.70–1.65`), theme, and layout!
