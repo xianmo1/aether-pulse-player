@@ -128,35 +128,44 @@ final class AetherIOSController: NSObject {
         }
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = max(0, elapsed)
         info[MPNowPlayingInfoPropertyPlaybackRate] = playing ? 1.0 : 0.0
-        if let art = cachedArtwork, coverUrl == lastArtworkUrl {
+        if coverUrl.isEmpty {
+            lastArtworkUrl = ""
+            cachedArtwork = nil
+            info.removeValue(forKey: MPMediaItemPropertyArtwork)
+        } else if let art = cachedArtwork, coverUrl == lastArtworkUrl {
             info[MPMediaItemPropertyArtwork] = art
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
 
-        if coverUrl.hasPrefix("http"), coverUrl != lastArtworkUrl, let url = URL(string: coverUrl) {
-            lastArtworkUrl = coverUrl
-            artworkQueue.async { [weak self] in
-                var req = URLRequest(url: url, timeoutInterval: 10)
-                req.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
-                if coverUrl.contains("qq.com") || coverUrl.contains("gtimg") {
-                    req.setValue("https://y.qq.com/", forHTTPHeaderField: "Referer")
-                } else if coverUrl.contains("kugou") || coverUrl.contains("kgimg") {
-                    req.setValue("https://www.kugou.com/", forHTTPHeaderField: "Referer")
-                } else if coverUrl.contains("kuwo") {
-                    req.setValue("https://www.kuwo.cn/", forHTTPHeaderField: "Referer")
-                } else if coverUrl.contains("126.net") || coverUrl.contains("163.com") {
-                    req.setValue("https://music.163.com/", forHTTPHeaderField: "Referer")
-                }
-                URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
-                    guard let data = data, let image = UIImage(data: data) else { return }
-                    let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                    DispatchQueue.main.async {
-                        self?.cachedArtwork = art
-                        var cur = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
-                        cur[MPMediaItemPropertyArtwork] = art
-                        MPNowPlayingInfoCenter.default().nowPlayingInfo = cur
+        if coverUrl.hasPrefix("http"), coverUrl != lastArtworkUrl {
+            let trimmedCover = coverUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedUrl = URL(string: trimmedCover) ?? trimmedCover.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed).flatMap { URL(string: $0) }
+            if let url = resolvedUrl {
+                lastArtworkUrl = coverUrl
+                artworkQueue.async { [weak self] in
+                    var req = URLRequest(url: url, timeoutInterval: 10)
+                    req.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
+                    if coverUrl.contains("qq.com") || coverUrl.contains("gtimg") {
+                        req.setValue("https://y.qq.com/", forHTTPHeaderField: "Referer")
+                    } else if coverUrl.contains("kugou") || coverUrl.contains("kgimg") {
+                        req.setValue("https://www.kugou.com/", forHTTPHeaderField: "Referer")
+                    } else if coverUrl.contains("kuwo") {
+                        req.setValue("https://www.kuwo.cn/", forHTTPHeaderField: "Referer")
+                    } else if coverUrl.contains("126.net") || coverUrl.contains("163.com") {
+                        req.setValue("https://music.163.com/", forHTTPHeaderField: "Referer")
                     }
-                }.resume()
+                    URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+                        guard let data = data, let image = UIImage(data: data) else { return }
+                        let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                        DispatchQueue.main.async {
+                            guard let self = self, self.lastArtworkUrl == coverUrl else { return }
+                            self.cachedArtwork = art
+                            var cur = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+                            cur[MPMediaItemPropertyArtwork] = art
+                            MPNowPlayingInfoCenter.default().nowPlayingInfo = cur
+                        }
+                    }.resume()
+                }
             }
         }
     }

@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.14',
+    date: '2026-12-27',
+    tag: '三端原生桥接深度加固',
+    title: 'Android 代理零 FD 泄漏与跨协议跳转 · iOS 锁屏封面防串图 · 鸿蒙 NEXT 支持 TLS 局域网同步',
+    highlights: [
+      'Android/鸿蒙原生代理替换 DiscardOldestPolicy 为关闭 Socket 的拒绝策略彻底杜绝快进/加载封面时的文件描述符泄漏；新增 URL 特殊字符安全编码、headersSent 断流防双写与 http/https 跨协议安全重定向',
+      'iOS 锁屏与灵动岛封面异步回调新增曲目比对锁防止快切时旧图覆盖新歌，无封面曲目自动清除残留旧图；鸿蒙 NEXT 原生桥接支持 https:// TLS 局域网同步与 HEAD 请求（120 套件里程碑 / 333 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.13',
     date: '2026-12-27',
     tag: '官网省电与备份清洗加固',

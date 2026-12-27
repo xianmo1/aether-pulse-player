@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 官网真后台休眠与直录防漏 · 备份导入无损清洗（330 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 三端原生代理与锁屏防串图 · 120 套件 333 测试全绿
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 官网直录零泄漏与后台零唤醒省电、存储原子写盘与备份清洗（119 套件 / 330 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — Android/iOS/鸿蒙三端原生底层加固（120 套件里程碑 / 333 项测试全绿）
 
             #### 零、本版核心修复
-            - **官网 9:16 视频直录防漏 & 浏览器兼容加固**：修复录制结束/中断未释放 30fps 画布捕获轨及未绑定 `rec.onerror` 导致卡死的问题，替换兼容所有 Safari/WebView 的圆角路径绘制并立即释放分片内存。
-            - **官网真后台休眠省电 & 资源释放**：切后台真正取消 `requestAnimationFrame` 实现 0% 唤醒，并在 `pagehide` 自动释放麦克风轨与本地拖入音频 Blob URL；焕新官网演示歌词去除过时 `v1.7` 口径。
-            - **服务端原子落盘防残留 & 备份导入清洗**：唯一临时文件名加异常自动清理防止残余 `.tmp`；备份导入完整保留无损哈希、剔除 `blob:` 封面并修复空 ID 本地曲目合并碰撞。
+            - **Android / 鸿蒙原生代理加固（`LocalMediaProxy.java`）**：自定义 `ClientTask` 队列满载关闭策略杜绝 Socket FD 泄漏；新增 `sanitizeUrlForJava` 修复含空格/竖线音源链接被 403 拦截；新增 `headersSent` 防断流双写以及跨 `http/https` 协议安全重定向。
+            - **iOS 锁屏与灵动岛封面防串图（`AppDelegate.swift`）**：为异步封面加载回调加入 `lastArtworkUrl == coverUrl` 世代锁，快切曲目不再被慢速旧封面覆盖，无封面本地/演示曲目自动清除旧图。
+            - **鸿蒙 NEXT 原生桥接增强（`Index.ets`）**：放行 `https://` 自签 TLS 局域网同步地址、补齐 `HEAD` 请求方法并自动编码空格字符。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

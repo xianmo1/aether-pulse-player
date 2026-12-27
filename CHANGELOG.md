@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.14] - 2026-12-27
+### Batch E Audit Round 13 (120 Test Suites Milestone!): Native Android/iOS/HarmonyOS Proxy & Lock-Screen Artwork Hardening
+- **Android / HarmonyOS Native Loopback Proxy Hardening (`android/app/src/main/java/com/aetherpulse/android/LocalMediaProxy.java`)**:
+  - Replaced `ThreadPoolExecutor.DiscardOldestPolicy` (which silently dropped queued `Socket` tasks without closing file descriptors under heavy scrubbing/cover scrolling) with a custom `ClientTask` rejection handler that always closes dropped sockets cleanly.
+  - Added `sanitizeUrlForJava()` percent-encoding unsafe spaces/pipes/brackets before `URI.create()` & `new URL()` (fixing HTTP 403 rejections on KuWo/KuGou/QQ URLs), tracked `headersSent` so mid-stream seek cancels never write `502` JSON after audio headers, and added safe 5-hop cross-protocol (`http <-> https`) redirect handling with private/loopback SSRF blocking.
+- **iOS Lock-Screen & Dynamic Island Artwork Race-Condition Fix (`ios/App/App/AppDelegate.swift`)**:
+  - Guarded `URLSession` artwork completions with `guard self.lastArtworkUrl == coverUrl else { return }` so slow cover responses from a skipped track never overwrite the currently playing song's Lock-Screen/Dynamic Island artwork; cleared stale `MPMediaItemPropertyArtwork` when switching to coverless local/demo tracks and added percent-encoding URL fallback.
+- **HarmonyOS NEXT ArkTS Bridge TLS & `HEAD` Support (`harmonyos/entry/src/main/ets/pages/Index.ets`)**:
+  - Allowed `https://` LAN sync URLs in `isAllowedHost()`, added `HEAD` support to `HarmonyHttpBridge.request()`, and sanitized space characters in upstream URLs.
+- **Unit Tests**: Added `tests/native-bridges-hardening.test.mjs` (**333 passing tests across 120 suites, 0 failures**).
+
 ## [2.9.13] - 2026-12-27
 ### Batch E Audit Round 12: Website 9:16 Recorder Leak & Idle-Tab Sleep Fixes, Server Store Backup Sanitization & Demo Lyric Freshness
 - **Website 2.0 9:16 Video Recorder Track/Memory Safety & True Background Sleep (`website/main.js` + `website/audio-synth.js`)**:

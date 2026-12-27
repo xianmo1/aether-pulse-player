@@ -63,6 +63,31 @@ public final class LocalMediaProxy {
     private volatile boolean running = false;
     private int boundPort = 0;
 
+    private static final class ClientTask implements Runnable {
+        final Socket socket;
+        private final Runnable task;
+
+        ClientTask(Socket socket, Runnable task) {
+            this.socket = socket;
+            this.task = task;
+        }
+
+        @Override
+        public void run() {
+            task.run();
+        }
+
+        void closeQuietly() {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    private static void closeQuietly(Socket s) {
+        if (s != null) {
+            try { s.close(); } catch (IOException ignored) {}
+        }
+    }
+
     public synchronized void start() {
         if (running) return;
         for (int p = 3921; p <= 3930; p++) {
@@ -89,14 +114,18 @@ public final class LocalMediaProxy {
             }
         }
         running = true;
-        // Bounded pool prevents HarmonyOS/Android pthread exhaustion OOM crashes under heavy seeking/covers
+        // Bounded pool with socket-closing rejection handler prevents FD leaks & pthread OOM under heavy seeking/covers
         ThreadPoolExecutor tpe = new ThreadPoolExecutor(
             4,
             16,
             30L,
             TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(64),
-            new ThreadPoolExecutor.DiscardOldestPolicy()
+            (rejected, executor) -> {
+                if (rejected instanceof ClientTask) {
+                    ((ClientTask) rejected).closeQuietly();
+                }
+            }
         );
         tpe.allowCoreThreadTimeOut(true);
         pool = tpe;
@@ -106,9 +135,13 @@ public final class LocalMediaProxy {
                     Socket client = serverSocket.accept();
                     ExecutorService currentPool = pool;
                     if (currentPool != null && !currentPool.isShutdown()) {
-                        currentPool.execute(() -> handleClient(client));
+                        try {
+                            currentPool.execute(new ClientTask(client, () -> handleClient(client)));
+                        } catch (Throwable rejectedErr) {
+                            closeQuietly(client);
+                        }
                     } else {
-                        try { client.close(); } catch (IOException ignored) {}
+                        closeQuietly(client);
                     }
                 } catch (Throwable ignored) {
                     if (!running) break;
@@ -131,8 +164,44 @@ public final class LocalMediaProxy {
         return boundPort > 0 ? "http://127.0.0.1:" + boundPort : "";
     }
 
+    private static String sanitizeUrlForJava(String rawUrl) {
+        if (rawUrl == null) return "";
+        String trimmed = rawUrl.trim();
+        if (trimmed.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(trimmed.length() + 16);
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            switch (c) {
+                case ' ': sb.append("%20"); break;
+                case '|': sb.append("%7C"); break;
+                case '[': sb.append("%5B"); break;
+                case ']': sb.append("%5D"); break;
+                case '"': sb.append("%22"); break;
+                case '\\': sb.append("%5C"); break;
+                case '<': sb.append("%3C"); break;
+                case '>': sb.append("%3E"); break;
+                case '{': sb.append("%7B"); break;
+                case '}': sb.append("%7D"); break;
+                default: sb.append(c); break;
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean isPrivateOrLoopbackHost(String host) {
+        if (host == null || host.isEmpty()) return true;
+        String lower = host.toLowerCase(Locale.ROOT);
+        if ("localhost".equals(lower) || "::1".equals(lower) || "0.0.0.0".equals(lower)
+            || lower.endsWith(".local") || lower.endsWith(".internal")) return true;
+        if (lower.startsWith("127.") || lower.startsWith("10.")
+            || lower.startsWith("192.168.") || lower.startsWith("169.254.")) return true;
+        if (lower.matches("^172\\.(1[6-9]|2\\d|3[0-1])\\..*")) return true;
+        return false;
+    }
+
     private static boolean isPrivateLanSyncUrl(URI uri) {
-        if (!"http".equalsIgnoreCase(uri.getScheme())) return false;
+        String scheme = uri.getScheme();
+        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) return false;
         String host = uri.getHost();
         String path = uri.getPath();
         if (host == null || path == null || !path.matches("^/sync/[a-fA-F0-9]{32}$")) return false;
@@ -144,7 +213,9 @@ public final class LocalMediaProxy {
 
     private static boolean isAllowedUrl(String rawUrl) {
         try {
-            URI uri = URI.create(rawUrl);
+            String safe = sanitizeUrlForJava(rawUrl);
+            if (safe.isEmpty()) return false;
+            URI uri = URI.create(safe);
             if (isPrivateLanSyncUrl(uri)) return true;
             String scheme = uri.getScheme();
             if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) return false;
@@ -237,7 +308,7 @@ public final class LocalMediaProxy {
             Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
 
             if ("/api/health".equals(path)) {
-                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"2.9.13\"}");
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"2.9.14\"}");
                 return;
             }
 
@@ -273,7 +344,7 @@ public final class LocalMediaProxy {
         HttpURLConnection conn = null;
         try {
             JSONObject req = new JSONObject(jsonStr);
-            String targetUrl = req.optString("url", "");
+            String targetUrl = sanitizeUrlForJava(req.optString("url", ""));
             if (!isAllowedUrl(targetUrl)) {
                 sendJson(out, 403, "{\"error\":\"Disallowed upstream host\"}");
                 return;
@@ -372,36 +443,61 @@ public final class LocalMediaProxy {
 
     private void handleStreamProxy(OutputStream out, String method, String targetUrl, String platform, String range, boolean isAudio)
         throws IOException {
-        if (targetUrl == null || !isAllowedUrl(targetUrl)) {
+        String safeTarget = sanitizeUrlForJava(targetUrl);
+        if (safeTarget.isEmpty() || !isAllowedUrl(safeTarget)) {
             sendJson(out, 400, "{\"error\":\"Invalid or disallowed proxy URL\"}");
             return;
         }
         HttpURLConnection conn = null;
+        boolean headersSent = false;
         try {
-            conn = (HttpURLConnection) new URL(targetUrl).openConnection();
-            conn.setRequestMethod(method);
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(25000);
-            conn.setInstanceFollowRedirects(true);
-            conn.setRequestProperty("User-Agent", DEFAULT_UA);
+            String currentUrl = safeTarget;
             String referer = "https://music.163.com/";
-            if ("qq".equals(platform) || targetUrl.contains("gtimg") || targetUrl.contains("qq.com")) {
+            if ("qq".equals(platform) || currentUrl.contains("gtimg") || currentUrl.contains("qq.com")) {
                 referer = "https://y.qq.com/";
-            } else if ("kugou".equals(platform) || targetUrl.contains("kgimg") || targetUrl.contains("kugou")) {
+            } else if ("kugou".equals(platform) || currentUrl.contains("kgimg") || currentUrl.contains("kugou")) {
                 referer = "https://www.kugou.com/";
-            } else if ("kuwo".equals(platform) || targetUrl.contains("kuwo.cn")) {
+            } else if ("kuwo".equals(platform) || currentUrl.contains("kuwo.cn")) {
                 referer = "https://www.kuwo.cn/";
-            } else if ("audius".equals(platform) || targetUrl.contains("audius.co")) {
+            } else if ("audius".equals(platform) || currentUrl.contains("audius.co")) {
                 referer = "";
             }
-            if (!referer.isEmpty()) {
-                conn.setRequestProperty("Referer", referer);
-            }
-            if (isAudio && "GET".equals(method) && range != null && !range.isEmpty()) {
-                conn.setRequestProperty("Range", range);
+
+            int status = 0;
+            for (int hop = 0; hop <= 5; hop++) {
+                if (conn != null) conn.disconnect();
+                URL parsedUrl = new URL(currentUrl);
+                conn = (HttpURLConnection) parsedUrl.openConnection();
+                conn.setRequestMethod(method);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(25000);
+                conn.setInstanceFollowRedirects(false);
+                conn.setRequestProperty("User-Agent", DEFAULT_UA);
+                if (!referer.isEmpty()) {
+                    conn.setRequestProperty("Referer", referer);
+                }
+                if (isAudio && "GET".equals(method) && range != null && !range.isEmpty()) {
+                    conn.setRequestProperty("Range", range);
+                }
+                status = conn.getResponseCode();
+                if (status >= 300 && status < 400 && hop < 5) {
+                    String loc = conn.getHeaderField("Location");
+                    if (loc == null || loc.isEmpty()) break;
+                    URL resolved = new URL(parsedUrl, sanitizeUrlForJava(loc));
+                    String nextScheme = resolved.getProtocol();
+                    if ((!"http".equalsIgnoreCase(nextScheme) && !"https".equalsIgnoreCase(nextScheme))
+                        || isPrivateOrLoopbackHost(resolved.getHost())) {
+                        throw new IOException("Blocked unsafe redirect host");
+                    }
+                    if (!resolved.getHost().equalsIgnoreCase(parsedUrl.getHost())) {
+                        referer = "";
+                    }
+                    currentUrl = resolved.toString();
+                    continue;
+                }
+                break;
             }
 
-            int status = conn.getResponseCode();
             String contentType = conn.getContentType();
             if (contentType == null || contentType.isEmpty()) {
                 contentType = isAudio ? "audio/mpeg" : "image/jpeg";
@@ -418,6 +514,7 @@ public final class LocalMediaProxy {
             }
 
             writeHeaders(out, status, status == 206 ? "Partial Content" : "OK", contentType, contentLength, extra);
+            headersSent = true;
             if (!"HEAD".equals(method)) {
                 InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
                 if (in != null) {
@@ -431,9 +528,11 @@ public final class LocalMediaProxy {
             }
             out.flush();
         } catch (Throwable err) {
-            try {
-                sendJson(out, 502, "{\"error\":\"Upstream media stream failed\"}");
-            } catch (Exception ignored) {}
+            if (!headersSent) {
+                try {
+                    sendJson(out, 502, "{\"error\":\"Upstream media stream failed\"}");
+                } catch (Exception ignored) {}
+            }
         } finally {
             if (conn != null) conn.disconnect();
         }

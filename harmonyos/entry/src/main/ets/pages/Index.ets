@@ -21,7 +21,7 @@ const ALLOWED_SUFFIXES = [
 ];
 
 function isAllowedHost(rawUrl: string): boolean {
-  const lanMatch = rawUrl.match(/^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(?::\d+)?\/sync\/[a-f0-9]{32}(?:\?.*)?$/i);
+  const lanMatch = rawUrl.match(/^https?:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(?::\d+)?\/sync\/[a-f0-9]{32}(?:\?.*)?$/i);
   if (lanMatch) return true;
   const m = rawUrl.match(/^https?:\/\/([^/:?#]+)/i);
   if (!m) return false;
@@ -61,12 +61,13 @@ class HarmonyHttpBridge {
     const client = http.createHttp();
     try {
       const req = JSON.parse(reqJson) as NativeHttpReq;
-      const targetUrl = String(req.url || '');
+      const targetUrl = String(req.url || '').trim().replace(/ /g, '%20');
       if (!isAllowedHost(targetUrl)) {
         return JSON.stringify({ error: 'Disallowed upstream host' });
       }
       const methodMap: Record<string, http.RequestMethod> = {
         GET: http.RequestMethod.GET,
+        HEAD: http.RequestMethod.HEAD,
         POST: http.RequestMethod.POST,
         PUT: http.RequestMethod.PUT,
         DELETE: http.RequestMethod.DELETE,
