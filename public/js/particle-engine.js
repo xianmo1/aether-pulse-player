@@ -35,6 +35,7 @@ export const PARTICLE_PRESETS = [
   { id: 'crystal_tree', index: 20, name: '琉璃生命树', en: 'CRYSTAL PRISM TREE' },
   { id: 'coral_reef', index: 21, name: '琉璃珊瑚海', en: 'BIOLUMINESCENT CORAL REEF' },
   { id: 'flux_torus', index: 22, name: '量子磁通环', en: 'QUANTUM FLUX TORUS' },
+  { id: 'glass_fountain', index: 23, name: '琉璃光瀑', en: 'PRISMATIC GLASS FOUNTAIN' },
 ];
 
 export const COLOR_THEMES = [
@@ -730,6 +731,42 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float dipoleR = shellL * sinC * sinC;
       float az = ang + t * 0.22;
       return vec3(dipoleR * sinC * cos(az), dipoleR * cosC * 1.25, dipoleR * sinC * sin(az));
+    }
+  } else if (preset == 23) {
+    // 23: PRISMATIC GLASS FOUNTAIN — Central spire jet, 8 ballistic parabolic liquid-light arcs, splash ripples & mist
+    if (layer < 0.24) {
+      float flow = fract(elev + t * 0.42);
+      float peakY = 1.48 + uBass * 0.55 + uBeat * 0.45;
+      float y = -1.68 + flow * (peakY + 1.68);
+      float rad = (0.09 + pow(flow, 1.8) * 0.18 + r0 * 0.07) * (1.0 + uBass * 0.18);
+      float spin = ang + flow * 3.5 + t * 0.9;
+      return vec3(cos(spin) * rad, y, sin(spin) * rad);
+    } else if (layer < 0.64) {
+      float arcIdx = floor(clamp(elev * 8.0, 0.0, 7.0));
+      float isEven = mod(arcIdx, 2.0) < 0.5 ? 1.0 : 0.0;
+      float s = fract(r0 + t * (0.36 + (1.0 - isEven) * 0.06));
+      float arcAngle = arcIdx * 0.78539816 + t * 0.16;
+      float spreadAng = arcAngle + sin(ang * 2.0) * 0.07 * s;
+      float vOut = (1.58 + (isEven > 0.5 ? 0.34 : -0.14)) * (1.0 + specVal * 0.22 + uBass * 0.14);
+      float vUp = 2.15 + uBass * 0.45 + uBeat * 0.38;
+      float startY = 1.38 + uBass * 0.35;
+      float radial = 0.14 + vOut * s;
+      float y = max(-1.68, startY + vUp * s - 2.675 * s * s);
+      return vec3(cos(spreadAng) * radial, y, sin(spreadAng) * radial);
+    } else if (layer < 0.86) {
+      float ripplePhase = fract(r0 + t * 0.26);
+      float rad = 0.35 + ripplePhase * 2.35;
+      float ringWave = sin(rad * 7.5 - t * 4.2) * (0.08 + uBass * 0.14);
+      float dRim = (rad - 1.55) / 0.32;
+      float splashCrown = exp(-dRim * dRim) * (0.22 + uBeat * 0.42 + specVal * 0.22) * elev;
+      float theta = ang + t * 0.12;
+      return vec3(cos(theta) * rad, -1.68 + ringWave + splashCrown, sin(theta) * rad);
+    } else {
+      float mistCycle = fract(elev + t * 0.10);
+      float rad = (0.75 + r0 * 2.05) * (1.0 + specVal * 0.12);
+      float theta = ang + t * (0.24 - r0 * 0.08);
+      float y = -1.43 + mistCycle * 3.55 + sin(t * 1.9 + ang * 2.0) * 0.14;
+      return vec3(cos(theta) * rad, y, sin(theta) * rad);
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze

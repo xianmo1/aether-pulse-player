@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.8.0] - 2026-12-27
+### Major Milestone: 24th GPU Particle Universe (Prismatic Glass Fountain / 琉璃光瀑) · 20 Website Formations & 260 Automated Tests!
+- **24th GPU Particle Universe (`public/js/glass-fountain-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `琉璃光瀑` (`glass_fountain`, Hotkey `F` in Player, Formation `#20` in Website 2.0): a pressurized central crystal spire jet surging skyward with bass/beat impulses, 8 symmetric ballistic parabolic liquid-light fountain arcs cascading into a concentric splash ripple basin with beat-triggered impact crowns, and floating refractive rainbow mist — wired into Stage Choreographer Buildup pool, `Ctrl/⌘+K` Command Palette, `AETHER1:` scene codes, bilingual `i18n`, and `share.html` deep-link loop!
+- **260 Automated Tests Across 96 Suites (`tests/glass-fountain.test.mjs` + `tests/v2-ecosystem-e2e.test.mjs`)**: Reached **260 passing `node:test` automated tests across 96 suites (100% green, 0 failures)**!
+- **V2.8 Ecosystem Refresh (`docs/hero-banner.svg` + `README.md` + `website/assets/og-card.png`)**: Updated animated hero banner (`V2.8 · 24 GPU UNIVERSES · 260 TESTS`), refreshed Shields badges & `README.md`, and regenerated the `V2.8` Open Graph share card.
+
 ## [2.7.4] - 2026-12-27
 ### Perceptual Logarithmic Sleep Fade-Out & Live 6-Platform v2.7.0 SHA-256 Sync (Batch E Cycle 8)
 - **Perceptual Sleep Fader (`public/js/sleep-fader.js` + `public/js/audio-engine.js`)**: Upgraded the Sleep Timer from an abrupt 6s linear drop into a gentle **45-second Weber-Fechner S-curve logarithmic fade-out** (`audioGain = smooth^2.2`, `visualDim ∈ [0.22, 1.0]`) so bedtime music melts seamlessly into silence without startling sleepers.

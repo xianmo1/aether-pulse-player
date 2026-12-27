@@ -69,6 +69,7 @@ export const I18N_DICT = Object.freeze({
     'preset.crystal_tree': '琉璃生命树',
     'preset.coral_reef': '琉璃珊瑚海',
     'preset.flux_torus': '量子磁通环',
+    'preset.glass_fountain': '琉璃光瀑',
     // Quality Popover
     'quality.title': '选择播放音质（自动向下兼容）',
     'quality.jymaster': '超清母带 / 环绕',
@@ -150,6 +151,7 @@ export const I18N_DICT = Object.freeze({
     'preset.crystal_tree': 'Crystal Tree',
     'preset.coral_reef': 'Coral Reef',
     'preset.flux_torus': 'Flux Torus',
+    'preset.glass_fountain': 'Glass Fountain',
     // Quality Popover
     'quality.title': 'Playback Quality (Auto Fallback)',
     'quality.jymaster': 'Ultra Master / Spatial',

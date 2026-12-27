@@ -34,7 +34,7 @@ describe('website-share-loop (v2.5.6) live v2.5.3 SHA-256 sync & interactive sha
     assert.equal(incoming.hex[0], '#38e8ff');
     assert.equal(incoming.hex[1], '#f28fe0');
 
-    for (let idx = 0; idx <= 19; idx++) {
+    for (let idx = 0; idx <= 20; idx++) {
       const preset = WEB_FORMATION_TO_PRESET[idx];
       assert.ok(preset, `formation ${idx} must map to a preset ID`);
       assert.equal(typeof PRESET_TO_WEB_FORMATION[preset], 'number');

@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.8.0',
+    date: '2026-12-27',
+    tag: '2.8 重大里程碑',
+    title: '第 24 种星云宇宙「琉璃光瀑」· 官网 20 形态达成 · 260 项测试全绿里程碑',
+    highlights: [
+      '89,000+ GPU 粒子化作液态光学喷泉「琉璃光瀑」（快捷键 F / 官网巡游 #20）：高压水晶光柱随鼓点直冲穹顶，八道真实抛物线液态光弧倾泻激起同心涟漪与彩虹水雾',
+      '全栈刷新 README V2.8 动态横幅与 Open Graph 分享卡片，全项目自动化测试正式达成 260 项（96 大套件 100% 全绿）里程碑',
+    ],
+  },
+  {
     version: 'v2.7.4',
     date: '2026-12-27',
-    tag: '最新正式版',
+    tag: '对数助眠 & 同步',
     title: '45 秒人耳等响对数助眠渐隐曲线 + 全 6 端 v2.7.0 实测 SHA-256 同步 · 95 大测试套件',
     highlights: [
       '睡眠定时升级为 45 秒韦伯-费希纳等响 S 型对数渐隐（sleep-fader.js），告别突兀切停，睡前音乐与星云视觉平滑沉入静谧星夜',
