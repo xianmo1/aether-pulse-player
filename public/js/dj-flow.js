@@ -41,11 +41,12 @@ export function estimateTrackEnergy(track = {}) {
  * - 'wind_down': Smooth descending Late-Night Relaxation curve (high -> low energy)
  */
 export function sortQueueByDjFlow(queue = [], currentIndex = 0, mode = 'arc') {
+  const normMode = mode === 'wind_down' ? 'wind_down' : 'arc';
   const list = Array.isArray(queue) ? [...queue] : [];
+  const safeCur = list.length ? Math.max(0, Math.min(Number(currentIndex) || 0, list.length - 1)) : 0;
   if (list.length <= 2) {
-    return { queue: list, currentIndex: Math.max(0, Math.min(currentIndex, list.length - 1)), mode };
+    return { queue: list, currentIndex: safeCur, mode: normMode };
   }
-  const safeCur = Math.max(0, Math.min(Number(currentIndex) || 0, list.length - 1));
   const activeTrack = list[safeCur];
   const rest = list
     .filter((_, idx) => idx !== safeCur)

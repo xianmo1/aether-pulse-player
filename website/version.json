@@ -1,74 +1,74 @@
 {
-  "version": "2.9.31",
-  "tag": "v2.9.31",
-  "name": "Aether Pulse v2.9.31 — 中文分享卡片完整二维码 · 跨域无损导出 · 16:9 水印修复（387 测试）",
-  "publishedAt": "2026-12-27T06:04:21Z",
-  "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.31",
+  "version": "2.9.34",
+  "tag": "v2.9.34",
+  "name": "Aether Pulse v2.9.34 — WebGPU 异步校验 · 跨平台备源加固 · 140 套件 396 测试里程碑",
+  "publishedAt": "2026-12-27T06:11:16Z",
+  "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.34",
   "notes": [
-    "分享卡片二维码充分利用 V15 离线扩容容量（maxUrlChars=440），扫码落地页完整还原中文歌名、歌手、精选歌词、当前 3D 粒子宇宙与实时 BPM",
-    "分享卡片绘制封面前增加 1×1 跨域探针确保导出/复制 PNG 永不触发 SecurityError；修正 16:9 横屏视频水印比例与 dispose() 后置 ObjectURL 泄漏",
-    "全 6 端实测 SHA-256 完整性校验通过，支持 Windows / macOS / Linux / Android & 鸿蒙 / iOS / HarmonyOS NEXT"
+    "WebGPU 异步 WGSL 校验与 3.5 秒超时保护，低配/不支持设备瞬时平滑回退 WebGL2",
+    "iOS 零端口 WKScriptMessageHandler 冷启动自举与移动端 4.5s 失效网关秒退直连，彻底杜绝 WKWebView 检索异常",
+    "Android 12–16 / 鸿蒙全黑沉浸无白条主题、底部防遮挡 Toast、单行不折行封面操作栏与全 6 端官方 SHA-256 校验"
   ],
   "assets": {
     "linux-appimage": {
-      "name": "Aether-Pulse-2.9.31-linux-x86_64.AppImage",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-2.9.31-linux-x86_64.AppImage",
-      "size": 134625119,
-      "sha256": "beb7369171f0e7f3e93864e202cbe4dab7c1344a82ae9884010ba2b7f29e695a"
+      "name": "Aether-Pulse-2.9.34-linux-x86_64.AppImage",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-2.9.34-linux-x86_64.AppImage",
+      "size": 134629190,
+      "sha256": "ac8c7321ce399c4385918ba93cd0b647e024dedbcd192f50c4b8b0b12fd92afa"
     },
     "mac-arm64-dmg": {
-      "name": "Aether-Pulse-2.9.31-mac-arm64.dmg",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-2.9.31-mac-arm64.dmg",
-      "size": 132759258,
-      "sha256": "a4c2950ed7fdb7709627f0cc461d725902334007af099f0f24b656dbe4c31522"
+      "name": "Aether-Pulse-2.9.34-mac-arm64.dmg",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-2.9.34-mac-arm64.dmg",
+      "size": 132759553,
+      "sha256": "61d207a66b9fafe45419e86d04f07506edc9f2a4eb63ae53d2af20ecdace853b"
     },
     "mac-arm64-zip": {
-      "name": "Aether-Pulse-2.9.31-mac-arm64.zip",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-2.9.31-mac-arm64.zip",
-      "size": 127187932,
-      "sha256": "a40021ec3c21b688a018b85d142142add0276c781229c67c64fdcdf2e90f09b7"
+      "name": "Aether-Pulse-2.9.34-mac-arm64.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-2.9.34-mac-arm64.zip",
+      "size": 127189349,
+      "sha256": "7912c8a90a094f0a670708acd172eb3b3a24ef9df2aee8f73f71bf4b6e9edd42"
     },
     "mac-x64-dmg": {
-      "name": "Aether-Pulse-2.9.31-mac-x64.dmg",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-2.9.31-mac-x64.dmg",
-      "size": 136904120,
-      "sha256": "3c51363578983c30d9fd8305d580d6f0ded0921e6d605f1d762eef6edbcfb63c"
+      "name": "Aether-Pulse-2.9.34-mac-x64.dmg",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-2.9.34-mac-x64.dmg",
+      "size": 136905339,
+      "sha256": "68dcfb39a069cdbf9c1c40bef9b1f9124ac6d0387d257af24992cc8165d1d521"
     },
     "mac-x64-zip": {
-      "name": "Aether-Pulse-2.9.31-mac-x64.zip",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-2.9.31-mac-x64.zip",
-      "size": 131332278,
-      "sha256": "b978cc7d5829cd0a861883cba22371ad56f9a8d48bdd69fb52b4e77498da8e1e"
+      "name": "Aether-Pulse-2.9.34-mac-x64.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-2.9.34-mac-x64.zip",
+      "size": 131333695,
+      "sha256": "da51bfb9efc0c2bdeb0f26affa73f321b1cb06731c0a5eac884017ca9b191e41"
     },
     "android-apk": {
-      "name": "Aether-Pulse-Android-HarmonyOS-2.9.31.apk",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-Android-HarmonyOS-2.9.31.apk",
-      "size": 5612656,
-      "sha256": "32501f77a835c36e1e0603a732a198d2e8a068100627f0431305e6c7e85e149f"
+      "name": "Aether-Pulse-Android-HarmonyOS-2.9.34.apk",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-Android-HarmonyOS-2.9.34.apk",
+      "size": 5614208,
+      "sha256": "38df59ce9db0dba9324a0792b70953df4471550af09350070514b26fd097dbba"
     },
     "harmony-zip": {
-      "name": "Aether-Pulse-HarmonyOS-NEXT-Project-2.9.31.zip",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.31.zip",
-      "size": 4273009,
-      "sha256": "0f508f551360af4957fb5436eec0c97ca87dd71b4a6126abd1c1f730023462c5"
+      "name": "Aether-Pulse-HarmonyOS-NEXT-Project-2.9.34.zip",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.34.zip",
+      "size": 4274560,
+      "sha256": "96ca408ccf2629e96a0d09799d7e7ed60697859854a7c04fd27bdbac908f122a"
     },
     "ios-ipa": {
-      "name": "Aether-Pulse-iOS-2.9.31-unsigned.ipa",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-iOS-2.9.31-unsigned.ipa",
-      "size": 4025562,
-      "sha256": "061da2b3d81034a2e4a40ebad4730361ca53bc69dcfe5a91f686b13504fb51ab"
+      "name": "Aether-Pulse-iOS-2.9.34-unsigned.ipa",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-iOS-2.9.34-unsigned.ipa",
+      "size": 4027133,
+      "sha256": "aba43d5cee3decc779a37c158a48b5f1ce9c760be221eb5c122dae20fa3ebf6f"
     },
     "win-portable": {
-      "name": "Aether-Pulse-Portable-2.9.31.exe",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-Portable-2.9.31.exe",
-      "size": 116878808,
-      "sha256": "d0f300e6c04e151f16f2dcadff963e46f414a669f230cb0805edd6bab27ad1de"
+      "name": "Aether-Pulse-Portable-2.9.34.exe",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-Portable-2.9.34.exe",
+      "size": 116884885,
+      "sha256": "d7fd364193d79865f5d8eb080ce2a9d60b0ede6201ee901d454016d7e86a4ba3"
     },
     "win-setup": {
-      "name": "Aether-Pulse-Setup-2.9.31.exe",
-      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.31/Aether-Pulse-Setup-2.9.31.exe",
-      "size": 128941575,
-      "sha256": "5754400496785d01cc3a52e6a879e15ea80f6be337c08d7a3dbf0d004128dcb0"
+      "name": "Aether-Pulse-Setup-2.9.34.exe",
+      "url": "https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.34/Aether-Pulse-Setup-2.9.34.exe",
+      "size": 128942815,
+      "sha256": "036b1583e171c0ca7a24355c739f590463c50d4757f84bfa1ae47811e748703f"
     }
   }
 }

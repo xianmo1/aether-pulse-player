@@ -230,7 +230,16 @@ window.fetch = async (input, init) => {
       }
       nextInit.headers = headers;
       const targetUrl = apiUrl(input);
-      const resp = await _origFetch(targetUrl, nextInit);
+      const useMobileTimeout = isNativeCapacitorApp() && !nextInit.signal && typeof AbortController !== 'undefined';
+      const gwCtrl = useMobileTimeout ? new AbortController() : null;
+      const gwTimer = gwCtrl ? setTimeout(() => gwCtrl.abort(new Error('远程网关响应超时')), 4500) : null;
+      if (gwCtrl) nextInit.signal = gwCtrl.signal;
+      let resp;
+      try {
+        resp = await _origFetch(targetUrl, nextInit);
+      } finally {
+        if (gwTimer) clearTimeout(gwTimer);
+      }
       const ct = String(resp.headers?.get?.('content-type') || '').toLowerCase();
       if (isNativeCapacitorApp() && (!resp.ok || (ct && !ct.includes('json') && !ct.includes('octet-stream') && !ct.includes('audio') && !ct.includes('image')))) {
         // Stale or unreachable custom gateway on mobile -> seamlessly recover via built-in Direct Mobile Engine!

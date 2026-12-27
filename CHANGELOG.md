@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.35] - 2026-12-27
+### Batch E Audit Round 34 (400+ Automated Tests Milestone!): iOS Cold-Start Bridge & Android/HarmonyOS Mobile UI Hardening + A-B Loop Range, Offset True-LRU & Queue Bounds
+- **iOS Cold-Start Search Hardening & Mobile Stale-Gateway Fast Fallback (`public/js/mobile-direct-engine.js`, `public/js/app.js`, `ios/App/App/CapacitorView.swift`, `ios/App/App/AppDelegate.swift`)**:
+  - Self-bootstrapped the zero-port `window.__AetherIOSHttp` (`WKScriptMessageHandler`) bridge synchronously inside `mobile-direct-engine.js` whenever `window.webkit.messageHandlers.aetherIOS` is present, eliminating cold-start race windows that could otherwise fall back to `127.0.0.1` and surface WebKit `The string did not match the expected pattern.` errors.
+  - Added a 4.5s `AbortController` timeout on native mobile custom-gateway requests so upgrades carrying stale saved LAN gateways fail over immediately to built-in standalone direct mode.
+- **Android 12–16 / HarmonyOS Dark Splash & Compact Mobile Card Polish (`android/app/src/main/res/values-v31/styles.xml`, `public/styles.css`)**:
+  - Added explicit API 31+ `values-v31/styles.xml` (`Theme.AppCompat.NoActionBar` + dark `windowSplashScreenBackground`) preventing any light title bar or white launch flash on Android 12–16 and HarmonyOS.
+  - Tightened mobile `.cover-meta` / `.cover-meta-actions` spacing (`gap: 4px`, `10px` single-line nowrap pills) so all 4 cover actions stay on one crisp line without vertical wrapping or clipping even on 360px/375px phones; confirmed mobile `.toast` floats above the bottom dock and `.quality-popover` anchors above the full `.player-dock` with zero overlap.
+- **A-B Loop `setRange()`, Lyric Offset True-LRU, Primary-Artist Duet Shuffle & Queue/Markdown Bounds (`public/js/playback-tools.js`, `public/js/queue-ops.js`, `public/js/queue-history.js`, `public/js/dj-flow.js`, `website/version.json`)**:
+  - Preserved `ABLoopController.toggle()`'s minimum `+1.5s` forward-span contract while adding short-clip duration clamping (`<= dur - 0.1s`) and explicit `setRange(start, end, duration)` auto-ordering; enforced `maxTracks` & LRU recency in `LyricOffsetManager`, primary-artist duet splitting & `Number.isInteger()` drag index checks in `queue-ops.js`, index clamping/Markdown escaping in `queue-history.js`/`dj-flow.js`, and machine-synced live **`v2.9.34`** 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/playback-queue-400-milestone.test.mjs` (**401 passing tests across 141 suites, 0 failures — 400+ Automated Tests Milestone!**).
+
 ## [2.9.34] - 2026-12-27
 ### Batch E Audit Round 33 (140 Test Suites Milestone!): Cross-Platform Matcher Dedupe & Hi-Res Preservation, Async WebGPU WGSL Validation & Timeout, Heatmap/Hex Fixes
 - **Cross-Platform Fuzzy Matcher & Alternate-Source Hardening (`public/js/track-matcher.js`)**:

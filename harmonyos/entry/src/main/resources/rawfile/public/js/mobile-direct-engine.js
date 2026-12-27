@@ -27,7 +27,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '2.9.34';
+const MOBILE_APP_VERSION = '2.9.35';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -253,10 +253,44 @@ export function createMobileDirectEngine({
       !window.__AetherIOSHttp?.request &&
       window.webkit?.messageHandlers?.aetherIOS
     ) {
-      // Cold-start grace window: wait briefly for CapacitorView bootstrapJS to attach __AetherIOSHttp
-      for (let i = 0; i < 9 && !window.__AetherIOSHttp?.request; i++) {
-        await new Promise((r) => setTimeout(r, 50));
-      }
+      // Self-bootstrap the zero-port WKScriptMessageHandler bridge immediately so cold-start
+      // searches NEVER race against CapacitorView.evaluateJavaScript() or fall back to 127.0.0.1.
+      const pendingHttp = Object.create(null);
+      let httpSeq = 0;
+      const prevResolve = typeof window.__aetherIOSHttpResolve === 'function' ? window.__aetherIOSHttpResolve : null;
+      window.__aetherIOSHttpResolve = function (id, respObj) {
+        const entry = pendingHttp[id];
+        if (!entry) {
+          if (prevResolve) prevResolve(id, respObj);
+          return;
+        }
+        delete pendingHttp[id];
+        clearTimeout(entry.timer);
+        entry.resolve(respObj);
+      };
+      window.__AetherIOSHttp = {
+        request(reqJson) {
+          return new Promise((resolve, reject) => {
+            const id = `ios_http_js_${++httpSeq}_${Date.now()}`;
+            const timer = setTimeout(() => {
+              if (!pendingHttp[id]) return;
+              delete pendingHttp[id];
+              reject(new Error('iOS 原生网络请求超时，请检查网络连接'));
+            }, 30000);
+            pendingHttp[id] = { resolve, reject, timer };
+            try {
+              window.webkit.messageHandlers.aetherIOS.postMessage({
+                action: 'httpRequest',
+                payload: { id, reqJson: String(reqJson || '{}') },
+              });
+            } catch (e) {
+              delete pendingHttp[id];
+              clearTimeout(timer);
+              reject(e);
+            }
+          });
+        },
+      };
     }
     if (typeof window !== 'undefined' && window.__AetherIOSHttp?.request) {
       let bridgeReturnedResponse = false;

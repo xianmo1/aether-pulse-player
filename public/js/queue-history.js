@@ -7,9 +7,11 @@ export class QueueUndoStack {
   }
 
   push(queue = [], currentIndex = 0, label = '队列变更') {
+    const cloned = (Array.isArray(queue) ? queue : []).map((t) => ({ ...t }));
+    const clampedCur = cloned.length ? Math.max(0, Math.min(cloned.length - 1, Number(currentIndex) || 0)) : 0;
     const snap = {
-      queue: (Array.isArray(queue) ? queue : []).map((t) => ({ ...t })),
-      currentIndex: Math.max(0, Number(currentIndex) || 0),
+      queue: cloned,
+      currentIndex: clampedCur,
       label: String(label || '队列变更'),
       savedAt: Date.now(),
     };
@@ -44,12 +46,13 @@ function fmtDur(sec) {
 
 export function formatTracklistMarkdown(tracks = [], { title = 'Aether Pulse 播放队列' } = {}) {
   const list = Array.isArray(tracks) ? tracks.filter((t) => t && (t.title || t.name)) : [];
-  const header = `### ${String(title || 'Aether Pulse 播放队列').trim()} (${list.length} 首)\n`;
+  const safeTitle = String(title || 'Aether Pulse 播放队列').replace(/[\r\n]+/g, ' ').trim();
+  const header = `### ${safeTitle} (${list.length} 首)\n`;
   if (!list.length) return `${header}\n_（暂无曲目）_`;
   const lines = list.map((t, i) => {
-    const name = String(t.title || t.name || '未知曲目').replace(/[|\r\n]/g, ' ').trim();
-    const artist = String(t.artist || '未知歌手').replace(/[|\r\n]/g, ' ').trim();
-    const pf = t.platform ? ` \`${t.platform}\`` : '';
+    const name = String(t.title || t.name || '未知曲目').replace(/[|\r\n`]/g, ' ').trim();
+    const artist = String(t.artist || '未知歌手').replace(/[|\r\n`]/g, ' ').trim();
+    const pf = t.platform ? ` \`${String(t.platform).replace(/[^a-z0-9_]/gi, '')}\`` : '';
     return `${i + 1}. **${name}** — ${artist} (${fmtDur(t.duration)})${pf}`;
   });
   return `${header}\n${lines.join('\n')}`;

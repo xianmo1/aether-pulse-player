@@ -39,7 +39,15 @@ export function insertTrackPlayNext(queue = [], currentIndex = 0, track = null) 
 export function moveQueueItem(queue = [], currentIndex = 0, fromIdx = 0, toIdx = 0) {
   const list = [...queue];
   const n = list.length;
-  if (fromIdx < 0 || fromIdx >= n || toIdx < 0 || toIdx >= n || fromIdx === toIdx) {
+  if (
+    !Number.isInteger(fromIdx) ||
+    !Number.isInteger(toIdx) ||
+    fromIdx < 0 ||
+    fromIdx >= n ||
+    toIdx < 0 ||
+    toIdx >= n ||
+    fromIdx === toIdx
+  ) {
     return { queue: list, currentIndex };
   }
   const [item] = list.splice(fromIdx, 1);
@@ -86,18 +94,24 @@ export function dedupeQueue(queue = [], currentIndex = 0) {
  * Pins the currently playing track at index 0, groups remaining tracks by normalized artist,
  * and interleaves them so the same artist rarely plays back-to-back.
  */
-export function smartShuffleQueue(queue = [], currentIndex = 0, rand = Math.random) {
-  if (!Array.isArray(queue) || queue.length <= 2) {
-    return { queue: [...(queue || [])], currentIndex: Math.max(0, currentIndex) };
-  }
-  const cur = Math.max(0, Math.min(queue.length - 1, Number(currentIndex) || 0));
-  const active = queue[cur];
-  const rest = queue.filter((_, i) => i !== cur);
+function primaryArtistKey(artist) {
+  return String(artist || 'unknown').split(/[/,&、，]+/)[0].trim().toLowerCase() || 'unknown';
+}
 
-  // Group by artist
+export function smartShuffleQueue(queue = [], currentIndex = 0, rand = Math.random) {
+  const safeQueue = Array.isArray(queue) ? [...queue] : [];
+  if (safeQueue.length <= 2) {
+    const clamped = safeQueue.length ? Math.max(0, Math.min(safeQueue.length - 1, Number(currentIndex) || 0)) : 0;
+    return { queue: safeQueue, currentIndex: clamped };
+  }
+  const cur = Math.max(0, Math.min(safeQueue.length - 1, Number(currentIndex) || 0));
+  const active = safeQueue[cur];
+  const rest = safeQueue.filter((_, i) => i !== cur);
+
+  // Group by primary artist so duets ("周杰伦 / 费玉清") spread away from solo tracks ("周杰伦")
   const buckets = new Map();
   for (const t of rest) {
-    const a = String(t?.artist || 'unknown').trim().toLowerCase();
+    const a = primaryArtistKey(t?.artist);
     if (!buckets.has(a)) buckets.set(a, []);
     buckets.get(a).push(t);
   }
@@ -112,7 +126,7 @@ export function smartShuffleQueue(queue = [], currentIndex = 0, rand = Math.rand
 
   // Greedy max-remaining round-robin spread avoiding previous artist
   const result = [active];
-  let lastArtist = String(active?.artist || '').trim().toLowerCase();
+  let lastArtist = primaryArtistKey(active?.artist);
 
   while (result.length < queue.length) {
     const available = [...buckets.entries()]

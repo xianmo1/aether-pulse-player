@@ -28,12 +28,39 @@ export class ABLoopController {
     }
     if (this.pointB === null) {
       const minB = this.pointA + 1.5;
-      const clampedB = dur > minB ? Math.min(dur - 0.1, Math.max(minB, t)) : Math.max(minB, t);
+      const clampedB =
+        dur > minB
+          ? Math.min(dur - 0.1, Math.max(minB, t))
+          : dur > this.pointA + 0.2
+            ? Number((dur - 0.1).toFixed(2))
+            : Math.max(minB, t);
       this.pointB = Number(clampedB.toFixed(2));
       return { state: 'AB', pointA: this.pointA, pointB: this.pointB };
     }
     this.reset();
     return { state: 'off', pointA: null, pointB: null };
+  }
+
+  /**
+   * Explicitly set an A-B range, normalizing swapped inputs [startSec, endSec] cleanly.
+   */
+  setRange(startSec = 0, endSec = 0, duration = 0) {
+    const rawA = Math.max(0, Number(startSec) || 0);
+    const rawB = Math.max(0, Number(endSec) || 0);
+    const dur = Math.max(0, Number(duration) || 0);
+    const lo = Math.min(rawA, rawB);
+    const hi = Math.max(rawA, rawB);
+    const safeA = dur > 0.4 ? Math.min(lo, Math.max(0, dur - 0.4)) : lo;
+    const minB = safeA + 1.5;
+    const safeB =
+      dur > minB
+        ? Math.min(dur - 0.1, Math.max(minB, hi))
+        : dur > safeA + 0.2
+          ? Number((dur - 0.1).toFixed(2))
+          : Math.max(minB, hi);
+    this.pointA = Number(safeA.toFixed(2));
+    this.pointB = Number(safeB.toFixed(2));
+    return { state: 'AB', pointA: this.pointA, pointB: this.pointB };
   }
 
   getState() {
@@ -75,6 +102,7 @@ export class LyricOffsetManager {
     this.offsets.clear();
     if (!obj || typeof obj !== 'object') return;
     for (const [k, v] of Object.entries(obj)) {
+      if (this.offsets.size >= this.maxTracks) break;
       const n = Number(v);
       if (k && Number.isFinite(n) && Math.abs(n) > 0.001) {
         this.offsets.set(k, this._clamp(n));
@@ -107,6 +135,8 @@ export class LyricOffsetManager {
       this.offsets.delete(trackUid);
       return 0;
     }
+    // Refresh LRU order on update so active tracks aren't evicted first
+    this.offsets.delete(trackUid);
     this.offsets.set(trackUid, next);
     if (this.offsets.size > this.maxTracks) {
       const oldest = this.offsets.keys().next().value;

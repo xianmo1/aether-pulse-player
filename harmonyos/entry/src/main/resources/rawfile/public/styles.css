@@ -1537,7 +1537,7 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
     aspect-ratio: 1 / 1.02;
     border-radius: 23px;
   }
-  .cover-meta { padding: 12px 12px 11px; }
+  .cover-meta { padding: 11px 10px 10px; }
   .cover-meta-title { font-size: 16px; }
   .cover-meta-artist { font-size: 12px; }
   .cover-meta-album { display: none; }
@@ -1545,7 +1545,7 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
     margin-top: 8px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
     width: 100%;
     overflow: visible;
     padding-bottom: 0;
@@ -1554,8 +1554,8 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   .cover-ghost-btn {
     min-width: 0;
     min-height: 32px;
-    padding: 5px 4px;
-    font-size: 10.5px;
+    padding: 5px 3px;
+    font-size: 10px;
     line-height: 1.15;
     white-space: nowrap;
     word-break: keep-all;

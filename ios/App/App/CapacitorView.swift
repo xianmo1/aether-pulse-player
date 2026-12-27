@@ -62,7 +62,7 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
         wv.scrollView.bounces = false
         wv.scrollView.contentInsetAdjustmentBehavior = .never
 
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.18"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.35"
         let proxyBase = LocalMediaProxy.shared.baseUrl
         let bootstrapJS = """
         (function() {
@@ -70,51 +70,59 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
           window.__AETHER_IOS_VERSION__ = '\(ver)';
           window.__AETHER_LOCAL_PROXY__ = '\(proxyBase)';
           if (window.__AetherIOSHttp && window.AetherIOS) return;
-          var pendingHttp = Object.create(null);
-          var httpSeq = 0;
           function post(action, payload) {
             try {
               window.webkit.messageHandlers.aetherIOS.postMessage({ action: action, payload: payload || {} });
             } catch (e) {}
           }
-          window.__aetherIOSHttpResolve = function(id, respObj) {
-            var entry = pendingHttp[id];
-            if (!entry) return;
-            delete pendingHttp[id];
-            clearTimeout(entry.timer);
-            entry.resolve(respObj);
-          };
-          window.__AetherIOSHttp = {
-            request: function(reqJson) {
-              return new Promise(function(resolve, reject) {
-                var id = 'ios_http_' + (++httpSeq);
-                var timer = setTimeout(function() {
-                  if (!pendingHttp[id]) return;
-                  delete pendingHttp[id];
-                  reject(new Error('iOS 原生网络请求超时，请检查网络连接'));
-                }, 30000);
-                pendingHttp[id] = { resolve: resolve, reject: reject, timer: timer };
-                try {
-                  window.webkit.messageHandlers.aetherIOS.postMessage({
-                    action: 'httpRequest',
-                    payload: { id: id, reqJson: String(reqJson || '{}') }
-                  });
-                } catch (e) {
-                  delete pendingHttp[id];
-                  clearTimeout(timer);
-                  reject(e);
-                }
-              });
-            }
-          };
-          window.AetherIOS = {
-            getAppVersion: function() { return window.__AETHER_IOS_VERSION__ || '\(ver)'; },
-            getProxyBase: function() { return window.__AETHER_LOCAL_PROXY__ || '\(proxyBase)'; },
-            setLandscapeImmersive: function(enabled) { post('landscape', { enabled: Boolean(enabled) }); },
-            syncNowPlaying: function(meta) { post('nowPlaying', meta || {}); },
-            haptic: function(style) { post('haptic', { style: style || 'light' }); },
-            openExternal: function(url) { post('openExternal', { url: String(url || '') }); }
-          };
+          if (!window.__AetherIOSHttp || typeof window.__AetherIOSHttp.request !== 'function') {
+            var pendingHttp = Object.create(null);
+            var httpSeq = 0;
+            var prevResolve = typeof window.__aetherIOSHttpResolve === 'function' ? window.__aetherIOSHttpResolve : null;
+            window.__aetherIOSHttpResolve = function(id, respObj) {
+              var entry = pendingHttp[id];
+              if (!entry) {
+                if (prevResolve) prevResolve(id, respObj);
+                return;
+              }
+              delete pendingHttp[id];
+              clearTimeout(entry.timer);
+              entry.resolve(respObj);
+            };
+            window.__AetherIOSHttp = {
+              request: function(reqJson) {
+                return new Promise(function(resolve, reject) {
+                  var id = 'ios_http_' + (++httpSeq);
+                  var timer = setTimeout(function() {
+                    if (!pendingHttp[id]) return;
+                    delete pendingHttp[id];
+                    reject(new Error('iOS 原生网络请求超时，请检查网络连接'));
+                  }, 30000);
+                  pendingHttp[id] = { resolve: resolve, reject: reject, timer: timer };
+                  try {
+                    window.webkit.messageHandlers.aetherIOS.postMessage({
+                      action: 'httpRequest',
+                      payload: { id: id, reqJson: String(reqJson || '{}') }
+                    });
+                  } catch (e) {
+                    delete pendingHttp[id];
+                    clearTimeout(timer);
+                    reject(e);
+                  }
+                });
+              }
+            };
+          }
+          if (!window.AetherIOS) {
+            window.AetherIOS = {
+              getAppVersion: function() { return window.__AETHER_IOS_VERSION__ || '\(ver)'; },
+              getProxyBase: function() { return window.__AETHER_LOCAL_PROXY__ || '\(proxyBase)'; },
+              setLandscapeImmersive: function(enabled) { post('landscape', { enabled: Boolean(enabled) }); },
+              syncNowPlaying: function(meta) { post('nowPlaying', meta || {}); },
+              haptic: function(style) { post('haptic', { style: style || 'light' }); },
+              openExternal: function(url) { post('openExternal', { url: String(url || '') }); }
+            };
+          }
         })();
         """
 

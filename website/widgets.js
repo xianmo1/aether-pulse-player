@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.35',
+    date: '2026-12-27',
+    tag: '400+ 项测试里程碑 · iOS/安卓双端真机加固',
+    title: 'iOS 冷启动零端口直连自举 · Android 12–16 纯黑无标题栏与单行封面栏 · A-B 区间与智能打散升级',
+    highlights: [
+      'iOS 端 mobile-direct-engine.js 冷启动即时自举 WKScriptMessageHandler 零端口桥接，并为移动端自定义网关增加 4.5s 自动回退直连，彻底杜绝 WKWebView 检索异常；新增 Android values-v31 纯黑 NoActionBar 主题并收紧 360px/375px 封面按钮单行排布',
+      'playback-tools.js 新增 setRange() 与短音频安全夹紧、LyricOffsetManager 真 LRU 保鲜；queue-ops.js 按主歌手打散合唱曲目并拦截 NaN 拖拽索引，全自动测试正式突破 141 套件 / 401 项全绿里程碑',
+    ],
+  },
+  {
     version: 'v2.9.34',
     date: '2026-12-27',
     tag: '140 套件里程碑 · WebGPU 异步诊断与跨平台备源修复',

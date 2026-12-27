@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — WebGPU 异步校验 · 跨平台备源加固 · 140 套件 396 测试里程碑
+          name: Aether Pulse ${{ github.ref_name }} — iOS/安卓真机检索与界面加固 · 401 项测试里程碑
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — WebGPU 异步编译校验与驱动超时防护、跨平台备源加固及热力图修复（140 套件 / 396 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — iOS 零端口直连冷启动自举、Android 12–16 纯黑沉浸与 401 项测试里程碑
 
             #### 零、本版核心修复
-            - **WebGPU 异步 WGSL 诊断与超时保护（`public/js/webgpu-probe.js`）**：按 W3C 规范检查 `getCompilationInfo()` 编译错误，并为 `requestAdapter`/`requestDevice` 增设 3.5s 超时防止异常驱动挂起。
-            - **跨平台模糊匹配与备源去重（`public/js/track-matcher.js`）**：避免纯版本标签标题被清空、按 `uid || platform:id` 去重并在 `alternateSources` 保留 `hash`/`mediaMid`/`songId` 供无损换源。
-            - **热力图空态、三位 Hex 简写与 `v2.9.31` 摘要同步（`public/js/listening-heatmap.js`、`public/js/palette-studio.js`、`website/version.json`）**：无历史记录峰值改显 `--`，支持 `#5df` 简写色值并同步 `v2.9.31` 全 6 端实测 SHA-256。
+            - **iOS 检索异常彻底加固（`public/js/mobile-direct-engine.js`、`public/js/app.js`、`ios/App/App/CapacitorView.swift`）**：冷启动同步自举 `WKScriptMessageHandler` 零端口原生直连桥，配合 4.5 秒失效远程网关秒退直连，杜绝 WKWebView 出现 `The string did not match the expected pattern.`。
+            - **Android / 鸿蒙真机布局与纯黑无白条主题（`android/app/src/main/res/values-v31/styles.xml`、`public/styles.css`）**：新增 Android 12–16 `values-v31` 纯黑 `NoActionBar` 与深空启动底色，收紧 360px/375px 封面 4 按钮单行排布；搭配底部防遮挡 Toast 与完整贴顶于播放栏之上的音质菜单，零重叠零裁切。
+            - **A-B 循环 `setRange()`、歌词微调真 LRU 与智能队列打磨（`public/js/playback-tools.js`、`public/js/queue-ops.js`、`public/js/queue-history.js`、`public/js/dj-flow.js`）**：全自动 `node:test` 正式突破 **401 项自动化测试（141 大套件，0 失败）** 里程碑。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。
