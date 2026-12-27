@@ -53,6 +53,12 @@ patch('ios/App/App.xcodeproj/project.pbxproj', [
   [/CURRENT_PROJECT_VERSION\s*=\s*\d+;/g, `CURRENT_PROJECT_VERSION = ${nextBuild};`],
   [new RegExp(`MARKETING_VERSION\\s*=\\s*${escPrev};`, 'g'), `MARKETING_VERSION = ${nextVer};`],
 ]);
+patch('ios/App/App/CapacitorView.swift', [
+  [/\?\?\s*"\d+\.\d+\.\d+"/, `?? "${nextVer}"`],
+]);
+patch('ios/App/App/AppDelegate.swift', [
+  [/\?\?\s*"\d+\.\d+\.\d+"/, `?? "${nextVer}"`],
+]);
 patch('harmonyos/AppScope/app.json5', [
   [/"versionCode":\s*\d+/, `"versionCode": ${harmonyCode}`],
   [new RegExp(`"versionName":\\s*"${escPrev}"`), `"versionName": "${nextVer}"`],

@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 官网合成器零 GC · AutoEQ 防 NaN · 测速并发锁（407 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 人声单声道修复 · 官网触控与梯度优化 · 410 项测试全绿
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 官网 WebAudio 预分配与麦克风回收、AutoEQ `NaN` 修复与测速并发保护（143 套件 / 407 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 人声分离单声道修复、官网深链/触控清理与作品墙零梯度分配（144 套件 / 410 项测试全绿）
 
             #### 零、本版核心修复
-            - **官网合成器零分配与 `AudioContext` 回收（`website/audio-synth.js`）**：预分配军鼓/踩镲 `AudioBuffer` 与 60 FPS 指标对象，修复麦克风权限弹窗期间取消导致的设备泄漏并在 `dispose()` 彻底关闭 `AudioContext`。
-            - **耳机 AutoEQ `NaN` 崩溃防护与零 GC 电平表（`public/js/headphone-autoeq.js`、`public/js/audio-meter.js`）**：修复 `Number(strength) ?? 1` 绕过非有限值校验导致的 EQ 异常，移除 `audio-meter.js` 热路径 `.toFixed()` 字符串分配。
-            - **官网测速并发锁与 `SHA256SUMS.txt` 动态同步（`website/main.js`、`website/version.json`）**：防止重复点击测速并发竞态与覆盖用户手动线路，支持 `Esc` 关闭下载仪式弹窗，同步 `v2.9.36` 全 6 端官方 SHA-256 摘要，测试升至 **407 项（143 套件，0 失败）**。
+            - **人声分离单声道 0 值修复（`public/js/vocal-isolator.js`）**：修复 `spatialSide=0` 在与人声/伴奏分离组合时被 `|| 1` 覆盖导致单声道失效的问题。
+            - **官网样片点击覆盖修复、触控蓄力取消与作品墙缓存（`website/main.js`、`website/webgl-stage.js`、`website/widgets.js`）**：移除样片卡重复深链覆盖，补充 `pointercancel`/`blur` 取消蓄力防止手机滚动卡死，预缓存作品墙背景渐变并更新局域网 HTTPS TLS FAQ。
+            - **iOS Swift 兜底版本自动同步（`scripts/bump-version.mjs`、`CapacitorView.swift`、`AppDelegate.swift`）**：全量 `node:test` 自动化测试升至 **410 项（144 套件，0 失败）**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

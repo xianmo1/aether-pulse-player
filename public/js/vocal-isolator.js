@@ -39,10 +39,14 @@ export function resolveVocalMode(modeId) {
  */
 export function computeCombinedMsGains({ spatialMid = 1.0, spatialSide = 1.0, vocalMode = 'off' } = {}) {
   const vm = resolveVocalMode(vocalMode);
+  const rawMid = Number(spatialMid);
+  const rawSide = Number(spatialSide);
+  const m = Math.max(0, Number.isFinite(rawMid) ? rawMid : 1);
+  const s = Math.max(0, Number.isFinite(rawSide) ? rawSide : 1);
   return {
-    midFullGain: Number((Math.max(0, Number(spatialMid) || 1) * vm.midFullGain).toFixed(4)),
+    midFullGain: Math.round(m * vm.midFullGain * 10000) / 10000,
     midBassKeepGain: vm.midBassKeepGain,
-    sideGain: Number((Math.max(0, Number(spatialSide) || 1) * vm.sideGain).toFixed(4)),
+    sideGain: Math.round(s * vm.sideGain * 10000) / 10000,
     vocalPresenceDb: vm.vocalPresenceDb,
   };
 }

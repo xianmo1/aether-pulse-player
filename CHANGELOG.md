@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.38] - 2026-12-28
+### Batch E Audit Round 37: Vocal Isolator Mono-Zero Fix, Website Deep-Link/Charge/Gradient Fixes & iOS Swift Bumper Sync
+- **Vocal Isolator Mono-Zero Preservation (`public/js/vocal-isolator.js`)**:
+  - Fixed `Number(spatialSide) || 1` and `Number(spatialMid) || 1` inside `computeCombinedMsGains()` where explicit `0` (Mono stereo-width mode!) snapped back to `1`, restoring exact mono compatibility alongside Vocal Isolator and removing `.toFixed(4)` allocations.
+- **Website Duplicate Deep-Link Click Bug, Mobile Scroll Charge Cancel, Video-Wall Gradient Cache & FAQ Sync (`website/main.js`, `website/webgl-stage.js`, `website/widgets.js`)**:
+  - Removed the duplicated `parseIncomingStageDeepLink()` block erroneously embedded inside `.wall-card-featured`'s click listener (which had reverted users back to a `?c=...` share link when trying the featured card).
+  - Added `WebGLStageEngine.cancelCharge()` wired to `pointercancel` and `blur` so mobile touch scrolling never leaves a charging singularity stuck active.
+  - Reset `_welcomeAnnounced = false` in `DownloadCeremony.launch()`, pre-cached per-card `bgGrad` `CanvasGradient` once in `initVideoWall()` (eliminating up to 240 gradient allocations/sec), and updated `FAQ_ITEMS` LAN sync copy to accurately document zero-dependency HTTPS TLS + SHA-256 fingerprint pinning.
+- **Cross-Platform Version Bumper Completeness (`scripts/bump-version.mjs`, `ios/App/App/CapacitorView.swift`, `ios/App/App/AppDelegate.swift`)**:
+  - Extended `bump-version.mjs` to keep `CapacitorView.swift` and `AppDelegate.swift` fallback version strings atomically synchronized with `package.json` on every release.
+- **Unit Tests**: Added `tests/vocal-website-bumper-fixes.test.mjs` (**410 passing tests across 144 suites, 0 failures**).
+
 ## [2.9.37] - 2026-12-28
 ### Batch E Audit Round 36: Website Audio Synth Zero-Churn/Mic-Race/Dispose, AutoEQ `NaN` Guard, Zero-Alloc Meter & Route-Ping Safety
 - **Website 2.0 Audio Synth Buffer Cache, Mic Permission Race Guard & Full `AudioContext` Teardown (`website/audio-synth.js`)**:

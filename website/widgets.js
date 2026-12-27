@@ -355,6 +355,7 @@ export class DownloadCeremony {
     this.active = true;
     this.elapsed = 0;
     this.downloadTriggered = false;
+    this._welcomeAnnounced = false;
     this.downloadUrl = url;
 
     cancelAnimationFrame(this.raf);
@@ -542,6 +543,10 @@ export function initVideoWall(container, onSelectWorld) {
     `;
     const canvas = card.querySelector('canvas');
     const ctx = canvas.getContext('2d');
+    const bgGrad = ctx.createLinearGradient(0, 0, 240, 426);
+    bgGrad.addColorStop(0, '#070b1a');
+    bgGrad.addColorStop(0.5, demo.colors[0] + '26');
+    bgGrad.addColorStop(1, '#050814');
     const pts = Array.from({ length: 76 }, (_, i) => ({
       a: (i / 76) * Math.PI * 2,
       r: 22 + (i % 13) * 7.5,
@@ -549,7 +554,7 @@ export function initVideoWall(container, onSelectWorld) {
       sp: 0.5 + (i % 5) * 0.25,
       c: demo.colors[i % 3],
     }));
-    canvases.push({ canvas, ctx, demo, pts });
+    canvases.push({ canvas, ctx, bgGrad, demo, pts });
     io.observe(canvas);
 
     card.addEventListener('click', () => {
@@ -564,14 +569,10 @@ export function initVideoWall(container, onSelectWorld) {
       t += dt;
       for (const item of canvases) {
         if (!visibleSet.has(item.canvas)) continue;
-        const { ctx, demo, pts } = item;
+        const { ctx, bgGrad, demo, pts } = item;
         const W = 240, H = 426;
-        // Obsidian gradient backdrop
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, '#070b1a');
-        bg.addColorStop(0.5, demo.colors[0] + '26');
-        bg.addColorStop(1, '#050814');
-        ctx.fillStyle = bg;
+        // Cached obsidian gradient backdrop (zero per-frame CanvasGradient allocation)
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
 
         // Animated particles by preset mode
@@ -661,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
+  {
+    version: 'v2.9.38',
+    date: '2026-12-28',
+    tag: '人声分离单声道修复 · 官网交互清理 · Swift 版本自动同步',
+    title: '人声分离修复单声道 0 值误回退 · 移除样片卡重复深链覆盖与触控蓄力卡死 · 作品墙梯度缓存',
+    highlights: [
+      'public/js/vocal-isolator.js 修复 spatialSide=0（单声道模式）被 || 1 强行拉回 1 的缺陷；website/main.js 移除样片卡点击回调内重复的深链覆盖块，并在 pointercancel/blur 自动取消蓄力奇点',
+      'website/widgets.js 预缓存作品墙背景渐变消除每秒 240 次 CanvasGradient 分配，同步更新局域网 HTTPS TLS FAQ；bump-version.mjs 纳管 iOS Swift 兜底版本号，自动化测试达 144 套件 / 410 项全绿',
+    ],
+  },
   {
     version: 'v2.9.37',
     date: '2026-12-28',
@@ -1884,7 +1895,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: '局域网扫码同步安全吗？可以在咖啡馆公共 Wi-Fi 使用吗？',
-    a: '我们为局域网同步实施了四层加固：16 字节（128 位）随机令牌且 5 分钟自动销毁、关闭通配跨域头、同一 IP 连续 10 次错误自动封禁、以及手机推回桌面时强制弹窗核对来源 IP 与歌单数量。出于局域网明文传输安全规范，仍建议仅在家庭或可信私有 Wi-Fi 下使用。',
+    a: '我们为局域网同步实施了多层安全加固：桌面端自动生成零依赖本地自签名 HTTPS TLS 证书并在二维码中附带 SHA-256 指纹核验，16 字节（128 位）随机令牌 5 分钟自动销毁、关闭通配跨域头、同一 IP 连续 10 次错误自动封禁、以及手机推回桌面时强制弹窗核对来源 IP 与歌单数量。为避免公共热点隔离或干扰，仍建议在家庭或可信私有 Wi-Fi 下使用。',
   },
   {
     q: '离线音频缓存占多少空间？断网时怎么听？',
