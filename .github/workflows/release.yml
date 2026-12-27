@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 上游安全解析 · 手机直连防挂死 · Electron 退出加固（326 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 双语 LRC 合并与偏移 · 歌单导出保留无损 · 悬浮词居中（328 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 上游音源防 HTML 崩毁、手机直连超时保护与桌面端生命周期加固（117 套件 / 326 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 单文件双语 LRC 闭环、歌单无损元信息保留与悬浮词打磨（118 套件 / 328 项测试全绿）
 
             #### 零、本版核心修复
-            - **全音源共用安全 JSON 容错解析（`server/providers/http-json.mjs`）**：自动剥离 BOM 与 JSONP 包装，将上游 WAF 网页/502 错页与空响应转化为清晰诊断信息；网易云自建 API 音质阶梯补充异常降级。
-            - **移动端直连防永久转圈 & 5MB 存储防爆**：为 iOS/鸿蒙原生通道与 Android 本地代理补齐 JS 侧超时中断，并对手机端收藏与历史落盘执行字段清洗（剔除 `blob:` 与冗余字段，保留无损哈希）。
-            - **Electron 退出与 macOS 唤醒加固**：修复携带悬浮歌词退出时潜在的 `Object has been destroyed` 报错、防止 macOS 点击 Dock 重建窗口时重复启动本地网关，并在退出前即时落盘主窗口坐标。
+            - **双语 `.lrc` 合并 & `[offset:±ms]` 标准偏移支持**：主播放器与官网同步修复同时间戳双语歌词被跳过原词的问题，自动合并为「原词 + 译文」双行显示；新增标准 `[offset:±ms]` 全局偏移解析，切歌重置弹簧速度杜绝首帧跳动。
+            - **歌单 M3U8 / JSON 导入导出保留无损音质**：完整保留酷狗 `sqHash/hiresHash/emixsongid` 与 QQ `mediaMid/songId` 字段，恢复歌单不再降级为 128k MP3，并自动剔除临时 `blob:` 封面。
+            - **桌面悬浮歌词居中与快捷键 + 全 6 端实测校验更新**：无译文时自动折叠副行居中显示、支持空格/加减号/Esc 快捷键，同步全 6 端最新实测 `SHA-256`。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

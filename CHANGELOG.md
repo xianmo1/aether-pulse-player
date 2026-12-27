@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.12] - 2026-12-27
+### Batch E Audit Round 11: Single-File Bilingual LRC & `[offset:±ms]` Support, Lossless Playlist Export/Import Round-Trip & Floating Lyrics Polish
+- **Lyrics Engine Single-File Bilingual LRC Merging, `[offset:±ms]` Timing & Spring Reset (`public/js/lyrics-engine.js` + `website/local-audio-helper.js`)**:
+  - Fixed a real-world LRC bug where consecutive same-timestamp bilingual lines (`[00:10.50]Original` + `[00:10.50]中文译文`) were emitted as separate entries, causing binary search `findActiveIndex()` to skip the original lyric completely; `parseLrc()` now merges identical-timestamp pairs (`<= 20ms`) into `{ text, trans }`.
+  - Added standard LRC `[offset:±ms]` global timing tag support across both the main player (`parseLrc`) and Website 2.0 (`parseSimpleLrcForWeb`), and reset `springActiveIndex`/`springVel` in `setLyrics()` to eliminate first-frame scroll jumps on track switches.
+- **Hi-Res Metadata Preservation & `blob:` Hygiene in M3U8 / JSON Playlist I/O (`public/js/playlist-io.js`)**:
+  - Preserved KuGou (`sqHash`, `hiresHash`, `hash320`, `hash`, `emixsongid`) and QQ (`mediaMid`, `songId`, `albumId`) lossless metadata fields through both `#EXTAETHER:` M3U8 and portable JSON export/import round-trips (preventing Hi-Res -> 128k MP3 downgrade after playlist backup/restore), while stripping ephemeral `blob:` covers and normalizing imported JSON tracks.
+- **Desktop Floating Lyrics Polish & Live `v2.9.9` Verified Digests (`electron/desktop-lyrics.html` + `website/version.json`)**:
+  - Auto-collapsed empty `#subLine` so single-line lyrics center cleanly, clamped karaoke gradient percentage `pct` into `[0, 100]`, added unlocked window shortcuts (`Space`, `+`/`-`, `Escape`), and synced verified live **`v2.9.9`** 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/lrc-playlist-roundtrip.test.mjs` (**328 passing tests across 118 suites, 0 failures**).
+
 ## [2.9.11] - 2026-12-27
 ### Batch E Audit Round 10: Upstream Safe-JSON Guard Across Providers, Mobile Bridge Timeout & Quota Protection, and Electron Teardown Lifecycle Fixes
 - **Shared Upstream Safe-JSON Guard Across Music Providers (`server/providers/http-json.mjs` + `netease.mjs` / `qqmusic.mjs` / `kugou.mjs` / `audius.mjs`)**:

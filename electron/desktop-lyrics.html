@@ -169,7 +169,7 @@
       document.documentElement.style.setProperty('--stroke-color', th.stroke);
       document.documentElement.style.setProperty('--pill-bg', th.pillBg);
       const subEl = document.getElementById('subLine');
-      if (subEl) subEl.style.display = prefs.showSub ? '' : 'none';
+      if (subEl) subEl.style.display = prefs.showSub && subEl.textContent.trim() ? '' : 'none';
       const themeBtn = document.getElementById('btnTheme');
       if (themeBtn) themeBtn.textContent = `🎨 ${th.label}`;
     };
@@ -202,6 +202,20 @@
     document.getElementById('btnLock').onclick = () => window.lyricsBridge?.sendCommand('lock');
     document.getElementById('btnClose').onclick = () => window.lyricsBridge?.sendCommand('close');
 
+    window.addEventListener('keydown', (e) => {
+      if (document.body.classList.contains('locked')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        window.lyricsBridge?.sendCommand('togglePlay');
+      } else if (e.key === 'Escape') {
+        window.lyricsBridge?.sendCommand('close');
+      } else if (e.key === '+' || e.key === '=') {
+        document.getElementById('btnLarger').click();
+      } else if (e.key === '-') {
+        document.getElementById('btnSmaller').click();
+      }
+    });
+
     window.lyricsBridge?.onState((st) => {
       if (st.colors && st.colors.length >= 3) {
         lastAlbumColors = st.colors;
@@ -209,8 +223,11 @@
       }
       const mainEl = document.getElementById('mainLine');
       mainEl.textContent = st.main || '♪ Aether Pulse ♪';
-      mainEl.style.setProperty('--p', `${Number(st.pct || 0).toFixed(1)}%`);
-      document.getElementById('subLine').textContent = st.sub || '';
+      const safePct = Number.isFinite(Number(st.pct)) ? Math.max(0, Math.min(100, Number(st.pct))) : 0;
+      mainEl.style.setProperty('--p', `${safePct.toFixed(1)}%`);
+      const subEl = document.getElementById('subLine');
+      subEl.textContent = st.sub || '';
+      subEl.style.display = prefs.showSub && subEl.textContent.trim() ? '' : 'none';
       document.getElementById('meta').textContent = `${st.title || 'Aether Pulse'}${st.artist ? ' · ' + st.artist : ''}`;
       document.getElementById('btnPlay').textContent = st.playing ? '⏸' : '▶';
     });

@@ -3,6 +3,37 @@
 
 export const PLAYLIST_JSON_SCHEMA = 'aether-pulse-playlist-v1';
 
+function safeExportCover(cover = '') {
+  const s = String(cover || '').trim();
+  return s.toLowerCase().startsWith('blob:') ? '' : s.slice(0, 600);
+}
+
+function pickHiResMeta(t = {}) {
+  const out = {};
+  const keys = ['songId', 'mediaMid', 'albumId', 'emixsongid', 'hash', 'hash320', 'sqHash', 'hiresHash'];
+  for (const k of keys) {
+    if (t[k]) out[k] = String(t[k]).slice(0, 128);
+  }
+  return out;
+}
+
+function normalizeImportedTrack(t, idx = 0) {
+  if (!t || typeof t !== 'object' || !t.title) return null;
+  const platform = String(t.platform || 'kuwo').replace(/[^a-z0-9_]/gi, '').toLowerCase() || 'kuwo';
+  const id = String(t.id || `imp_${idx + 1}_${String(t.title).slice(0, 20)}`).slice(0, 128);
+  return {
+    uid: String(t.uid || `${platform}:${id}`).slice(0, 160),
+    platform,
+    id,
+    ...pickHiResMeta(t),
+    title: String(t.title).slice(0, 200),
+    artist: String(t.artist || '未知歌手').slice(0, 200),
+    album: String(t.album || '').slice(0, 200),
+    cover: safeExportCover(t.cover),
+    duration: Number.isFinite(Number(t.duration)) ? Math.max(0, Number(t.duration)) : 0,
+  };
+}
+
 export function exportPlaylistToM3u(playlist) {
   const name = String(playlist?.name || 'Aether Pulse Playlist').replace(/[\r\n]+/g, ' ').trim();
   const tracks = Array.isArray(playlist?.tracks) ? playlist.tracks : [];
@@ -16,7 +47,15 @@ export function exportPlaylistToM3u(playlist) {
     const id = String(t.id || '').replace(/[\r\n]+/g, '').trim();
     const album = String(t.album || '').replace(/[\r\n]+/g, ' ').trim();
     lines.push(`#EXTINF:${dur},${artist} - ${title}`);
-    lines.push(`#EXTAETHER:${JSON.stringify({ platform, id, album, cover: t.cover || '' })}`);
+    lines.push(
+      `#EXTAETHER:${JSON.stringify({
+        platform,
+        id,
+        album,
+        cover: safeExportCover(t.cover),
+        ...pickHiResMeta(t),
+      })}`
+    );
     lines.push(`aether://${platform}/${encodeURIComponent(id || title)}`);
   }
   return lines.join('\n') + '\n';
@@ -90,10 +129,11 @@ export function parseM3uPlaylist(text = '', fallbackName = '导入的 M3U 歌单
       uid: `${cleanPf}:${cleanId}`,
       platform: cleanPf,
       id: cleanId,
+      ...pickHiResMeta(pendingMeta || {}),
       title: String(title).slice(0, 200),
       artist: String(artist || '未知歌手').slice(0, 200),
       album: String(pendingMeta?.album || '').slice(0, 200),
-      cover: String(pendingMeta?.cover || '').slice(0, 600),
+      cover: safeExportCover(pendingMeta?.cover),
       duration: Number(pendingInfo?.duration || 0),
     });
 
@@ -111,11 +151,12 @@ export function exportPlaylistToJson(playlist) {
       uid: t.uid || `${t.platform || 'kuwo'}:${t.id || t.title}`,
       platform: String(t.platform || 'kuwo'),
       id: String(t.id || ''),
+      ...pickHiResMeta(t),
       title: String(t.title),
       artist: String(t.artist || '未知歌手'),
       album: String(t.album || ''),
       albumId: String(t.albumId || ''),
-      cover: String(t.cover || ''),
+      cover: safeExportCover(t.cover),
       duration: Number(t.duration || 0),
     }));
   return {
@@ -135,14 +176,14 @@ export function parsePortablePlaylistJson(raw, fallbackName = '导入的 JSON �
   if (Array.isArray(data)) {
     return {
       name: fallbackName,
-      tracks: data.filter((t) => t && t.title),
+      tracks: data.map((t, i) => normalizeImportedTrack(t, i)).filter(Boolean),
     };
   }
   if (Array.isArray(data.tracks)) {
     return {
       name: String(data.name || fallbackName).trim().slice(0, 60),
       description: String(data.description || '').trim().slice(0, 200),
-      tracks: data.tracks.filter((t) => t && t.title),
+      tracks: data.tracks.map((t, i) => normalizeImportedTrack(t, i)).filter(Boolean),
     };
   }
   // Also accept full Aether backup files by picking first customPlaylist cleanly
@@ -150,7 +191,7 @@ export function parsePortablePlaylistJson(raw, fallbackName = '导入的 JSON �
     const first = data.customPlaylists[0];
     return {
       name: String(first.name || fallbackName).trim().slice(0, 60),
-      tracks: first.tracks.filter((t) => t && t.title),
+      tracks: first.tracks.map((t, i) => normalizeImportedTrack(t, i)).filter(Boolean),
     };
   }
   throw new Error('未在 JSON 中找到有效的 tracks 曲目数组');

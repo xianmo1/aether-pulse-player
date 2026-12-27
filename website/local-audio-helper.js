@@ -50,6 +50,16 @@ const LRC_TAG_RE = /\[(\d{1,3}):(\d{1,2})(?:\.(\d{1,3}))?\]/g;
 export function parseSimpleLrcForWeb(lrcText = '') {
   const rows = [];
   const rawLines = String(lrcText || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+  let offsetMs = 0;
+  for (const raw of rawLines) {
+    const om = raw.trim().match(/^\[offset:\s*([+-]?\d+)\s*\]$/i);
+    if (om) {
+      const val = Number(om[1]);
+      if (Number.isFinite(val)) offsetMs = Math.max(-60000, Math.min(60000, val));
+      break;
+    }
+  }
+  const offsetSec = offsetMs / 1000;
   for (const raw of rawLines) {
     const matches = [...raw.matchAll(LRC_TAG_RE)];
     if (!matches.length) continue;
@@ -60,7 +70,7 @@ export function parseSimpleLrcForWeb(lrcText = '') {
       const sec = Number(m[2]) || 0;
       const fracStr = m[3] || '0';
       const frac = Number(fracStr) / Math.pow(10, fracStr.length);
-      const t = Number((min * 60 + sec + frac).toFixed(3));
+      const t = Math.max(0, Number((min * 60 + sec + frac - offsetSec).toFixed(3)));
       rows.push({ t, text, sub: '' });
     }
   }

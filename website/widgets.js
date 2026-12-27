@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.12',
+    date: '2026-12-27',
+    tag: '歌词解析与无损歌单闭环',
+    title: '单文件双语 LRC 合并与 [offset] 偏移支持 · M3U8/JSON 导出保留无损哈希 · 悬浮歌词体验打磨',
+    highlights: [
+      '修复单文件双语 .lrc 同时间戳两行导致二分查找跳过外语原词的痛点，主播放器与官网均新增标准 [offset:±ms] 全局偏移解析并修复切歌首帧弹簧跳动',
+      'M3U8 与便携 JSON 歌单导入导出完整保留酷狗/QQ 无损与 Hi-Res 哈希字段（备份恢复不再降级 128k）并剔除失效 blob: 封面；桌面悬浮歌词新增无译文自动居中与快捷键，同步 v2.9.9 全 6 端实测 SHA-256（118 套件 / 328 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.11',
     date: '2026-12-27',
     tag: '全栈容错与防卡死升级',

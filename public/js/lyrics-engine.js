@@ -24,9 +24,22 @@ function parseTimestamp(min, sec, frac = '0') {
 }
 
 export function parseLrc(text = '') {
-  const lines = [];
+  const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+  // Standard LRC [offset:+/-ms] tag: positive offset makes lyrics appear earlier (-offsetMs/1000)
+  let offsetMs = 0;
+  for (const rawLine of rawLines) {
+    const om = rawLine.trim().match(/^\[offset:\s*([+-]?\d+)\s*\]$/i);
+    if (om) {
+      const val = Number(om[1]);
+      if (Number.isFinite(val)) offsetMs = Math.max(-60000, Math.min(60000, val));
+      break;
+    }
+  }
+  const offsetSec = offsetMs / 1000;
+
+  const rawEntries = [];
   const timeTagRe = /\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g;
-  for (const rawLine of String(text).split(/\r?\n/)) {
+  for (const rawLine of rawLines) {
     const trimmed = rawLine.trim();
     if (!trimmed) continue;
     const matches = [...trimmed.matchAll(timeTagRe)];
@@ -34,8 +47,9 @@ export function parseLrc(text = '') {
     const content = trimmed.replace(timeTagRe, '').trim();
     if (!content) continue;
     for (const m of matches) {
-      lines.push({
-        time: parseTimestamp(m[1], m[2], m[3] || '0'),
+      const rawTime = parseTimestamp(m[1], m[2], m[3] || '0');
+      rawEntries.push({
+        time: Math.max(0, Number((rawTime - offsetSec).toFixed(3))),
         duration: 0,
         text: content,
         trans: '',
@@ -43,7 +57,20 @@ export function parseLrc(text = '') {
       });
     }
   }
-  lines.sort((a, b) => a.time - b.time);
+  rawEntries.sort((a, b) => a.time - b.time);
+
+  // Merge consecutive identical-timestamp lines (<= 20ms apart) into primary + bilingual translation
+  // so binary search in findActiveIndex() never skips the original lyric line!
+  const lines = [];
+  for (const entry of rawEntries) {
+    const prev = lines[lines.length - 1];
+    if (prev && Math.abs(entry.time - prev.time) <= 0.02 && !prev.trans && entry.text !== prev.text) {
+      prev.trans = entry.text;
+    } else {
+      lines.push(entry);
+    }
+  }
+
   for (let i = 0; i < lines.length; i++) {
     const next = lines[i + 1];
     lines[i].duration = next ? Math.max(0.8, Math.min(12, next.time - lines[i].time)) : 5.0;
@@ -238,6 +265,8 @@ export class FloatingLyricsEngine {
       this.lines = buildUnifiedLyrics(lyricPayload || {});
     }
     this.activeIndex = -1;
+    this.springActiveIndex = 0;
+    this.springVel = 0;
     this.renderLinesDom();
   }
 
