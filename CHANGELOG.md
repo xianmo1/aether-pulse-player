@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.5.6] - 2026-12-27
+### Verified 6-Platform v2.5.3 SHA-256 Sync & Website 2.0 One-Click Interactive Share-Universe Link (Batch E Cycle 4)
+- **Live 6-Platform Release Verification & Digest Sync (`website/version.json`)**: Confirmed GitHub Actions `Build Full-Platform Release` went **100% GREEN** across all 6 platforms (`v2.5.3`, including the newly fixed iOS zero-socket HTTP bridge IPA and signed Android/HarmonyOS APK) and synced all 10 verified SHA-256 digests & exact byte sizes into `website/version.json`.
+- **Website 2.0 Interactive Share-Universe Loop (`website/share-deeplink.js` + `website/index.html` + `website/main.js`, `#btnWebShareUniverse`)**: Added `buildWebsiteShareLandingUrl()` and a 1-click `🔗 分享宇宙` button right in the Website 2.0 hero playground dock — copies a compact `share.html` interactive card URL encoding the current GPU formation (`0..17`), live palette hexes, BPM, and lyric quote, completing the bidirectional viral loop between Website 2.0 and `share.html`.
+- **Unit Tests**: Added `tests/website-share-loop.test.mjs` verifying round-trip encoding across all 18 Website formations and all 10 `website/version.json` SHA-256 digests (**218 passing `node:test` tests across 83 suites**).
+
 ## [2.5.5] - 2026-12-27
 ### Critical Render-Loop Scope Hotfix & ITU-R BS.1770 K-Weighted LUFS + 4x True Peak Telemetry (Batch E Cycle 4)
 - **CRITICAL Render-Loop Scope Fix (`public/js/app.js`)**: Autonomous lexical-scope audit discovered that `breathingCoach` and `audioMeter` were declared inside `bindEvents()` while referenced inside top-level `frame(now)` — throwing a `ReferenceError` inside `try/catch` before `particles.render()`, `lyrics.update()`, and playback progress updates! Hoisted both cleanly to module scope, restoring buttery-smooth 60 FPS WebGL2 particle rendering, floating lyrics, and HUD telemetry across all platforms!

@@ -70,3 +70,54 @@ export function parseIncomingStageDeepLink(search = '') {
     ],
   };
 }
+
+export const WEB_FORMATION_TO_PRESET = Object.freeze({
+  0: 'supernova',
+  1: 'quantum',
+  2: 'dna',
+  3: 'blackhole',
+  4: 'galaxy',
+  5: 'covercloud',
+  6: 'terrain',
+  7: 'tesseract',
+  8: 'jellyfish',
+  9: 'lotus',
+  10: 'lorenz',
+  11: 'torusknot',
+  12: 'saturn',
+  13: 'aurora_curtain',
+  14: 'hourglass',
+  15: 'harp',
+  16: 'astrolabe',
+  17: 'crystal_tree',
+});
+
+export function buildWebsiteShareLandingUrl({
+  baseUrl = 'https://xianmo1.github.io/aether-pulse-player/share.html',
+  title = '',
+  artist = '',
+  quote = '',
+  bpm = 0,
+  preset = '',
+  formationIdx = null,
+  hexA = '#52dbff',
+  hexB = '#9473ff',
+} = {}) {
+  const cleanHex = (h, fb) => {
+    const s = String(h || '').trim().replace(/^#/, '').toLowerCase();
+    return /^[0-9a-f]{6}$/.test(s) ? s : fb;
+  };
+  const resolvedPreset =
+    preset && Object.prototype.hasOwnProperty.call(PRESET_TO_WEB_FORMATION, preset)
+      ? preset
+      : WEB_FORMATION_TO_PRESET[Number(formationIdx)] || 'supernova';
+  const params = new URLSearchParams();
+  if (title) params.set('t', String(title).trim().slice(0, 48));
+  if (artist) params.set('a', String(artist).trim().slice(0, 36));
+  if (quote) params.set('q', String(quote).trim().slice(0, 84));
+  const safeBpm = Math.round(Number(bpm) || 0);
+  if (safeBpm >= 40 && safeBpm <= 240) params.set('b', String(safeBpm));
+  params.set('p', resolvedPreset);
+  params.set('c', `${cleanHex(hexA, '52dbff')}-${cleanHex(hexB, '9473ff')}`);
+  return `${String(baseUrl).replace(/\?.*$/, '')}?${params.toString()}`;
+}

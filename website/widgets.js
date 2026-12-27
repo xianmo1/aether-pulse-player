@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.5.5',
+    version: 'v2.5.6',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '全 6 端 v2.5.3 实测 SHA-256 同步（iOS 全绿回归）+ 官网一键「🔗 分享宇宙」互动卡片闭环',
+    highlights: [
+      '同步最新全 6 端（含修复 Xcode 16.4 构建的 iOS 零端口原生 HTTP 桥 IPA 与签名版 Android/鸿蒙 APK）实测 SHA-256 校验码与包体积至官网下载中心',
+      '官网 2.0 首屏控制台新增「🔗 分享宇宙」一键生成含当前 89K+ 粒子形态、实时星云色板与歌词金句的 share.html 互动卡片链接，全项目突破 218 项测试（83 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.5.5',
+    date: '2026-12-27',
+    tag: '关键热修 & LUFS',
     title: '关键渲染主循环作用域热修 + ITU-R BS.1770 K 加权 LUFS 与 4× 真实峰值遥测',
     highlights: [
       '深度静态作用域审计捕获并修复了 breathingCoach / audioMeter 误声明于 bindEvents() 内部导致 frame(now) 渲染循环异常中断的严重隐患，并固化 app-scope-guard 永久回归防线',
