@@ -27,7 +27,7 @@ export const DEMO_WORLDS = [
       { t: 24, text: '逐字浮动的旋律，在三维星尘之间缓缓飘散', sub: 'Word-by-word karaoke lyrics drift gently across 3D stardust' },
       { t: 30, text: '换一张封面，就换一整片为你而亮的宇宙', sub: 'Tap any album cover and watch the whole universe repaint' },
       { t: 36, text: '把这片会发光的声场，一键带回你的桌面与口袋', sub: 'Bring this luminous stage home to your desktop and pocket' },
-      { t: 42, text: '欢迎来到星云律动 · Aether Pulse v1.7', sub: 'Welcome to Aether Pulse v1.7 — Open Source Liquid Glass Player' },
+      { t: 42, text: '欢迎来到星云律动 · Aether Pulse', sub: 'Welcome to Aether Pulse — Open Source Liquid Glass Player' },
     ],
   },
   {
@@ -80,7 +80,7 @@ export const DEMO_WORLDS = [
       { t: 6, text: '局域网扫码双向同步，128 位令牌守护你的歌单', sub: '128-bit LAN QR sync merges playlists across devices with zero cloud' },
       { t: 12, text: 'M3U8 与 JSON 标准互通，喜欢的歌单永不被困住', sub: 'Open M3U8 & JSON import/export keeps your library forever yours' },
       { t: 18, text: 'Windows、macOS、Linux、Android、iOS、鸿蒙全端同行', sub: 'Built for Windows, macOS, Linux, Android, iOS & HarmonyOS' },
-      { t: 24, text: '三十八项自动化测试护航，每一版都有 SHA-256 核验', sub: 'Backed by 38 automated tests and cryptographic SHA-256 sums' },
+      { t: 24, text: '三百余项自动化测试护航，每一版都有 SHA-256 核验', sub: 'Backed by 300+ automated tests and cryptographic SHA-256 sums' },
       { t: 30, text: '国内多节点加速直连，点下即刻满速启程', sub: 'Direct China-accelerated mirrors deliver full-speed downloads' },
       { t: 36, text: '每一记鼓点都在重塑星轨，你就是这场演出的导演', sub: 'Every drum hit reshapes the cosmos — you conduct the stage' },
       { t: 42, text: 'Aether Pulse · 让好看真正被看见', sub: 'Aether Pulse — Making beauty seen and shared' },
@@ -135,7 +135,7 @@ export const DEMO_WORLDS = [
       { t: 16, text: '桌面端透明穿透悬浮词，工作与音乐互不打扰', sub: 'Click-through floating lyrics blend seamlessly into your desktop' },
       { t: 24, text: '五段均衡器与响度均衡，让不同平台的歌同样悦耳', sub: '5-band EQ & loudness leveling unify every music source' },
       { t: 32, text: '开源免费、隐私本机加密，由热爱声音的人持续维护', sub: 'MIT open source with OS-encrypted local credentials' },
-      { t: 40, text: 'Polar Aurora · Aether Pulse v1.7', sub: 'Polar Aurora — Clear Glass Stage' },
+      { t: 40, text: 'Polar Aurora · Aether Pulse', sub: 'Polar Aurora — Clear Glass Stage' },
     ],
   },
 ];
@@ -582,6 +582,16 @@ export class WebsiteAudioSynth {
     this.localAudioMode = false;
     if (this.localAudioEl) {
       this.localAudioEl.pause();
+    }
+  }
+
+  dispose() {
+    this.pause();
+    this.stopMicInput();
+    this.exitLocalAudioMode();
+    if (this.localObjectUrl) {
+      try { URL.revokeObjectURL(this.localObjectUrl); } catch { /* ignore */ }
+      this.localObjectUrl = null;
     }
   }
 

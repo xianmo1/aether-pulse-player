@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.13] - 2026-12-27
+### Batch E Audit Round 12: Website 9:16 Recorder Leak & Idle-Tab Sleep Fixes, Server Store Backup Sanitization & Demo Lyric Freshness
+- **Website 2.0 9:16 Video Recorder Track/Memory Safety & True Background Sleep (`website/main.js` + `website/audio-synth.js`)**:
+  - Fixed leaked 30fps `captureStream` video tracks, missing `rec.onerror` recovery (which previously left `webRecActive` stuck permanently), Safari `<16` `ctx.roundRect` incompatibility, and unreleased chunk buffers inside Website 2.0's live 10s 9:16 video recorder.
+  - Upgraded Website 2.0's animation loop to genuinely cancel `requestAnimationFrame` when `document.hidden` (`visibilitychange`) and resume on focus, plus added `WebsiteAudioSynth.dispose()` wired to `pagehide` to stop mic tracks and revoke dropped local-audio Blob URLs.
+  - Refreshed outdated `v1.7` / `38 automated tests` copy inside Website 2.0 hero demo karaoke lyrics (`website/audio-synth.js`).
+- **Server Store Atomic Write Cleanup & Backup Import Sanitization (`server/store.mjs`)**:
+  - Made `writeRestrictedJson()` use collision-free unique temp filenames with guaranteed error-path `.tmp` cleanup on Windows/POSIX filesystems.
+  - Sanitized every track merged via `importSafeBackup()` (`sanitizeBackupTrack`) — preserving all KuGou/QQ Hi-Res hashes while stripping ephemeral `blob:` covers and untrusted bloat fields, and preventing empty-id local tracks from colliding during merge.
+- **Unit Tests**: Added `tests/store-backup-and-website-rec.test.mjs` (**330 passing tests across 119 suites, 0 failures**).
+
 ## [2.9.12] - 2026-12-27
 ### Batch E Audit Round 11: Single-File Bilingual LRC & `[offset:±ms]` Support, Lossless Playlist Export/Import Round-Trip & Floating Lyrics Polish
 - **Lyrics Engine Single-File Bilingual LRC Merging, `[offset:±ms]` Timing & Spring Reset (`public/js/lyrics-engine.js` + `website/local-audio-helper.js`)**:

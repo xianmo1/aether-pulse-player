@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.13',
+    date: '2026-12-27',
+    tag: '官网省电与备份清洗加固',
+    title: '官网 9:16 直录零泄漏与真后台休眠省电 · 备份导入清洗与原子写盘保护 · 官网演示歌词焕新',
+    highlights: [
+      '修复官网 10 秒 9:16 视频直录未释放捕获流轨道、缺省异常恢复及老版 Safari roundRect 兼容问题；官网主循环新增真 visibilitychange 暂停/唤醒（后台 0% 渲染唤醒）与 pagehide 资源全量释放，并更新官网首屏演示歌词告别过时 v1.7 文案',
+      '服务端存储原子落盘改用唯一临时文件名与失败自动清理防残留 .tmp，备份导入统一清洗失效 blob: 封面与冗余字段并保留无损哈希，避免空 ID 本地曲目合并冲突（119 套件 / 330 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.12',
     date: '2026-12-27',
     tag: '歌词解析与无损歌单闭环',

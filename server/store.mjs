@@ -181,13 +181,23 @@ function ensureDir(dir) {
 }
 
 function writeRestrictedJson(filePath, obj) {
-  const tmpPath = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(obj, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpPath, filePath);
+  const unique = `${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}`;
+  const tmpPath = `${filePath}.${unique}.tmp`;
   try {
-    fs.chmodSync(filePath, 0o600);
-  } catch {
-    // Windows NTFS ignores POSIX chmod bits; safeStorage protects values on Windows
+    fs.writeFileSync(tmpPath, JSON.stringify(obj, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpPath, filePath);
+    try {
+      fs.chmodSync(filePath, 0o600);
+    } catch {
+      // Windows NTFS ignores POSIX chmod bits; safeStorage protects values on Windows
+    }
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup error
+    }
+    throw err;
   }
 }
 
@@ -360,6 +370,48 @@ export function exportSafeBackup(sessionId = null) {
   };
 }
 
+function sanitizeBackupTrack(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.title) return null;
+  const platform = String(raw.platform || 'local').slice(0, 16);
+  const id = String(raw.id || '').slice(0, 128);
+  const uid = String(raw.uid || `${platform}:${id || raw.title}`).slice(0, 160);
+  const rawCover = String(raw.cover || '').trim();
+  const safeCover = rawCover.toLowerCase().startsWith('blob:') ? '' : rawCover.slice(0, 600);
+  const clean = {
+    uid,
+    platform,
+    id,
+    songId: raw.songId ? String(raw.songId).slice(0, 64) : '',
+    mediaMid: raw.mediaMid ? String(raw.mediaMid).slice(0, 128) : '',
+    albumId: raw.albumId ? String(raw.albumId).slice(0, 128) : '',
+    emixsongid: raw.emixsongid ? String(raw.emixsongid).slice(0, 128) : '',
+    hash: raw.hash ? String(raw.hash).slice(0, 128) : '',
+    hash320: raw.hash320 ? String(raw.hash320).slice(0, 128) : '',
+    sqHash: raw.sqHash ? String(raw.sqHash).slice(0, 128) : '',
+    hiresHash: raw.hiresHash ? String(raw.hiresHash).slice(0, 128) : '',
+    title: String(raw.title).slice(0, 200),
+    artist: String(raw.artist || '未知歌手').slice(0, 200),
+    album: String(raw.album || '').slice(0, 200),
+    cover: safeCover,
+    duration: Number.isFinite(Number(raw.duration)) ? Math.max(0, Number(raw.duration)) : 0,
+    vip: Boolean(raw.vip),
+    fee: Number(raw.fee || 0),
+  };
+  if (raw.likedAt && Number.isFinite(Number(raw.likedAt))) clean.likedAt = Number(raw.likedAt);
+  if (raw.playedAt && Number.isFinite(Number(raw.playedAt))) clean.playedAt = Number(raw.playedAt);
+  if (raw.playCount && Number.isFinite(Number(raw.playCount))) clean.playCount = Math.max(1, Number(raw.playCount));
+  if (raw.isLocal || platform === 'local') {
+    clean.isLocal = true;
+    if (raw.localId) clean.localId = String(raw.localId).slice(0, 128);
+    if (raw.fileName) clean.fileName = String(raw.fileName).slice(0, 260);
+  }
+  return clean;
+}
+
+function trackMergeKey(t) {
+  return `${t.platform || 'local'}:${t.id || t.title || ''}`;
+}
+
 /**
  * Merges an imported backup cleanly without wiping existing playlists/favorites or accepting untrusted credentials.
  */
@@ -382,12 +434,12 @@ export function importSafeBackup(backup, sessionId = null) {
     for (const pl of incomingPlaylists) {
       if (!pl || typeof pl !== 'object' || !pl.name) continue;
       const pid = String(pl.id || `cpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
-      const tracks = Array.isArray(pl.tracks) ? pl.tracks.filter((t) => t && t.title) : [];
+      const tracks = (Array.isArray(pl.tracks) ? pl.tracks : []).map(sanitizeBackupTrack).filter(Boolean);
       if (byId.has(pid)) {
         const existing = byId.get(pid);
-        const seen = new Set((existing.tracks || []).map((t) => `${t.platform}:${t.id}`));
+        const seen = new Set((existing.tracks || []).map(trackMergeKey));
         for (const t of tracks) {
-          const k = `${t.platform}:${t.id}`;
+          const k = trackMergeKey(t);
           if (!seen.has(k)) {
             existing.tracks.push(t);
             seen.add(k);
@@ -395,11 +447,12 @@ export function importSafeBackup(backup, sessionId = null) {
         }
         existing.updatedAt = Date.now();
       } else {
+        const rawPlCover = String(pl.cover || tracks[0]?.cover || '').trim();
         byId.set(pid, {
           id: pid,
           name: String(pl.name).slice(0, 80),
           description: String(pl.description || '').slice(0, 200),
-          cover: String(pl.cover || tracks[0]?.cover || ''),
+          cover: rawPlCover.toLowerCase().startsWith('blob:') ? '' : rawPlCover.slice(0, 600),
           createdAt: Number(pl.createdAt) || Date.now(),
           updatedAt: Date.now(),
           tracks,
@@ -409,11 +462,12 @@ export function importSafeBackup(backup, sessionId = null) {
     }
     s.customPlaylists = [...byId.values()].slice(0, 80);
 
-    // 2. Merge favorites by platform:id
-    const favSeen = new Set((s.favorites || []).map((t) => `${t.platform}:${t.id}`));
-    for (const t of incomingFavs) {
-      if (!t || !t.title) continue;
-      const k = `${t.platform}:${t.id}`;
+    // 2. Merge favorites by platform:id||title
+    const favSeen = new Set((s.favorites || []).map(trackMergeKey));
+    for (const rawT of incomingFavs) {
+      const t = sanitizeBackupTrack(rawT);
+      if (!t) continue;
+      const k = trackMergeKey(t);
       if (!favSeen.has(k)) {
         s.favorites.push(t);
         favSeen.add(k);
@@ -422,11 +476,12 @@ export function importSafeBackup(backup, sessionId = null) {
     }
     s.favorites = s.favorites.slice(0, 1000);
 
-    // 3. Merge history by platform:id
-    const histSeen = new Set((s.history || []).map((t) => `${t.platform}:${t.id}`));
-    for (const t of incomingHistory) {
-      if (!t || !t.title) continue;
-      const k = `${t.platform}:${t.id}`;
+    // 3. Merge history by platform:id||title
+    const histSeen = new Set((s.history || []).map(trackMergeKey));
+    for (const rawT of incomingHistory) {
+      const t = sanitizeBackupTrack(rawT);
+      if (!t) continue;
+      const k = trackMergeKey(t);
       if (!histSeen.has(k)) {
         s.history.push(t);
         histSeen.add(k);
