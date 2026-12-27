@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.6.1',
+    version: 'v2.6.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: 'Apple Spotlight 液态玻璃命令面板（Ctrl/⌘+K 中英模糊直达全部 22 宇宙与工坊）',
+    highlights: [
+      '顶部栏新增「⌘K」与全局 Ctrl+K / Cmd+K 液态玻璃命令面板（command-palette.js）：支持中英文模糊检索并一键直达 22 种粒子宇宙、5 套一键场景、5 段 EQ、5 档空间声场及 12 项创作/同步/遥测工具',
+      '新增 command-palette.test.mjs 模糊排序与键盘交互单测，全项目自动化测试突破 227 项（86 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.6.1',
+    date: '2026-12-27',
+    tag: '队列搜索',
     title: '播放队列多语法实时筛选（歌名/平台/时长/排除词）· 85 大测试套件达成',
     highlights: [
       '播放队列页新增实时多语法筛选框（queue-filter.js）：无损支持歌名/歌手/专辑模糊匹配、平台过滤（pf:qq / pf:ncm / pf:local / pf:free）、时长过滤（<4m / >5m）与排除词（-live），并实时汇总匹配首数与总时长',

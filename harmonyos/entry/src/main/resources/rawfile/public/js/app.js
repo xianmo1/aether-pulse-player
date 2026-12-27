@@ -82,6 +82,7 @@ import { buildListeningPersona, formatPersonaShareText } from './taste-card.js';
 import { formatLrcTimestamp, LyricTapSyncSession } from './lyric-syncer.js';
 import { LufsLoudnessTracker } from './lufs-meter.js';
 import { filterQueueTracks } from './queue-filter.js';
+import { buildCommandCatalog, searchCommands } from './command-palette.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -5200,8 +5201,145 @@ function bindEvents() {
     if (e.dataTransfer?.files?.length) ingestLocalFiles(e.dataTransfer.files);
   });
 
-  // Keyboard shortcuts (Space, 1-8 particle universes, Z zen mode, arrows)
+  // Apple Spotlight Liquid Glass Command Palette (v2.6.2 · Ctrl/Cmd+K)
+  const commandCatalog = buildCommandCatalog({
+    presets: PARTICLE_PRESETS,
+    scenes: Object.values(SCENE_PRESETS),
+    eqIds: Object.keys(EQ_PRESETS),
+    spatialIds: Object.keys(SPATIAL_PRESETS),
+  });
+  let cmdResults = [];
+  let cmdSelectedIdx = 0;
+
+  const executePaletteCommand = (cmd) => {
+    if (!cmd) return;
+    closeCommandPalette();
+    if (cmd.type === 'preset') {
+      setPresetUI(cmd.value);
+    } else if (cmd.type === 'scene') {
+      document.querySelector(`#scenePresetPills [data-scene="${cmd.value}"]`)?.click();
+    } else if (cmd.type === 'eq') {
+      document.querySelector(`#eqPresetPills [data-eq="${cmd.value}"]`)?.click();
+    } else if (cmd.type === 'spatial') {
+      document.querySelector(`#spatialModePills [data-spatial="${cmd.value}"]`)?.click();
+    } else if (cmd.type === 'tool') {
+      const actions = {
+        studio_video: () => $('btnOpenStudio')?.click(),
+        studio_card: () => {
+          $('btnOpenStudio')?.click();
+          document.querySelector('#studioTabSwitch [data-studio-tab="card"]')?.click();
+        },
+        lyric_syncer: () => $('btnOpenLyricSyncer')?.click(),
+        wallpaper: () => $('btnWallpaperMode')?.click(),
+        zen: () => toggleZen(),
+        telemetry: () => {
+          state.telemetryHudVisible = !state.telemetryHudVisible;
+          if ($('chkTelemetryHud')) $('chkTelemetryHud').checked = state.telemetryHudVisible;
+          if ($('telemetryHud')) $('telemetryHud').hidden = !state.telemetryHudVisible;
+        },
+        insights: () => openInsightsModal(),
+        lan_sync: () => $('btnOpenLanSync')?.click(),
+        second_stage: () => $('btnOpenStageWindow')?.click(),
+        locale: () => $('btnLocaleToggle')?.click(),
+        random_palette: () => $('btnRandomPalette')?.click(),
+        smart_shuffle: () => $('btnSmartShuffleQueue')?.click(),
+      };
+      actions[cmd.value]?.();
+    }
+  };
+
+  const renderCommandPalette = () => {
+    const listEl = $('cmdPaletteList');
+    if (!listEl) return;
+    const q = $('cmdPaletteInput')?.value || '';
+    cmdResults = searchCommands(commandCatalog, q, 12);
+    cmdSelectedIdx = Math.max(0, Math.min(cmdSelectedIdx, Math.max(0, cmdResults.length - 1)));
+    if (!cmdResults.length) {
+      listEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;opacity:0.65;">未找到匹配命令，请尝试输入「珊瑚」「混响」「打轴」或「LUFS」</div>';
+      return;
+    }
+    listEl.innerHTML = cmdResults
+      .map((cmd, idx) => {
+        const active = idx === cmdSelectedIdx;
+        const bg = active ? 'rgba(82,219,255,0.20)' : 'rgba(255,255,255,0.04)';
+        const border = active ? '1px solid rgba(82,219,255,0.55)' : '1px solid rgba(255,255,255,0.06)';
+        return `<button type="button" data-cmd-idx="${idx}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border-radius:12px;background:${bg};border:${border};color:inherit;cursor:pointer;">
+          <span style="font-size:16px;flex-shrink:0;">${cmd.icon || '✦'}</span>
+          <span style="flex:1;min-width:0;">
+            <strong style="display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cmd.title)}</strong>
+            <span style="display:block;font-size:11px;opacity:0.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cmd.subtitle)}</span>
+          </span>
+          <span style="font-size:10px;opacity:0.65;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.08);flex-shrink:0;">${escapeHtml(cmd.category)}</span>
+        </button>`;
+      })
+      .join('');
+    listEl.querySelector(`[data-cmd-idx="${cmdSelectedIdx}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+
+  const openCommandPalette = () => {
+    const modal = $('commandPaletteModal');
+    if (!modal) return;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    cmdSelectedIdx = 0;
+    const input = $('cmdPaletteInput');
+    if (input) {
+      input.value = '';
+      renderCommandPalette();
+      setTimeout(() => input.focus(), 20);
+    }
+  };
+  const closeCommandPalette = () => {
+    const modal = $('commandPaletteModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  };
+
+  $('btnCommandPalette')?.addEventListener('click', openCommandPalette);
+  $('btnCloseCommandPalette')?.addEventListener('click', closeCommandPalette);
+  $('commandPaletteModal')?.addEventListener('click', (e) => {
+    if (e.target === $('commandPaletteModal')) closeCommandPalette();
+  });
+  $('cmdPaletteInput')?.addEventListener('input', () => {
+    cmdSelectedIdx = 0;
+    renderCommandPalette();
+  });
+  $('cmdPaletteInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (cmdResults.length) cmdSelectedIdx = (cmdSelectedIdx + 1) % cmdResults.length;
+      renderCommandPalette();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cmdResults.length) cmdSelectedIdx = (cmdSelectedIdx - 1 + cmdResults.length) % cmdResults.length;
+      renderCommandPalette();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      executePaletteCommand(cmdResults[cmdSelectedIdx]);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCommandPalette();
+    }
+  });
+  $('cmdPaletteList')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cmd-idx]');
+    if (!btn) return;
+    executePaletteCommand(cmdResults[Number(btn.dataset.cmdIdx)]);
+  });
+
+  // Keyboard shortcuts (Space, 1-8 particle universes, Z zen mode, Ctrl/Cmd+K spotlight, arrows)
   window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if ($('commandPaletteModal')?.classList.contains('open')) closeCommandPalette();
+      else openCommandPalette();
+      return;
+    }
+    if ($('commandPaletteModal')?.classList.contains('open')) {
+      if (e.key === 'Escape') closeCommandPalette();
+      return;
+    }
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     if ($('lyricSyncerModal')?.classList.contains('open')) {
       if (e.code === 'Space') {

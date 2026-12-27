@@ -117,8 +117,9 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.6.1</span>
+        <span id="updateBtnLabel">v2.6.2</span>
       </button>
+      <button class="pill-btn" id="btnCommandPalette" title="快速命令面板：一键直达 22 种粒子宇宙、音效与工坊 (Ctrl+K / ⌘K)">⌘K</button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
         ? 统计
       </button>
@@ -1165,7 +1166,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.6.1</strong>
+          <strong id="updCurrentVer">v2.6.2</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1205,7 +1206,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.6.1) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.6.2) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1220,7 +1221,7 @@
     </div>
   </div>
 
-  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.6.1) -->
+  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.6.2) -->
   <div class="modal-backdrop" id="lyricSyncerModal" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:600px;width:94vw;">
       <div class="modal-head">
@@ -1249,13 +1250,24 @@
     </div>
   </div>
 
+  <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.6.2 · Ctrl/Cmd+K) -->
+  <div class="modal-backdrop" id="commandPaletteModal" aria-hidden="true">
+    <div class="modal-card glass-panel" style="max-width:560px;width:92vw;">
+      <div class="modal-head" style="padding-bottom:10px;">
+        <input id="cmdPaletteInput" type="search" class="local-search-input" style="flex:1;font-size:14px;padding:10px 14px;" placeholder="搜索 22 种星云宇宙、场景、声场、EQ 或工具 (↑↓ 选择 · Enter 执行)..." autocomplete="off" />
+        <button type="button" class="close-btn" id="btnCloseCommandPalette" title="关闭 (Esc)">✕</button>
+      </div>
+      <div id="cmdPaletteList" role="listbox" style="max-height:340px;overflow-y:auto;padding:4px 12px 14px;display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.6.1) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.6.2) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

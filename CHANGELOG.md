@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.6.2] - 2026-12-27
+### Apple Spotlight-Style Liquid Glass Command Palette (`Ctrl+K` / `⌘K` · Batch E Cycle 5)
+- **Liquid Glass Command Palette (`public/js/command-palette.js` + `public/index.html` + `public/js/app.js`, `#btnCommandPalette` / `#commandPaletteModal`)**: Press `Ctrl+K` / `Cmd+K` (or tap `⌘K` in the top bar) to fuzzy-search and launch any of the **22 GPU particle universes**, **5 scene presets**, **5 EQ curves**, **5 spatial audio modes**, or **12 studio/sync/export tools** in Chinese or English with full `↑ / ↓ / Enter / Esc` keyboard navigation.
+- **Unit Tests**: Added `tests/command-palette.test.mjs` verifying 22-universe indexing, Chinese/English fuzzy ranking, and keyboard modal wiring (**227 passing `node:test` tests across 86 suites**).
+
 ## [2.6.1] - 2026-12-27
 ### Smart Queue Multi-Syntax Instant Search & Duration/Source Filter (Batch E Cycle 5)
 - **Smart Queue Filter (`public/js/queue-filter.js` + `public/index.html` + `public/js/app.js`, `#queueSearchInput` / `#queueFilterMeta`)**: Added non-destructive live search & multi-syntax filtering inside the Playback Queue tab — supports free-text song/artist/album matching, platform filters (`pf:qq`, `pf:ncm`, `pf:kugou`, `pf:local`, `pf:free`), duration bounds (`<4m`, `>3m`, `<200s`), and exclusions (`-live`, `-dj`), displaying matched counts and aggregate duration in real time.
