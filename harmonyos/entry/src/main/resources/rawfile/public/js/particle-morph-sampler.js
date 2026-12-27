@@ -263,12 +263,18 @@ export function sampleImageElementToPointCloud(imgOrCanvas, maxParticles, option
     };
   }
   const S = options.gridSize || 96;
+  const initCanvas = () => {
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    return c;
+  };
   if (!_coverCloudCanvas) {
-    _coverCloudCanvas = document.createElement('canvas');
+    _coverCloudCanvas = initCanvas();
   }
   _coverCloudCanvas.width = S;
   _coverCloudCanvas.height = S;
-  const ctx = _coverCloudCanvas.getContext('2d', { willReadFrequently: true });
+  let ctx = _coverCloudCanvas.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, S, S);
 
   let drew = false;
@@ -279,12 +285,15 @@ export function sampleImageElementToPointCloud(imgOrCanvas, maxParticles, option
       if (iw > 0 && ih > 0) {
         const crop = Math.min(iw, ih);
         ctx.drawImage(imgOrCanvas, (iw - crop) / 2, (ih - crop) / 2, crop, crop, 0, 0, S, S);
-        // Probe readback to detect tainted canvas immediately
+        // Probe readback to detect cross-origin tainted canvas immediately
         ctx.getImageData(0, 0, 1, 1);
         drew = true;
       }
     } catch {
       drew = false;
+      // HTML5 canvas taint is permanent on the element; discard and allocate a fresh clean canvas
+      _coverCloudCanvas = initCanvas();
+      ctx = _coverCloudCanvas.getContext('2d', { willReadFrequently: true });
     }
   }
 
@@ -299,6 +308,15 @@ export function sampleImageElementToPointCloud(imgOrCanvas, maxParticles, option
     ctx.fillRect(0, 0, S, S);
   }
 
-  const imgData = ctx.getImageData(0, 0, S, S);
-  return sampleImagePointCloud(imgData.data, S, S, maxParticles, options);
+  try {
+    const imgData = ctx.getImageData(0, 0, S, S);
+    return sampleImagePointCloud(imgData.data, S, S, maxParticles, options);
+  } catch {
+    return {
+      positions: new Float32Array(maxParticles * 4),
+      colors: new Float32Array(maxParticles * 4),
+      activeCount: 0,
+      sampledPixels: 0,
+    };
+  }
 }

@@ -31,6 +31,7 @@ export class KineticOverlay {
     this._horizonY = new Float32Array(55);
     this._horizonGrad = null;
     this._horizonGradKey = '';
+    this._pearlSprites = new Map();
     this._canvasDirty = true;
     this.resize();
   }
@@ -54,7 +55,33 @@ export class KineticOverlay {
       this.colors = hexList;
       this._horizonGrad = null;
       this._horizonGradKey = '';
+      this._pearlSprites.clear();
     }
+  }
+
+  _getPearlSprite(color) {
+    if (typeof document === 'undefined') return null;
+    let sprite = this._pearlSprites.get(color);
+    if (sprite) return sprite;
+    const sz = 32;
+    const c = document.createElement('canvas');
+    c.width = sz;
+    c.height = sz;
+    const sctx = c.getContext?.('2d');
+    if (!sctx) return null;
+    const half = sz * 0.5;
+    const g = sctx.createRadialGradient(half, half, 0, half, half, half);
+    g.addColorStop(0, 'rgba(255,255,255,0.75)');
+    g.addColorStop(0.42, color);
+    g.addColorStop(1, 'rgba(255,255,255,0.0)');
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, sz, sz);
+    if (this._pearlSprites.size >= 12) {
+      const oldest = this._pearlSprites.keys().next().value;
+      if (oldest !== undefined) this._pearlSprites.delete(oldest);
+    }
+    this._pearlSprites.set(color, c);
+    return c;
   }
 
   setHaloAnchor(anchor) {
@@ -131,6 +158,9 @@ export class KineticOverlay {
         phase: Math.random() * Math.PI * 2,
         color: this.colors[i % this.colors.length],
       });
+    }
+    if (this.pearls.length > 90) {
+      this.pearls.splice(0, this.pearls.length - 90);
     }
   }
 
@@ -444,19 +474,26 @@ export class KineticOverlay {
       p.y += (p.vy - 18) * safeDt;
 
       const rad = p.radius * (0.75 + 0.35 * Math.sin(lifeRatio * Math.PI));
-      ctx.save();
-      ctx.globalAlpha = alpha;
-
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 1.8);
-      g.addColorStop(0, 'rgba(255,255,255,0.75)');
-      g.addColorStop(0.42, p.color);
-      g.addColorStop(1, 'rgba(255,255,255,0.0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, rad * 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const drawR = rad * 1.8;
+      const sprite = this._getPearlSprite(p.color);
+      if (sprite && typeof ctx.drawImage === 'function') {
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprite, p.x - drawR, p.y - drawR, drawR * 2, drawR * 2);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, drawR);
+        g.addColorStop(0, 'rgba(255,255,255,0.75)');
+        g.addColorStop(0.42, p.color);
+        g.addColorStop(1, 'rgba(255,255,255,0.0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, drawR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
+    ctx.globalAlpha = 1;
 
     // 4. Prismatic 8-Point Starburst Flares (v1.7.5)
     for (let i = this.starbursts.length - 1; i >= 0; i--) {

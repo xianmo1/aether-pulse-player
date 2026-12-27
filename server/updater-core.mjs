@@ -249,7 +249,7 @@ export function selectAssetForEnvironment(assets = {}, { platform = 'win32', arc
 // Fetches latest release metadata from multiple resilient sources (GitHub API + GitHub Pages + China Mirror raw)
 // and picks the highest valid semantic version so China users never hit blocks or rate limits!
 export async function fetchLatestReleaseInfo({
-  currentVersion = '2.9.27',
+  currentVersion = '2.9.28',
   platform = process.platform,
   arch = process.arch,
   isPortable = false,

@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 全五音源安全解析 · 酷狗 KRC 防崩 · QQ 扫码重定向白名单（375 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 点阵跨域防污染 · 3D 运镜防猛甩 · 珠光精灵缓存（378 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 全五音源零裸 `.json()` 迁移、酷狗 KRC 防崩与 QQ 扫码安全白名单（133 套件 / 375 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 跨域封面点阵自愈、3D 运镜防猛甩与 60FPS 珠光精灵缓存（134 套件 / 378 项测试全绿）
 
             #### 零、本版核心修复
-            - **酷狗音源全面安全解析与 KRC 防崩溃（`server/providers/kugou.mjs`）**：15 处 `res.json()` 统一接入 `parseJsonResponseSafe()`，为 `decryptKrcBuffer()` 增加损坏流安全降级，并修复自定义 API 空数组 `url` 空引用。
-            - **QQ 音乐安全解析、扫码队列上限与重定向白名单（`server/providers/qqmusic.mjs`）**：6 处遗留解析统一接入安全解析器，`qrSessions` 限定 50 条防泄漏，扫码 Cookie 重定向严格校验 HTTPS `qq.com`/`gtimg.cn` 域名白名单。
-            - **网易云 WEAPI 保留 `ytlrc` 译文与官网 `v2.9.24` 摘要同步（`server/providers/netease.mjs`、`website/version.json`）**：补齐降级路径双语逐字译文并同步 `v2.9.24` 全 6 端实测 SHA-256。
+            - **封面 3D RGB 点阵跨域画布自愈（`public/js/particle-morph-sampler.js`）**：跨域封面触发画布污染时立即丢弃并重建离屏画布，彻底修复降级光球再次触发 `SecurityError` 导致点阵模式整场失效。
+            - **3D 电影运镜角度归一与屏幕边缘修复（`public/js/camera-rig.js`）**：退出星轨环绕自动折回 `[-π, π]` 杜绝多圈猛甩，并修复鼠标触及左/上边缘（`0` 坐标）误跳回中心。
+            - **歌词星尘粒子上限与 32×32 珠光精灵缓存（`public/js/kinetic-overlay.js`）**：限制 `emitLyricStardust()` 最多 90 颗微珠，并按色板缓存离屏珠光贴图，省去 60FPS 下每秒数千次径向渐变重建。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

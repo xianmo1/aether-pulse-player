@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.28',
+    date: '2026-12-27',
+    tag: '视觉核心防污染、运镜丝滑与零渐变分配',
+    title: '修复跨域封面永久污染点阵画布 · 消除环绕运镜切模式猛甩与边缘回中 · 60FPS 珠光精灵缓存',
+    highlights: [
+      'particle-morph-sampler.js 在跨域封面触发画布污染时立即替换全新离屏画布，彻底修复封面 3D RGB 点阵（9）触发 SecurityError 后整场失效的顽疾',
+      'camera-rig.js 切换运镜模式自动将偏航角折回 [-π,π] 并修复 mouseX/Y=0 边缘回中跳变；kinetic-overlay.js 限制歌词星尘上限并预缓存 32×32 珠光精灵省去每秒数千次径向渐变分配（134 套件 / 378 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.27',
     date: '2026-12-27',
     tag: '全五音源安全解析与扫码重定向校验',

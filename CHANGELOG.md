@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.28] - 2026-12-27
+### Batch E Audit Round 27: Tainted Cover Point-Cloud Recovery, Camera Orbit/Edge Fix & 60FPS Pearl Sprite Cache
+- **Cross-Origin Tainted `<canvas>` Recovery in Cover 3D RGB Point Cloud (`public/js/particle-morph-sampler.js`)**:
+  - Previously, drawing a non-CORS album cover permanently set the HTML5 origin-clean flag on the cached singleton `_coverCloudCanvas` to `false`, causing the fallback gradient's `getImageData()` to still throw `SecurityError` and poison Cover Point Cloud (`9`) for the rest of the session.
+  - Now discards and replaces `_coverCloudCanvas` with a fresh untainted `<canvas>` on probe failure before rendering the fallback iridescent orb, and guards final pixel readback cleanly.
+- **3D Cinematic Camera Orbit-Exit & Edge-Snap Fixes (`public/js/camera-rig.js`)**:
+  - Wrapped `yaw`/`targetYaw` into `[-π, π]` on mode changes and periodically shifted unbounded `'orbit'` angles by `-2π` in lockstep, eliminating violent multi-revolution backward whip-spins when leaving `'orbit'` mode.
+  - Replaced `Number(mouseX) || 0.5` with `Number.isFinite()` checks so moving the cursor to the left (`mouseX = 0`) or top (`mouseY = 0`) screen edge no longer snaps the camera abruptly back to center.
+- **Bounded Lyric Stardust Pool & Cached Pearl Glow Sprites (`public/js/kinetic-overlay.js`)**:
+  - Capped `emitLyricStardust()` to `<= 90` pearls (matching `spawnPearls`/`spawnTrail`) and cached 32×32 radial pearl glow canvas sprites per palette color, eliminating up to 5,400 `createRadialGradient()` allocations per second at 60 FPS.
+- **Unit Tests**: Added `tests/visual-engine-taint-camera-pearls.test.mjs` (**378 passing tests across 134 suites, 0 failures**).
+
 ## [2.9.27] - 2026-12-27
 ### Batch E Audit Round 26: Zero Raw `.json()` Across All 5 Music Providers, Safe KuGou KRC Inflate & QQ QR Redirect Allowlist
 - **KuGou Provider Full Safe JSON & KRC Crash Fix (`server/providers/kugou.mjs`)**:

@@ -8,6 +8,13 @@ export const CAMERA_MODES = {
   beat_snap: { id: 'beat_snap', label: '鼓点切镜' },
 };
 
+function wrapAnglePi(rad) {
+  const twoPi = Math.PI * 2;
+  let a = ((rad + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
+  if (a < -Math.PI) a += twoPi;
+  return a;
+}
+
 export class CinematicCameraRig {
   constructor({ mode = 'drift' } = {}) {
     this.mode = CAMERA_MODES[mode] ? mode : 'drift';
@@ -22,7 +29,13 @@ export class CinematicCameraRig {
   }
 
   setMode(modeId) {
-    this.mode = CAMERA_MODES[modeId] ? modeId : 'drift';
+    const next = CAMERA_MODES[modeId] ? modeId : 'drift';
+    if (next !== this.mode) {
+      // Normalize yaw to [-pi, pi] on mode switch so leaving long orbit sweeps never whip-spins backwards
+      this.yaw = wrapAnglePi(this.yaw);
+      this.targetYaw = wrapAnglePi(this.targetYaw);
+    }
+    this.mode = next;
     return this.mode;
   }
 
@@ -30,8 +43,12 @@ export class CinematicCameraRig {
     const safeDt = Math.min(0.05, Math.max(0.001, Number(dt) || 0.016));
     this.time += safeDt;
 
-    const mx = ((Number(mouseX) || 0.5) - 0.5) * (Number(mouseActive) || 0);
-    const my = ((Number(mouseY) || 0.5) - 0.5) * (Number(mouseActive) || 0);
+    const rawMx = Number(mouseX);
+    const rawMy = Number(mouseY);
+    const rawActive = Number(mouseActive);
+    const active = Number.isFinite(rawActive) ? rawActive : 0;
+    const mx = ((Number.isFinite(rawMx) ? rawMx : 0.5) - 0.5) * active;
+    const my = ((Number.isFinite(rawMy) ? rawMy : 0.5) - 0.5) * active;
     const b = Number(bass) || 0;
     const bp = Number(beatPulse) || 0;
     const e = Number(energy) || 0;
@@ -39,6 +56,12 @@ export class CinematicCameraRig {
     if (this.mode === 'orbit') {
       // Continuous majestic 360° orbital sweep around the 3D particle universe
       this.targetYaw += safeDt * (0.36 + e * 0.25);
+      // Periodically shift both yaw & targetYaw by -2pi together to keep float precision crisp with zero seam
+      const twoPi = Math.PI * 2;
+      if (this.yaw > twoPi * 2 && this.targetYaw > twoPi * 2) {
+        this.yaw -= twoPi;
+        this.targetYaw -= twoPi;
+      }
       this.targetPitch = Math.sin(this.time * 0.28) * 0.24 + my * 0.30;
       this.targetZoom = Math.sin(this.time * 0.42) * 0.35 - bp * 0.28;
     } else if (this.mode === 'dolly') {
