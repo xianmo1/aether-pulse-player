@@ -71,19 +71,24 @@ export function resolveSpatialPreset(modeId) {
 export function computeOrbitPanAngle(timeSec = 0, rateHz = 0.14, depth = 0.76) {
   const r = Math.max(0, Math.min(1.5, Number(rateHz) || 0));
   if (r <= 0.0001) return 0;
-  const d = Math.max(0, Math.min(0.95, Number(depth) || 0.76));
-  return Number((Math.sin(Number(timeSec) * Math.PI * 2 * r) * d).toFixed(4));
+  const rawDepth = Number(depth);
+  const d = Math.max(0, Math.min(0.95, Number.isFinite(rawDepth) ? rawDepth : 0.76));
+  if (d <= 0) return 0;
+  const t = Number(timeSec);
+  if (!Number.isFinite(t)) return 0;
+  return Math.round(Math.sin(t * Math.PI * 2 * r) * d * 10000) / 10000;
 }
 
 /**
  * Compute energy-preserving Mid/Side matrix gains for stereo width (0.0 = mono, 1.0 = original, 1.5 = wide).
  */
 export function computeMidSideGains(stereoWidth = 1.0) {
-  const w = Math.max(0, Math.min(1.8, Number(stereoWidth) || 0));
+  const rawW = Number(stereoWidth);
+  const w = Math.max(0, Math.min(1.8, Number.isFinite(rawW) ? rawW : 1.0));
   const norm = Math.sqrt(2 / (1 + w * w));
   return {
-    midGain: Number((norm).toFixed(4)),
-    sideGain: Number((w * norm).toFixed(4)),
+    midGain: Math.round(norm * 10000) / 10000,
+    sideGain: Math.round(w * norm * 10000) / 10000,
   };
 }
 
@@ -135,8 +140,10 @@ export function generateRoomImpulseData(
 
   // Diffuse tail with smooth onset fade-in (first 18ms) and one-pole HF air damping
   const fadeSamples = Math.max(1, Math.floor(sr * 0.018));
-  const damp = Math.max(0.05, Math.min(0.92, Number(airDamping) || 0.5));
-  const dec = Math.max(0.8, Math.min(6.0, Number(decay) || 2.5));
+  const rawDamp = Number(airDamping);
+  const damp = Math.max(0.05, Math.min(0.92, Number.isFinite(rawDamp) ? rawDamp : 0.5));
+  const rawDec = Number(decay);
+  const dec = Math.max(0.8, Math.min(6.0, Number.isFinite(rawDec) ? rawDec : 2.5));
   let lpL = 0;
   let lpR = 0;
   let peak = 0.0001;

@@ -9,6 +9,7 @@ export class TtlLruCache {
     this.nowFn = typeof nowFn === 'function' ? nowFn : () => Date.now();
     this.entries = new Map();
     this.inFlight = new Map();
+    this._generation = 0;
     this.stats = { hits: 0, misses: 0, coalesced: 0, sets: 0, evictions: 0 };
   }
 
@@ -59,16 +60,20 @@ export class TtlLruCache {
     }
 
     this.stats.misses += 1;
-    const promise = Promise.resolve()
+    const gen = this._generation;
+    let promise;
+    promise = Promise.resolve()
       .then(() => computeFn())
       .then((value) => {
-        if (shouldCache(value)) {
+        if (gen === this._generation && shouldCache(value)) {
           this.set(k, value, ttlMs);
         }
         return value;
       })
       .finally(() => {
-        this.inFlight.delete(k);
+        if (this.inFlight.get(k) === promise) {
+          this.inFlight.delete(k);
+        }
       });
 
     this.inFlight.set(k, promise);
@@ -77,6 +82,7 @@ export class TtlLruCache {
   }
 
   clear() {
+    this._generation += 1;
     this.entries.clear();
     this.inFlight.clear();
   }

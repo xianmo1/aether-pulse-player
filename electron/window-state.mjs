@@ -27,10 +27,12 @@ export function sanitizeWindowBounds(
 
   if (!saved || typeof saved !== 'object') return fallback;
 
+  const maxDisplayW = areas.reduce((acc, a) => Math.max(acc, a.width), Math.max(primary.width, 4096));
+  const maxDisplayH = areas.reduce((acc, a) => Math.max(acc, a.height), Math.max(primary.height, 2160));
   const w = Number.isFinite(Number(saved.width)) ? Math.round(Number(saved.width)) : fallback.width;
   const h = Number.isFinite(Number(saved.height)) ? Math.round(Number(saved.height)) : fallback.height;
-  const clampedW = Math.max(minW, Math.min(w, Math.max(primary.width, 4096)));
-  const clampedH = Math.max(minH, Math.min(h, Math.max(primary.height, 2160)));
+  const clampedW = Math.max(minW, Math.min(w, maxDisplayW));
+  const clampedH = Math.max(minH, Math.min(h, maxDisplayH));
 
   if (!Number.isFinite(Number(saved.x)) || !Number.isFinite(Number(saved.y))) {
     return {
@@ -83,6 +85,7 @@ export function loadWindowState(filePath, displays, defaults) {
 
 export function saveWindowState(filePath, bounds) {
   if (!filePath || !bounds || typeof bounds !== 'object') return false;
+  let tmpPath = '';
   try {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     const payload = {
@@ -93,9 +96,14 @@ export function saveWindowState(filePath, bounds) {
       isMaximized: Boolean(bounds.isMaximized),
       updatedAt: Date.now(),
     };
-    fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
+    tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(tmpPath, filePath);
     return true;
   } catch {
+    if (tmpPath) {
+      try { fs.unlinkSync(tmpPath); } catch {}
+    }
     return false;
   }
 }

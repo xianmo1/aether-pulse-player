@@ -170,6 +170,11 @@
       document.documentElement.style.setProperty('--pill-bg', th.pillBg);
       const subEl = document.getElementById('subLine');
       if (subEl) subEl.style.display = prefs.showSub && subEl.textContent.trim() ? '' : 'none';
+      const transBtn = document.getElementById('btnTrans');
+      if (transBtn) {
+        transBtn.style.opacity = prefs.showSub ? '1' : '0.45';
+        transBtn.setAttribute('aria-pressed', String(prefs.showSub));
+      }
       const themeBtn = document.getElementById('btnTheme');
       if (themeBtn) themeBtn.textContent = `🎨 ${th.label}`;
     };
@@ -216,7 +221,7 @@
       }
     });
 
-    window.lyricsBridge?.onState((st) => {
+    const offState = window.lyricsBridge?.onState((st) => {
       if (st.colors && st.colors.length >= 3) {
         lastAlbumColors = st.colors;
         if (prefs.themeId === 'album') applyAppearance();
@@ -232,8 +237,13 @@
       document.getElementById('btnPlay').textContent = st.playing ? '⏸' : '▶';
     });
 
-    window.lyricsBridge?.onLockState((locked) => {
+    const offLock = window.lyricsBridge?.onLockState((locked) => {
       document.body.classList.toggle('locked', Boolean(locked));
+    });
+
+    window.addEventListener('pagehide', () => {
+      try { if (typeof offState === 'function') offState(); } catch {}
+      try { if (typeof offLock === 'function') offLock(); } catch {}
     });
   </script>
 </body>

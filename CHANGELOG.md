@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.36] - 2026-12-27
+### Batch E Audit Round 35: TTL Cache Clear-Race Guard, Atomic 5K/6K Window State, Zero-Alloc Spatial Audio & Desktop Lyrics Teardown
+- **TTL LRU Cache Generation Guard Against `clear()` In-Flight Poisoning (`server/ttl-cache.mjs`)**:
+  - Added a monotonic `_generation` counter incremented in `clear()` so in-flight `getOrCompute()` promises started before a cache clear/auth switch can neither repopulate the freshly cleared cache with stale data nor delete a newer post-`clear()` in-flight promise under the same key.
+- **Atomic Window-State Persistence & 5K/6K Secondary Monitor Preservation (`electron/window-state.mjs`)**:
+  - Updated `saveWindowState()` to write via PID-unique `.tmp` + `fs.renameSync()` with error cleanup, preventing half-written JSON corruption on sudden exits.
+  - Updated `sanitizeWindowBounds()` width/height clamping to use the maximum dimensions across all connected displays rather than `Math.max(primary, 4096×2160)`, preserving 5K (`5120×2880`) and 6K (`6016×3384`) secondary displays cleanly.
+- **Zero-Alloc Spatial Audio Edge-Zero Fixes, Desktop Lyrics IPC Teardown & Live `v2.9.35` SHA-256 Sync (`public/js/spatial-audio.js`, `electron/desktop-lyrics.html`, `website/version.json`, `README.md`)**:
+  - Fixed `Number(depth) || 0.76` and `Number(airDamping) || 0.5` so explicit `0` inputs are honored instead of snapping to defaults, replaced 60 FPS `.toFixed(4)` string allocations with integer rounding, unsubscribed `lyricsBridge.onState`/`onLockState` on `pagehide` with `aria-pressed` visual state on `btnTrans`, fixed stale `README.md` test/universe count drift, and machine-synced live verified **`v2.9.35`** 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/cache-window-spatial-hygiene.test.mjs` (**404 passing tests across 142 suites, 0 failures**).
+
 ## [2.9.35] - 2026-12-27
 ### Batch E Audit Round 34 (400+ Automated Tests Milestone!): iOS Cold-Start Bridge & Android/HarmonyOS Mobile UI Hardening + A-B Loop Range, Offset True-LRU & Queue Bounds
 - **iOS Cold-Start Search Hardening & Mobile Stale-Gateway Fast Fallback (`public/js/mobile-direct-engine.js`, `public/js/app.js`, `ios/App/App/CapacitorView.swift`, `ios/App/App/AppDelegate.swift`)**:

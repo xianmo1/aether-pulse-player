@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.36',
+    date: '2026-12-27',
+    tag: '缓存并发安全 · 5K/6K 原子落盘 · 空间音频零 GC',
+    title: 'TTL 缓存 clear() 世代号防脏写 · 窗口状态原子写入与 5K/6K 副屏保留 · 悬浮词 IPC 释放',
+    highlights: [
+      'server/ttl-cache.mjs 新增单调 _generation 世代号，彻底阻止 clear() 前发起的在途请求回填脏数据或误删新请求；electron/window-state.mjs 改为 .tmp 原子重命名落盘并支持 5K/6K 副屏完整尺寸',
+      'public/js/spatial-audio.js 修复 depth=0/airDamping=0 误回退并消除 60FPS 字符串分配；桌面悬浮词在 pagehide 释放 IPC 监听并显示单行模式视觉状态，自动化测试升至 142 套件 / 404 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.35',
     date: '2026-12-27',
     tag: '400+ 项测试里程碑 · iOS/安卓双端真机加固',
