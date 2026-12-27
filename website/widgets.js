@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.6.1',
+    date: '2026-12-27',
+    tag: '最新正式版',
+    title: '播放队列多语法实时筛选（歌名/平台/时长/排除词）· 85 大测试套件达成',
+    highlights: [
+      '播放队列页新增实时多语法筛选框（queue-filter.js）：无损支持歌名/歌手/专辑模糊匹配、平台过滤（pf:qq / pf:ncm / pf:local / pf:free）、时长过滤（<4m / >5m）与排除词（-live），并实时汇总匹配首数与总时长',
+      '新增 queue-filter.test.mjs 单元测试，全项目自动化测试突破 224 项（85 大套件 100% 全绿）',
+    ],
+  },
+  {
     version: 'v2.6.0',
     date: '2026-12-27',
     tag: '2.6 重大里程碑',

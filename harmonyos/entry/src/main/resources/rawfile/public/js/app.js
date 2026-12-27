@@ -81,6 +81,7 @@ import { QueueUndoStack, formatTracklistMarkdown } from './queue-history.js';
 import { buildListeningPersona, formatPersonaShareText } from './taste-card.js';
 import { formatLrcTimestamp, LyricTapSyncSession } from './lyric-syncer.js';
 import { LufsLoudnessTracker } from './lufs-meter.js';
+import { filterQueueTracks } from './queue-filter.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1270,7 +1271,15 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
 }
 
 function renderQueueList() {
-  renderTrackRows($('queueTracksList'), state.queue, { replaceQueue: false, queueMode: true });
+  const query = $('queueSearchInput')?.value || '';
+  const res = filterQueueTracks(state.queue, query);
+  const metaEl = $('queueFilterMeta');
+  if (metaEl) {
+    metaEl.textContent = res.active
+      ? `匹配 ${res.matched}/${res.total} 首 · ${formatTime(res.totalDurationSec)}`
+      : `${res.total} 首 · ${formatTime(res.totalDurationSec)}`;
+  }
+  renderTrackRows($('queueTracksList'), res.tracks, { replaceQueue: false, queueMode: !res.active });
 }
 
 function escapeHtml(s) {
@@ -3564,6 +3573,7 @@ function bindEvents() {
       showToast('剪贴板写入受限，请稍后重试');
     }
   });
+  $('queueSearchInput')?.addEventListener('input', () => renderQueueList());
 
   $('btnClosePicker')?.addEventListener('click', closePlaylistPicker);
   $('playlistPickerModal')?.addEventListener('click', (e) => {

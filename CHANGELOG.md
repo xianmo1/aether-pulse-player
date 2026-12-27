@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.6.1] - 2026-12-27
+### Smart Queue Multi-Syntax Instant Search & Duration/Source Filter (Batch E Cycle 5)
+- **Smart Queue Filter (`public/js/queue-filter.js` + `public/index.html` + `public/js/app.js`, `#queueSearchInput` / `#queueFilterMeta`)**: Added non-destructive live search & multi-syntax filtering inside the Playback Queue tab — supports free-text song/artist/album matching, platform filters (`pf:qq`, `pf:ncm`, `pf:kugou`, `pf:local`, `pf:free`), duration bounds (`<4m`, `>3m`, `<200s`), and exclusions (`-live`, `-dj`), displaying matched counts and aggregate duration in real time.
+- **Unit Tests**: Added `tests/queue-filter.test.mjs` covering syntax parsing, platform aliases, duration filtering, and exclusions (**224 passing `node:test` tests across 85 suites**).
+
 ## [2.6.0] - 2026-12-27
 ### Major Milestone: 22nd GPU Particle Universe (Bioluminescent Coral Reef / 琉璃珊瑚海) & 220+ Automated Tests!
 - **22nd GPU Particle Universe (`public/js/coral-reef-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `琉璃珊瑚海` (`coral_reef`, Hotkey `R` in Player, Formation `#18` in Website 2.0): an undulating caustic seabed terrace, 7 fluted swaying sea-fan coral fronds opening with FFT energy, 5 beat-pulsing bioluminescent sea anemone crowns, and rising spiral starlight lagoon bubbles — wired into the Stage Choreographer calm pool, `AETHER1:` scene codes, bilingual `i18n`, and `share.html` deep-link round-trip!
