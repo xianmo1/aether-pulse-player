@@ -1,7 +1,7 @@
 // Aether Pulse (v2.8.3) — Zero-Cloud Playlist & Playback Queue Health Auditor
 // Detects exact & cross-platform fuzzy duplicates, missing covers/durations, platform diversity,
 // and computes a 0-100 health score with an actionable one-line summary.
-import { computeTrackSimilarity } from './track-matcher.js';
+import { computeTrackSimilarity, normalizeTrackString } from './track-matcher.js';
 
 export function auditTrackCollection(tracks = []) {
   const list = Array.isArray(tracks) ? tracks.filter(Boolean) : [];
@@ -23,7 +23,9 @@ export function auditTrackCollection(tracks = []) {
   }
 
   const seenUids = new Set();
-  const keptForFuzzy = [];
+  const seenExactKey = new Set();
+  const byTitleStem = new Map();
+  const byCompoundBucket = new Map();
   const artistSet = new Set();
   const platforms = {};
   let exactDuplicates = 0;
@@ -42,9 +44,41 @@ export function auditTrackCollection(tracks = []) {
       exactDuplicates += 1;
     } else {
       if (uid) seenUids.add(uid);
-      const fuzzyDup = keptForFuzzy.some((prev) => computeTrackSimilarity(prev, t) >= 0.88);
+      const normT = normalizeTrackString(t.title);
+      const normA = normalizeTrackString(t.artist);
+      const exactKey = normT && normA ? `${normT}|${normA}` : '';
+      let fuzzyDup = false;
+      if (exactKey && seenExactKey.has(exactKey)) {
+        fuzzyDup = true;
+      } else {
+        const stemKey = normT.slice(0, 4);
+        const compKey = normT && normA ? `${normT.slice(0, 2)}|${normA.slice(0, 4)}` : '';
+        const cands = new Set();
+        if (stemKey && byTitleStem.has(stemKey)) {
+          for (const prev of byTitleStem.get(stemKey)) cands.add(prev);
+        }
+        if (compKey && byCompoundBucket.has(compKey)) {
+          for (const prev of byCompoundBucket.get(compKey)) cands.add(prev);
+        }
+        for (const prev of cands) {
+          if (computeTrackSimilarity(prev, t) >= 0.88) {
+            fuzzyDup = true;
+            break;
+          }
+        }
+        if (!fuzzyDup) {
+          if (exactKey) seenExactKey.add(exactKey);
+          if (stemKey) {
+            if (!byTitleStem.has(stemKey)) byTitleStem.set(stemKey, []);
+            byTitleStem.get(stemKey).push(t);
+          }
+          if (compKey) {
+            if (!byCompoundBucket.has(compKey)) byCompoundBucket.set(compKey, []);
+            byCompoundBucket.get(compKey).push(t);
+          }
+        }
+      }
       if (fuzzyDup) fuzzyDuplicates += 1;
-      else keptForFuzzy.push(t);
     }
 
     const ar = String(t.artist || '').trim().toLowerCase();

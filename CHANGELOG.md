@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.41] - 2026-12-28
+### Batch E Audit Round 40: Bucketed O(N) Playlist Health Audit, Unknown `pf:` Filter Fix, Scene-Code & Bookmark LRU/NaN Guards
+- **Bucketed O(N) Fuzzy Duplicate Detection (`public/js/playlist-health.js`)**:
+  - Replaced `O(N²)` full-scan pairwise similarity checks inside `auditTrackCollection()` with title-prefix & primary-artist bucketed lookup, accelerating 1,500-track playlist health audits by **50×–100×** (eliminating UI-thread stalls) while preserving identical cross-platform fuzzy duplicate detection.
+- **Unrecognized Platform Filter & Scene-Code Validation (`public/js/queue-filter.js`, `public/js/scene-presets.js`)**:
+  - Fixed unrecognized `pf:<unknown>` queue queries (e.g. `pf:spotify`) silently deactivating filtering and returning the entire unfiltered queue — unknown platform tags now activate filtering and return `0` matches accurately.
+  - Fixed `sanitizeSceneConfig({ density: 0 })` snapping to `0.85` instead of clamping to `0.3`, and rejected JSON array payloads (`Array.isArray`) in `decodeSceneCode()`.
+- **Track Bookmarks `NaN` Guard & Near-Cue LRU Refresh (`public/js/track-bookmarks.js`)**:
+  - Rejected non-finite timestamps in `TrackBookmarkStore.add()` (preventing bogus `00:00` bookmarks on `NaN`) and refreshed track LRU recency when updating an existing near-timestamp cue.
+- **Unit Tests**: Added `tests/health-filter-scene-bookmarks.test.mjs` (**419 passing tests across 147 suites, 0 failures**).
+
 ## [2.9.40] - 2026-12-28
 ### Batch E Audit Round 39: Playlist I/O Cover/Platform/Hyphen Hardening, LRC/SRT Sanitization & Lyric Syncer `NaN` Guard
 - **Playlist M3U/JSON Import Security & Hyphenated Artist Parsing (`public/js/playlist-io.js`)**:

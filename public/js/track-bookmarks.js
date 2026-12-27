@@ -54,16 +54,18 @@ export class TrackBookmarkStore {
 
   add(trackUid, timeSec, label = '') {
     const uid = String(trackUid || '').trim();
-    if (!uid) return null;
-    const t = Math.max(0, Number((Number(timeSec) || 0).toFixed(2)));
+    const rawTime = Number(timeSec);
+    if (!uid || !Number.isFinite(rawTime)) return null;
+    const t = Math.max(0, Math.round(rawTime * 100) / 100);
     const existing = this.map.get(uid) || [];
-    // Deduplicate cues within 0.6s by updating label
+    // Deduplicate cues within 0.6s by updating label and refreshing track LRU recency
     const near = existing.find((x) => Math.abs(x.time - t) < 0.6);
     const cleanLabel = String(label || '').trim().slice(0, 32) || `亮点 ${formatCueTimestamp(t)}`;
     if (near) {
       near.time = t;
       near.label = cleanLabel;
       existing.sort((a, b) => a.time - b.time);
+      this.map.delete(uid);
       this.map.set(uid, existing);
       return near;
     }

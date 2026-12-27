@@ -88,6 +88,7 @@ function fromBase64Url(b64) {
 }
 
 export function sanitizeSceneConfig(raw = {}) {
+  const rawDensity = Number(raw.density);
   return {
     preset: VALID_PRESETS.has(raw.preset) ? raw.preset : 'supernova',
     theme: VALID_THEMES.has(raw.theme) ? raw.theme : 'auto',
@@ -97,7 +98,7 @@ export function sanitizeSceneConfig(raw = {}) {
     lyricSculpt: raw.lyricSculpt !== false,
     fluidTrails: raw.fluidTrails !== false,
     prismBloom: raw.prismBloom !== false,
-    density: Math.max(0.3, Math.min(1.0, Number(raw.density) || 0.85)),
+    density: Math.max(0.3, Math.min(1.0, Number.isFinite(rawDensity) ? rawDensity : 0.85)),
   };
 }
 
@@ -111,7 +112,7 @@ export function decodeSceneCode(code = '') {
   if (!s.startsWith('AETHER1:') || s.length > 1024) return null;
   try {
     const parsed = JSON.parse(fromBase64Url(s.slice(8)));
-    if (!parsed || typeof parsed !== 'object') return null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     return sanitizeSceneConfig(parsed);
   } catch {
     return null;

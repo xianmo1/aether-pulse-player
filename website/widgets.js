@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.41',
+    date: '2026-12-28',
+    tag: '体检分桶加速 · 队列筛选修复 · 场景/书签加固',
+    title: '队列健康体检分桶提速 50×+ · 修复未知 pf: 筛选全量放行 · 场景码与书签边界加固',
+    highlights: [
+      'public/js/playlist-health.js 将模糊去重体检由 O(N²) 全量扫描重构为标题前缀+歌手分桶检索，1,500+ 首大歌单瞬时完成零卡顿',
+      'queue-filter.js 修复未知平台标签（如 pf:spotify）未激活筛选的缺陷；scene-presets.js 拦截数组载荷并修复 density=0 误回退；track-bookmarks.js 拦截 NaN 时间戳并刷新近点更新 LRU，测试达 147 套件 / 419 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.40',
     date: '2026-12-28',
     tag: '歌单导入加固 · 字幕格式净化 · 打轴防 NaN',

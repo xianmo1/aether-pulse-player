@@ -45,9 +45,11 @@ export function parseQueueFilterQuery(rawQuery = '') {
   for (const tok of tokens) {
     const low = tok.toLowerCase();
     if (low.startsWith('pf:') || low.startsWith('platform:') || low.startsWith('source:')) {
-      const val = low.split(':')[1] || '';
-      const mapped = PLATFORM_ALIASES[val];
-      if (mapped && !platforms.includes(mapped)) platforms.push(mapped);
+      const val = (low.split(':')[1] || '').trim();
+      if (val) {
+        const mapped = PLATFORM_ALIASES[val] || val;
+        if (!platforms.includes(mapped)) platforms.push(mapped);
+      }
       continue;
     }
     const dur = parseDurationToken(low);

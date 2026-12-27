@@ -5,9 +5,9 @@
   "publishedAt": "2026-12-27T06:59:21Z",
   "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.36",
   "notes": [
-    "TTL 缓存新增单调 _generation 世代号，彻底阻止清空/切换账号前的在途请求回填脏数据或误删新并发键",
-    "Electron 窗口状态持久化改为 .tmp 原子重命名落盘并完整保留 5K/6K 副屏分辨率，空间音频消除 60FPS 字符串分配并修复 0 值回退",
-    "全 6 端官方实测 SHA-256 完整性校验通过，自动化测试持续保持 100% 全绿"
+    "全 6 端官方实测 SHA-256 完整性校验通过（Windows / macOS / Linux / Android & 鸿蒙 / iOS / HarmonyOS NEXT）",
+    "AudioEngine 对数频段 LUT 缓存与完整回收、局域网 TLS 发前验签、M3U/JSON 安全导入与 410+ 项自动化测试全绿",
+    "官网支持 6 条国内公益加速线路一键测速优选与离线 PWA 实时试玩"
   ],
   "assets": {
     "linux-appimage": {
