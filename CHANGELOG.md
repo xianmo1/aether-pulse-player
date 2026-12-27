@@ -2,6 +2,20 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.21] - 2026-12-27
+### Batch E Audit Round 20: AudioEngine Sleep/NaN/Timeout Safety, Colon-Fraction `[mm:ss:xx]` LRC & `ytlrc` Support, and PiP/Floating-Lyrics Cleanup
+- **AudioEngine Safety & Resource Hardening (`public/js/audio-engine.js`)**:
+  - Guarded `setVolume(v)` against `NaN`/`undefined` so invalid inputs can never corrupt `this.volume` to `NaN` or throw `non-finite float` in `setTargetAtTime()`.
+  - Fixed `clearSleepTimer()` to always call `cancelScheduledValues(now)` and restore `fadeGain` to `1.0` even when canceled while paused during fade-out (preventing stuck near-silent playback).
+  - Added an `8000ms` timeout and handler teardown to `extractPaletteFromCover()` so stalled album cover CDNs never leak detached `Image` elements or hang promises indefinitely.
+- **Colon-Fraction `[mm:ss:xx]` LRC & NetEase `ytlrc` Bilingual Support (`public/js/lyrics-engine.js`, `website/local-audio-helper.js`)**:
+  - Updated LRC regexes across both the main player and Website 2.0 drop-to-play helper to parse legacy colon-fraction timestamps (`[01:23:45]`) alongside standard `[01:23.45]`.
+  - Added `ytlrc` fallback inside `buildUnifiedLyrics()` so NetEase word-synced YRC tracks carrying only `ytlrc` render bilingual translations.
+- **Floating-Lyrics Instrumental Clear & Document PiP GC Cleanup (`public/js/lyrics-engine.js`)**:
+  - Pushed an immediate clear state (`force = true`) to the Electron desktop floating lyrics bar and Document PiP window when `setLyrics([])` switches to an instrumental/lyricless track, preventing the previous song's final lyric from lingering on screen.
+  - Cleared `pipTrackEl`, `pipMainEl`, and `pipSubEl` in `_clearPipRefs()` on PiP close and `pagehide` so closed Document PiP windows are fully GC-eligible.
+- **Unit Tests**: Added `tests/audio-sleep-and-lyrics-pip-fixes.test.mjs` (**356 passing tests across 127 suites, 0 failures**).
+
 ## [2.9.20] - 2026-12-27
 ### Batch E Audit Round 19: Spotlight Scene Labels Fix, Bilingual Lyric Search & Health Auditor Fixes, Bookmark & Chime Cleanup
 - **Spotlight Command Palette Scene Labels & Tooltip Drift Fix (`public/js/command-palette.js`, `public/index.html`)**:

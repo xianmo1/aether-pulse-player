@@ -1221,8 +1221,14 @@ export class AudioEngine {
       clearInterval(this.sleepInterval);
       this.sleepInterval = null;
     }
-    if (this.fadeGain && this.ctx && this.isPlaying()) {
-      this.fadeGain.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.15);
+    if (this.fadeGain && this.ctx) {
+      const now = this.ctx.currentTime || 0;
+      this.fadeGain.gain.cancelScheduledValues(now);
+      if (this.isPlaying()) {
+        this.fadeGain.gain.setTargetAtTime(1.0, now, 0.15);
+      } else {
+        this.fadeGain.gain.setValueAtTime(1.0, now);
+      }
     }
     this.onSleepTick?.({ active: false, remainingSec: 0, mode: 'off' });
   }
@@ -1254,9 +1260,6 @@ export class AudioEngine {
       if (remMs <= 0) {
         this.pause();
         this.clearSleepTimer();
-        if (this.fadeGain && this.ctx) {
-          this.fadeGain.gain.setValueAtTime(1.0, this.ctx.currentTime);
-        }
         this.onSleepExpire?.();
         return;
       }
@@ -1385,7 +1388,9 @@ export class AudioEngine {
   }
 
   setVolume(v) {
-    this.volume = Math.max(0, Math.min(1, Number(v)));
+    const parsed = Number(v);
+    if (!Number.isFinite(parsed)) return;
+    this.volume = Math.max(0, Math.min(1, parsed));
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.effectiveVolume(), this.ctx.currentTime, 0.02);
     }
@@ -1574,8 +1579,21 @@ export async function extractPaletteFromCover(coverUrl) {
       : coverUrl;
 
   return new Promise((resolve) => {
+    let settled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutId);
+      img.onload = null;
+      img.onerror = null;
+      resolve(val);
+    };
+    const timeoutId = setTimeout(() => {
+      try { img.src = ''; } catch {}
+      done(null);
+    }, 8000);
     img.onload = () => {
       try {
         const c = document.createElement('canvas');
@@ -1598,7 +1616,7 @@ export async function extractPaletteFromCover(coverUrl) {
           }
         }
         buckets.sort((a, b) => b.score - a.score);
-        if (buckets.length < 3) return resolve(null);
+        if (buckets.length < 3) return done(null);
 
         const picked = [buckets[0]];
         for (const item of buckets) {
@@ -1648,7 +1666,7 @@ export async function extractPaletteFromCover(coverUrl) {
         });
         const toHex = (cObj) =>
           '#' + [cObj.r, cObj.g, cObj.b].map((v) => v.toString(16).padStart(2, '0')).join('');
-        resolve({
+        done({
           rgb: luminous.map((p) => [
             Math.min(1, p.r / 255),
             Math.min(1, p.g / 255),
@@ -1657,10 +1675,10 @@ export async function extractPaletteFromCover(coverUrl) {
           hex: luminous.map(toHex),
         });
       } catch {
-        resolve(null);
+        done(null);
       }
     };
-    img.onerror = () => resolve(null);
+    img.onerror = () => done(null);
     img.src = src;
   });
 }

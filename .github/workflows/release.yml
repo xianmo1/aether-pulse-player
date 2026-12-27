@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — Ctrl+K 场景中文修复 · 双语搜索与体检去误报（353 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 睡眠渐隐安全 · 冒号 LRC/ytlrc 兼容 · 悬浮词清理（356 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — Spotlight 命令面板场景修复、双语歌词搜索与本地曲目体检去误报（126 套件 / 353 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — AudioEngine 睡眠/音量/取色加固、冒号 LRC/ytlrc 兼容与悬浮词 PiP 清理（127 套件 / 356 项测试全绿）
 
             #### 零、本版核心修复
-            - **Ctrl+K / ⌘K 命令面板场景名称修复（`command-palette.js` / `public/index.html`）**：修复漏读 `SCENE_PRESETS.label` 导致 5 套一键场景显示英文 ID 且无法中文搜索的问题，并同步按钮文案至 25 种粒子宇宙。
-            - **曲内双语歌词搜索 & 队列健康体检去误报（`lyric-search.js` / `playlist-health.js`）**：搜索兼容 `FloatingLyricsEngine.lines` 的 `trans` 译文字段；消除无 `uid`/`id` 本地曲目因拼出 `":"` 被误判为精确重复的缺陷。
-            - **热标书签上限防护 & 番茄钟节点释放（`track-bookmarks.js` / `focus-timer.js`）**：反序列化强制执行 `maxTracks` 上限且超 `maxPerTrack` 时返回 `null` 杜绝幽灵成功提示；和弦播完立即 `disconnect()` 释放 WebAudio 节点。
+            - **AudioEngine 音量/睡眠渐隐与封面取色超时加固（`audio-engine.js`）**：拦断 `NaN` 音量破坏音频链路；取消睡眠定时时无论暂停或播放均重置 `fadeGain` 防止卡死静音；封面取色增加 8s 超时与回调释放。
+            - **冒号格式 `[mm:ss:xx]` LRC & 网易云 `ytlrc` 双语译文兼容（`lyrics-engine.js` / `local-audio-helper.js`）**：主播放器与官网同步支持 `[01:23:45]` 冒号小数时间戳及 `ytlrc` 译文兜底。
+            - **纯音乐切歌清空桌面悬浮词 & PiP 窗口 DOM 零泄漏（`lyrics-engine.js`）**：切至无歌词曲目时强制刷新桌面悬浮词与 PiP 杜绝残留上一首歌词，关闭 PiP 时同步清空 DOM 引用。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.21',
+    date: '2026-12-27',
+    tag: '音频睡眠安全与歌词全兼容',
+    title: 'AudioEngine 音量 NaN/睡眠渐隐恢复与封面取色超时 · 兼容 [mm:ss:xx] 冒号歌词/ytlrc 译文 · 切纯音清空悬浮词',
+    highlights: [
+      'AudioEngine 修复暂停态取消睡眠定时导致音量卡死静音的问题、拦断 NaN 音量输入，并为封面取色新增 8s 超时与引用清理防卡死泄漏',
+      '播放器与官网同步兼容 [01:23:45] 冒号格式 LRC 与网易云 ytlrc 逐字译文；切至纯音乐时强制刷新桌面悬浮词杜绝残留上一句，并彻底释放关闭后的 PiP DOM 引用（127 套件 / 356 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.20',
     date: '2026-12-27',
     tag: '命令面板与歌单体检修复',

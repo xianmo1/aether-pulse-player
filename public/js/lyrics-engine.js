@@ -38,7 +38,7 @@ export function parseLrc(text = '') {
   const offsetSec = offsetMs / 1000;
 
   const rawEntries = [];
-  const timeTagRe = /\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+  const timeTagRe = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
   for (const rawLine of rawLines) {
     const trimmed = rawLine.trim();
     if (!trimmed) continue;
@@ -177,14 +177,15 @@ export function parseKrc(text = '') {
   return lines;
 }
 
-export function buildUnifiedLyrics({ lrc = '', tlyric = '', yrc = '', qrc = '', krc = '' } = {}) {
+export function buildUnifiedLyrics({ lrc = '', tlyric = '', yrc = '', ytlrc = '', qrc = '', krc = '' } = {}) {
   let primary = [];
   if (yrc && yrc.includes('](')) primary = parseYrc(yrc);
   if (primary.length === 0 && qrc && /\(\d+,\d+\)/.test(qrc)) primary = parseQrc(qrc);
   if (primary.length === 0 && krc && /<\d+,\d+,\d+>/.test(krc)) primary = parseKrc(krc);
   if (primary.length === 0 && lrc) primary = parseLrc(lrc);
 
-  const transLines = tlyric ? parseLrc(tlyric) : [];
+  const transSource = tlyric || ytlrc || '';
+  const transLines = transSource ? parseLrc(transSource) : [];
   if (transLines.length > 0 && primary.length > 0) {
     for (const line of primary) {
       let best = null;
@@ -268,6 +269,9 @@ export class FloatingLyricsEngine {
     this.springActiveIndex = 0;
     this.springVel = 0;
     this.renderLinesDom();
+    if (!this.lines.length) {
+      this.updatePipWindow({ text: '♪ 纯音乐 / 暂无同步歌词 ♪', trans: '' }, 0, true);
+    }
   }
 
   getActiveSnapshot(currentTime = 0) {
@@ -514,10 +518,10 @@ export class FloatingLyricsEngine {
     }
   }
 
-  updatePipWindow(line, pct = 0) {
-    if (window.aetherDesktop?.isDesktop) {
-      const now = performance.now();
-      if (now - this.lastDesktopPushAt >= 36) {
+  updatePipWindow(line, pct = 0, force = false) {
+    if (typeof window !== 'undefined' && window.aetherDesktop?.isDesktop) {
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (force || now - this.lastDesktopPushAt >= 36) {
         this.lastDesktopPushAt = now;
         window.aetherDesktop.pushLyricState({
           main: line?.text || '♪ Aether Pulse ♪',
@@ -540,10 +544,17 @@ export class FloatingLyricsEngine {
     }
   }
 
+  _clearPipRefs() {
+    this.pipWindow = null;
+    this.pipTrackEl = null;
+    this.pipMainEl = null;
+    this.pipSubEl = null;
+  }
+
   async openDesktopPip({ onTogglePlay, onNext, onPrev } = {}) {
     if (this.pipWindow && !this.pipWindow.closed) {
       this.pipWindow.close();
-      this.pipWindow = null;
+      this._clearPipRefs();
       return false;
     }
 
@@ -651,7 +662,7 @@ export class FloatingLyricsEngine {
     doc.getElementById('pipNext')?.addEventListener('click', () => onNext?.());
 
     win.addEventListener('pagehide', () => {
-      this.pipWindow = null;
+      this._clearPipRefs();
     });
     return true;
   }

@@ -45,7 +45,7 @@ export function parseTrackFilenameMeta(filename = '') {
   return { title: base, artist: '本地直播 · 零上传 WebAudio' };
 }
 
-const LRC_TAG_RE = /\[(\d{1,3}):(\d{1,2})(?:\.(\d{1,3}))?\]/g;
+const LRC_TAG_RE = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
 
 export function parseSimpleLrcForWeb(lrcText = '') {
   const rows = [];
