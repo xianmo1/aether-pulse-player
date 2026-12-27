@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.9] - 2026-12-27
+### Batch E Audit Round 8: Audio Seek-Race & EOF Clamping Fix, Visual Studio Track/Chunk Leak & CORS Guard, and Website WebGL2 Context-Restore Recovery
+- **Audio Engine Rapid-Switch Seek Race & Duration Clamping Fix (`public/js/audio-engine.js`)**:
+  - Tracked pending `loadedmetadata` seek callbacks (`this._pendingSeekHandler` + `clearPendingSeek()`) across `loadStreamUrl()`, `loadDemoTrack()`, and `seek()` so rapid track or quality switches never fire a stale seek from the previous track onto the newly loaded song.
+  - Exported pure `clampSeekTime(sec, duration, marginSec = 0.25)` clamping finite-duration seek targets into `[0, duration - 0.25]` so resuming playback or switching quality near the end of a track never overshoots EOF or triggers premature `ended`/WebKit errors.
+- **Visual Studio MediaStream Track Leak, Chunk Memory & Tainted-Cover Export Guard (`public/js/visual-studio.js` + `public/js/app.js`)**:
+  - Stopped `compositor.captureStream(30)` video tracks via `releaseCaptureTracks()` on `onstop`/`onerror`/`dispose()`, immediately cleared `recordingChunks = []` after building the output `Blob`, and wired `visualStudio.dispose()` into `app.js`'s `pagehide` handler to revoke exported video Object URLs.
+  - Hardened `drawCoverFit()`, `saveShareCardPng()`, and `copyShareCardToClipboard()` against incomplete/CORS-tainted album covers so video & share-card exports gracefully fall back to gradient art / clear user feedback instead of throwing uncaught `SecurityError`.
+- **Website 2.0 Full `webglcontextrestored` Pipeline Auto-Recovery (`website/webgl-stage.js`)**:
+  - Added idempotent `_contextListenersBound` guard plus full `webglcontextrestored` handler that clears stale GPU texture/FBO handles on `webglcontextlost` and rebuilds WebGL2 shaders, VAOs, particle buffers, and fluid-trail FBOs automatically after mobile screen-lock or GPU driver resets.
+- **Unit Tests**: Added `tests/audio-studio-webgl-hardening.test.mjs` (**318 passing tests across 115 suites, 0 failures**).
+
 ## [2.9.8] - 2026-12-27
 ### Batch E Audit Round 7: Desktop Updater Cancel/Stall/Linux-Nesting Fixes, Mobile Blob-URL LRU Leak Fix & Static DOM Integrity Guard
 - **Desktop In-App Updater Resilience & Cancel/Stall Bug Fixes (`electron/updater.mjs` + `server/updater-core.mjs`)**:

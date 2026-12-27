@@ -573,6 +573,7 @@ export class AudioEngine {
     this.sleepFadeStarted = false;
     this.onSleepTick = null;
     this.onSleepExpire = null;
+    this._pendingSeekHandler = null;
 
     this.beatGain = 1.35; // User-adjustable beat impact multiplier (0.5..2.2)
     this.freqData = null;
@@ -1278,8 +1279,16 @@ export class AudioEngine {
     return true;
   }
 
+  clearPendingSeek() {
+    if (this._pendingSeekHandler && this.audioEl) {
+      this.audioEl.removeEventListener('loadedmetadata', this._pendingSeekHandler);
+      this._pendingSeekHandler = null;
+    }
+  }
+
   async loadDemoTrack(track, autoPlay = true) {
     this.ensureContext();
+    this.clearPendingSeek();
     this.audioEl.pause();
     this.mode = 'demo';
     this.synth.load(track);
@@ -1294,16 +1303,26 @@ export class AudioEngine {
 
   async loadStreamUrl(url, autoPlay = true, startTime = 0) {
     this.ensureContext();
+    this.clearPendingSeek();
     if (this.synth) this.synth.stop();
     this.mode = 'stream';
     this.audioEl.src = url;
     this.setPlaybackRate(this.playbackRate, this.preservesPitch);
     this.audioEl.load();
-    if (startTime > 0) {
+    const targetStart = clampSeekTime(startTime, NaN);
+    if (targetStart > 0) {
       const seekOnce = () => {
-        this.audioEl.currentTime = startTime;
+        if (this._pendingSeekHandler === seekOnce) {
+          this._pendingSeekHandler = null;
+        }
         this.audioEl.removeEventListener('loadedmetadata', seekOnce);
+        try {
+          this.audioEl.currentTime = clampSeekTime(targetStart, this.audioEl.duration);
+        } catch {
+          // ignore media seek restrictions on unseekable live streams
+        }
       };
+      this._pendingSeekHandler = seekOnce;
       this.audioEl.addEventListener('loadedmetadata', seekOnce);
     }
     if (autoPlay) {
@@ -1353,9 +1372,15 @@ export class AudioEngine {
 
   seek(sec) {
     if (this.mode === 'demo') {
-      this.synth?.seek(sec);
+      const dur = this.synth ? this.synth.duration : NaN;
+      this.synth?.seek(clampSeekTime(sec, dur));
     } else if (Number.isFinite(sec)) {
-      this.audioEl.currentTime = Math.max(0, sec);
+      this.clearPendingSeek();
+      try {
+        this.audioEl.currentTime = clampSeekTime(sec, this.audioEl.duration);
+      } catch {
+        // ignore unseekable stream errors
+      }
     }
   }
 
@@ -1512,6 +1537,18 @@ export class AudioEngine {
       bins64: this.bins64,
     };
   }
+}
+
+// Clamps seek targets cleanly into [0, duration - marginSec] when duration is finite & positive.
+export function clampSeekTime(sec, duration = NaN, marginSec = 0.25) {
+  const n = Number(sec);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  const dur = Number(duration);
+  if (Number.isFinite(dur) && dur > 0) {
+    const safeMax = Math.max(0, dur - Math.max(0, Number(marginSec) || 0));
+    return Math.min(n, safeMax);
+  }
+  return n;
 }
 
 const PROXY_IMAGE_SUFFIXES = ['126.net', '163.com', 'qq.com', 'gtimg.cn', 'qlogo.cn', 'kugou.com', 'kugou.net', 'kgimg.com', 'kuwo.cn'];

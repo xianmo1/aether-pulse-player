@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 更新器防卡死与取消修复 · 手机 Blob LRU 防漏 · 全站 DOM 守卫（314 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 快切进度防错跳 · 视频导出零泄漏 · 官网 WebGL2 自动重建（318 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 桌面更新器容错加固、移动端内存回收与全站 DOM 守卫（114 套件 / 314 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 音频快切稳态、视频导出零泄漏与官网 WebGL2 上下文自愈（115 套件 / 318 项测试全绿）
 
             #### 零、本版核心修复
-            - **桌面端软件内更新容错与 Bug 修复**：修复点击「取消下载」仍自动切换下一镜像继续下载的竞态缺陷；新增 30 秒单块数据流停滞超时看门狗自动故障转移国内镜像；清理 macOS 分支中误嵌的重复 Linux 代码块并新增过期 `.part` / `extract-*` 临时目录自动清扫。
-            - **移动端离线缓存 Blob URL 有界 LRU 防漏**：`offline-cache-client.js` 改用 12 槽位有界 LRU 自动 `revokeObjectURL`，并在 `pagehide` 统一释放，彻底杜绝长时间听歌的移动端 Blob 内存累积。
-            - **修复 2 处失效 DOM 钩子 + 全站静态 DOM 完整性测试**：修复安卓/鸿蒙硬件返回键在歌单选择器及各类弹窗下的关闭逻辑，修复壁纸端 `?tab=accounts` 直达账号页失效 ID，并同步全 6 端最新实测 `SHA-256`。
+            - **音频引擎快切进度竞态 & 越界裁剪修复**：追踪并及时注销前序未触发的 `loadedmetadata` 跳转回调，避免快速切歌或切换音质时旧进度误跳到新曲；新增 `clampSeekTime` 防止贴近曲尾触发异常跳播。
+            - **视觉工坊视频导出轨道/缓冲释放 & 跨域封面防崩**：录制结束、出错或页面隐藏时自动停止 30fps 画布捕获流、清空分片内存并释放视频 Blob URL；防护无 CORS 封面图导致视频/分享卡片导出抛出 `SecurityError`。
+            - **官网 WebGL2 上下文丢失自动重建**：补齐 `website/webgl-stage.js` 的 `webglcontextrestored` 全管线恢复逻辑，手机锁屏或显卡驱动重置切回后自动复活 89K+ 粒子舞台，不再黑屏。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

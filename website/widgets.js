@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.9',
+    date: '2026-12-27',
+    tag: '播放稳态与渲染自愈',
+    title: '消除快切进度错跳与越界 · 视频导出捕获轨零泄漏与跨域防崩 · 官网 WebGL2 上下文丢失自动重建',
+    highlights: [
+      '音频引擎新增 loadedmetadata 延迟跳转清理器与 clampSeekTime 安全边界裁剪，彻底消除快速切歌/换音质时上一首进度跳到新歌以及贴近尾端误触发结束的问题',
+      '视觉工坊视频导出结束/出错自动释放 30fps 捕获轨道与数十 MB 分片缓冲并在 pagehide 回收 Blob URL，同时防护跨域封面导致的导出崩溃；官网 89K+ WebGL2 粒子舞台新增 webglcontextrestored 自动重建管线，锁屏切回不再黑屏（115 套件 / 318 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.8',
     date: '2026-12-27',
     tag: '更新器容错与防漏加固',

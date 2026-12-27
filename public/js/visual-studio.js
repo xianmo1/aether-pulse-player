@@ -146,7 +146,7 @@ function wrapTextLines(ctx, text, maxWidth, maxLines = 4) {
 }
 
 function drawCoverFit(ctx, img, dx, dy, dw, dh) {
-  if (!img || !img.naturalWidth || !img.naturalHeight) return false;
+  if (!img || img.complete === false || !img.naturalWidth || !img.naturalHeight) return false;
   const sw = img.naturalWidth;
   const sh = img.naturalHeight;
   const scale = Math.max(dw / sw, dh / sh);
@@ -154,8 +154,12 @@ function drawCoverFit(ctx, img, dx, dy, dw, dh) {
   const ch = dh / scale;
   const sx = (sw - cw) / 2;
   const sy = (sh - ch) / 2;
-  ctx.drawImage(img, sx, sy, cw, ch, dx, dy, dw, dh);
-  return true;
+  try {
+    ctx.drawImage(img, sx, sy, cw, ch, dx, dy, dw, dh);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function drawCanvasCoverCrop(ctx, srcCanvas, dw, dh) {
@@ -208,6 +212,19 @@ export function createVisualStudio({
   let recOnError = null;
   let previewTargetCanvas = null;
   let lastVideoObjectUrl = '';
+  let activeVideoCaptureStream = null;
+
+  function releaseCaptureTracks() {
+    if (!activeVideoCaptureStream) return;
+    try {
+      for (const t of activeVideoCaptureStream.getTracks?.() || []) {
+        try { t.stop(); } catch { /* ignore */ }
+      }
+    } catch {
+      // ignore
+    }
+    activeVideoCaptureStream = null;
+  }
 
   function getColors() {
     const pal = typeof getPaletteHex === 'function' ? getPaletteHex() : null;
@@ -510,7 +527,9 @@ export function createVisualStudio({
     try { ensurePlaying?.(); } catch { /* ignore */ }
 
     drawVideoFrame({});
+    releaseCaptureTracks();
     const videoStream = compositor.captureStream(30);
+    activeVideoCaptureStream = videoStream;
     const tracks = [...videoStream.getVideoTracks()];
     try {
       const audioStream = getRecordableAudioStream?.();
@@ -531,9 +550,15 @@ export function createVisualStudio({
     try {
       recorder = new MediaRecorder(combined, opts);
     } catch {
-      recorder = new MediaRecorder(combined);
-      recMime = recorder.mimeType || 'video/webm';
-      recExt = recMime.includes('mp4') ? 'mp4' : 'webm';
+      try {
+        recorder = new MediaRecorder(combined);
+        recMime = recorder.mimeType || 'video/webm';
+        recExt = recMime.includes('mp4') ? 'mp4' : 'webm';
+      } catch (initErr) {
+        releaseCaptureTracks();
+        onError?.(initErr);
+        return false;
+      }
     }
 
     recordingChunks = [];
@@ -544,6 +569,8 @@ export function createVisualStudio({
       isRecording = false;
       clearInterval(recTimer);
       recTimer = null;
+      recordingChunks = [];
+      releaseCaptureTracks();
       recOnError?.(e?.error || new Error('视频录制过程出现异常'));
     };
     recorder.onstop = () => {
@@ -553,6 +580,8 @@ export function createVisualStudio({
       const finalMime = recMime || recorder?.mimeType || 'video/webm';
       const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
       const blob = new Blob(recordingChunks, { type: finalMime });
+      recordingChunks = [];
+      releaseCaptureTracks();
       if (lastVideoObjectUrl) {
         try { URL.revokeObjectURL(lastVideoObjectUrl); } catch { /* ignore */ }
       }
@@ -817,7 +846,13 @@ export function createVisualStudio({
     if (!canvas) return false;
     const track = getTrack?.();
     const fileName = `Aether-Pulse-${sanitizeExportFilename(track?.title)}-card.png`;
-    const url = canvas.toDataURL('image/png');
+    let url = '';
+    try {
+      url = canvas.toDataURL('image/png');
+    } catch {
+      showToast?.('封面图存在跨域限制，暂时无法导出 PNG，请切歌或重试', true);
+      return false;
+    }
     const a = document.createElement('a');
     a.href = url;
     a.download = fileName;
@@ -832,7 +867,13 @@ export function createVisualStudio({
     if (!canvas) return { ok: false, error: '画布未就绪' };
     // Path A: Native Electron OS clipboard (works regardless of HTTPS/focus permission quirks)
     if (window.aetherDesktop?.writeClipboardImage) {
-      const ok = await window.aetherDesktop.writeClipboardImage(canvas.toDataURL('image/png'));
+      let dataUrl = '';
+      try {
+        dataUrl = canvas.toDataURL('image/png');
+      } catch {
+        throw new Error('封面图存在跨域限制，暂时无法复制到剪贴板');
+      }
+      const ok = await window.aetherDesktop.writeClipboardImage(dataUrl);
       if (ok) {
         showToast?.('分享卡片 PNG 已复制到系统剪贴板，可直接 Ctrl+V 粘贴发送');
         return { ok: true, method: 'electron-native' };
@@ -840,7 +881,13 @@ export function createVisualStudio({
     }
     // Path B: Standard Browser ClipboardItem API
     if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      const blob = await new Promise((resolve) => {
+        try {
+          canvas.toBlob(resolve, 'image/png');
+        } catch {
+          resolve(null);
+        }
+      });
       if (blob) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         showToast?.('分享卡片 PNG 已复制到剪贴板');
@@ -848,6 +895,16 @@ export function createVisualStudio({
       }
     }
     throw new Error('当前浏览器限制剪贴板写图，请点击「保存 PNG」');
+  }
+
+  function dispose() {
+    stopVideoRecording();
+    releaseCaptureTracks();
+    recordingChunks = [];
+    if (lastVideoObjectUrl) {
+      try { URL.revokeObjectURL(lastVideoObjectUrl); } catch { /* ignore */ }
+      lastVideoObjectUrl = '';
+    }
   }
 
   return {
@@ -859,5 +916,6 @@ export function createVisualStudio({
     renderShareCardToCanvas,
     saveShareCardPng,
     copyShareCardToClipboard,
+    dispose,
   };
 }
