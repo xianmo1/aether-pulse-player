@@ -145,19 +145,34 @@ function wrapTextLines(ctx, text, maxWidth, maxLines = 4) {
   return out;
 }
 
+const _cleanReadbackCache = new WeakMap();
+let _probeCanvas = null;
+let _probeCtx = null;
+
 function isCanvasReadbackClean(img) {
   if (!img || img.complete === false || !img.naturalWidth || !img.naturalHeight) return false;
   if (typeof document === 'undefined') return true;
+  const srcKey = String(img.currentSrc || img.src || '');
+  const cached = _cleanReadbackCache.get(img);
+  if (cached && cached.srcKey === srcKey) return cached.clean;
   try {
-    const probe = document.createElement('canvas');
-    probe.width = 1;
-    probe.height = 1;
-    const pctx = probe.getContext?.('2d');
-    if (!pctx) return true;
-    pctx.drawImage(img, 0, 0, 1, 1);
-    if (typeof pctx.getImageData === 'function') pctx.getImageData(0, 0, 1, 1);
+    if (!_probeCanvas) {
+      _probeCanvas = document.createElement('canvas');
+      _probeCanvas.width = 1;
+      _probeCanvas.height = 1;
+      _probeCtx = _probeCanvas.getContext?.('2d', { willReadFrequently: true }) || _probeCanvas.getContext?.('2d');
+    }
+    if (!_probeCtx) return true;
+    _probeCtx.clearRect(0, 0, 1, 1);
+    _probeCtx.drawImage(img, 0, 0, 1, 1);
+    if (typeof _probeCtx.getImageData === 'function') _probeCtx.getImageData(0, 0, 1, 1);
+    _cleanReadbackCache.set(img, { srcKey, clean: true });
     return true;
   } catch {
+    // Tainted probe canvas must be discarded so subsequent clean images don't inherit taint
+    _probeCanvas = null;
+    _probeCtx = null;
+    _cleanReadbackCache.set(img, { srcKey, clean: false });
     return false;
   }
 }
@@ -304,7 +319,7 @@ export function createVisualStudio({
       cCtx.save();
       drawRoundedRectPath(cCtx, mx, my, miniSize, miniSize, Math.round(miniSize * 0.14));
       cCtx.clip();
-      if (!drawCoverFit(cCtx, coverImg, mx, my, miniSize, miniSize)) {
+      if (!drawCoverFit(cCtx, coverImg, mx, my, miniSize, miniSize, { requireClean: true })) {
         const g = cCtx.createLinearGradient(mx, my, mx + miniSize, my + miniSize);
         g.addColorStop(0, colA);
         g.addColorStop(1, colB);
@@ -345,7 +360,7 @@ export function createVisualStudio({
       cCtx.beginPath();
       cCtx.arc(0, 0, lblR, 0, Math.PI * 2);
       cCtx.clip();
-      if (!drawCoverFit(cCtx, coverImg, -lblR, -lblR, lblR * 2, lblR * 2)) {
+      if (!drawCoverFit(cCtx, coverImg, -lblR, -lblR, lblR * 2, lblR * 2, { requireClean: true })) {
         const g = cCtx.createLinearGradient(-lblR, -lblR, lblR, lblR);
         g.addColorStop(0, colA);
         g.addColorStop(1, colC);
@@ -376,7 +391,7 @@ export function createVisualStudio({
       cCtx.save();
       drawRoundedRectPath(cCtx, -cardSize / 2, -cardSize / 2, cardSize, cardSize, Math.round(cardSize * 0.1));
       cCtx.clip();
-      if (!drawCoverFit(cCtx, coverImg, -cardSize / 2, -cardSize / 2, cardSize, cardSize)) {
+      if (!drawCoverFit(cCtx, coverImg, -cardSize / 2, -cardSize / 2, cardSize, cardSize, { requireClean: true })) {
         const g = cCtx.createLinearGradient(-cardSize / 2, -cardSize / 2, cardSize / 2, cardSize / 2);
         g.addColorStop(0, colA);
         g.addColorStop(1, colB);
@@ -547,7 +562,13 @@ export function createVisualStudio({
 
     drawVideoFrame({});
     releaseCaptureTracks();
-    const videoStream = compositor.captureStream(30);
+    let videoStream = null;
+    try {
+      videoStream = compositor.captureStream(30);
+    } catch (capErr) {
+      onError?.(capErr || new Error('当前画布受跨域限制，无法启动视频捕获'));
+      return false;
+    }
     activeVideoCaptureStream = videoStream;
     const tracks = [...videoStream.getVideoTracks()];
     try {
@@ -623,7 +644,16 @@ export function createVisualStudio({
 
     isRecording = true;
     recStartedAt = Date.now();
-    recorder.start(250);
+    try {
+      recorder.start(250);
+    } catch (startErr) {
+      isRecording = false;
+      recordingChunks = [];
+      releaseCaptureTracks();
+      recorder = null;
+      onError?.(startErr || new Error('无法启动视频录制器'));
+      return false;
+    }
 
     recTimer = setInterval(() => {
       if (!isRecording) return;

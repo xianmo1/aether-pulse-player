@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — M4A 标签重大修复 · LUFS 防溢出 · iOS ARM64 云编译提速（437 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 视频导出防跨域崩溃 · 专辑日期防崩 · 440 项测试全绿
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 修复本地 `.m4a/.mp4` 标签全量丢失、LUFS `Infinity`/`NaN` 防护与 iOS Apple Silicon 云编译提速（153 套件 / 437 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 歌词视频导出防跨域 `SecurityError` 与录制状态恢复、网易云专辑日期防崩及 QR/分享链加固（154 套件 / 440 项测试全绿）
 
             #### 零、本版核心修复
-            - **本地 `.m4a/.mp4` 元数据重大修复与连字符歌手保留（`server/local-library.mjs`）**：修复 `parseMp4Atoms()` 用 `'ascii'` 解码导致 `©nam`/`©ART`/`©alb` 高位 `0xA9` 被截断为 `)` 从而丢失全部 M4A 歌名/歌手/专辑标签的深层 Bug（切换为 `'latin1'`）；文件名回退优先按带空格分隔符拆分保留 `"Jay-Z"` / `"Lo-Fi"`。
-            - **ITU-R BS.1770 LUFS / True Peak 防 `Infinity`/`NaN` 污染与零字符串分配（`public/js/lufs-meter.js`）**：过滤异常解码尖峰并消除 60 FPS `.toFixed()` 分配。
-            - **iOS 云编译切换 Apple Silicon `macos-15`（`.github/workflows/release.yml`）**：消除 `macos-15-intel` 池排队超时取消风险并加速 arm64 Xcode 打包；全量 `node:test` 升至 **437 项测试（153 套件，0 失败）**。
+            - **歌词视频导出防跨域污染与录制恢复（`public/js/visual-studio.js`）**：三大模板启用 `requireClean` + `WeakMap` 探针缓存，包裹 `captureStream`/`recorder.start` 杜绝 `isRecording` 死锁与媒体轨道泄漏。
+            - **网易云专辑日期防 `RangeError` 与 QQ 扫码会话清理（`server/providers/netease.mjs`、`server/providers/qqmusic.mjs`）**：免疫异常时间戳导致专辑检索失败，及时清理过期扫码会话。
+            - **分享链接基准协议白名单与离线 QR RS 多项式缓存（`public/js/share-link.js`、`public/js/qrcode-mini.js`）**：全量 `node:test` 正式突破 **440 项测试（154 套件，0 失败）**！
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

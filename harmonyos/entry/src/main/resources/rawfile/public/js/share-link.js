@@ -32,14 +32,15 @@ export function encodeShareLandingUrl(
   } = {},
   { baseUrl = SHARE_LANDING_BASE, maxUrlChars = 160 } = {}
 ) {
-  const safeBase = String(baseUrl || SHARE_LANDING_BASE).split('?')[0];
+  const rawBase = String(baseUrl || SHARE_LANDING_BASE).trim().split('?')[0];
+  const safeBase = /^https?:\/\//i.test(rawBase) ? rawBase : SHARE_LANDING_BASE;
   const t = cleanText(title, 24);
   const a = cleanText(artist, 18);
   const q = cleanText(quote, 36);
   const th = VALID_THEMES.has(theme) ? theme : 'liquid';
   const c1 = cleanHex(accentA, '#52dbff').slice(1);
   const c2 = cleanHex(accentB, '#9473ff').slice(1);
-  const pr = cleanText(preset, 18).replace(/[^a-z0-9_]/gi, '') || 'supernova';
+  const pr = cleanText(preset, 18).toLowerCase().replace(/[^a-z0-9_]/g, '') || 'supernova';
   const bpmNum = Math.round(Number(bpm) || 0);
   const validBpm = bpmNum >= 40 && bpmNum <= 240 ? bpmNum : 0;
 
@@ -103,7 +104,7 @@ export function decodeShareLandingParams(searchOrUrl = '') {
     theme: VALID_THEMES.has(rawTheme) ? rawTheme : 'liquid',
     accentA,
     accentB,
-    preset: cleanText(params.get('p') || 'supernova', 24).replace(/[^a-z0-9_]/gi, '') || 'supernova',
+    preset: cleanText(params.get('p') || 'supernova', 24).toLowerCase().replace(/[^a-z0-9_]/g, '') || 'supernova',
     bpm,
   };
 }

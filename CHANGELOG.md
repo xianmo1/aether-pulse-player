@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.48] - 2026-12-28
+### Batch E Audit Round 47: Lyric-Video CORS Taint & Recorder Safety, NetEase Album Date / QQ QR Expiry & Share-Link/QR Hardening
+- **Lyric Video Exporter CORS Taint Prevention & `MediaRecorder.start()` Recovery (`public/js/visual-studio.js`)**:
+  - Passed `{ requireClean: true }` to all three video templates (`liquid` / `vinyl` / `cinema`) in `drawVideoFrame()` and wrapped `compositor.captureStream(30)` so cross-origin covers without CORS headers fall back cleanly to Liquid Glass gradient art instead of tainting the canvas and crashing with `SecurityError`.
+  - Cached cover readback checks in a `WeakMap` with a single reusable 1×1 probe canvas (eliminating 30 DOM `<canvas>` allocations/sec while recording) and wrapped `recorder.start(250)` in `try/catch` so startup failures never leave `isRecording` permanently stuck `true` or leak capture tracks.
+- **NetEase Album Invalid-Date Crash Guard & QQ QR Session Expiry (`server/providers/netease.mjs`, `server/providers/qqmusic.mjs`)**:
+  - Guarded `normalizeNeteaseAlbum()` via `formatNeteasePublishDate()` so corrupted or out-of-range `publishTime` values never throw `RangeError: Invalid time value` and abort album searches, and normalized unknown quality tiers cleanly in `getNeteaseSongUrl()`.
+  - Expired stale QQ QR sessions locally (> 10 min) inside `checkQQQr()` and purged `statusCode === 65` expired tokens immediately.
+- **Share-Link Scheme Guard, Preset Casing & Cached QR Reed-Solomon Generator (`public/js/share-link.js`, `public/js/qrcode-mini.js`)**:
+  - Restricted `encodeShareLandingUrl()` `baseUrl` to `http://` / `https://`, canonicalized `preset` to lowercase in encoder & decoder, and cached GF(256) Reed-Solomon generator polynomials in `qrcode-mini.js`.
+- **Unit Tests**: Added `tests/studio-providers-qr-hardening.test.mjs` (**440 passing tests across 154 suites, 0 failures**).
+
 ## [2.9.47] - 2026-12-28
 ### Batch E Audit Round 46: Critical M4A `©nam`/`©ART`/`©alb` Tag Recovery, LUFS `Infinity`/`NaN` Guard & Apple Silicon iOS CI Runner
 - **Critical `.m4a` / `.mp4` Metadata Parsing Fix & Hyphenated Artist Preservation (`server/local-library.mjs`)**:

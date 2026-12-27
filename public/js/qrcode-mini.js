@@ -19,7 +19,11 @@ function gfMul(a, b) {
   return a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]];
 }
 
+const _rsGenCache = new Map();
+
 function rsGeneratorPoly(ecLen) {
+  const cached = _rsGenCache.get(ecLen);
+  if (cached) return cached;
   let poly = [1];
   for (let i = 0; i < ecLen; i++) {
     const next = new Array(poly.length + 1).fill(0);
@@ -30,6 +34,7 @@ function rsGeneratorPoly(ecLen) {
     }
     poly = next;
   }
+  _rsGenCache.set(ecLen, poly);
   return poly;
 }
 

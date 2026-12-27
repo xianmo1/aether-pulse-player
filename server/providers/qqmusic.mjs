@@ -731,6 +731,10 @@ export async function createQQQr() {
 export async function checkQQQr(token) {
   const session = qrSessions.get(token);
   if (!session) return { code: 65, message: '二维码已过期，请刷新' };
+  if (Date.now() - session.createdAt > 10 * 60 * 1000) {
+    qrSessions.delete(token);
+    return { code: 65, message: '二维码已过期，请刷新' };
+  }
 
   const u = new URL('https://ssl.ptlogin2.qq.com/ptqrlogin');
   u.searchParams.set('u1', 'https://graph.qq.com/oauth2.0/login_jump');
@@ -806,6 +810,9 @@ export async function checkQQQr(token) {
     };
   }
 
+  if (statusCode === 65) {
+    qrSessions.delete(token);
+  }
   return {
     code: statusCode,
     message: msg || (statusCode === 66 ? '等待扫码' : statusCode === 67 ? '已扫码，请在手机确认' : '二维码状态更新'),

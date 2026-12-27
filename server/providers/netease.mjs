@@ -224,10 +224,15 @@ export async function searchNetease(keyword, { limit = 20, offset = 0, cookie = 
   return songs.map(normalizeTrack);
 }
 
-export async function getNeteaseSongUrl(id, { quality = 'exhigh', cookie = '', apiBase = '' } = {}) {
+export function getNeteaseSongUrl(id, { quality = 'exhigh', cookie = '', apiBase = '' } = {}) {
   const ladder = ['jymaster', 'sky', 'hires', 'lossless', 'exhigh', 'higher', 'standard'];
-  const startIdx = Math.max(0, ladder.indexOf(quality));
-  const levels = [quality, ...ladder.slice(startIdx)].filter((v, i, arr) => arr.indexOf(v) === i);
+  const normQuality = ladder.includes(quality) ? quality : 'exhigh';
+  const startIdx = ladder.indexOf(normQuality);
+  const levels = ladder.slice(startIdx);
+  return _resolveNeteaseSongUrl(id, { quality: normQuality, levels, cookie, apiBase });
+}
+
+async function _resolveNeteaseSongUrl(id, { quality, levels, cookie = '', apiBase = '' } = {}) {
 
   if (apiBase) {
     for (const level of levels) {
@@ -475,11 +480,23 @@ export async function getNeteasePlaylistTracks(playlistId, opts = {}) {
   return tracks;
 }
 
-function normalizeNeteaseAlbum(alb) {
+export function formatNeteasePublishDate(rawPublishTime) {
+  const num = Number(rawPublishTime);
+  if (!Number.isFinite(num) || num <= 0) return '';
+  const d = new Date(num);
+  if (!Number.isFinite(d.getTime())) return '';
+  try {
+    return d.toISOString().slice(0, 10);
+  } catch {
+    return '';
+  }
+}
+
+export function normalizeNeteaseAlbum(alb = {}) {
   const coverRaw = (alb.picUrl || alb.blurPicUrl || '').replace(/^http:/, 'https:');
   const cover = coverRaw && !coverRaw.includes('param=') ? `${coverRaw}?param=500y500` : coverRaw;
   const artists = (alb.artists || (alb.artist ? [alb.artist] : [])).map((a) => a.name).filter(Boolean);
-  const pub = alb.publishTime ? new Date(alb.publishTime).toISOString().slice(0, 10) : '';
+  const pub = formatNeteasePublishDate(alb.publishTime);
   return {
     uid: `netease:alb:${alb.id}`,
     platform: 'netease',

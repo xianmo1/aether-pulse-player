@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.48',
+    date: '2026-12-28',
+    tag: '视频导出防跨域崩溃 · 专辑日期与二维码加固 · 440 测试',
+    title: '歌词视频导出彻底免疫跨域封面污染与录制卡死 · 网易云专辑非法日期防崩 · 分享链与 QR 缓存加固',
+    highlights: [
+      'public/js/visual-studio.js 为三大视频模板启用跨域安全检测并缓存 1×1 探针消除每秒 30 次画布创建，同时捕获 captureStream / recorder.start 异常防 isRecording 永久卡死与轨道泄漏',
+      'server/providers/netease.mjs 修复异常 publishTime 触发 RangeError 崩溃；qqmusic.mjs 本地清理超时/失效扫码会话；share-link.js 拦截非 http(s) 基准地址并缓存 QR RS 多项式，全量测试达 154 套件 / 440 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.47',
     date: '2026-12-28',
     tag: 'M4A 标签重大修复 · LUFS 防溢出 · iOS 编译提速',
