@@ -39,6 +39,20 @@ export const I18N_DICT = Object.freeze({
     'tab.custom': '我的',
     'tab.charts': '榜单',
     'tab.queue': '队列',
+    // Queue & Lyric Studio Tools (v2.9.6)
+    'queue.smartShuffle': '智能打乱',
+    'queue.djSort': '🎛 DJ 编排',
+    'queue.audit': '🩺 体检',
+    'queue.dedupe': '去重',
+    'queue.undo': '↩ 撤销',
+    'queue.copyMd': '📋 复制清单',
+    'queue.saveCustom': '存为我的歌单',
+    'queue.searchPlaceholder': '筛选队列（支持歌名/歌手、pf:qq/ncm/local/free、<4m、-live）...',
+    'lyric.jumpChorus': '跳至副歌',
+    'lyric.pinBookmark': '📌 标亮点',
+    'lyric.exportLrc': '导出 LRC',
+    'lyric.exportSrt': '导出 SRT',
+    'lyric.syncStudio': '⏱ 歌词打轴',
     // Scene Presets
     'scene.nebula_cinema': '深空影院',
     'scene.cyber_terrain': '赛博山脉',
@@ -122,6 +136,20 @@ export const I18N_DICT = Object.freeze({
     'tab.custom': 'My Music',
     'tab.charts': 'Charts',
     'tab.queue': 'Queue',
+    // Queue & Lyric Studio Tools (v2.9.6)
+    'queue.smartShuffle': 'Smart Shuffle',
+    'queue.djSort': '🎛 DJ Flow',
+    'queue.audit': '🩺 Audit',
+    'queue.dedupe': 'Dedupe',
+    'queue.undo': '↩ Undo',
+    'queue.copyMd': '📋 Copy MD',
+    'queue.saveCustom': 'Save Playlist',
+    'queue.searchPlaceholder': 'Filter queue (title/artist, pf:qq/ncm/local/free, <4m, -live)...',
+    'lyric.jumpChorus': 'Chorus',
+    'lyric.pinBookmark': '📌 Hot-Cue',
+    'lyric.exportLrc': 'Export LRC',
+    'lyric.exportSrt': 'Export SRT',
+    'lyric.syncStudio': '⏱ Lyric Sync',
     // Scene Presets
     'scene.nebula_cinema': 'Deep Cinema',
     'scene.cyber_terrain': 'Cyber Ridge',
@@ -235,6 +263,22 @@ export function applyPlayerI18n(doc, locale = 'zh-CN') {
   setText('btnAddCurrentToCustom', 'cover.collect');
   setText('btnStageStudio', 'cover.share');
   setText('btnBurstNow', 'cover.burst');
+
+  setText('btnSmartShuffleQueue', 'queue.smartShuffle');
+  setText('btnDjSortQueue', 'queue.djSort');
+  setText('btnAuditQueue', 'queue.audit');
+  setText('btnDedupeQueue', 'queue.dedupe');
+  setText('btnUndoQueue', 'queue.undo');
+  setText('btnCopyQueueMd', 'queue.copyMd');
+  setText('btnQueueToCustom', 'queue.saveCustom');
+  const queueSearch = doc.getElementById?.('queueSearchInput');
+  if (queueSearch) queueSearch.placeholder = t('queue.searchPlaceholder', loc);
+
+  setText('btnJumpChorus', 'lyric.jumpChorus');
+  setText('btnPinBookmark', 'lyric.pinBookmark');
+  setText('btnExportLrc', 'lyric.exportLrc');
+  setText('btnExportSrt', 'lyric.exportSrt');
+  setText('btnOpenLyricSyncer', 'lyric.syncStudio');
 
   doc.querySelectorAll?.('#searchPlatformSwitch [data-platform]').forEach((b) => {
     const k = `pf.${b.dataset.platform}`;

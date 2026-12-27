@@ -23,6 +23,15 @@ export class KineticOverlay {
     this.haloAnchor = null;
     this.time = 0;
     this.nextPearlIn = 0.25;
+    this._orbitalPts = 72;
+    this._orbitalX = new Float32Array(72);
+    this._orbitalY = new Float32Array(72);
+    this._horizonSegs = 54;
+    this._horizonX = new Float32Array(55);
+    this._horizonY = new Float32Array(55);
+    this._horizonGrad = null;
+    this._horizonGradKey = '';
+    this._canvasDirty = true;
     this.resize();
   }
 
@@ -35,11 +44,16 @@ export class KineticOverlay {
     this.canvas.width = Math.max(1, Math.floor(this.width * dpr));
     this.canvas.height = Math.max(1, Math.floor(this.height * dpr));
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this._horizonGrad = null;
+    this._horizonGradKey = '';
+    this._canvasDirty = true;
   }
 
   setColors(hexList) {
     if (Array.isArray(hexList) && hexList.length >= 3) {
       this.colors = hexList;
+      this._horizonGrad = null;
+      this._horizonGradKey = '';
     }
   }
 
@@ -191,10 +205,11 @@ export class KineticOverlay {
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Draw 2 soft layered organic fluid glass contour waves
+    // Draw 2 soft layered organic fluid glass contour waves (zero per-frame heap allocation)
+    const pts = this._orbitalPts;
+    const ox = this._orbitalX;
+    const oy = this._orbitalY;
     for (let layer = 0; layer < 2; layer++) {
-      const pts = 72;
-      const coords = [];
       const phaseShift = layer * 1.6;
       const rBase = baseR * (layer === 0 ? 1.02 : 1.10) * (1.0 + bass * 0.055 + beat * 0.055);
       for (let i = 0; i < pts; i++) {
@@ -206,17 +221,17 @@ export class KineticOverlay {
           Math.sin(a * 4.0 + this.time * (layer === 0 ? 1.1 : -0.85) + phaseShift) * (6 + bass * 10) +
           val * (layer === 0 ? 34 : 24);
         const r = rBase + organic;
-        coords.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+        ox[i] = Math.cos(a) * r;
+        oy[i] = Math.sin(a) * r;
       }
 
       ctx.beginPath();
       for (let i = 0; i < pts; i++) {
-        const p0 = coords[i];
-        const p1 = coords[(i + 1) % pts];
-        const mx = (p0.x + p1.x) * 0.5;
-        const my = (p0.y + p1.y) * 0.5;
+        const ni = (i + 1) % pts;
+        const mx = (ox[i] + ox[ni]) * 0.5;
+        const my = (oy[i] + oy[ni]) * 0.5;
         if (i === 0) ctx.moveTo(mx, my);
-        else ctx.quadraticCurveTo(p0.x, p0.y, mx, my);
+        else ctx.quadraticCurveTo(ox[i], oy[i], mx, my);
       }
       ctx.closePath();
 
@@ -228,25 +243,39 @@ export class KineticOverlay {
       ctx.strokeStyle = grad;
       ctx.lineWidth = layer === 0 ? 2.2 : 1.3;
       ctx.globalAlpha = layer === 0 ? 0.52 + bass * 0.25 : 0.28 + bass * 0.18;
-      ctx.shadowBlur = 16;
-      ctx.shadowColor = this.colors[layer === 0 ? 0 : 2];
+      if (!this.mobileLight) {
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = this.colors[layer === 0 ? 0 : 2];
+      }
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  // Silky continuous multi-layer liquid glass audio wave along bottom horizon (replaces harsh bars!)
+  // Silky continuous multi-layer liquid glass audio wave along bottom horizon (zero-GC typed buffers + cached gradient!)
   renderLiquidHorizon(ctx) {
     if (!this.showHorizon) return;
     const baseY = this.height - 102;
     const spanW = Math.min(this.width * 0.78, 1020);
     const startX = (this.width - spanW) * 0.5;
-    const segs = 54;
+    const segs = this._horizonSegs;
     const step = spanW / segs;
+    const hx = this._horizonX;
+    const hy = this._horizonY;
+
+    const gradKey = `${this.width}x${this.height}:${this.colors[0]}:${this.colors[1]}:${this.colors[2]}`;
+    if (!this._horizonGrad || this._horizonGradKey !== gradKey) {
+      const fillGrad = ctx.createLinearGradient(startX, baseY - 70, startX + spanW, baseY);
+      fillGrad.addColorStop(0, this.colors[0]);
+      fillGrad.addColorStop(0.5, this.colors[1]);
+      fillGrad.addColorStop(1, this.colors[2]);
+      this._horizonGrad = fillGrad;
+      this._horizonGradKey = gradKey;
+    }
+    const fillGrad = this._horizonGrad;
 
     ctx.save();
     for (let layer = 0; layer < 2; layer++) {
-      const pts = [];
       for (let i = 0; i <= segs; i++) {
         const t = i / segs;
         const envelope = Math.sin(t * Math.PI); // Smooth tapered ends
@@ -256,53 +285,52 @@ export class KineticOverlay {
         const flow =
           Math.sin(t * 9.0 + this.time * (layer === 0 ? 1.8 : -1.35) + layer * 2.1) * 5.5;
         const h = (val * (layer === 0 ? 64 : 42) + 8 + flow) * Math.pow(envelope, 1.35);
-        pts.push({ x: startX + i * step, y: baseY - Math.max(0, h) });
+        hx[i] = startX + i * step;
+        hy[i] = baseY - Math.max(0, h);
       }
 
       ctx.beginPath();
-      ctx.moveTo(pts[0].x, baseY);
-      ctx.lineTo(pts[0].x, pts[0].y);
-      for (let i = 0; i < pts.length - 1; i++) {
-        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
-        const my = (pts[i].y + pts[i + 1].y) * 0.5;
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      ctx.moveTo(hx[0], baseY);
+      ctx.lineTo(hx[0], hy[0]);
+      for (let i = 0; i < segs; i++) {
+        const mx = (hx[i] + hx[i + 1]) * 0.5;
+        const my = (hy[i] + hy[i + 1]) * 0.5;
+        ctx.quadraticCurveTo(hx[i], hy[i], mx, my);
       }
-      ctx.lineTo(pts[pts.length - 1].x, baseY);
+      ctx.lineTo(hx[segs], baseY);
       ctx.closePath();
-
-      const fillGrad = ctx.createLinearGradient(startX, baseY - 70, startX + spanW, baseY);
-      fillGrad.addColorStop(0, this.colors[0]);
-      fillGrad.addColorStop(0.5, this.colors[1]);
-      fillGrad.addColorStop(1, this.colors[2]);
 
       ctx.fillStyle = fillGrad;
       ctx.globalAlpha = layer === 0 ? 0.16 : 0.10;
+      ctx.shadowBlur = 0;
       ctx.fill();
 
       // Glossy top meniscus line of the liquid wave
       ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 0; i < pts.length - 1; i++) {
-        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
-        const my = (pts[i].y + pts[i + 1].y) * 0.5;
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      ctx.moveTo(hx[0], hy[0]);
+      for (let i = 0; i < segs; i++) {
+        const mx = (hx[i] + hx[i + 1]) * 0.5;
+        const my = (hy[i] + hy[i + 1]) * 0.5;
+        ctx.quadraticCurveTo(hx[i], hy[i], mx, my);
       }
       ctx.strokeStyle = fillGrad;
       ctx.lineWidth = layer === 0 ? 2.0 : 1.2;
       ctx.globalAlpha = layer === 0 ? 0.65 : 0.36;
-      ctx.shadowBlur = 14;
-      ctx.shadowColor = this.colors[layer === 0 ? 0 : 2];
+      if (!this.mobileLight) {
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = this.colors[layer === 0 ? 0 : 2];
+      }
       ctx.stroke();
 
       // v1.9.0 Subtle inverted harmonic reflection + crest starlight pearls on primary ribbon
       if (layer === 0 && !this.mobileLight) {
         ctx.beginPath();
-        ctx.moveTo(pts[0].x, baseY + (baseY - pts[0].y) * 0.24);
-        for (let i = 0; i < pts.length - 1; i++) {
-          const y0 = baseY + (baseY - pts[i].y) * 0.24;
-          const y1 = baseY + (baseY - pts[i + 1].y) * 0.24;
-          const mx = (pts[i].x + pts[i + 1].x) * 0.5;
-          ctx.quadraticCurveTo(pts[i].x, y0, mx, (y0 + y1) * 0.5);
+        ctx.moveTo(hx[0], baseY + (baseY - hy[0]) * 0.24);
+        for (let i = 0; i < segs; i++) {
+          const y0 = baseY + (baseY - hy[i]) * 0.24;
+          const y1 = baseY + (baseY - hy[i + 1]) * 0.24;
+          const mx = (hx[i] + hx[i + 1]) * 0.5;
+          ctx.quadraticCurveTo(hx[i], y0, mx, (y0 + y1) * 0.5);
         }
         ctx.strokeStyle = fillGrad;
         ctx.lineWidth = 1.0;
@@ -313,11 +341,11 @@ export class KineticOverlay {
         // Luminous harmonic crest beads on spectral peaks
         ctx.fillStyle = '#ffffff';
         ctx.globalAlpha = 0.58;
-        for (let i = 4; i < pts.length - 4; i += 6) {
-          const lift = baseY - pts[i].y;
+        for (let i = 4; i < segs - 3; i += 6) {
+          const lift = baseY - hy[i];
           if (lift > 22) {
             ctx.beginPath();
-            ctx.arc(pts[i].x, pts[i].y - 3, Math.min(2.6, 1.1 + lift * 0.02), 0, Math.PI * 2);
+            ctx.arc(hx[i], hy[i] - 3, Math.min(2.6, 1.1 + lift * 0.02), 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -328,8 +356,26 @@ export class KineticOverlay {
 
   render(dt, audio) {
     const ctx = this.ctx;
+    if (!ctx) return;
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     this.time += safeDt;
+
+    const hasActiveWork =
+      this.showHorizon ||
+      this.showHalo ||
+      this.showMeteors ||
+      (this.showGoniometer && Boolean(this.stereoFrames)) ||
+      this.ripples.length > 0 ||
+      this.pearls.length > 0 ||
+      this.starbursts.length > 0;
+    if (!hasActiveWork) {
+      if (this._canvasDirty) {
+        ctx.clearRect(0, 0, this.width, this.height);
+        this._canvasDirty = false;
+      }
+      return;
+    }
+    this._canvasDirty = true;
 
     // Smooth spectrum bins so waves glide like thick liquid crystal
     if (audio?.bins64) {

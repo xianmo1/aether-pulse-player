@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.6] - 2026-12-27
+### Batch E Audit Round 5: 60FPS Canvas2D Zero-GC & Mobile ShadowBlur Optimization, Complete EN Localization & Dynamic Website Drawer Sizes
+- **60FPS Canvas2D Overlay Zero-GC & Mobile GPU/CPU Optimization (`public/js/kinetic-overlay.js`)**:
+  - Replaced per-frame JS coordinate object arrays (`~110` heap allocations/frame = `6,600/s`) in `renderLiquidHorizon()` and `renderFluidOrbitalWave()` with reusable pre-allocated `Float32Array` buffers and cached `horizonGrad` keyed by `(width, height, palette)`.
+  - Disabled expensive full-width Canvas2D `ctx.shadowBlur` when `mobileLight` is active (saving heavy CPU Gaussian blur passes on Android/HarmonyOS & iOS WebViews) and added `_canvasDirty` idle-frame `clearRect` skipping.
+- **Complete Bilingual (`EN` / `zh-CN`) Parity for Queue & Lyric Studio Controls (`public/js/i18n.js`)**:
+  - Added full English translations & DOM bindings for all v2.5–v2.9 Queue toolbar controls (`Smart Shuffle`, `DJ Flow`, `Audit`, `Dedupe`, `Undo`, `Copy MD`, `Save Playlist`, queue filter placeholder) and Lyric Studio controls (`Chorus`, `Hot-Cue`, `Export LRC`, `Export SRT`, `Lyric Sync`), locked with a strict `zh-CN`/`en` key-parity test.
+- **Website Dynamic Asset-Size Sync & Doc-Drift Cleanup (`website/index.html` + `website/main.js`)**:
+  - Eliminated stale hardcoded MB labels inside `#otherPlatformsDrawer` by dynamically formatting every `.dl-trigger[data-asset]` button from `website/version.json`, and cleaned outdated `v1.7` showcase tags.
+- **Unit Tests**: Added `tests/kinetic-perf-i18n.test.mjs` (**303 passing tests across 109 suites, 0 failures**).
+
 ## [2.9.5] - 2026-12-27
 ### Batch E Audit Round 4 (300 Automated Tests Milestone!): `share.html` Broken Icon/SEO/Battery Fix, Corrupt Store Quarantine + Global Safe JSON, Custom Playlist 2×2 Mosaic Cover & Live `v2.9.4` Site Sync
 - **Fixed `website/share.html` 404 Broken Icon, Missing Social Previews & Background Battery Drain (`website/share.html` + `tests/website-integrity.test.mjs`)**:

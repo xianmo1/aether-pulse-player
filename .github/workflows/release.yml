@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 300 项测试里程碑 · 分享页修复 · 歌单 2×2 拼图封面 · 损坏数据隔离保护
+          name: Aether Pulse ${{ github.ref_name }} — Canvas2D 零 GC 降耗 · 全量英文适配 · 官网动态体积同步（303 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 300 项自动化测试里程碑（108 套件 100% 全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 渲染性能优化、双语完整度与官网口径统一（109 套件 / 303 项测试全绿）
 
-            #### 零、本版核心修复与体验升级
-            - **修复 `share.html` 图标 404、补齐社交预览与后台省电**：修复分享卡片落地页引用不存在图标路径导致破图的问题，补全 OpenGraph/Twitter 预览卡片并在隐藏标签页与减弱动态模式下自动暂停星空循环。
-            - **本地数据防损隔离 & 全局安全 JSON 解析**：`server/store.mjs` 在读取到异常截断的 `session.json` 时先隔离保留 `.corrupt-*.bak` 备份（最多留 3 份）防止覆盖丢歌单；前端 `window.fetch` 为全部 `/api/*` 响应挂载 `attachSafeJson`，彻底杜绝 43 处调用点在 iOS WebKit 抛出原始 `expected pattern`。
-            - **自建歌单 2×2 液态玻璃拼图封面 & 官网同步 v2.9.4**：`mosaic-cover.js` 自动聚合歌单内最多 4 张不同专辑封面渲染 2×2 高清拼图；官网同步全 6 端 `v2.9.4` 实测 SHA-256 并对齐 README / 横幅口径至 **300 项测试 / 108 套件**。
+            #### 零、本版核心优化与修复
+            - **Canvas2D 液态层零 GC 60FPS 优化**：`kinetic-overlay.js` 改用预分配 `Float32Array` 缓冲区 + 缓存线性渐变，移动端自动关闭高耗时 `shadowBlur` 并跳过静默帧重绘。
+            - **补全队列与歌词工坊全量英文界面**：为 `Smart Shuffle / DJ Flow / Audit / Dedupe / Undo / Copy MD / Hot-Cue / Lyric Sync` 等 13 处控件补齐中英双语切换，并固化 100% 词条对齐测试。
+            - **消除官网下载抽屉体积口径漂移**：`website/main.js` 根据 `version.json` 动态渲染展开抽屉内全部 6 端安装包精确体积并清理旧版 `v1.7` 展示标签。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.6',
+    date: '2026-12-27',
+    tag: '渲染提速与双语补全',
+    title: 'Canvas2D 零 GC 60FPS 降耗 · 队列/歌词工坊全量英文适配 · 官网全平台安装包体积动态同步',
+    highlights: [
+      '液态地平线与环绕声波层改用预分配 Float32Array 缓冲区与缓存渐变（消除每秒 6,600 次临时对象分配），移动端自动跳过高耗 shadowBlur 并增加静默帧跳过，进一步降低发热掉帧',
+      '补全队列工具栏与歌词工坊全部 13 处英文界面翻译并固化中英词条 100% 一致性测试；官网展开下载抽屉全部 6 端体积实时对齐 version.json，测试增至 303 项（109 套件）全绿',
+    ],
+  },
+  {
     version: 'v2.9.5',
     date: '2026-12-27',
     tag: '300 项测试里程碑',
