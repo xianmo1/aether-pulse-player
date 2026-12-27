@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.7] - 2026-12-27
+### Batch E Audit Round 6: Critical Share-Card `ReferenceError` Fix, GBK/UTF-16 Local `.lrc` & Symlink Guard, and Offline Cache Orphan Reaper
+- **CRITICAL FIX — Share Card PNG Generator `ReferenceError` Crash (`public/js/visual-studio.js`)**:
+  - Fixed undefined `title`, `artist`, and `cardTheme` references passed to `encodeShareLandingUrl()` inside `renderShareCardToCanvas()` (which previously threw `ReferenceError` on every Share Card PNG generation), and wired `theme.textPrimary` / `theme.textSub` / `theme.textQuote` so `暗夜黑胶` and `暖金信笺` themes render their warm typography accurately.
+- **GBK/GB18030 & UTF-16 Local `.lrc` / ID3v1 Auto-Decoding + Symlink Cycle Guard (`server/local-library.mjs`)**:
+  - Added zero-dependency `decodeTextBufferAuto()` handling UTF-8 BOM, UTF-16LE/BE BOM, strict UTF-8, and GB18030/GBK fallback for sibling `.lrc` files and ID3v1 tags — eliminating Chinese lyric/tag mojibake (``) on Windows/KuGou/NetEase local music folders.
+  - Added `fs.realpathSync` visited-directory cycle protection in `collectAudioFiles()` to prevent circular symlink/junction duplicate scanning.
+- **Offline Cache Orphan Disk-Leak Reaper & Cover Prefetch Timeout (`server/offline-cache.mjs`)**:
+  - Added `pruneOrphanCacheFiles()` sweeping unreferenced audio/cover/lyric files and stale `.tmp` downloads left behind after crashes during `enforceOfflineCacheLimit()` and `clearOfflineCache()`, plus a 12-second `AbortController` timeout on cover prefetch fetches so a stalled CDN never locks `inFlightPrefetches`.
+- **Unit Tests**: Added `tests/visual-studio-card.test.mjs` and `tests/local-library-gbk-cache.test.mjs` (**306 passing tests across 111 suites, 0 failures**).
+
 ## [2.9.6] - 2026-12-27
 ### Batch E Audit Round 5: 60FPS Canvas2D Zero-GC & Mobile ShadowBlur Optimization, Complete EN Localization & Dynamic Website Drawer Sizes
 - **60FPS Canvas2D Overlay Zero-GC & Mobile GPU/CPU Optimization (`public/js/kinetic-overlay.js`)**:

@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — Canvas2D 零 GC 降耗 · 全量英文适配 · 官网动态体积同步（303 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 分享卡片崩溃修复 · 本地 GBK 歌词零乱码 · 离线缓存孤儿清理（306 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 渲染性能优化、双语完整度与官网口径统一（109 套件 / 303 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 关键 Bug 修复、本地曲库中文编码与磁盘防漏升级（111 套件 / 306 项测试全绿）
 
-            #### 零、本版核心优化与修复
-            - **Canvas2D 液态层零 GC 60FPS 优化**：`kinetic-overlay.js` 改用预分配 `Float32Array` 缓冲区 + 缓存线性渐变，移动端自动关闭高耗时 `shadowBlur` 并跳过静默帧重绘。
-            - **补全队列与歌词工坊全量英文界面**：为 `Smart Shuffle / DJ Flow / Audit / Dedupe / Undo / Copy MD / Hot-Cue / Lyric Sync` 等 13 处控件补齐中英双语切换，并固化 100% 词条对齐测试。
-            - **消除官网下载抽屉体积口径漂移**：`website/main.js` 根据 `version.json` 动态渲染展开抽屉内全部 6 端安装包精确体积并清理旧版 `v1.7` 展示标签。
+            #### 零、本版核心修复
+            - **关键修复：分享卡片 PNG 生成 `ReferenceError` 崩溃**：修复 `renderShareCardToCanvas()` 拼装互动二维码链接时引用未定义变量导致崩溃的问题，并补齐 `暗夜黑胶 / 暖金信笺` 主题文字色渲染及执行级回归测试。
+            - **本地曲库 GBK / UTF-16 `.lrc` 歌词与 ID3v1 零乱码 + 防符号链接死循环**：零依赖自动识别 UTF-8 / UTF-16 / GB18030 编码，彻底告别本地中文歌词乱码；扫描目录通过 `realpathSync` 避免循环软链接重复扫描。
+            - **离线缓存孤儿文件自动回收 & 封面抓取防卡死**：新增 `pruneOrphanCacheFiles` 自动清理异常中断遗留的无主音频/封面/`.tmp` 文件，并为封面预取补充 12 秒超时中断保护。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

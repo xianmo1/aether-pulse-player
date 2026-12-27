@@ -38,6 +38,42 @@ let trackById = new Map();
 let coverCacheById = new Map();
 let lastScannedAt = 0;
 
+export function decodeTextBufferAuto(buf) {
+  if (!buf || !buf.length) return '';
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  // UTF-8 BOM
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return new TextDecoder('utf-8').decode(bytes.subarray(3));
+  }
+  // UTF-16LE BOM
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+  }
+  // UTF-16BE BOM
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    try {
+      return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    } catch {
+      const swapped = Buffer.alloc(bytes.length - 2);
+      for (let i = 2; i + 1 < bytes.length; i += 2) {
+        swapped[i - 2] = bytes[i + 1];
+        swapped[i - 1] = bytes[i];
+      }
+      return swapped.toString('utf16le');
+    }
+  }
+  // Strict UTF-8 validation first; fall back to GB18030/GBK for Chinese local .lrc / ID3v1 files
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    try {
+      return new TextDecoder('gb18030').decode(bytes);
+    } catch {
+      return Buffer.from(bytes).toString('latin1');
+    }
+  }
+}
+
 export function getAudioMime(filePath) {
   const ext = path.extname(filePath || '').toLowerCase();
   return MIME_BY_EXT[ext] || 'application/octet-stream';
@@ -428,9 +464,11 @@ export function parseAudioFileMetadata(filePath, { includeCover = false } = {}) 
         fs.closeSync(fd2);
       }
       if (tail.toString('ascii', 0, 3) === 'TAG') {
-        if (!parsed.title) parsed.title = tail.toString('latin1', 3, 33).replace(/\0+$/, '').trim();
-        if (!parsed.artist) parsed.artist = tail.toString('latin1', 33, 63).replace(/\0+$/, '').trim();
-        if (!parsed.album) parsed.album = tail.toString('latin1', 63, 93).replace(/\0+$/, '').trim();
+        const cleanV1 = (start, end) =>
+          decodeTextBufferAuto(tail.subarray(start, end)).replace(/\0+$/g, '').trim();
+        if (!parsed.title) parsed.title = cleanV1(3, 33);
+        if (!parsed.artist) parsed.artist = cleanV1(33, 63);
+        if (!parsed.album) parsed.album = cleanV1(63, 93);
       }
     }
   } else if (ext === '.flac') {
@@ -457,8 +495,16 @@ export function parseAudioFileMetadata(filePath, { includeCover = false } = {}) 
   };
 }
 
-function collectAudioFiles(dir, out, depth = 0) {
+function collectAudioFiles(dir, out, depth = 0, visitedRealDirs = new Set()) {
   if (depth > MAX_SCAN_DEPTH || out.length >= MAX_SCAN_FILES) return;
+  let realDir = dir;
+  try {
+    realDir = fs.realpathSync(dir);
+  } catch {
+    return;
+  }
+  if (visitedRealDirs.has(realDir)) return;
+  visitedRealDirs.add(realDir);
   let entries;
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -470,7 +516,18 @@ function collectAudioFiles(dir, out, depth = 0) {
     if (ent.name.startsWith('.')) continue;
     const full = path.join(dir, ent.name);
     if (ent.isDirectory()) {
-      collectAudioFiles(full, out, depth + 1);
+      collectAudioFiles(full, out, depth + 1, visitedRealDirs);
+    } else if (ent.isSymbolicLink()) {
+      try {
+        const st = fs.statSync(full);
+        if (st.isDirectory()) {
+          collectAudioFiles(full, out, depth + 1, visitedRealDirs);
+        } else if (st.isFile() && AUDIO_EXTENSIONS.has(path.extname(ent.name).toLowerCase())) {
+          out.push(full);
+        }
+      } catch {
+        // ignore broken symlink
+      }
     } else if (ent.isFile() && AUDIO_EXTENSIONS.has(path.extname(ent.name).toLowerCase())) {
       out.push(full);
     }
@@ -496,8 +553,9 @@ export function scanLocalFolders(folders = []) {
   }
 
   const files = [];
+  const visitedRealDirs = new Set();
   for (const dir of validFolders) {
-    collectAudioFiles(dir, files, 0);
+    collectAudioFiles(dir, files, 0, visitedRealDirs);
   }
 
   const nextTracks = [];
@@ -611,7 +669,7 @@ export function readLocalTrackLyric(id) {
   const lrcPath = rec.filePath.replace(/\.[^.]+$/, '.lrc');
   try {
     if (fs.existsSync(lrcPath)) {
-      return { lrc: fs.readFileSync(lrcPath, 'utf8'), tlyric: '' };
+      return { lrc: decodeTextBufferAuto(fs.readFileSync(lrcPath)), tlyric: '' };
     }
   } catch {
     // ignore

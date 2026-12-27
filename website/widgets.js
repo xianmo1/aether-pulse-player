@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.7',
+    date: '2026-12-27',
+    tag: '关键崩溃与编码修复',
+    title: '修复分享卡片生成 ReferenceError 崩溃 · 本地 GBK/UTF-16 歌词零乱码 · 离线缓存孤儿文件清理',
+    highlights: [
+      '修复 visual-studio.js 生成分享卡片 PNG 时因未定义 title/artist/cardTheme 抛出的 ReferenceError 崩溃，并还原暗夜黑胶/暖金信笺文字配色',
+      '本地曲库新增零依赖 GB18030/GBK 与 UTF-16 自动解码（彻底解决 Windows/酷狗本地 .lrc 与 ID3v1 中文乱码）+ 符号链接防死循环；离线缓存新增孤儿/中断残留文件清道夫与封面抓取 12s 超时保护（111 套件 / 306 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.6',
     date: '2026-12-27',
     tag: '渲染提速与双语补全',

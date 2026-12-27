@@ -129,6 +129,48 @@ function pruneMissingEntries(idx) {
   return idx;
 }
 
+export function pruneOrphanCacheFiles(idx = null, { staleTmpAgeMs = 5 * 60 * 1000 } = {}) {
+  const liveIdx = idx || loadIndex();
+  const liveAudio = new Set();
+  const liveCovers = new Set();
+  const liveLyrics = new Set();
+  for (const entry of Object.values(liveIdx.entries || {})) {
+    if (entry?.audioFile) liveAudio.add(path.basename(entry.audioFile));
+    if (entry?.coverFile) liveCovers.add(path.basename(entry.coverFile));
+    if (entry?.lyricFile) liveLyrics.add(path.basename(entry.lyricFile));
+  }
+  const now = Date.now();
+  let removedFiles = 0;
+  const dirs = [
+    [getAudioDir(), liveAudio],
+    [getCoversDir(), liveCovers],
+    [getLyricsDir(), liveLyrics],
+  ];
+  for (const [dir, liveSet] of dirs) {
+    if (!fs.existsSync(dir)) continue;
+    let names = [];
+    try {
+      names = fs.readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      if (liveSet.has(name)) continue;
+      const full = path.join(dir, name);
+      try {
+        const st = fs.statSync(full);
+        if (!st.isFile()) continue;
+        if (name.endsWith('.tmp') && now - st.mtimeMs < staleTmpAgeMs) continue;
+        fs.unlinkSync(full);
+        removedFiles += 1;
+      } catch {
+        // ignore locked or concurrently removed file
+      }
+    }
+  }
+  return removedFiles;
+}
+
 export function enforceOfflineCacheLimit(maxMb = DEFAULT_LIMIT_MB, maxBytesOverride = null) {
   const idx = pruneMissingEntries(loadIndex());
   const limitMb = normalizeCacheLimitMb(maxMb);
@@ -153,8 +195,9 @@ export function enforceOfflineCacheLimit(maxMb = DEFAULT_LIMIT_MB, maxBytesOverr
     }
     saveIndex(idx);
   }
+  const orphansRemoved = pruneOrphanCacheFiles(idx);
 
-  return { usedBytes: Math.max(0, usedBytes), maxBytes, maxMb: limitMb, evictedKeys };
+  return { usedBytes: Math.max(0, usedBytes), maxBytes, maxMb: limitMb, evictedKeys, orphansRemoved };
 }
 
 export function getOfflineCacheSummary({ enabled = true, maxMb = DEFAULT_LIMIT_MB } = {}) {
@@ -398,8 +441,10 @@ export async function cacheTrackFromUpstream({
     let coverMime = 'image/jpeg';
     const rawCover = String(coverUrl || track.cover || '').trim();
     if (rawCover.startsWith('http://') || rawCover.startsWith('https://')) {
+      const cCtrl = new AbortController();
+      const cTimer = setTimeout(() => cCtrl.abort(), 12000);
       try {
-        const cRes = await fetchFn(rawCover, { headers, redirect: 'follow' });
+        const cRes = await fetchFn(rawCover, { headers, redirect: 'follow', signal: cCtrl.signal });
         if (cRes?.ok) {
           coverMime = String(cRes.headers?.get?.('content-type') || 'image/jpeg');
           if (coverMime.startsWith('image/')) {
@@ -407,7 +452,9 @@ export async function cacheTrackFromUpstream({
           }
         }
       } catch {
-        // non-fatal; cache audio even if cover fetch fails
+        // non-fatal; cache audio even if cover fetch fails or times out
+      } finally {
+        clearTimeout(cTimer);
       }
     }
 
@@ -447,5 +494,6 @@ export function clearOfflineCache({ enabled = true, maxMb = DEFAULT_LIMIT_MB } =
   }
   idx.entries = {};
   saveIndex(idx);
+  pruneOrphanCacheFiles(idx, { staleTmpAgeMs: 0 });
   return getOfflineCacheSummary({ enabled, maxMb });
 }

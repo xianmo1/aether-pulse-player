@@ -719,13 +719,15 @@ export function createVisualStudio({
     ctx.stroke();
 
     // 4. Track Title & Artist
+    const safeTitle = String(track.title || 'Aether Pulse');
+    const safeArtist = String(track.artist || 'Aether Pulse Studio');
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = theme.textPrimary || '#ffffff';
     ctx.font = '700 44px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-    ctx.fillText(String(track.title || 'Aether Pulse').slice(0, 22), W / 2, artY + artSize + 58, cardW - 120);
+    ctx.fillText(safeTitle.slice(0, 22), W / 2, artY + artSize + 58, cardW - 120);
 
-    ctx.fillStyle = 'rgba(205, 220, 252, 0.78)';
+    ctx.fillStyle = theme.textSub || 'rgba(205, 220, 252, 0.78)';
     ctx.font = '500 26px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
     const subMeta = [track.artist, track.album].filter(Boolean).join(' · ');
     ctx.fillText(subMeta.slice(0, 38), W / 2, artY + artSize + 108, cardW - 120);
@@ -747,7 +749,7 @@ export function createVisualStudio({
     drawRoundedRectPath(ctx, cardX + 78, quoteTop + 4, 8, Math.min(280, qBlockH - 12), 4);
     ctx.fill();
 
-    ctx.fillStyle = '#f5f9ff';
+    ctx.fillStyle = theme.textQuote || '#f5f9ff';
     qLines.forEach((line, i) => {
       ctx.fillText(line, cardX + 114, quoteTop + 34 + i * qLineH, cardW - 190);
     });
@@ -787,10 +789,10 @@ export function createVisualStudio({
     const qrY = footY + 34;
     const qrCanvas = document.createElement('canvas');
     const shareUrl = encodeShareLandingUrl({
-      title,
-      artist,
+      title: safeTitle,
+      artist: safeArtist,
       quote: quoteTextClean,
-      theme: cardTheme,
+      theme: theme.id || themeId,
       accentA: colA,
       accentB: colB,
     });
