@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.26',
+    date: '2026-12-27',
+    tag: '二维码扩容至 V15 与生命周期零泄漏',
+    title: '离线二维码支持 V1–V15（520B）修复 TLS 同步/中文分享卡码溢出 · pagehide 全量清理与 KRC 防崩溃',
+    highlights: [
+      'qrcode-mini.js 完整实现 ISO/IEC 18004 V1–V15 多块 RS 纠错与 18-bit BCH 版本信息（容量 131B -> 520B），彻底修复 TLS 局域网同步与中文歌词分享卡片二维码超长回退',
+      'app.js 页面退出彻底释放麦克风/白噪音/脑波/定时轮询与画中画窗口并加防重入锁；mobile-crypto.js 修复损坏 KRC 流未捕获拒绝；官网同步 v2.9.23 全 6 端实测 SHA-256（132 套件 / 372 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.25',
     date: '2026-12-27',
     tag: '音频遥测零分配与微波形标记',

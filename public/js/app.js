@@ -644,9 +644,18 @@ function pushWallpaperNowPlaying(force = false) {
   }).catch(() => {});
 }
 
+let wallpaperCmdTimer = null;
+
 function startWallpaperCommandSync() {
   if (!isLocalWallpaperBridgeHost()) return;
-  setInterval(async () => {
+  if (wallpaperCmdTimer) {
+    clearInterval(wallpaperCmdTimer);
+    wallpaperCmdTimer = null;
+  }
+  let inFlight = false;
+  wallpaperCmdTimer = setInterval(async () => {
+    if (inFlight) return;
+    inFlight = true;
     try {
       const res = await fetch(`/api/wallpaper/command?since=${state.wpCmdSeq}`).then((r) => r.json());
       if (res?.seq > state.wpCmdSeq && res.command) {
@@ -672,6 +681,8 @@ function startWallpaperCommandSync() {
       }
     } catch {
       // ignore transient poll errors
+    } finally {
+      inFlight = false;
     }
   }, 600);
 }
@@ -965,6 +976,19 @@ window.addEventListener('pagehide', () => {
   savePlaybackSession({ force: true });
   localBlobTracker.revokeAll();
   revokeAllMobileBlobUrls();
+  clearInterval(wallpaperCmdTimer); wallpaperCmdTimer = null;
+  clearInterval(focusTimerInterval); focusTimerInterval = null;
+  clearInterval(wallpaperClockTimer); wallpaperClockTimer = null;
+  clearInterval(state.lanSyncTimer); state.lanSyncTimer = null;
+  clearInterval(state.lanSyncPollTimer); state.lanSyncPollTimer = null;
+  clearInterval(state.ncmQrTimer); state.ncmQrTimer = null;
+  clearInterval(state.qqQrTimer); state.qqQrTimer = null;
+  clearInterval(state.kgQrTimer); state.kgQrTimer = null;
+  try { audio.stopMicVisualizer?.(); } catch { /* ignore */ }
+  try { audio.ambientMixer?.dispose?.(); } catch { /* ignore */ }
+  try { audio.binauralEngine?.dispose?.(); } catch { /* ignore */ }
+  try { audio.clearSleepTimer?.(); } catch { /* ignore */ }
+  try { lyrics?.pipWindow?.close?.(); } catch { /* ignore */ }
   try { visualStudio?.dispose?.(); } catch { /* ignore */ }
   try { stageSyncBridge?.close?.(); } catch { /* ignore */ }
 });
@@ -2923,7 +2947,10 @@ function hideLanConfirmDialog() {
 
 function startLanSyncPoller() {
   stopLanSyncPoller();
+  let inFlight = false;
   state.lanSyncPollTimer = setInterval(async () => {
+    if (inFlight) return;
+    inFlight = true;
     try {
       const st = await fetch('/api/sync/lan/status').then((r) => r.json());
       if (!st?.active) {
@@ -2941,6 +2968,8 @@ function startLanSyncPoller() {
       }
     } catch {
       // ignore transient poll error
+    } finally {
+      inFlight = false;
     }
   }, 1500);
 }
@@ -3347,16 +3376,21 @@ async function startNeteaseQr() {
       renderQrToCanvas($('ncmQrCanvas'), data.qrurl, { size: 120 });
     }
     $('ncmQrMsg').textContent = '请使用网易云音乐 App 扫码确认';
+    let ncmBusy = false;
     state.ncmQrTimer = setInterval(async () => {
+      if (ncmBusy) return;
+      ncmBusy = true;
       try {
         const st = await fetch(`/api/auth/netease/qr/check?key=${encodeURIComponent(data.key)}`).then((r) => r.json());
         if (st.code === 800) {
           $('ncmQrMsg').textContent = '二维码已过期，请重新生成';
           clearInterval(state.ncmQrTimer);
+          state.ncmQrTimer = null;
         } else if (st.code === 802) {
           $('ncmQrMsg').textContent = '已扫码，请在手机端点击确认登录';
         } else if (st.code === 803) {
           clearInterval(state.ncmQrTimer);
+          state.ncmQrTimer = null;
           $('ncmQrMsg').textContent = '网易云音乐关联成功！';
           if (st.state) applyServerState(st.state);
           showToast('网易云音乐账号关联成功！');
@@ -3364,6 +3398,8 @@ async function startNeteaseQr() {
         }
       } catch {
         // ignore transient poll error
+      } finally {
+        ncmBusy = false;
       }
     }, 2400);
   } catch (err) {
@@ -3373,6 +3409,7 @@ async function startNeteaseQr() {
 
 async function startQQQr() {
   clearInterval(state.qqQrTimer);
+  state.qqQrTimer = null;
   $('qqQrMsg').textContent = '正在获取 QQ 登录二维码...';
   try {
     const data = await fetch('/api/auth/qq/qr/create', { method: 'POST' }).then((r) => r.json());
@@ -3381,16 +3418,21 @@ async function startQQQr() {
     $('qqQrImg').src = data.qrimg;
     $('qqQrImg').hidden = false;
     $('qqQrMsg').textContent = '请使用手机 QQ 扫描二维码';
+    let qqBusy = false;
     state.qqQrTimer = setInterval(async () => {
+      if (qqBusy) return;
+      qqBusy = true;
       try {
         const st = await fetch(`/api/auth/qq/qr/check?token=${encodeURIComponent(data.token)}`).then((r) => r.json());
         if (st.code === 65) {
           $('qqQrMsg').textContent = '二维码已失效，请重新生成';
           clearInterval(state.qqQrTimer);
+          state.qqQrTimer = null;
         } else if (st.code === 67) {
           $('qqQrMsg').textContent = '已扫码，请在手机 QQ 点击确认';
         } else if (st.code === 0) {
           clearInterval(state.qqQrTimer);
+          state.qqQrTimer = null;
           $('qqQrMsg').textContent = 'QQ 音乐关联成功！';
           if (st.state) applyServerState(st.state);
           showToast('QQ 音乐账号关联成功！');
@@ -3398,6 +3440,8 @@ async function startQQQr() {
         }
       } catch {
         // ignore transient poll error
+      } finally {
+        qqBusy = false;
       }
     }, 2400);
   } catch (err) {
@@ -3407,6 +3451,7 @@ async function startQQQr() {
 
 async function startKugouQr() {
   clearInterval(state.kgQrTimer);
+  state.kgQrTimer = null;
   $('kgQrMsg').textContent = '正在获取酷狗登录二维码...';
   try {
     const data = await fetch('/api/auth/kugou/qr/create', { method: 'POST' }).then((r) => r.json());
@@ -3422,16 +3467,21 @@ async function startKugouQr() {
       renderQrToCanvas($('kgQrCanvas'), data.qrurl, { size: 120 });
     }
     $('kgQrMsg').textContent = '请使用酷狗音乐 App 扫码确认';
+    let kgBusy = false;
     state.kgQrTimer = setInterval(async () => {
+      if (kgBusy) return;
+      kgBusy = true;
       try {
         const st = await fetch(`/api/auth/kugou/qr/check?key=${encodeURIComponent(data.key)}`).then((r) => r.json());
         if (st.status === 0) {
           $('kgQrMsg').textContent = '二维码已失效，请重新生成';
           clearInterval(state.kgQrTimer);
+          state.kgQrTimer = null;
         } else if (st.status === 2) {
           $('kgQrMsg').textContent = '已扫码，请在酷狗 App 点击确认';
         } else if (st.status === 4) {
           clearInterval(state.kgQrTimer);
+          state.kgQrTimer = null;
           $('kgQrMsg').textContent = '酷狗音乐关联成功！';
           if (st.state) applyServerState(st.state);
           showToast('酷狗音乐账号关联成功！');
@@ -3439,6 +3489,8 @@ async function startKugouQr() {
         }
       } catch {
         // ignore transient poll error
+      } finally {
+        kgBusy = false;
       }
     }, 2400);
   } catch (err) {

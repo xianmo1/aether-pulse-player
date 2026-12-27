@@ -2,6 +2,19 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.26] - 2026-12-27
+### Batch E Audit Round 25: QR Versions 1–15 (520B) for TLS LAN Sync & Chinese Share Cards, Full `pagehide` Teardown & Mobile KRC Hardening
+- **Offline QR Generator Upgraded to ISO/IEC 18004 Versions 1–15 (`public/js/qrcode-mini.js`)**:
+  - Previously capped at Version 6 (`131B`), causing **every** TLS LAN Sync URL (`~138B` with `?fp=<64hex>`) and almost every Chinese Share Card deep-link URL (`160–450B` UTF-8 encoded) to throw `QR payload too long` and silently fall back to the generic Releases URL.
+  - Implemented full multi-block Reed-Solomon interleaving (`V1–V15`, up to **520 UTF-8 bytes**), 16-bit byte-mode length indicators for `V10+`, 18-bit BCH(18,6) Version Information blocks (`V7+`), timing-pattern-safe alignment placement, a spec-compliant 4-module quiet zone (`scale >= 2`), and exported pure `encodeQrMatrix()`.
+- **Full `pagehide` Lifecycle Teardown & Poller Re-Entrancy Guards (`public/js/app.js`)**:
+  - Updated `pagehide` to clear all background intervals (`wallpaperCmdTimer`, `focusTimerInterval`, `wallpaperClockTimer`, `lanSyncTimer`, `lanSyncPollTimer`, `ncmQrTimer`, `qqQrTimer`, `kgQrTimer`), dispose active microphone/ambient/binaural/sleep-timer AudioNodes, and close any open Document Picture-in-Picture window.
+  - Added per-poller in-flight guards on `startWallpaperCommandSync`, `startLanSyncPoller`, and NetEase/QQ/KuGou QR login pollers so slow requests never pile up overlapping fetches.
+- **Mobile Crypto KRC & RSA Hardening + Live `v2.9.23` Digests (`public/js/mobile-crypto.js`, `website/version.json`)**:
+  - Wrapped `decryptKrcBase64()` base64 decoding & `DecompressionStream('deflate')` pipeline with error-handled writer promises so corrupt/truncated KuGou KRC streams return `''` cleanly without leaking unhandled promise rejections; added explicit `128`-byte bounds check in `rsaNoPaddingEncryptHex()`.
+  - Synced verified live **`v2.9.23`** all-10 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/qr-crypto-teardown.test.mjs` (**372 passing tests across 132 suites, 0 failures**).
+
 ## [2.9.25] - 2026-12-27
 ### Batch E Audit Round 24: Zero-Alloc LUFS & Goniometer Hot Loops, Waveform A-Point Marker & Cached Gradient
 - **LUFS K-Weighting Spectral Table Memoization (`public/js/lufs-meter.js`)**:

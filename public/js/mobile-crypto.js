@@ -236,6 +236,9 @@ function modPow(base, exp, mod) {
 
 export function rsaNoPaddingEncryptHex(str) {
   const raw = utf8ToBytes(str);
+  if (raw.length > 128) {
+    throw new RangeError('RSA input exceeds 128-byte modulus block');
+  }
   const padded = new Uint8Array(128);
   padded.set(raw, 128 - raw.length);
   const num = BigInt('0x' + bytesToHex(padded));
@@ -259,7 +262,12 @@ export function randomBase62(len = 16) {
 const KRC_XOR_KEY = [64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, 206, 210, 110, 105];
 
 export async function decryptKrcBase64(b64) {
-  const buf = base64ToBytes(b64);
+  let buf;
+  try {
+    buf = base64ToBytes(b64);
+  } catch {
+    return '';
+  }
   if (!buf || buf.length < 8) return '';
   const body = buf.subarray(4);
   const decoded = new Uint8Array(body.length);
@@ -267,23 +275,29 @@ export async function decryptKrcBase64(b64) {
     decoded[i] = body[i] ^ KRC_XOR_KEY[i % KRC_XOR_KEY.length];
   }
   if (typeof DecompressionStream !== 'function') return '';
-  const ds = new DecompressionStream('deflate');
-  const writer = ds.writable.getWriter();
-  writer.write(decoded);
-  writer.close();
-  const chunks = [];
-  const reader = ds.readable.getReader();
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
+  try {
+    const ds = new DecompressionStream('deflate');
+    const writer = ds.writable.getWriter();
+    // Attach error handlers so corrupt/truncated zlib streams never leak unhandled rejections
+    const writePromise = writer.write(decoded).catch(() => {});
+    const closePromise = writer.close().catch(() => {});
+    const chunks = [];
+    const reader = ds.readable.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+    await Promise.all([writePromise, closePromise]);
+    const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+    const out = new Uint8Array(totalLen);
+    let pos = 0;
+    for (const c of chunks) {
+      out.set(c, pos);
+      pos += c.length;
+    }
+    return bytesToUtf8(out);
+  } catch {
+    return '';
   }
-  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
-  const out = new Uint8Array(totalLen);
-  let pos = 0;
-  for (const c of chunks) {
-    out.set(c, pos);
-    pos += c.length;
-  }
-  return bytesToUtf8(out);
 }

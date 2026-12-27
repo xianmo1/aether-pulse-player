@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 音频遥测零分配 · 相位仪提速 · 微波形 A 点竖标（369 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 离线二维码扩容 V15 · 页面零泄漏清理 · KRC 防崩溃（372 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — LUFS/相位仪零分配热循环优化与微波形 A 点实时标线（131 套件 / 369 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 离线二维码 V1–V15 扩容（520B）、pagehide 全量清理与移动端 KRC 加固（132 套件 / 372 项测试全绿）
 
             #### 零、本版核心修复
-            - **LUFS K 加权查找表缓存（`public/js/lufs-meter.js`）**：按采样率与 FFT 尺寸缓存 `Float32Array` 频段权重表，消除 20Hz 遥测每秒超 1 万次对数/字符串运算。
-            - **60FPS 利萨如相位仪零分配渲染（`public/js/goniometer.js`）**：内联 Mid/Side 旋转投影消除每秒 1.5 万个临时对象与 3 万次 `toFixed` 分配。
-            - **微波形 A 点即时竖标与渐变缓存（`public/js/waveform-peaks.js`）**：仅定下 A 点时即刻显示青色竖线标记，并按画布尺寸与主题色缓存 `CanvasGradient`。
+            - **离线二维码升级至 ISO/IEC 18004 V1–V15（`public/js/qrcode-mini.js`）**：突破 131B 上限扩容至 520 UTF-8 字节，彻底修复 TLS 局域网同步（`~138B`）与中文歌词分享卡片（`160–450B`）二维码超长降级问题。
+            - **页面退出全量释放与异步轮询防重入（`public/js/app.js`）**：`pagehide` 统一清理所有定时轮询、麦克风/白噪音/脑波/助眠音频节点与画中画窗口，并为壁纸/局域网/三平台扫码轮询增加并发锁。
+            - **移动端 KRC/RSA 加固与官网 `v2.9.23` 摘要同步（`public/js/mobile-crypto.js`、`website/version.json`）**：损坏或截断的酷狗 KRC 压缩流安全降级且零未捕获 Promise 拒绝。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。
