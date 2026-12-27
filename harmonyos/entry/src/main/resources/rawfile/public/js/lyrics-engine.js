@@ -114,7 +114,7 @@ export function parseYrc(text = '') {
 export function parseQrc(text = '') {
   const lines = [];
   const lineRe = /^\[(\d+),(\d+)\](.*)$/;
-  const wordRe = /([^(]+)\((\d+),(\d+)\)/g;
+  const wordRe = /(.+?)\((\d+),(\d+)\)/g;
   for (const rawLine of String(text).split(/\r?\n/)) {
     const m = rawLine.trim().match(lineRe);
     if (!m) continue;
@@ -187,10 +187,21 @@ export function buildUnifiedLyrics({ lrc = '', tlyric = '', yrc = '', ytlrc = ''
   const transSource = tlyric || ytlrc || '';
   const transLines = transSource ? parseLrc(transSource) : [];
   if (transLines.length > 0 && primary.length > 0) {
+    // Both primary and transLines are sorted by time -> O(N log M) binary search alignment
+    const maxDiff = 0.55;
     for (const line of primary) {
+      let lo = 0;
+      let hi = transLines.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (transLines[mid].time < line.time) lo = mid + 1;
+        else hi = mid;
+      }
       let best = null;
-      let bestDiff = 0.55;
-      for (const tl of transLines) {
+      let bestDiff = maxDiff;
+      for (const idx of [lo - 1, lo, lo + 1]) {
+        if (idx < 0 || idx >= transLines.length) continue;
+        const tl = transLines[idx];
         const diff = Math.abs(tl.time - line.time);
         if (diff < bestDiff) {
           bestDiff = diff;
@@ -225,6 +236,8 @@ export class FloatingLyricsEngine {
     this.pipMainEl = null;
     this.pipSubEl = null;
     this.pipTrackEl = null;
+    this._lastPipMainText = '';
+    this._lastPipSubText = '';
     this.currentTrackMeta = { title: '', artist: '' };
     this.lastDesktopPushAt = 0;
     this.activeColors = ['#2ed9ff', '#ad47ff', '#ff61b8'];
@@ -536,11 +549,19 @@ export class FloatingLyricsEngine {
     }
     if (!this.pipWindow || this.pipWindow.closed) return;
     if (this.pipMainEl) {
-      this.pipMainEl.textContent = line?.text || '♪ Aether Pulse ♪';
+      const nextMain = line?.text || '♪ Aether Pulse ♪';
+      if (nextMain !== this._lastPipMainText) {
+        this._lastPipMainText = nextMain;
+        this.pipMainEl.textContent = nextMain;
+      }
       this.pipMainEl.style.setProperty('--p', `${pct.toFixed(1)}%`);
     }
     if (this.pipSubEl) {
-      this.pipSubEl.textContent = line?.trans || '';
+      const nextSub = line?.trans || '';
+      if (nextSub !== this._lastPipSubText) {
+        this._lastPipSubText = nextSub;
+        this.pipSubEl.textContent = nextSub;
+      }
     }
   }
 
@@ -549,6 +570,8 @@ export class FloatingLyricsEngine {
     this.pipTrackEl = null;
     this.pipMainEl = null;
     this.pipSubEl = null;
+    this._lastPipMainText = '';
+    this._lastPipSubText = '';
   }
 
   async openDesktopPip({ onTogglePlay, onNext, onPrev } = {}) {

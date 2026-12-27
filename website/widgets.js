@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.44',
+    date: '2026-12-28',
+    tag: '150 套件里程碑 · 会话恢复 · 歌词与智能策展加固',
+    title: '突破 150 大测试套件（428 项全绿）· 大队列居中恢复与封面白名单 · QRC 括号保留与双语二分对齐',
+    highlights: [
+      'public/js/session-resume.js 拦截非法封面协议、为超过 120 首的大队列围绕当前播放曲居中持久化并在反序列化跳过失效项时精准重映射索引',
+      'public/js/lyrics-engine.js 修复 QRC 歌词含括号丢失左括号的缺陷，将双语翻译对齐提速为 O(N log M) 二分查找并消除 PiP 每帧重复写入 textContent；smart-curator.js 修复未来时间戳异常加权与 O(N) 歌手交错，达成 150 套件 / 428 项测试全绿里程碑',
+    ],
+  },
+  {
     version: 'v2.9.43',
     date: '2026-12-28',
     tag: '双屏零 GC · 调性查找表 · 425 项测试全绿',

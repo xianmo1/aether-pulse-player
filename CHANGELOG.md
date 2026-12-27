@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.44] - 2026-12-28
+### Batch E Audit Round 43 (150 Test Suites Milestone!): Windowed Session Resume & Cover Allowlist, QRC Parentheses & Binary-Search Trans, Smart-Curator Clock Guard
+- **Session Persistence Cover Allowlist, Active-Track Windowing & Remap Fix (`public/js/session-resume.js`)**:
+  - Restricted persisted track covers to `https:`, `http:`, or safe relative `/` paths (blocking `javascript:` / `//` injection on session restore).
+  - Centered the 120-track persistence window around `currentIndex` when queues exceed `MAX_SAVED_QUEUE_TRACKS` so the currently playing track is never dropped back to index 0 across restarts, and remapped `currentIndex` cleanly during `deserializePlaybackSession()` whenever missing demo/invalid entries are filtered out.
+- **QRC Parentheses Preservation, O(N log M) Bilingual Alignment & PiP DOM Deduplication (`public/js/lyrics-engine.js`)**:
+  - Fixed `parseQrc()` regex (`/(.+?)\((\d+),(\d+)\)/g`) so lyrics containing literal parentheses (e.g. `"我爱(你)"`) no longer lose their opening `(`.
+  - Upgraded `buildUnifiedLyrics()` translation alignment from `O(N×M)` linear scan to `O(N log M)` binary search, and deduplicated 60 FPS `pipMainEl`/`pipSubEl` `textContent` writes in Document PiP.
+- **Smart Mix Curator Clock-Skew, `NaN` & O(N) Artist Interleave (`public/js/smart-curator.js`)**:
+  - Clamped `(nowMs - playedAt)` to `>= 0` (preventing clock-skewed future timestamps from granting unbounded `+1000` recency scores), guarded `playCount`/`playedAt`/`likedAt` against `NaN`, replaced `O(N²)` `Array.shift()` with cursor-indexed `O(N)` interleaving, and unified `feat.`/`ft.` duet buckets.
+- **150 Test Suites Milestone**: Added `tests/session-lyrics-curator-150-milestone.test.mjs` (**428 passing tests across 150 suites, 0 failures**).
+
 ## [2.9.43] - 2026-12-28
 ### Batch E Audit Round 42: Dual-Stage Sync Zero-GC/Init Fix, Cached Key-Estimator Chroma LUT & Tap-Tempo/Insights Guard
 - **Dual-Monitor Stage Sync Zero-Alloc Packetization & Startup Frame Fix (`public/js/stage-sync-bridge.js`)**:

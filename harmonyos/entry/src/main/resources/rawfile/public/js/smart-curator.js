@@ -16,31 +16,39 @@ function trackIdentity(t) {
   return `${t.platform || 'local'}:${t.id || `${t.title || ''}_${t.artist || ''}`}`;
 }
 
+function safeNonNeg(val, fallback = 0) {
+  const n = Number(val);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
 function collectUnifiedPool({ favorites = [], history = [], customPlaylists = [], localTracks = [] } = {}) {
   const byKey = new Map();
   const add = (raw, meta = {}) => {
     if (!raw || !(raw.title || raw.name)) return;
     const key = trackIdentity(raw);
     if (!key) return;
+    const playCount = safeNonNeg(raw.playCount, safeNonNeg(meta.playCount, 0));
+    const playedAt = safeNonNeg(raw.playedAt, safeNonNeg(meta.playedAt, 0));
+    const likedAt = safeNonNeg(raw.likedAt, safeNonNeg(meta.likedAt, 0));
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, {
         track: raw,
         isFavorite: Boolean(meta.isFavorite),
-        playCount: Number(raw.playCount || meta.playCount || 0),
-        playedAt: Number(raw.playedAt || meta.playedAt || 0),
-        likedAt: Number(raw.likedAt || meta.likedAt || 0),
+        playCount,
+        playedAt,
+        likedAt,
       });
     } else {
       if (meta.isFavorite) existing.isFavorite = true;
-      existing.playCount = Math.max(existing.playCount, Number(raw.playCount || meta.playCount || 0));
-      existing.playedAt = Math.max(existing.playedAt, Number(raw.playedAt || meta.playedAt || 0));
-      existing.likedAt = Math.max(existing.likedAt, Number(raw.likedAt || meta.likedAt || 0));
+      existing.playCount = Math.max(existing.playCount, playCount);
+      existing.playedAt = Math.max(existing.playedAt, playedAt);
+      existing.likedAt = Math.max(existing.likedAt, likedAt);
     }
   };
 
   for (const t of favorites || []) add(t, { isFavorite: true });
-  for (const t of history || []) add(t, { playCount: Math.max(1, Number(t?.playCount || 1)) });
+  for (const t of history || []) add(t, { playCount: Math.max(1, safeNonNeg(t?.playCount, 1)) });
   for (const pl of customPlaylists || []) {
     for (const t of pl?.tracks || []) add(t);
   }
@@ -52,15 +60,27 @@ function collectUnifiedPool({ favorites = [], history = [], customPlaylists = []
 function interleaveByArtist(items, limit = 30) {
   const buckets = new Map();
   for (const item of items) {
-    const artist = String(item.track?.artist || 'unknown').split(/[/,&、，]+/)[0].trim().toLowerCase() || 'unknown';
+    const artist = String(item.track?.artist || 'unknown')
+      .split(/\s*(?:[/,&、，]|feat\.?|ft\.?)\s*/i)[0]
+      .trim()
+      .toLowerCase() || 'unknown';
     if (!buckets.has(artist)) buckets.set(artist, []);
     buckets.get(artist).push(item.track);
   }
   const queues = Array.from(buckets.values());
+  const offsets = new Int32Array(queues.length);
   const out = [];
-  while (out.length < limit && queues.some((q) => q.length > 0)) {
-    for (const q of queues) {
-      if (q.length > 0 && out.length < limit) out.push(q.shift());
+  let progressed = true;
+  while (out.length < limit && progressed) {
+    progressed = false;
+    for (let k = 0; k < queues.length && out.length < limit; k++) {
+      const q = queues[k];
+      const idx = offsets[k];
+      if (idx < q.length) {
+        out.push(q[idx]);
+        offsets[k] = idx + 1;
+        progressed = true;
+      }
     }
   }
   return out;
@@ -86,11 +106,14 @@ export function curateSmartMix(
     return { id: profile.id, label: profile.label, desc: profile.desc, tracks: [] };
   }
 
+  const safeNow = safeNonNeg(nowMs, Date.now());
   let ranked = [...pool];
   if (profile.id === 'on_repeat') {
     ranked.sort((a, b) => {
-      const scoreA = a.playCount * 10 + (a.isFavorite ? 4 : 0) + (a.playedAt > 0 ? Math.max(0, 5 - (nowMs - a.playedAt) / 86400000) : 0);
-      const scoreB = b.playCount * 10 + (b.isFavorite ? 4 : 0) + (b.playedAt > 0 ? Math.max(0, 5 - (nowMs - b.playedAt) / 86400000) : 0);
+      const ageDaysA = a.playedAt > 0 ? Math.max(0, (safeNow - a.playedAt) / 86400000) : Infinity;
+      const ageDaysB = b.playedAt > 0 ? Math.max(0, (safeNow - b.playedAt) / 86400000) : Infinity;
+      const scoreA = a.playCount * 10 + (a.isFavorite ? 4 : 0) + (Number.isFinite(ageDaysA) ? Math.max(0, 5 - ageDaysA) : 0);
+      const scoreB = b.playCount * 10 + (b.isFavorite ? 4 : 0) + (Number.isFinite(ageDaysB) ? Math.max(0, 5 - ageDaysB) : 0);
       return scoreB - scoreA;
     });
     return { id: profile.id, label: profile.label, desc: profile.desc, tracks: ranked.slice(0, maxItems).map((x) => x.track) };
@@ -98,8 +121,8 @@ export function curateSmartMix(
 
   if (profile.id === 'rediscover') {
     ranked.sort((a, b) => {
-      const staleA = a.playedAt > 0 ? (nowMs - a.playedAt) / 86400000 : 30;
-      const staleB = b.playedAt > 0 ? (nowMs - b.playedAt) / 86400000 : 30;
+      const staleA = a.playedAt > 0 ? Math.max(0, (safeNow - a.playedAt) / 86400000) : 30;
+      const staleB = b.playedAt > 0 ? Math.max(0, (safeNow - b.playedAt) / 86400000) : 30;
       const scoreA = (a.isFavorite ? 20 : 6) + Math.min(60, staleA) - Math.min(15, a.playCount);
       const scoreB = (b.isFavorite ? 20 : 6) + Math.min(60, staleB) - Math.min(15, b.playCount);
       return scoreB - scoreA;

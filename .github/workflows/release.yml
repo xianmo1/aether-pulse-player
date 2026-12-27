@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 双屏零 GC · 调性查找表 · 425 项测试全绿
+          name: Aether Pulse ${{ github.ref_name }} — 150 套件里程碑 · 会话居中恢复 · 歌词与策展加固（428 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 双屏同步零 GC/首帧修复、实时调性 LUT 缓存与节拍点测/听歌统计加固（149 套件 / 425 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 150 大测试套件里程碑（428 项测试全绿）：大队列会话窗口恢复、QRC 括号修复与双语二分对齐
 
             #### 零、本版核心修复
-            - **双屏副舞台同步零分配与冷启动首帧修复（`public/js/stage-sync-bridge.js`）**：消除 30 Hz 发包每秒 690 次 `.toFixed(4)` 分配，`lastSentAt = -Infinity` 确保首帧必达，`close()` 解绑 `onmessage`。
-            - **实时调性估计 FFT 音高 LUT 缓存与防 `NaN`（`public/js/key-estimator.js`）**：缓存 `Int8Array` 频点映射表消除逐帧 `Math.log2()`，支持 `outChroma` 复用并隔离 `NaN`/负值污染。
-            - **节拍点测与本机听歌统计校准（`public/js/eq-profiles.js`、`public/js/listening-stats.js`）**：修复 `tap(0)` 与时钟回拨污染，大小写归并歌手并过滤占位名，全量 `node:test` 升至 **425 项测试（149 套件，0 失败）**。
+            - **播放会话窗口化恢复与封面安全白名单（`public/js/session-resume.js`）**：阻止非法封面协议注入，超 120 首队列围绕当前曲目居中保存不回跳首曲，反序列化自动重映射索引。
+            - **歌词引擎 QRC 括号保留、二分双语对齐与 PiP 零冗余写入（`public/js/lyrics-engine.js`）**：修复含括号逐字歌词截断，双语翻译匹配由 O(N×M) 升级为 O(N log M)，消除 PiP 60 FPS 重复 `textContent` 写入。
+            - **智能歌单策展防未来时间戳污染与 O(N) 交错（`public/js/smart-curator.js`）**：全量 `node:test` 正式突破 **150 大测试套件 / 428 项测试（0 失败）**！
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。
