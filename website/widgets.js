@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.31',
+    date: '2026-12-27',
+    tag: '中文分享卡片完整二维码与 16:9 水印修复',
+    title: '分享卡片二维码完整携带中文歌名/金句/当前粒子宇宙与 BPM · 跨域封面导出不失败 · 16:9 水印比例修复',
+    highlights: [
+      'visual-studio.js 与 share-link.js 充分利用 V15 二维码容量（maxUrlChars=440），扫码直达完整还原中文歌名、歌手、精选歌词、当前 3D 粒子宇宙与 BPM 节拍，并在绘制前 1×1 探针防跨域污染确保保存/复制 PNG 永不报错',
+      '修复 16:9 宽屏视频导出水印按宽缩放过大遮挡频谱条的问题与 dispose() 后置 onstop ObjectURL 泄漏；官网同步 v2.9.27 全 6 端实测 SHA-256（137 套件 / 387 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.30',
     date: '2026-12-27',
     tag: '安全纵深加固与更新回滚保护',

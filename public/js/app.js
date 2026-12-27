@@ -2454,7 +2454,14 @@ function refreshShareCardPreview() {
   const moodTag = showWatermark && moodTracker?.currentMood
     ? `${moodTracker.bpm} BPM · ${moodTracker.currentMood.label} · ${moodTracker.currentMood.modeLabel}`
     : '';
-  visualStudio.renderShareCardToCanvas(canvas, { quoteText, showWatermark, themeId, moodTag });
+  visualStudio.renderShareCardToCanvas(canvas, {
+    quoteText,
+    showWatermark,
+    themeId,
+    moodTag,
+    preset: state.particlePreset || 'supernova',
+    bpm: moodTracker?.bpm || 0,
+  });
 }
 
 let wallpaperClockEnabled = true;

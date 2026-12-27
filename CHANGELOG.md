@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.31] - 2026-12-27
+### Batch E Audit Round 30: Full Chinese Share Card QR Payload (Universe + BPM), CORS-Clean Export Probe & 16:9 Watermark Fix
+- **Full Chinese Share Card QR Round-Trip (`public/js/share-link.js`, `public/js/visual-studio.js`, `public/js/app.js`)**:
+  - Previously, `visual-studio.js` called `encodeShareLandingUrl()` with the legacy `160`-char V6 QR cap and omitted `preset` / `bpm`, causing almost every Chinese song Share Card to strip its title, artist, lyric quote, and active universe down to `?c=...`.
+  - Added optional `bpm` (`?b=`) round-trip to `share-link.js`, wired `state.particlePreset` & `moodTracker.bpm` from `app.js` into `renderShareCardToCanvas()`, and leveraged our V15 (`520B`) offline QR engine (`maxUrlChars: 440`) so friends scanning a Share Card see the exact Chinese song, lyric quote, BPM, palette, and 3D particle universe!
+- **Cross-Origin Safe Share Card Export & Post-`dispose()` Guard (`public/js/visual-studio.js`)**:
+  - Added `isCanvasReadbackClean()` 1×1 probe before drawing album art onto `shareCardCanvas` so non-CORS covers seamlessly fall back to the luminous gradient instead of tainting the canvas and failing `Save PNG` / `Copy to Clipboard`.
+  - Added a `disposed` lifecycle flag so `recorder.onstop` / `recorder.onerror` cannot fire or leak unrevoked Blob ObjectURLs after `visualStudio.dispose()`.
+- **16:9 Landscape Watermark Sizing, Export Budget Consistency & Live `v2.9.27` Digests (`public/js/visual-studio.js`, `public/js/export-presets.js`, `website/version.json`)**:
+  - Scaled video watermark font/pill height by `minSide = Math.min(w, h)` instead of `w` so 16:9 Bilibili/YouTube MV exports no longer render oversized watermarks colliding with spectrum bars; matched `resolveSocialExportPreset()` bitrate lookup to `Math.min(width, height)` and synced verified live **`v2.9.27`** all-10 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/visual-studio-share-and-dispose.test.mjs` (**387 passing tests across 137 suites, 0 failures**).
+
 ## [2.9.30] - 2026-12-27
 ### Batch E Audit Round 29: IPv4-Mapped IPv6 SSRF Hardening, Cmd-Free Windows URL Launch, Atomic Rollback Self-Updater & Validated Backup Import
 - **SSRF IPv4-Mapped IPv6 Defense & Windows Wallpaper Bridge URL Fix (`server/index.mjs`)**:

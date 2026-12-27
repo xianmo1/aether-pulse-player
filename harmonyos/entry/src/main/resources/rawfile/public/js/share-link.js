@@ -28,6 +28,7 @@ export function encodeShareLandingUrl(
     accentA = '#52dbff',
     accentB = '#9473ff',
     preset = 'supernova',
+    bpm = 0,
   } = {},
   { baseUrl = SHARE_LANDING_BASE, maxUrlChars = 160 } = {}
 ) {
@@ -39,6 +40,8 @@ export function encodeShareLandingUrl(
   const c1 = cleanHex(accentA, '#52dbff').slice(1);
   const c2 = cleanHex(accentB, '#9473ff').slice(1);
   const pr = cleanText(preset, 18).replace(/[^a-z0-9_]/gi, '') || 'supernova';
+  const bpmNum = Math.round(Number(bpm) || 0);
+  const validBpm = bpmNum >= 40 && bpmNum <= 240 ? bpmNum : 0;
 
   // Progressively trim optional params to stay comfortably within scannable QR capacity
   const attempts = [
@@ -50,6 +53,7 @@ export function encodeShareLandingUrl(
       if (th !== 'liquid') p.set('m', th);
       p.set('c', `${c1}-${c2}`);
       if (pr !== 'supernova') p.set('p', pr);
+      if (validBpm) p.set('b', String(validBpm));
       return p;
     },
     () => {
@@ -58,6 +62,7 @@ export function encodeShareLandingUrl(
       if (a) p.set('a', a.slice(0, 10));
       p.set('c', `${c1}-${c2}`);
       if (pr !== 'supernova') p.set('p', pr);
+      if (validBpm) p.set('b', String(validBpm));
       return p;
     },
     () => {
@@ -86,6 +91,9 @@ export function decodeShareLandingParams(searchOrUrl = '') {
   const accentB = cleanHex(colorPair[1] || '', '#9473ff');
   const rawTheme = String(params.get('m') || 'liquid').trim().toLowerCase();
 
+  const rawBpm = Math.round(Number(params.get('b') || 0));
+  const bpm = rawBpm >= 40 && rawBpm <= 240 ? rawBpm : 0;
+
   return {
     title: cleanText(params.get('t') || '星海脉动 · Supernova Pulse', 48) || '星海脉动 · Supernova Pulse',
     artist: cleanText(params.get('a') || 'Aether Pulse Studio', 36) || 'Aether Pulse Studio',
@@ -96,5 +104,6 @@ export function decodeShareLandingParams(searchOrUrl = '') {
     accentA,
     accentB,
     preset: cleanText(params.get('p') || 'supernova', 24).replace(/[^a-z0-9_]/gi, '') || 'supernova',
+    bpm,
   };
 }

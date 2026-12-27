@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — SSRF 纵深加固 · Windows 跳链修复 · 自更新原子回滚（384 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 中文分享卡片完整二维码 · 跨域无损导出 · 16:9 水印修复（387 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — IPv4 映射 IPv6 SSRF 防护、无 cmd 跳链修复与自更新原子回滚（136 套件 / 384 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 中文分享卡片完整二维码（含宇宙/BPM）、跨域安全导出与 16:9 水印修复（137 套件 / 387 项测试全绿）
 
             #### 零、本版核心修复
-            - **SSRF 纵深拦截与 Windows 壁纸跳链修复（`server/index.mjs`）**：封堵 `[::ffff:7f00:1]`/CGNAT/尾点 `localhost.` 等绕过，Windows 外部链接改用无 `cmd.exe` 解析的 `rundll32` 避免 `&tab=` 被截断，并清理 3xx 重定向响应体。
-            - **桌面自更新 POSIX 转义与 macOS 原子回滚（`electron/updater.mjs`）**：单引号安全转义更新脚本路径，macOS `.app` 替换前先原子备份、失败自动回滚，防止异常中断损坏已安装应用。
-            - **备份导入偏好校验与隐私保护（`server/store.mjs`）**：严格校验/限幅导入的密度、倍速、5 段 EQ 与缓存上限，禁止外部备份文件静默开启本机 opt-in 崩溃诊断。
+            - **中文分享卡片完整扫码还原（`public/js/share-link.js`、`public/js/visual-studio.js`、`public/js/app.js`）**：打通 V15 二维码扩容（`maxUrlChars: 440`）并传入当前 3D 粒子宇宙与实时 BPM，扫码落地页完整还原中文歌名、歌手、精选歌词、宇宙形态与节拍。
+            - **分享卡片跨域安全探针与录制销毁防泄漏（`public/js/visual-studio.js`）**：绘制封面前先做 1×1 探针拦截跨域污染，确保保存 PNG / 复制剪贴板永不失败，并阻断 `dispose()` 后残余 `onstop` 泄漏 ObjectURL。
+            - **16:9 横屏视频水印比例修正与 `v2.9.27` 摘要同步（`public/js/visual-studio.js`、`public/js/export-presets.js`、`website/version.json`）**：按短边缩放水印胶囊避免遮挡底栏频谱，并同步 `v2.9.27` 全 6 端实测 SHA-256。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

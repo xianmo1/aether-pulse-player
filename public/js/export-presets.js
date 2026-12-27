@@ -55,7 +55,7 @@ export const SOCIAL_EXPORT_PRESETS = Object.freeze({
 export function resolveSocialExportPreset(id = 'douyin') {
   const spec = SOCIAL_EXPORT_PRESETS[id] || SOCIAL_EXPORT_PRESETS.douyin;
   const dims = resolveVideoDimensions(spec.aspect, spec.resolution);
-  const budget = computeVideoBudget(spec.durationSec, dims.width);
+  const budget = computeVideoBudget(spec.durationSec, Math.min(dims.width, dims.height));
   return {
     ...spec,
     width: dims.width,

@@ -145,8 +145,26 @@ function wrapTextLines(ctx, text, maxWidth, maxLines = 4) {
   return out;
 }
 
-function drawCoverFit(ctx, img, dx, dy, dw, dh) {
+function isCanvasReadbackClean(img) {
   if (!img || img.complete === false || !img.naturalWidth || !img.naturalHeight) return false;
+  if (typeof document === 'undefined') return true;
+  try {
+    const probe = document.createElement('canvas');
+    probe.width = 1;
+    probe.height = 1;
+    const pctx = probe.getContext?.('2d');
+    if (!pctx) return true;
+    pctx.drawImage(img, 0, 0, 1, 1);
+    if (typeof pctx.getImageData === 'function') pctx.getImageData(0, 0, 1, 1);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function drawCoverFit(ctx, img, dx, dy, dw, dh, { requireClean = false } = {}) {
+  if (!img || img.complete === false || !img.naturalWidth || !img.naturalHeight) return false;
+  if (requireClean && !isCanvasReadbackClean(img)) return false;
   const sw = img.naturalWidth;
   const sh = img.naturalHeight;
   const scale = Math.max(dw / sw, dh / sh);
@@ -199,6 +217,7 @@ export function createVisualStudio({
   let recorder = null;
   let recordingChunks = [];
   let isRecording = false;
+  let disposed = false;
   let recStartedAt = 0;
   let recDurationSec = 15;
   let recShowWatermark = true;
@@ -460,15 +479,15 @@ export function createVisualStudio({
       cCtx.fill();
     }
 
-    // 6. Toggleable Watermark Pill (AETHER PULSE · Song Name)
+    // 6. Toggleable Watermark Pill (scaled by minSide so 16:9 landscape stays crisp & never collides with spectrum bars)
     if (recShowWatermark) {
       const wmText = `AETHER PULSE  ·  ${String(track.title || '星云律动').slice(0, 18)}`;
-      const wmFont = Math.round(w * 0.023);
+      const wmFont = Math.round(minSide * 0.023);
       cCtx.font = `600 ${wmFont}px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif`;
       const pillW = Math.min(w * 0.78, cCtx.measureText(wmText).width + 44);
-      const pillH = Math.round(w * 0.052);
+      const pillH = Math.round(minSide * 0.052);
       const px = (w - pillW) / 2;
-      const py = Math.round(h * 0.935) - pillH / 2;
+      const py = Math.round(h * 0.945) - pillH / 2;
       drawRoundedRectPath(cCtx, px, py, pillW, pillH, pillH / 2);
       cCtx.fillStyle = 'rgba(12, 18, 36, 0.56)';
       cCtx.fill();
@@ -571,7 +590,7 @@ export function createVisualStudio({
       recTimer = null;
       recordingChunks = [];
       releaseCaptureTracks();
-      recOnError?.(e?.error || new Error('视频录制过程出现异常'));
+      if (!disposed) recOnError?.(e?.error || new Error('视频录制过程出现异常'));
     };
     recorder.onstop = () => {
       isRecording = false;
@@ -579,9 +598,11 @@ export function createVisualStudio({
       recTimer = null;
       const finalMime = recMime || recorder?.mimeType || 'video/webm';
       const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
-      const blob = new Blob(recordingChunks, { type: finalMime });
+      const chunksCopy = recordingChunks;
       recordingChunks = [];
       releaseCaptureTracks();
+      if (disposed) return;
+      const blob = new Blob(chunksCopy, { type: finalMime });
       if (lastVideoObjectUrl) {
         try { URL.revokeObjectURL(lastVideoObjectUrl); } catch { /* ignore */ }
       }
@@ -629,7 +650,10 @@ export function createVisualStudio({
     }
   }
 
-  function renderShareCardToCanvas(canvas, { quoteText = '', showWatermark = true, themeId = 'liquid', moodTag = '' } = {}) {
+  function renderShareCardToCanvas(
+    canvas,
+    { quoteText = '', showWatermark = true, themeId = 'liquid', moodTag = '', preset = 'supernova', bpm = 0 } = {}
+  ) {
     if (!canvas) return null;
     const W = 1080;
     const H = 1520;
@@ -734,7 +758,7 @@ export function createVisualStudio({
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.clip();
-    if (!drawCoverFit(ctx, coverImg, artX, artY, artSize, artSize)) {
+    if (!drawCoverFit(ctx, coverImg, artX, artY, artSize, artSize, { requireClean: true })) {
       const fg = ctx.createLinearGradient(artX, artY, artX + artSize, artY + artSize);
       fg.addColorStop(0, colA);
       fg.addColorStop(1, colB);
@@ -817,14 +841,19 @@ export function createVisualStudio({
     const qrX = cardX + cardW - 68 - qrSize;
     const qrY = footY + 34;
     const qrCanvas = document.createElement('canvas');
-    const shareUrl = encodeShareLandingUrl({
-      title: safeTitle,
-      artist: safeArtist,
-      quote: quoteTextClean,
-      theme: theme.id || themeId,
-      accentA: colA,
-      accentB: colB,
-    });
+    const shareUrl = encodeShareLandingUrl(
+      {
+        title: safeTitle,
+        artist: safeArtist,
+        quote: quoteTextClean,
+        theme: theme.id || themeId,
+        accentA: colA,
+        accentB: colB,
+        preset,
+        bpm,
+      },
+      { maxUrlChars: 440 }
+    );
     try {
       try {
         renderQrToCanvas(qrCanvas, shareUrl, { size: qrSize, fg: '#0a1026', bg: '#ffffff' });
@@ -898,6 +927,7 @@ export function createVisualStudio({
   }
 
   function dispose() {
+    disposed = true;
     stopVideoRecording();
     releaseCaptureTracks();
     recordingChunks = [];
