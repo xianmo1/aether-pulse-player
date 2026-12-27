@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 官网 GPU 按需上传 · 全站零 roundRect 雷区 · 副舞台零 GC（339 测试）
+          name: Aether Pulse ${{ github.ref_name }} — A-B 波形高亮激活 · MIDI 拔插防漏 · 诊断密钥全脱敏（342 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 官网 WebGL2 带宽降耗、旧版 Safari/WebView 兼容与副舞台零 GC（122 套件 / 339 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 微波形 A-B 高亮修复、MIDI 拔插零泄漏与诊断隐私全脱敏（123 套件 / 342 项测试全绿）
 
-            #### 零、本版核心优化
-            - **官网 WebGL2 热循环零闭包 & 按需纹理上传（`website/webgl-stage.js`）**：将渲染通道提升为原型方法并仅在形态 #6（声波地形）激活时上传 28Hz 地形纹理，显著降低手机访问官网时的 GPU 带宽与发热。
-            - **全站清除 `ctx.roundRect` 兼容雷区（`website/widgets.js`）**：替换官网 9:16 作品墙内最后 2 处 `ctx.roundRect`，兼容 Safari `<16` 与旧版鸿蒙 WebView，并新增自动化扫描测试防回退。
-            - **双屏副舞台零 GC 与频道释放（`stage-sync-bridge.js`）**：复用 64 频段 `Float32Array` 消除 30Hz 堆分配，并在 `pagehide` 自动关闭 `BroadcastChannel`。
+            #### 零、本版核心修复
+            - **微波形进度条 A-B 循环区间高亮激活（`playback-tools.js`）**：补齐 `ABLoopController.getState()` 点亮波形进度条上的 A-B 循环高亮带，并修正贴近曲尾设置 A 点时的边界裁剪。
+            - **Web MIDI USB 拔插防泄漏（`midi-bridge.js`）**：热插拔断连时自动解绑 `midimessage` 监听器并回收已断开输入对象，防止设备计数异常叠加。
+            - **崩溃诊断隐私全脱敏 & 全端校验同步（`crash-diagnostics.js`）**：扩展脱敏正则全面屏蔽 JSON 凭据、Bearer 令牌与 32 位局域网同步路径，同步最新全 6 端实测 `SHA-256`。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

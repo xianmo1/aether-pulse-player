@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.17',
+    date: '2026-12-27',
+    tag: '波形循环显亮与安全脱敏',
+    title: '点亮微波形进度条 A-B 循环区间高亮 · Web MIDI 拔插防泄漏 · 崩溃诊断密钥全量脱敏',
+    highlights: [
+      '补齐 ABLoopController.getState() 点亮液态玻璃微波形进度条的 A-B 区间高亮带并修正曲尾 A 点越界裁剪；Web MIDI 控制器拔出 USB 时自动解绑事件并修正设备计数',
+      'opt-in 崩溃诊断脱敏升级至全量拦截 JSON cookie/token、Bearer 鉴权头与 32 位局域网同步令牌；官网同步 v2.9.14 全 6 端实测 SHA-256 与 342 项测试粒子数字（123 套件 / 342 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.16',
     date: '2026-12-27',
     tag: '官网 GPU 降耗与跨版本兼容',

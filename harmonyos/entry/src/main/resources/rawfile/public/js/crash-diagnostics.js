@@ -9,7 +9,10 @@ export function sanitizeCrashText(raw = '') {
     .replace(/[A-Za-z]:\\Users\\[^\\/\s]+/gi, '<USER_HOME>')
     .replace(/\/Users\/[^/\s]+/g, '<USER_HOME>')
     .replace(/\/home\/[^/\s]+/g, '<USER_HOME>')
-    .replace(/(MUSIC_U|qm_keyst|qqmusic_key|token|cookie)=[^;\s&]+/gi, '$1=<REDACTED>')
+    .replace(/(MUSIC_U|qm_keyst|qqmusic_key|token|cookie|sessionId|x-aether-session)=[^;\s&]+/gi, '$1=<REDACTED>')
+    .replace(/"(MUSIC_U|qm_keyst|qqmusic_key|token|cookie|sessionId)"\s*:\s*"[^"]*"/gi, '"$1":"<REDACTED>"')
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer <REDACTED>')
+    .replace(/\/sync\/[a-f0-9]{32}/gi, '/sync/<REDACTED>')
     .slice(0, 1200);
 }
 
@@ -70,8 +73,10 @@ export function createCrashDiagnostics({ getVersion = () => '1.7.0', getPlatform
     return entry;
   }
 
+  let listenersInstalled = false;
   function installGlobalListeners() {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || listenersInstalled) return;
+    listenersInstalled = true;
     window.addEventListener('error', (ev) => {
       recordError('error', ev.error || ev.message || 'Window error');
     });

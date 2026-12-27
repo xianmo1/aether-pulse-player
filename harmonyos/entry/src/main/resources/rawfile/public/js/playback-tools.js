@@ -21,7 +21,8 @@ export class ABLoopController {
     const t = Math.max(0, Number(currentTime) || 0);
     const dur = Math.max(0, Number(duration) || 0);
     if (this.pointA === null) {
-      this.pointA = Number(t.toFixed(2));
+      const safeA = dur > 1.6 ? Math.min(t, Math.max(0, dur - 1.6)) : t;
+      this.pointA = Number(safeA.toFixed(2));
       this.pointB = null;
       return { state: 'A', pointA: this.pointA, pointB: null };
     }
@@ -33,6 +34,16 @@ export class ABLoopController {
     }
     this.reset();
     return { state: 'off', pointA: null, pointB: null };
+  }
+
+  getState() {
+    const active = this.pointA !== null && this.pointB !== null && this.pointB > this.pointA;
+    return {
+      active,
+      hasA: this.pointA !== null,
+      a: this.pointA ?? 0,
+      b: this.pointB ?? 0,
+    };
   }
 
   /**

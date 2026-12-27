@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.17] - 2026-12-27
+### Batch E Audit Round 16: A-B Waveform Scrubber Highlight Fix, Web MIDI USB-Unplug Cleanup, Crash-Report Secret Redaction & Live `v2.9.14` Site Sync
+- **A-B Loop Waveform Scrubber Highlight & Edge-Case Fixes (`public/js/playback-tools.js`)**:
+  - Implemented missing `ABLoopController.getState()` (previously returning `undefined` in `app.js`'s `#waveformCanvas` renderer, keeping the Liquid Glass A-B highlight band invisible!).
+  - Clamped A before EOF (`duration - 1.6s`) so A-B loops set near the end of a track still span at least `1.5s` without overshooting `duration`.
+- **Web MIDI USB Unplug Listener Leak Fix (`public/js/midi-bridge.js`)**:
+  - Updated `_bindAllInputs()` to detach `midimessage` listeners and prune disconnected/removed inputs from `_boundInputs` on `onstatechange`, preventing stale `deviceCount` accumulation and listener leaks across USB unplug/replug cycles.
+- **Airtight Opt-In Crash Diagnostics Redaction & Live `v2.9.14` Site Sync (`public/js/crash-diagnostics.js`, `website/version.json`, `website/main.js`, `website/index.html`)**:
+  - Expanded `sanitizeCrashText()` to redact JSON-encoded `"cookie"`/`"token"`/`"sessionId"`, `Bearer` tokens, and 32-hex `/sync/<token>` LAN URLs alongside `key=value` cookies and user home paths, and guarded `installGlobalListeners()` against duplicate registration.
+  - Synced verified live **`v2.9.14`** 6-platform SHA-256 digests into `website/version.json` and refreshed the Website 2.0 particle stat counter to `342`.
+- **Unit Tests**: Added `tests/playback-midi-crash-fixes.test.mjs` (**342 passing tests across 123 suites, 0 failures**).
+
 ## [2.9.16] - 2026-12-27
 ### Batch E Audit Round 15: Website WebGL2 Zero-Closure & Conditional Terrain Upload, Safari `<16` `ctx.roundRect` Elimination & Dual-Monitor Stage-Sync Cleanup
 - **Website 2.0 WebGL2 Render-Loop Optimization (`website/webgl-stage.js`)**:

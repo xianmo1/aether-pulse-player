@@ -102,10 +102,22 @@ export class WebMidiStageBridge {
 
   _bindAllInputs() {
     if (!this.access) return;
+    const liveConnected = new Set();
     for (const input of this.access.inputs.values()) {
+      if (input.state === 'disconnected') continue;
+      liveConnected.add(input);
       if (!this._boundInputs.has(input)) {
         input.addEventListener('midimessage', this._onMessage);
         this._boundInputs.add(input);
+      }
+    }
+    // Detach unplugged/stale MIDI inputs so listeners and deviceCount never leak on USB unplug/replug
+    for (const bound of [...this._boundInputs]) {
+      if (!liveConnected.has(bound)) {
+        try {
+          bound.removeEventListener('midimessage', this._onMessage);
+        } catch {}
+        this._boundInputs.delete(bound);
       }
     }
     this.onStatus({ active: this.active, deviceCount: this._boundInputs.size });
