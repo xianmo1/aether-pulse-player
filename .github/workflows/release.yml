@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 网关安全清洗 · PWA 离线加固 · iPadOS 精准更新（323 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 上游安全解析 · 手机直连防挂死 · Electron 退出加固（326 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 本地网关安全清洗、官网 PWA 离线防毒化与 iPadOS 适配（116 套件 / 323 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 上游音源防 HTML 崩毁、手机直连超时保护与桌面端生命周期加固（117 套件 / 326 项测试全绿）
 
             #### 零、本版核心修复
-            - **网关静态路径边界与存储清洗加固**：修复同前缀目录路径越界风险并补齐 `HEAD` / `Content-Length` 与异常 Host 400 防护；收藏与播放历史落盘前统一清洗冗余字段与临时 `blob:` 链接，同时完整保留无损音质哈希。
-            - **官网 PWA Service Worker 离线修复**：禁止将瞬时 4xx/5xx 响应写入缓存覆盖正常页面，并启用 `ignoreSearch` 使离线状态下带 `?v=` / `?t=` 参数的脚本与清单精准命中缓存。
-            - **iPadOS 13+ 更新包精准识别 & 文档同步**：修复 iPadOS Safari 被误判为 macOS 桌面端的问题并新增更新弹窗 `Esc` 关闭；同步全 6 端最新实测 `SHA-256`、`README.md` 与横幅数据。
+            - **全音源共用安全 JSON 容错解析（`server/providers/http-json.mjs`）**：自动剥离 BOM 与 JSONP 包装，将上游 WAF 网页/502 错页与空响应转化为清晰诊断信息；网易云自建 API 音质阶梯补充异常降级。
+            - **移动端直连防永久转圈 & 5MB 存储防爆**：为 iOS/鸿蒙原生通道与 Android 本地代理补齐 JS 侧超时中断，并对手机端收藏与历史落盘执行字段清洗（剔除 `blob:` 与冗余字段，保留无损哈希）。
+            - **Electron 退出与 macOS 唤醒加固**：修复携带悬浮歌词退出时潜在的 `Object has been destroyed` 报错、防止 macOS 点击 Dock 重建窗口时重复启动本地网关，并在退出前即时落盘主窗口坐标。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

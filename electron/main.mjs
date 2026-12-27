@@ -74,10 +74,14 @@ function getIconPath() {
   return process.platform === 'win32' ? ico : png;
 }
 
-function sendMainCommand(cmd) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('desktop:command', cmd);
+function sendToMain(channel, ...args) {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.send(channel, ...args);
   }
+}
+
+function sendMainCommand(cmd) {
+  sendToMain('desktop:command', cmd);
 }
 
 function setLyricsClickThrough(locked) {
@@ -155,11 +159,11 @@ function createDesktopLyricsWindow() {
     clearTimeout(lyricsSaveTimer);
     lyricsWindow = null;
     lyricsLocked = false;
-    mainWindow?.webContents.send('desktop:lyricsToggled', false);
+    sendToMain('desktop:lyricsToggled', false);
     refreshTrayMenu();
   });
 
-  mainWindow?.webContents.send('desktop:lyricsToggled', true);
+  sendToMain('desktop:lyricsToggled', true);
   refreshTrayMenu();
   return lyricsWindow;
 }
@@ -342,12 +346,14 @@ async function createMainWindow() {
     // Falls back cleanly to 0600 local file permissions if OS keyring is locked/unavailable
   }
 
-  const { startGateway } = await import('../server/index.mjs');
-  gateway = await startGateway({
-    port: Number(process.env.PORT || 3920),
-    host: '127.0.0.1',
-    publicDir: path.join(APP_ROOT, 'public'),
-  });
+  if (!gateway) {
+    const { startGateway } = await import('../server/index.mjs');
+    gateway = await startGateway({
+      port: Number(process.env.PORT || 3920),
+      host: '127.0.0.1',
+      publicDir: path.join(APP_ROOT, 'public'),
+    });
+  }
 
   const macWindowOpts = isMac
     ? {
@@ -433,11 +439,16 @@ async function createMainWindow() {
   });
 
   mainWindow.on('close', (e) => {
+    clearTimeout(mainSaveTimer);
     persistMainBounds();
     if (!isQuitting && tray) {
       e.preventDefault();
       mainWindow.hide();
     }
+  });
+  mainWindow.on('closed', () => {
+    clearTimeout(mainSaveTimer);
+    mainWindow = null;
   });
 
   await mainWindow.loadURL(gateway.url);
@@ -607,9 +618,18 @@ app.on('activate', () => {
   }
 });
 
-app.on('before-quit', async () => {
+app.on('before-quit', () => {
   isQuitting = true;
   globalShortcut.unregisterAll();
+  try {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isFullScreen()) {
+      const isMaximized = mainWindow.isMaximized();
+      const bounds = isMaximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+      saveWindowState(MAIN_WIN_STATE_PATH, { ...bounds, isMaximized });
+    }
+  } catch {
+    // ignore bounds flush errors during teardown
+  }
   try {
     if (wallpaperBlockerId !== null && powerSaveBlocker.isStarted(wallpaperBlockerId)) {
       powerSaveBlocker.stop(wallpaperBlockerId);
@@ -622,7 +642,9 @@ app.on('before-quit', async () => {
     lyricsWindow.destroy();
   }
   if (gateway) {
-    await gateway.close().catch(() => {});
+    const gw = gateway;
+    gateway = null;
+    gw.close().catch(() => {});
   }
 });
 

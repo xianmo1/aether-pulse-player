@@ -27,7 +27,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '2.9.10';
+const MOBILE_APP_VERSION = '2.9.11';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -215,6 +215,23 @@ export function createMobileDirectEngine({
     };
   }
 
+  function withBridgeTimeout(promise, ms, label = '原生直连通道') {
+    const limit = Math.max(1000, Number(ms) || 15000);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`${label}请求超时 (${Math.round(limit / 1000)}s)`)), limit);
+      Promise.resolve(promise).then(
+        (val) => {
+          clearTimeout(timer);
+          resolve(val);
+        },
+        (err) => {
+          clearTimeout(timer);
+          reject(err);
+        }
+      );
+    });
+  }
+
   // Native HTTP transport (routes via phone's loopback proxy or HarmonyOS ArkTS HTTP bridge — ZERO CORS!)
   async function nativeHttp({
     url,
@@ -225,6 +242,7 @@ export function createMobileDirectEngine({
     followRedirects = true,
     timeoutMs = 12000,
   }) {
+    const bridgeTimeoutMs = Math.max(4000, (Number(timeoutMs) || 12000) + 4000);
     if (customTransport) {
       return customTransport({ url, method, headers, body, binary, followRedirects, timeoutMs });
     }
@@ -232,8 +250,12 @@ export function createMobileDirectEngine({
     // 1. iOS WKScriptMessageHandler zero-socket native URLSession bridge (immune to background socket kills!)
     if (typeof window !== 'undefined' && window.__AetherIOSHttp?.request) {
       try {
-        const rawResp = await window.__AetherIOSHttp.request(
-          JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs })
+        const rawResp = await withBridgeTimeout(
+          window.__AetherIOSHttp.request(
+            JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs })
+          ),
+          bridgeTimeoutMs,
+          'iOS 原生直连'
         );
         const parsed = typeof rawResp === 'string' ? JSON.parse(rawResp) : rawResp;
         if (parsed?.error) throw new Error(parsed.error);
@@ -252,8 +274,12 @@ export function createMobileDirectEngine({
 
     // 2. HarmonyOS NEXT ArkTS native HTTP bridge
     if (typeof window !== 'undefined' && window.__AetherHarmonyHttp?.request) {
-      const rawResp = await window.__AetherHarmonyHttp.request(
-        JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs })
+      const rawResp = await withBridgeTimeout(
+        window.__AetherHarmonyHttp.request(
+          JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs })
+        ),
+        bridgeTimeoutMs,
+        '鸿蒙原生直连'
       );
       const parsed = typeof rawResp === 'string' ? JSON.parse(rawResp) : rawResp;
       if (parsed?.error) throw new Error(parsed.error);
@@ -269,27 +295,34 @@ export function createMobileDirectEngine({
     // 3. Android / iOS built-in native localhost loopback proxy (127.0.0.1:3921+)
     const proxyBase = getLocalProxyBase();
     if (proxyBase) {
-      const r = await rawFetch(`${proxyBase}/native/http`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs }),
-      });
-      const rawText = await r.text();
-      let json = null;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(new Error('本地直连代理响应超时')), bridgeTimeoutMs) : null;
       try {
-        json = rawText ? JSON.parse(rawText) : null;
-      } catch {
-        throw new Error(`本地直连代理返回异常数据 (HTTP ${r.status})，请重试或重启应用`);
+        const r = await rawFetch(`${proxyBase}/native/http`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, method, headers, body, binary, followRedirects, timeoutMs }),
+          ...(ctrl ? { signal: ctrl.signal } : {}),
+        });
+        const rawText = await r.text();
+        let json = null;
+        try {
+          json = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          throw new Error(`本地直连代理返回异常数据 (HTTP ${r.status})，请重试或重启应用`);
+        }
+        if (!json) throw new Error(`本地直连代理返回空响应 (HTTP ${r.status})`);
+        if (json?.error) throw new Error(json.error);
+        return {
+          status: Number(json?.status || r.status),
+          headers: json?.headers || {},
+          setCookies: Array.isArray(json?.setCookies) ? json.setCookies : [],
+          text: json?.text || '',
+          base64: json?.base64 || '',
+        };
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-      if (!json) throw new Error(`本地直连代理返回空响应 (HTTP ${r.status})`);
-      if (json?.error) throw new Error(json.error);
-      return {
-        status: Number(json?.status || r.status),
-        headers: json?.headers || {},
-        setCookies: Array.isArray(json?.setCookies) ? json.setCookies : [],
-        text: json?.text || '',
-        base64: json?.base64 || '',
-      };
     }
 
     throw new Error('手机内置直连网络代理尚未就绪，请重启应用或在顶部「三平台账号」配置远程网关');
@@ -367,12 +400,17 @@ export function createMobileDirectEngine({
     return score;
   }
 
-  function sanitizeTrackForStorage(raw) {
+  function sanitizeTrackForStorage(raw, { allowLocal = false } = {}) {
     if (!raw || typeof raw !== 'object') return null;
-    const platform = String(raw.platform || '').trim();
-    const id = String(raw.id || '').trim();
-    if (!['netease', 'qq', 'kugou', 'kuwo', 'audius'].includes(platform) || !id || !raw.title) return null;
+    const platform = String(raw.platform || (allowLocal ? 'local' : '')).trim();
+    const id = String(raw.id || (allowLocal ? raw.title || '' : '')).trim();
+    const allowed = allowLocal
+      ? ['netease', 'qq', 'kugou', 'kuwo', 'audius', 'local', 'demo']
+      : ['netease', 'qq', 'kugou', 'kuwo', 'audius'];
+    if (!allowed.includes(platform) || !id || !raw.title) return null;
     const uid = String(raw.uid || `${platform}:${id}`).slice(0, 160);
+    const rawCover = String(raw.cover || '').trim();
+    const safeCover = rawCover.toLowerCase().startsWith('blob:') ? '' : rawCover.slice(0, 600);
     return {
       uid,
       platform,
@@ -388,8 +426,8 @@ export function createMobileDirectEngine({
       title: String(raw.title).slice(0, 200),
       artist: String(raw.artist || '未知歌手').slice(0, 200),
       album: String(raw.album || '').slice(0, 200),
-      cover: String(raw.cover || '').slice(0, 600),
-      duration: Number(raw.duration || 0),
+      cover: safeCover,
+      duration: Number.isFinite(Number(raw.duration)) ? Math.max(0, Number(raw.duration)) : 0,
       vip: Boolean(raw.vip),
       fee: Number(raw.fee || 0),
     };
@@ -2120,8 +2158,8 @@ export function createMobileDirectEngine({
       }
       if (pathname === '/api/favorites/toggle' && method === 'POST') {
         const body = await parseBody(init);
-        const track = body?.track;
-        if (!track || !track.title) return jsonResponse({ error: 'Missing track' }, 400);
+        const track = sanitizeTrackForStorage(body?.track, { allowLocal: true });
+        if (!track) return jsonResponse({ error: 'Missing track' }, 400);
         const key = `${track.platform || 'local'}:${track.id || track.title}`;
         let liked = false;
         const next = updateStore((s) => {
@@ -2144,8 +2182,8 @@ export function createMobileDirectEngine({
       }
       if (pathname === '/api/history/add' && method === 'POST') {
         const body = await parseBody(init);
-        const track = body?.track;
-        if (!track || !track.title) return jsonResponse({ error: 'Missing track' }, 400);
+        const track = sanitizeTrackForStorage(body?.track, { allowLocal: true });
+        if (!track) return jsonResponse({ error: 'Missing track' }, 400);
         const key = `${track.platform || 'local'}:${track.id || track.title}`;
         const next = updateStore((s) => {
           const list = Array.isArray(s.history) ? s.history : [];

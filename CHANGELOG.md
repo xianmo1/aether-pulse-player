@@ -2,6 +2,19 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.11] - 2026-12-27
+### Batch E Audit Round 10: Upstream Safe-JSON Guard Across Providers, Mobile Bridge Timeout & Quota Protection, and Electron Teardown Lifecycle Fixes
+- **Shared Upstream Safe-JSON Guard Across Music Providers (`server/providers/http-json.mjs` + `netease.mjs` / `qqmusic.mjs` / `kugou.mjs` / `audius.mjs`)**:
+  - Added zero-dependency `parseJsonResponseSafe(res, providerLabel)` stripping UTF-8 BOM, unwrapping JSONP callbacks, and turning raw HTML WAF/502 error pages or empty bodies into clean structured provider diagnostics instead of unhandled `SyntaxError: Unexpected token '<'`.
+  - Wrapped `netease.mjs` `getNeteaseSongUrl()` custom `apiBase` quality-ladder calls in `try/catch` so a single failed Hi-Res level degrades smoothly to lower tiers, and moved `audius.mjs` `clearTimeout` into `finally` so slow response bodies are covered by the timeout too.
+- **Mobile Direct Engine Bridge Timeouts & `localStorage` Quota Hygiene (`public/js/mobile-direct-engine.js`)**:
+  - Added `withBridgeTimeout()` around `window.__AetherIOSHttp.request` and `window.__AetherHarmonyHttp.request`, plus an `AbortController` timeout around Android/iOS loopback proxy `rawFetch` so suspended OS sockets/bridges never hang mobile searches or playback indefinitely.
+  - Wired `sanitizeTrackForStorage(..., { allowLocal: true })` into mobile `/api/favorites/toggle` and `/api/history/add` (preserving KuGou/QQ Hi-Res hashes while stripping ephemeral `blob:` covers and bloated fields) to protect iOS/Android WKWebView's 5MB `localStorage` quota.
+- **Electron Window Teardown & macOS Dock Re-Activation Fixes (`electron/main.mjs`)**:
+  - Guarded all `mainWindow.webContents.send()` calls in desktop-lyrics callbacks through `sendToMain()` (checking `!isDestroyed()`) to prevent `TypeError: Object has been destroyed` when quitting with floating lyrics open.
+  - Prevented duplicate localhost gateway servers when re-activating the macOS dock icon (`if (!gateway)`), cleared `mainSaveTimer` on window close/closed, and synchronously flushed main window bounds on `before-quit`.
+- **Unit Tests**: Added `tests/provider-mobile-electron-resilience.test.mjs` (**326 passing tests across 117 suites, 0 failures**).
+
 ## [2.9.10] - 2026-12-27
 ### Batch E Audit Round 9: Gateway Security & Storage Hygiene, PWA Offline Cache Poisoning Fix, iPadOS 13+ Updater Detection & Docs Sync
 - **Gateway Server Static Path-Prefix Security, `HEAD` Support & Storage Sanitization (`server/index.mjs`)**:

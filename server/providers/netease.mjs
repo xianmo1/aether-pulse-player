@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { parseJsonResponseSafe } from './http-json.mjs';
 
 const IV = Buffer.from('0102030405060708', 'utf8');
 const PRESET_KEY = Buffer.from('0CoJUm6Qyw8W8jud', 'utf8');
@@ -163,7 +164,7 @@ async function eapiPost(apiPath, payload = {}, cookie = '') {
     signal: AbortSignal.timeout(12000),
   });
   const setCookies = getSetCookies(res);
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'NetEase EAPI');
   return { data: json, setCookies };
 }
 
@@ -176,7 +177,7 @@ async function externalApiGet(apiBase, route, params = {}, cookie = '') {
   if (cookie) u.searchParams.set('cookie', cookie);
   u.searchParams.set('timestamp', String(Date.now()));
   const res = await fetch(u.toString(), { signal: AbortSignal.timeout(12000) });
-  return res.json();
+  return parseJsonResponseSafe(res, 'NetEase API');
 }
 
 function normalizeTrack(song) {
@@ -233,17 +234,21 @@ export async function getNeteaseSongUrl(id, { quality = 'exhigh', cookie = '', a
 
   if (apiBase) {
     for (const level of levels) {
-      const json = await externalApiGet(apiBase, '/song/url/v1', { id, level }, cookie);
-      const item = json?.data?.[0];
-      if (item?.url) {
-        return {
-          url: item.url.replace(/^http:/, 'https:'),
-          br: item.br || 0,
-          type: item.type || 'mp3',
-          level: item.level || level,
-          isTrial: Boolean(item.freeTrialInfo),
-          trialInfo: item.freeTrialInfo || null,
-        };
+      try {
+        const json = await externalApiGet(apiBase, '/song/url/v1', { id, level }, cookie);
+        const item = json?.data?.[0];
+        if (item?.url) {
+          return {
+            url: item.url.replace(/^http:/, 'https:'),
+            br: item.br || 0,
+            type: item.type || 'mp3',
+            level: item.level || level,
+            isTrial: Boolean(item.freeTrialInfo),
+            trialInfo: item.freeTrialInfo || null,
+          };
+        }
+      } catch {
+        // degrade cleanly to next quality tier
       }
     }
     return { url: '', br: 0, type: '', level: quality, isTrial: false, trialInfo: null };

@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.11',
+    date: '2026-12-27',
+    tag: '全栈容错与防卡死升级',
+    title: '上游音源统一安全 JSON 防护 · 手机直连桥接超时与 5MB 存储防爆 · Electron 退出销毁防护',
+    highlights: [
+      '新增共用 parseJsonResponseSafe 容错解析层接入网易云/QQ/酷狗/Audius，优雅拦截上游 WAF 网页与空响应并支持网易云自建 API 音质阶梯自动降级',
+      '手机直连引擎为 iOS/鸿蒙原生桥接与本地代理补齐强制超时中断（杜绝系统挂起导致永久转圈），并对手机端收藏/历史落盘清洗防爆 5MB localStorage；修复 Electron 退出关闭悬浮歌词时的销毁异常与 macOS 重复网关启动（117 套件 / 326 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.10',
     date: '2026-12-27',
     tag: '网关安全与 PWA 离线加固',

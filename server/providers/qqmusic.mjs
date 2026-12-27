@@ -1,3 +1,5 @@
+import { parseJsonResponseSafe } from './http-json.mjs';
+
 const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -80,7 +82,7 @@ async function musicuRequest(payload, cookie = '') {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(12000),
   });
-  return res.json();
+  return parseJsonResponseSafe(res, 'QQ Music');
 }
 
 async function externalApiGet(apiBase, route, params = {}, cookie = '') {
@@ -91,7 +93,7 @@ async function externalApiGet(apiBase, route, params = {}, cookie = '') {
   }
   const headers = cookie ? { Cookie: cookie } : {};
   const res = await fetch(u.toString(), { headers, signal: AbortSignal.timeout(12000) });
-  return res.json();
+  return parseJsonResponseSafe(res, 'QQ Music API');
 }
 
 function getCoverUrl(albumMid) {

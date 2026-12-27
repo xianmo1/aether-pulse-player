@@ -1,6 +1,8 @@
 // Audius Open Free Music Library Provider (100% Free, Zero Login, Zero API Key, Global Decentralized Audio!)
 // Official public Discovery API: https://api.audius.co/v1
 
+import { parseJsonResponseSafe } from './http-json.mjs';
+
 const AUDIUS_API_BASE = 'https://api.audius.co/v1';
 const APP_NAME = 'AetherPulse';
 const DEFAULT_UA =
@@ -23,12 +25,10 @@ async function audiusGet(path, params = {}, timeoutMs = 11000) {
       headers: { 'User-Agent': DEFAULT_UA, Accept: 'application/json' },
       signal: controller.signal,
     });
-    clearTimeout(timer);
     if (!res.ok) throw new Error(`Audius HTTP ${res.status}`);
-    return await res.json();
-  } catch (err) {
+    return await parseJsonResponseSafe(res, 'Audius');
+  } finally {
     clearTimeout(timer);
-    throw err;
   }
 }
 
