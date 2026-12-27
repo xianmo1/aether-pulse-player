@@ -114,6 +114,7 @@ import { CROSSFEED_PRESETS, resolveCrossfeedPreset, computeCrossfeedMetrics } fr
 import { computeReplayGainLinear } from './replaygain.js';
 import { resolveStereoWidthPreset, computeMidSideMatrix } from './stereo-width.js';
 import { computeStereoBalanceGains } from './audio-balance.js';
+import { computeSleepFadeCurve } from './sleep-fader.js';
 
 export { SPATIAL_PRESETS, AMBIENT_CHANNELS, VOCAL_MODES, TAPE_MODES };
 
@@ -1194,12 +1195,10 @@ export class AudioEngine {
     this.sleepInterval = setInterval(() => {
       const remMs = this.sleepEndAt - Date.now();
       const remSec = Math.max(0, Math.ceil(remMs / 1000));
-      if (remMs <= 6000 && remMs > 0 && !this.sleepFadeStarted && this.fadeGain && this.ctx && this.isPlaying()) {
+      const fadeSnap = computeSleepFadeCurve(remMs / 1000);
+      if (fadeSnap.fading && remMs > 0 && this.fadeGain && this.ctx && this.isPlaying()) {
         this.sleepFadeStarted = true;
-        const now = this.ctx.currentTime;
-        this.fadeGain.gain.cancelScheduledValues(now);
-        this.fadeGain.gain.setValueAtTime(this.fadeGain.gain.value || 1.0, now);
-        this.fadeGain.gain.linearRampToValueAtTime(0.01, now + remMs / 1000);
+        this.fadeGain.gain.setTargetAtTime(fadeSnap.audioGain, this.ctx.currentTime, 0.35);
       }
       if (remMs <= 0) {
         this.pause();
@@ -1210,7 +1209,13 @@ export class AudioEngine {
         this.onSleepExpire?.();
         return;
       }
-      this.onSleepTick?.({ active: true, remainingSec: remSec, mode: 'timer' });
+      this.onSleepTick?.({
+        active: true,
+        remainingSec: remSec,
+        mode: 'timer',
+        fading: fadeSnap.fading,
+        visualDim: fadeSnap.visualDim,
+      });
     }, 1000);
   }
 

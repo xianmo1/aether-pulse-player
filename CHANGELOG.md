@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.7.4] - 2026-12-27
+### Perceptual Logarithmic Sleep Fade-Out & Live 6-Platform v2.7.0 SHA-256 Sync (Batch E Cycle 8)
+- **Perceptual Sleep Fader (`public/js/sleep-fader.js` + `public/js/audio-engine.js`)**: Upgraded the Sleep Timer from an abrupt 6s linear drop into a gentle **45-second Weber-Fechner S-curve logarithmic fade-out** (`audioGain = smooth^2.2`, `visualDim ∈ [0.22, 1.0]`) so bedtime music melts seamlessly into silence without startling sleepers.
+- **Verified v2.7.0 6-Platform Digest Sync (`website/version.json`)**: Synced all 10 live `v2.7.0` artifacts (23rd GPU Universe Quantum Flux Torus, Spotlight `⌘K` Command Palette, Goniometer, L/R Balance, DJ Energy-Arc Flow, and iOS/Android/HarmonyOS/Desktop binaries) with exact SHA-256 digests and sizes into `website/version.json`.
+- **Unit Tests**: Added `tests/sleep-fader.test.mjs` verifying perceptual monotonicity, midpoint attenuation, and `v2.7.0` `version.json` SHA-256 integrity (**255 passing `node:test` tests across 95 suites**).
+
 ## [2.7.3] - 2026-12-27
 ### Zero-Cloud Recent Search History & Quick-Discover Chips (250+ Automated Tests Milestone · Batch E Cycle 8)
 - **Smart Search History & Starter Chips (`public/js/search-history.js` + `public/index.html` + `public/js/app.js`, `#searchHistoryRow`)**: Added a bounded 12-item local LRU recent search pill bar inside the Search tab (1-tap re-search, right-click single removal, 1-click clear) plus 6 curated open-library starter discovery chips when empty so first-time users can jump straight into music on desktop & mobile!
