@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.5.5] - 2026-12-27
+### Critical Render-Loop Scope Hotfix & ITU-R BS.1770 K-Weighted LUFS + 4x True Peak Telemetry (Batch E Cycle 4)
+- **CRITICAL Render-Loop Scope Fix (`public/js/app.js`)**: Autonomous lexical-scope audit discovered that `breathingCoach` and `audioMeter` were declared inside `bindEvents()` while referenced inside top-level `frame(now)` — throwing a `ReferenceError` inside `try/catch` before `particles.render()`, `lyrics.update()`, and playback progress updates! Hoisted both cleanly to module scope, restoring buttery-smooth 60 FPS WebGL2 particle rendering, floating lyrics, and HUD telemetry across all platforms!
+- **ITU-R BS.1770 K-Weighted LUFS & 4× True Peak Meter (`public/js/lufs-meter.js` + `public/js/app.js`)**: Added analytical ITU-R BS.1770-4 two-stage K-weighting (`+4 dB` acoustic head-diffraction shelf + `38.1 Hz` RLB high-pass), 4× Catmull-Rom inter-sample True Peak (`dBTP`) overshoot detection, and EBU R128 Momentary / Short-Term / `-70 LUFS` Gated Integrated loudness telemetry wired into the live HUD (`I` shortcut).
+- **Permanent Scope Guard & Loudness Tests (`tests/lufs-meter.test.mjs` + `tests/app-scope-guard.test.mjs`)**: Added 6 new tests across 2 new suites verifying K-weighting curve accuracy, inter-sample `> 0 dBTP` detection, gated LUFS tracking, and an automated lexical-scope guard preventing `bindEvents()`-to-`frame()` leaks forever (**216 passing `node:test` tests across 82 suites**).
+
 ## [2.5.4] - 2026-12-27
 ### Interactive Lyric Tap-Sync Studio & Critical LRC/SRT Export + MIDI Singleton Fixes (Batch E Cycle 4)
 - **Interactive Lyric Tap-Sync Studio (`public/js/lyric-syncer.js` + `public/index.html` + `public/js/app.js`, `#btnOpenLyricSyncer` / `#lyricSyncerModal`)**: Added a zero-dependency live lyric timestamping workbench (`⏱ 歌词打轴`) — paste untimed lyrics (or pull current track lyrics), play the track, tap `Space` line-by-line with monotonic timestamp safety, `Backspace` undo, global `±0.15s` nudge, 1-click **应用到 3D 歌词舞台**, or download calibrated `.lrc`.

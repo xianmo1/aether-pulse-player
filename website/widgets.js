@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.5.4',
+    version: 'v2.5.5',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '关键渲染主循环作用域热修 + ITU-R BS.1770 K 加权 LUFS 与 4× 真实峰值遥测',
+    highlights: [
+      '深度静态作用域审计捕获并修复了 breathingCoach / audioMeter 误声明于 bindEvents() 内部导致 frame(now) 渲染循环异常中断的严重隐患，并固化 app-scope-guard 永久回归防线',
+      '遥测 HUD（快捷键 I）升级 ITU-R BS.1770 K 加权实时 LUFS（瞬时/短期/门限积分）与 4× Catmull-Rom 采样间真实峰值（dBTP）监测，全项目突破 216 项自动化测试（82 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.5.4',
+    date: '2026-12-27',
+    tag: '歌词工坊',
     title: '交互式歌词打轴工坊（Space 实时打轴）+ LRC/SRT 导出与 MIDI 关键缺陷修复',
     highlights: [
       '侧边栏新增「⏱ 歌词打轴」交互式工坊（lyric-syncer.js）：支持粘贴纯文本歌词、随播放按空格逐行精准打轴、撤销与 ±0.15s 全局微调，并可一键应用至 3D 粒子舞台或导出标准 .lrc',

@@ -80,6 +80,7 @@ import { synthesizeMusicalWaveform, renderWaveformCanvas } from './waveform-peak
 import { QueueUndoStack, formatTracklistMarkdown } from './queue-history.js';
 import { buildListeningPersona, formatPersonaShareText } from './taste-card.js';
 import { formatLrcTimestamp, LyricTapSyncSession } from './lyric-syncer.js';
+import { LufsLoudnessTracker } from './lufs-meter.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -274,6 +275,10 @@ const silenceTrimmer = new TrailingSilenceTrimmer();
 const queueUndo = new QueueUndoStack({ maxDepth: 20 });
 const lyricOffsets = new LyricOffsetManager();
 const focusTimer = new FocusPomodoroTimer();
+const breathingCoach = new BreathingCoachController();
+const audioMeter = new AudioTelemetryMeter();
+const lufsMeter = new LufsLoudnessTracker();
+let hudTimeBuf = null;
 let focusTimerInterval = null;
 const IS_STAGE_ONLY_WINDOW = new URLSearchParams(window.location.search).get('stageOnly') === '1';
 let remoteStageMetrics = null;
@@ -815,6 +820,7 @@ function updateNowPlayingUI(track, qualityText = '') {
   if (track?.uid && track.uid !== lastUiTrackUid) {
     lastUiTrackUid = track.uid;
     abLoop.reset();
+    lufsMeter.reset();
     if ($('btnABLoop')) {
       $('btnABLoop').textContent = 'A-B 循环';
       $('btnABLoop').classList.remove('active');
@@ -4410,8 +4416,6 @@ function bindEvents() {
     showToast(prof.id === 'off' ? '已恢复原声平直曲线' : `已应用 ${prof.label}：${prof.desc}`);
   });
 
-  const breathingCoach = new BreathingCoachController();
-  const audioMeter = new AudioTelemetryMeter();
   $('breathingModePills')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-breath]');
     if (!btn) return;
@@ -5335,6 +5339,19 @@ function frame(now) {
       if (state.telemetryHudVisible && $('telemetryHud')) {
         const curPreset = PARTICLE_PRESETS[state.currentPresetIdx]?.name || '星云';
         const meterSnap = audioMeter.update(0.5, metrics);
+        if (audio.analyser && typeof audio.analyser.getFloatTimeDomainData === 'function') {
+          if (!hudTimeBuf || hudTimeBuf.length !== audio.analyser.fftSize) {
+            hudTimeBuf = new Float32Array(audio.analyser.fftSize);
+          }
+          audio.analyser.getFloatTimeDomainData(hudTimeBuf);
+        }
+        const lufsSnap = lufsMeter.update(0.5, {
+          timeData: hudTimeBuf,
+          freqData: audio.freqData,
+          sampleRate: audio.ctx?.sampleRate || 48000,
+          fftSize: audio.analyser?.fftSize || 1024,
+          energy: metrics.energy,
+        });
         const keySnap = audio.freqData
           ? estimateMusicalKey(spectrumBinsToChroma12(audio.freqData, audio.ctx?.sampleRate || 48000, audio.analyser?.fftSize || 1024))
           : { key: '--', camelot: '--' };
@@ -5350,8 +5367,9 @@ function frame(now) {
           sectionLabel: state.autoCruise ? choreographer.section : '',
         });
         const keyTag = keySnap.key !== '--' ? ` · KEY ${keySnap.key} (${keySnap.camelot})` : '';
+        const lufsTag = ` · LUFS ${lufsSnap.shortTermLufs} (I ${lufsSnap.integratedLufs}) · TP ${lufsSnap.truePeakDbTp} dBTP`;
         const gpuTag = state.gpuCapability?.computeReady ? ' · WebGPU-Ready' : '';
-        $('telemetryHud').textContent = `${baseHud}${keyTag} · ${meterSnap.rmsDb} dBFS (PK ${meterSnap.peakDb}) · ${meterSnap.balance.tag}${gpuTag}`;
+        $('telemetryHud').textContent = `${baseHud}${keyTag}${lufsTag} · ${meterSnap.balance.tag}${gpuTag}`;
       }
     }
     if (state.colorTheme === 'mood') {
