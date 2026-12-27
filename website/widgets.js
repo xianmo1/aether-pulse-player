@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.37',
+    date: '2026-12-28',
+    tag: '官网合成器零 GC · AutoEQ 防 NaN · 测速并发锁',
+    title: '官网合成器鼓点缓冲预分配与麦克风竞态回收 · AutoEQ NaN 崩溃修复 · 节点测速并发防覆盖',
+    highlights: [
+      'website/audio-synth.js 预分配军鼓/踩镲噪声缓冲消除每秒 8 次 AudioBuffer 分配，新增 _micToken 拦截麦克风授权竞态，并在 dispose() 关闭 AudioContext、复用 60FPS 指标对象',
+      'public/js/headphone-autoeq.js 修复 NaN 强度导致 5 段 EQ 全部变 NaN 的隐患；audio-meter.js 消除热循环字符串分配；官网测速加并发锁且动态同步 SHA256SUMS 链接，测试达 143 套件 / 407 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.36',
     date: '2026-12-27',
     tag: '缓存并发安全 · 5K/6K 原子落盘 · 空间音频零 GC',

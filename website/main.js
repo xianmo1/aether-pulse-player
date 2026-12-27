@@ -13,24 +13,24 @@
 // 11. Full SEO / OG / JSON-LD (in index.html)
 // 12. Synced Changelog Timeline & Interactive FAQ Accordion
 
-import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.9.36';
-import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.9.36';
-import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.9.36';
-import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.9.36';
+import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.9.37';
+import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.9.37';
+import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.9.37';
+import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.9.37';
 import {
   classifyDroppedFiles,
   parseTrackFilenameMeta,
   parseSimpleLrcForWeb,
-} from './local-audio-helper.js?v=2.9.36';
+} from './local-audio-helper.js?v=2.9.37';
 import {
   BreathingParticleStat,
   DownloadCeremony,
   initVideoWall,
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
-} from './widgets.js?v=2.9.36';
+} from './widgets.js?v=2.9.37';
 
-const FALLBACK_VERSION = 'v2.9.36';
+const FALLBACK_VERSION = 'v2.9.37';
 const $ = (id) => document.getElementById(id);
 let moodAutoEnabled = false;
 const WEB_MOOD_MAP = {
@@ -114,7 +114,7 @@ $('btnAtmosphere')?.addEventListener('click', () => {
   applyAtmosphere(next, { announce: true, overridePalette: next !== 'auto' });
 });
 
-// Bilingual EN / ZH live switcher on Website 2.0 (v2.9.36)
+// Bilingual EN / ZH live switcher on Website 2.0 (v2.9.37)
 const WEB_LOCALE_KEY = 'aether_ui_locale';
 let webLocale = (() => {
   try {
@@ -215,7 +215,7 @@ statEngines.forEach((s) => statIo.observe(s.canvas));
 
 applyWorldPalette(0);
 
-// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.9.36)
+// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.9.37)
 try {
   const shared = parseIncomingStageDeepLink(window.location.search);
   if (shared) {
@@ -668,7 +668,7 @@ document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
   synth.selectTrack(0);
   applyWorldPalette(0);
 
-// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.9.36)
+// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.9.37)
 try {
   const shared = parseIncomingStageDeepLink(window.location.search);
   if (shared) {
@@ -694,7 +694,7 @@ try {
   showToast('已将官方样片「星云漂移」加载到首屏舞台');
 });
 
-// v2.9.36 Live One-Click Share Card PNG Exporter right inside Website 2.0!
+// v2.9.37 Live One-Click Share Card PNG Exporter right inside Website 2.0!
 $('btnWebExportCard')?.addEventListener('click', () => {
   const world = synth.currentTrack || DEMO_WORLDS[0];
   const ly = synth.getLyricsState();
@@ -765,7 +765,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-  ctx.fillText('AETHER PULSE · 星云律动 v2.9.36', 132, 1295);
+  ctx.fillText('AETHER PULSE · 星云律动 v2.9.37', 132, 1295);
   ctx.fillStyle = 'rgba(205,220,252,0.68)';
   ctx.font = '400 22px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
   ctx.fillText('https://xianmo1.github.io/aether-pulse-player/', 132, 1344);
@@ -779,7 +779,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   showToast('已生成并下载 1080×1520 液态玻璃分享卡片 PNG');
 });
 
-// v2.9.36 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
+// v2.9.37 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
 function ingestCustomPhotoForPointCloud(file) {
   if (!file || !file.type.startsWith('image/')) {
     showToast('请选择 PNG / JPG / WebP 图片文件');
@@ -1069,56 +1069,56 @@ let manifestData = {
   tag: FALLBACK_VERSION,
   assets: {
     'win-setup': {
-      name: 'Aether-Pulse-Setup-2.9.36.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-Setup-2.9.36.exe',
+      name: 'Aether-Pulse-Setup-2.9.37.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-Setup-2.9.37.exe',
       size: 128803343,
       sha256: '44f4e9381d92119f59c056ebbc5f49fe10996779e928679fd349f661f2ab0a7b',
     },
     'win-portable': {
-      name: 'Aether-Pulse-Portable-2.9.36.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-Portable-2.9.36.exe',
+      name: 'Aether-Pulse-Portable-2.9.37.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-Portable-2.9.37.exe',
       size: 116754698,
       sha256: '051327336fe9b6793ea07bd3a969ea1820f016e3cec77c438884acdf4fe91f51',
     },
     'android-apk': {
-      name: 'Aether-Pulse-Android-HarmonyOS-2.9.36.apk',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-Android-HarmonyOS-2.9.36.apk',
+      name: 'Aether-Pulse-Android-HarmonyOS-2.9.37.apk',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-Android-HarmonyOS-2.9.37.apk',
       size: 5431271,
       sha256: '19260afd8ae62b581019ccfcab752702ed185766a6b39cd6092cd3f0602d7d5b',
     },
     'linux-appimage': {
-      name: 'Aether-Pulse-2.9.36-linux-x86_64.AppImage',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-2.9.36-linux-x86_64.AppImage',
+      name: 'Aether-Pulse-2.9.37-linux-x86_64.AppImage',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-2.9.37-linux-x86_64.AppImage',
       size: 134457023,
       sha256: 'baf4c2659cc25b6e57b37b4207edf6773fcb050aca8fdaf98caf0db11b8c3959',
     },
     'mac-arm64-dmg': {
-      name: 'Aether-Pulse-2.9.36-mac-arm64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-2.9.36-mac-arm64.dmg',
+      name: 'Aether-Pulse-2.9.37-mac-arm64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-2.9.37-mac-arm64.dmg',
       size: 132619798,
       sha256: 'fd3bf60b23b3d22156102f03775a0d870b67835b5a5703fe90dc5ee40200f62f',
     },
     'mac-x64-dmg': {
-      name: 'Aether-Pulse-2.9.36-mac-x64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-2.9.36-mac-x64.dmg',
+      name: 'Aether-Pulse-2.9.37-mac-x64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-2.9.37-mac-x64.dmg',
       size: 136730094,
       sha256: '4afe315f076f16ba64a789fb22d33f53c1bbc1ecccc90b3662efb33b07145b3d',
     },
     'mac-arm64-zip': {
-      name: 'Aether-Pulse-2.9.36-mac-arm64.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-2.9.36-mac-arm64.zip',
+      name: 'Aether-Pulse-2.9.37-mac-arm64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-2.9.37-mac-arm64.zip',
       size: 127027803,
       sha256: '38ea0f4fdd8fe154c5f031b5a9c897c343b5e6ec68dc8d7a41a8de265b1c30be',
     },
     'ios-ipa': {
-      name: 'Aether-Pulse-iOS-2.9.36-unsigned.ipa',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-iOS-2.9.36-unsigned.ipa',
+      name: 'Aether-Pulse-iOS-2.9.37-unsigned.ipa',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-iOS-2.9.37-unsigned.ipa',
       size: 3833847,
       sha256: '14a74330fd80d27fc64db01c9ead4240bc1bc0fa1fc517884420e77ad2c3f02c',
     },
     'harmony-zip': {
-      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.9.36.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.36/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.36.zip',
+      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.9.37.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.37/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.37.zip',
       size: 4084830,
       sha256: 'd50221b440be0e020cb9a1ad45729a402c00ba759ecce9e7caa980bb21631658',
     },
@@ -1287,52 +1287,71 @@ $('btnCopyPrimarySha')?.addEventListener('click', async () => {
   }
 });
 
+let routePingInFlight = false;
+let routeManualOverrideSeq = 0;
+
 $('routePills')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-route]');
-  if (b) setRoute(b.dataset.route, { announce: true });
+  if (b) {
+    routeManualOverrideSeq += 1;
+    setRoute(b.dataset.route, { announce: true });
+  }
 });
 
 $('btnPingRoutes')?.addEventListener('click', async () => {
+  if (routePingInFlight) return;
+  routePingInFlight = true;
+  const startManualSeq = routeManualOverrideSeq;
   const btn = $('btnPingRoutes');
-  if (btn) btn.textContent = '测速中...';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '测速中...';
+  }
   const target = 'https://raw.githubusercontent.com/xianmo1/aether-pulse-player/main/package.json';
   const res = [];
-  await Promise.all(
-    Object.entries(DOWNLOAD_ROUTES).map(async ([k, cfg]) => {
-      const pill = document.querySelector(`#routePills [data-route="${k}"]`);
-      const t0 = performance.now();
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 4800);
-      try {
-        await fetch(`${cfg.prefix}${target}?_t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
-        clearTimeout(timer);
-        const ms = Math.round(performance.now() - t0);
-        res.push({ k, ms });
-        if (pill) {
-          pill.querySelector('.ms-tag')?.remove();
-          const sp = document.createElement('span');
-          sp.className = 'ms-tag';
-          sp.textContent = `${ms}ms`;
-          pill.appendChild(sp);
+  try {
+    await Promise.all(
+      Object.entries(DOWNLOAD_ROUTES).map(async ([k, cfg]) => {
+        const pill = document.querySelector(`#routePills [data-route="${k}"]`);
+        const t0 = performance.now();
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4800);
+        try {
+          await fetch(`${cfg.prefix}${target}?_t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(timer);
+          const ms = Math.round(performance.now() - t0);
+          res.push({ k, ms });
+          if (pill) {
+            pill.querySelector('.ms-tag')?.remove();
+            const sp = document.createElement('span');
+            sp.className = 'ms-tag';
+            sp.textContent = `${ms}ms`;
+            pill.appendChild(sp);
+          }
+        } catch {
+          clearTimeout(timer);
+          if (pill) {
+            pill.querySelector('.ms-tag')?.remove();
+            const sp = document.createElement('span');
+            sp.className = 'ms-tag';
+            sp.style.color = '#fda4af';
+            sp.textContent = '超时';
+            pill.appendChild(sp);
+          }
         }
-      } catch {
-        clearTimeout(timer);
-        if (pill) {
-          pill.querySelector('.ms-tag')?.remove();
-          const sp = document.createElement('span');
-          sp.className = 'ms-tag';
-          sp.style.color = '#fda4af';
-          sp.textContent = '超时';
-          pill.appendChild(sp);
-        }
-      }
-    })
-  );
-  if (btn) btn.textContent = '重新测速';
-  res.sort((a, b) => a.ms - b.ms);
-  if (res.length) {
-    setRoute(res[0].k);
-    showToast(`已自动优选最快节点：${DOWNLOAD_ROUTES[res[0].k].label} (${res[0].ms}ms)`);
+      })
+    );
+    res.sort((a, b) => a.ms - b.ms);
+    if (res.length && startManualSeq === routeManualOverrideSeq) {
+      setRoute(res[0].k);
+      showToast(`已自动优选最快节点：${DOWNLOAD_ROUTES[res[0].k].label} (${res[0].ms}ms)`);
+    }
+  } finally {
+    routePingInFlight = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '重新测速';
+    }
   }
 });
 
@@ -1359,7 +1378,10 @@ fetch(`./version.json?t=${Date.now()}`)
     if (data?.assets) {
       manifestData = data;
       renderPrimaryDownloadCard();
-      if ($('shaSumsLink') && data.sha256SumsUrl) $('shaSumsLink').href = data.sha256SumsUrl;
+      const sumsUrl =
+        data.sha256SumsUrl ||
+        (data.tag ? `https://github.com/xianmo1/aether-pulse-player/releases/download/${data.tag}/SHA256SUMS.txt` : '');
+      if ($('shaSumsLink') && sumsUrl) $('shaSumsLink').href = sumsUrl;
     }
   })
   .catch(() => {});
@@ -1523,6 +1545,8 @@ window.addEventListener('keydown', (e) => {
     $('btnWebSpatial')?.click();
   } else if (e.key.toLowerCase() === 'f') {
     toggleWebCinemaMode();
+  } else if (e.key === 'Escape' && ceremony?.active) {
+    ceremony.close();
   } else if (e.key === 'Escape' && webCinemaActive) {
     toggleWebCinemaMode(false);
   }

@@ -2,10 +2,12 @@
 // Zero-allocation audio metering math for the live HUD (Hotkey I) and mastering headroom checks.
 
 export function linearToDb(amp = 0, floorDb = -60) {
-  const a = Math.max(0, Number(amp) || 0);
-  if (a <= 1e-6) return floorDb;
+  const floor = Number.isFinite(Number(floorDb)) ? Number(floorDb) : -60;
+  const rawA = Number(amp);
+  const a = Number.isFinite(rawA) ? Math.max(0, rawA) : 0;
+  if (a <= 1e-6) return floor;
   const db = 20 * Math.log10(a);
-  return Math.max(floorDb, Math.min(0, Number(db.toFixed(2))));
+  return Math.max(floor, Math.min(0, Math.round(db * 100) / 100));
 }
 
 /**
@@ -66,8 +68,8 @@ export class AudioTelemetryMeter {
 
     const balance = computeSpectralBalance({ bass, mid, treble });
     return {
-      rmsDb: Number(this.rmsDb.toFixed(1)),
-      peakDb: Number(this.peakDb.toFixed(1)),
+      rmsDb: Math.round(this.rmsDb * 10) / 10,
+      peakDb: Math.round(this.peakDb * 10) / 10,
       clipping: this.peakDb >= -0.5,
       balance,
     };

@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.37] - 2026-12-28
+### Batch E Audit Round 36: Website Audio Synth Zero-Churn/Mic-Race/Dispose, AutoEQ `NaN` Guard, Zero-Alloc Meter & Route-Ping Safety
+- **Website 2.0 Audio Synth Buffer Cache, Mic Permission Race Guard & Full `AudioContext` Teardown (`website/audio-synth.js`)**:
+  - Pre-allocated procedural snare & hi-hat noise `AudioBuffer`s once inside `_ensureCtx()` instead of allocating new buffers and noise loops ~8×/sec during live demo playback.
+  - Guarded `toggleMicInput()` with a monotonic `_micToken` so stopping or disposing while the browser permission prompt is open immediately terminates late-resolving `MediaStream` tracks; closed `AudioContext` and released `<audio>` `src` inside `dispose()`, reused a single `_metricsOut` object in `sampleMetrics()` at 60–120 FPS, and updated the demo lyric copy from `300+` to `400+` automated tests.
+- **Headphone AutoEQ `NaN` Propagation Fix & Zero-Alloc 60 FPS Telemetry Metering (`public/js/headphone-autoeq.js`, `public/js/audio-meter.js`)**:
+  - Fixed `Number(strength) ?? 1` in `blendAutoEqWithUserEq()` where `NaN` bypassed `??` and corrupted all 5 EQ bands into `[NaN, ...]`, crashing Web Audio `BiquadFilterNode.gain` updates.
+  - Eliminated 60 FPS `.toFixed()` string allocations in `linearToDb()` and `AudioTelemetryMeter.update()` using arithmetic rounding and finite-floor guards.
+- **Website Route-Ping Re-Entrancy Lock, Dynamic `SHA256SUMS.txt` Hydration & Live `v2.9.36` Sync (`website/main.js`, `website/version.json`)**:
+  - Prevented concurrent overlapping route pings in `btnPingRoutes` (`routePingInFlight` + `disabled` + `try/finally`) and avoided overriding a route the user manually picked mid-ping; derived `shaSumsLink` directly from `version.json`'s `tag`, added `Escape` close support for `DownloadCeremony`, and machine-synced verified live **`v2.9.36`** 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/synth-autoeq-meter-website.test.mjs` (**407 passing tests across 143 suites, 0 failures**).
+
 ## [2.9.36] - 2026-12-27
 ### Batch E Audit Round 35: TTL Cache Clear-Race Guard, Atomic 5K/6K Window State, Zero-Alloc Spatial Audio & Desktop Lyrics Teardown
 - **TTL LRU Cache Generation Guard Against `clear()` In-Flight Poisoning (`server/ttl-cache.mjs`)**:

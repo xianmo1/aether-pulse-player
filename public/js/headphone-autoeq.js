@@ -49,10 +49,12 @@ export function resolveAutoEqProfile(id = 'off') {
  */
 export function blendAutoEqWithUserEq(userGains = [0, 0, 0, 0, 0], profileId = 'off', strength = 1.0) {
   const prof = resolveAutoEqProfile(profileId);
-  const w = Math.max(0, Math.min(1, Number(strength) ?? 1));
+  const rawStrength = Number(strength);
+  const w = Math.max(0, Math.min(1, Number.isFinite(rawStrength) ? rawStrength : 1));
   const out = [];
   for (let i = 0; i < 5; i++) {
-    const base = Number(userGains?.[i]) || 0;
+    const rawBase = Number(userGains?.[i]);
+    const base = Number.isFinite(rawBase) ? rawBase : 0;
     const comp = (prof.gains[i] || 0) * w;
     const clamped = Math.max(-12, Math.min(12, Math.round((base + comp) * 2) / 2));
     out.push(clamped);

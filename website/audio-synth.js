@@ -80,7 +80,7 @@ export const DEMO_WORLDS = [
       { t: 6, text: '局域网扫码双向同步，128 位令牌守护你的歌单', sub: '128-bit LAN QR sync merges playlists across devices with zero cloud' },
       { t: 12, text: 'M3U8 与 JSON 标准互通，喜欢的歌单永不被困住', sub: 'Open M3U8 & JSON import/export keeps your library forever yours' },
       { t: 18, text: 'Windows、macOS、Linux、Android、iOS、鸿蒙全端同行', sub: 'Built for Windows, macOS, Linux, Android, iOS & HarmonyOS' },
-      { t: 24, text: '三百余项自动化测试护航，每一版都有 SHA-256 核验', sub: 'Backed by 300+ automated tests and cryptographic SHA-256 sums' },
+      { t: 24, text: '四百余项自动化测试护航，每一版都有 SHA-256 核验', sub: 'Backed by 400+ automated tests and cryptographic SHA-256 sums' },
       { t: 30, text: '国内多节点加速直连，点下即刻满速启程', sub: 'Direct China-accelerated mirrors deliver full-speed downloads' },
       { t: 36, text: '每一记鼓点都在重塑星轨，你就是这场演出的导演', sub: 'Every drum hit reshapes the cosmos — you conduct the stage' },
       { t: 42, text: 'Aether Pulse · 让好看真正被看见', sub: 'Aether Pulse — Making beauty seen and shared' },
@@ -223,7 +223,11 @@ export class WebsiteAudioSynth {
     this.micSource = null;
     this.micAnalyser = null;
     this.micBuf = null;
+    this._micToken = 0;
+    this._snareBuf = null;
+    this._hatBuf = null;
     this.bins32 = new Float32Array(32);
+    this._metricsOut = { bass: 0, mid: 0, treble: 0, beatPulse: 0, energy: 0, bins32: this.bins32 };
     this.onTrackChange = null;
     this.onPlayStateChange = null;
   }
@@ -293,6 +297,16 @@ export class WebsiteAudioSynth {
 
     this.master.connect(this.analyser);
     this.analyser.connect(this.ctx.destination);
+    // Pre-allocate procedural snare & hi-hat noise buffers once (zero per-beat AudioBuffer churn)
+    const sr = this.ctx.sampleRate || 48000;
+    const snareLen = Math.max(64, Math.floor(sr * 0.14));
+    this._snareBuf = this.ctx.createBuffer(1, snareLen, sr);
+    const sd = this._snareBuf.getChannelData(0);
+    for (let i = 0; i < snareLen; i++) sd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (snareLen * 0.28));
+    const hatLen = Math.max(32, Math.floor(sr * 0.045));
+    this._hatBuf = this.ctx.createBuffer(1, hatLen, sr);
+    const hd = this._hatBuf.getChannelData(0);
+    for (let i = 0; i < hatLen; i++) hd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (hatLen * 0.25));
     try {
       this._recDest = this.ctx.createMediaStreamDestination();
       this.master.connect(this._recDest);
@@ -331,13 +345,9 @@ export class WebsiteAudioSynth {
   }
 
   _playSnare(t) {
-    if (!this.ctx) return;
-    const len = Math.floor(this.ctx.sampleRate * 0.14);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+    if (!this.ctx || !this._snareBuf) return;
     const src = this.ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this._snareBuf;
     const flt = this.ctx.createBiquadFilter();
     flt.type = 'bandpass';
     flt.frequency.value = 1800;
@@ -351,13 +361,9 @@ export class WebsiteAudioSynth {
   }
 
   _playHat(t, accent = 0.08) {
-    if (!this.ctx) return;
-    const len = Math.floor(this.ctx.sampleRate * 0.045);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+    if (!this.ctx || !this._hatBuf) return;
     const src = this.ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this._hatBuf;
     const hp = this.ctx.createBiquadFilter();
     hp.type = 'highpass';
     hp.frequency.value = 6800;
@@ -538,10 +544,12 @@ export class WebsiteAudioSynth {
       this.stopMicInput();
       return false;
     }
+    const token = ++this._micToken;
     this._ensureCtx();
     if (this.ctx && this.ctx.state === 'suspended') {
       await this.ctx.resume().catch(() => {});
     }
+    if (token !== this._micToken) return false;
     if (!navigator?.mediaDevices?.getUserMedia) {
       throw new Error('当前浏览器不支持麦克风声场捕获');
     }
@@ -549,6 +557,12 @@ export class WebsiteAudioSynth {
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       video: false,
     });
+    if (token !== this._micToken || !this.ctx) {
+      for (const t of stream.getTracks()) {
+        try { t.stop(); } catch {}
+      }
+      return false;
+    }
     this.pause();
     this.micStream = stream;
     this.micSource = this.ctx.createMediaStreamSource(stream);
@@ -563,6 +577,7 @@ export class WebsiteAudioSynth {
   }
 
   stopMicInput() {
+    this._micToken += 1;
     this.micActive = false;
     try { this.micSource?.disconnect(); } catch {}
     try { this.micAnalyser?.disconnect(); } catch {}
@@ -589,9 +604,23 @@ export class WebsiteAudioSynth {
     this.pause();
     this.stopMicInput();
     this.exitLocalAudioMode();
+    if (this.localAudioEl) {
+      try {
+        this.localAudioEl.pause();
+        this.localAudioEl.removeAttribute('src');
+        this.localAudioEl.load?.();
+      } catch { /* ignore */ }
+    }
     if (this.localObjectUrl) {
       try { URL.revokeObjectURL(this.localObjectUrl); } catch { /* ignore */ }
       this.localObjectUrl = null;
+    }
+    if (this.ctx) {
+      const ctx = this.ctx;
+      this.ctx = null;
+      this._snareBuf = null;
+      this._hatBuf = null;
+      try { ctx.close?.().catch?.(() => {}); } catch { /* ignore */ }
     }
   }
 
@@ -728,14 +757,13 @@ export class WebsiteAudioSynth {
       for (let i = 0; i < 32; i++) {
         this.bins32[i] = Math.min(1, (this.micBuf[i * 2] / 255) * 1.35);
       }
-      return {
-        bass,
-        mid,
-        treble,
-        beatPulse: Math.max(this._beatDecay, bass * 0.8),
-        energy: Math.min(1, bass * 0.55 + mid * 0.35 + treble * 0.25),
-        bins32: this.bins32,
-      };
+      const out = this._metricsOut;
+      out.bass = bass;
+      out.mid = mid;
+      out.treble = treble;
+      out.beatPulse = Math.max(this._beatDecay, bass * 0.8);
+      out.energy = Math.min(1, bass * 0.55 + mid * 0.35 + treble * 0.25);
+      return out;
     }
 
     if (this.isPlaying && this.analyser && this.freqBuf && !this.muted) {
@@ -757,14 +785,13 @@ export class WebsiteAudioSynth {
       for (let i = 0; i < 32; i++) {
         this.bins32[i] = this.freqBuf[i * 2] / 255;
       }
-      return {
-        bass,
-        mid,
-        treble,
-        beatPulse: Math.max(this._beatDecay, bass * 0.9),
-        energy: Math.min(1, bass * 0.55 + mid * 0.35 + treble * 0.25),
-        bins32: this.bins32,
-      };
+      const out = this._metricsOut;
+      out.bass = bass;
+      out.mid = mid;
+      out.treble = treble;
+      out.beatPulse = Math.max(this._beatDecay, bass * 0.9);
+      out.energy = Math.min(1, bass * 0.55 + mid * 0.35 + treble * 0.25);
+      return out;
     }
 
     // Calm ambient idle wave when paused/muted so the Hero Stage already breathes beautifully
@@ -773,13 +800,12 @@ export class WebsiteAudioSynth {
     for (let i = 0; i < 32; i++) {
       this.bins32[i] = 0.08 + 0.10 * Math.abs(Math.sin(t * 1.5 + i * 0.28));
     }
-    return {
-      bass: idlePulse,
-      mid: 0.12 + 0.06 * Math.cos(t * 1.3),
-      treble: 0.10 + 0.05 * Math.sin(t * 2.1),
-      beatPulse: idlePulse * 0.65,
-      energy: 0.18,
-      bins32: this.bins32,
-    };
+    const out = this._metricsOut;
+    out.bass = idlePulse;
+    out.mid = 0.12 + 0.06 * Math.cos(t * 1.3);
+    out.treble = 0.10 + 0.05 * Math.sin(t * 2.1);
+    out.beatPulse = idlePulse * 0.65;
+    out.energy = 0.18;
+    return out;
   }
 }
