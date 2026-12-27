@@ -64,6 +64,7 @@ import {
   AdaptivePerfGovernor,
 } from './perf-governor.js';
 import { createAsyncLatestGuard, createObjectUrlTracker } from './playback-guard.js';
+import { revokeAllMobileBlobUrls } from './offline-cache-client.js';
 import {
   PLAYBACK_SESSION_KEY,
   serializePlaybackSession,
@@ -963,6 +964,7 @@ function pruneUnusedLocalObjectUrls() {
 window.addEventListener('pagehide', () => {
   savePlaybackSession({ force: true });
   localBlobTracker.revokeAll();
+  revokeAllMobileBlobUrls();
 });
 
 function updateNowPlayingUI(track, qualityText = '') {
@@ -4520,12 +4522,36 @@ function bindEvents() {
       setLandscapeImmersive(false, { silent: true });
       return true;
     }
+    if ($('commandPaletteModal')?.classList.contains('open')) {
+      $('btnCloseCommandPalette')?.click();
+      return true;
+    }
+    if ($('lyricSyncerModal')?.classList.contains('open')) {
+      $('btnCloseLyricSyncer')?.click();
+      return true;
+    }
+    if ($('insightsModal')?.classList.contains('open')) {
+      closeInsightsModal();
+      return true;
+    }
+    if ($('studioModal')?.classList.contains('open')) {
+      closeStudioModal();
+      return true;
+    }
+    if ($('lanConfirmModal')?.classList.contains('open')) {
+      $('btnLanConfirmReject')?.click();
+      return true;
+    }
+    if ($('lanSyncModal')?.classList.contains('open')) {
+      closeLanSyncModal();
+      return true;
+    }
     if ($('accountModal')?.classList.contains('open')) {
       closeModal();
       return true;
     }
     if ($('playlistPickerModal')?.classList.contains('open')) {
-      $('btnClosePickerModal')?.click();
+      closePlaylistPicker();
       return true;
     }
     if ($('qualityMenu')?.classList.contains('open')) {
@@ -6122,7 +6148,7 @@ async function boot() {
     if (reqTab === 'orbit') {
       setTimeout(() => openWallpaperOrbitTextDialog(), 150);
     } else if (reqTab === 'accounts') {
-      setTimeout(() => $('btnAccountModal')?.click(), 150);
+      setTimeout(() => $('btnAccounts')?.click(), 150);
     } else if (reqTab && ['search', 'albums', 'playlists', 'custom', 'charts', 'queue'].includes(reqTab)) {
       setTimeout(() => {
         openDrawer(reqTab);

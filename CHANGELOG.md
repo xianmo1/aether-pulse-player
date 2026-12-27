@@ -2,6 +2,20 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.8] - 2026-12-27
+### Batch E Audit Round 7: Desktop Updater Cancel/Stall/Linux-Nesting Fixes, Mobile Blob-URL LRU Leak Fix & Static DOM Integrity Guard
+- **Desktop In-App Updater Resilience & Cancel/Stall Bug Fixes (`electron/updater.mjs` + `server/updater-core.mjs`)**:
+  - Fixed a race/logic bug in `cancelDownload()` where clearing `abortCtrl = null` before `downloadUpdate()` caught the abort caused the mirror retry loop to continue downloading from remaining mirrors after the user clicked Cancel; replaced with monotonic `downloadRunId` / `cancelledRunId` generation guards.
+  - Added per-chunk stalled-stream watchdog `readStreamWithIdleTimeout()` (`30s` idle timeout per chunk) so mirrors that hang mid-transfer after sending headers cleanly abort and automatically fail over to the next China acceleration mirror.
+  - Removed a dead copy-pasted `if (process.platform === 'linux')` block erroneously nested inside `if (process.platform === 'darwin')` and added `cleanupStaleUpdateTemps()` to sweep abandoned `.part`, `extract-*`, and `apply-aether-*` update leftovers.
+- **Mobile Offline Cache Blob-URL Bounded LRU & Lifecycle Cleanup (`public/js/offline-cache-client.js` + `public/js/app.js`)**:
+  - Replaced the unbounded `blobUrlCache` Map with `createBlobUrlLru({ maxEntries: 12 })` that refreshes recency on hits and automatically `URL.revokeObjectURL()`s evicted entries so long mobile offline sessions never leak Blob memory; exported `revokeAllMobileBlobUrls()` wired into `app.js`'s `pagehide` handler.
+- **Fixed Broken Modal/Launcher DOM Hooks + Permanent Static DOM Integrity Guard + Live `v2.9.6` Verified Digests (`public/js/app.js` + `tests/dom-integrity.test.mjs` + `website/version.json`)**:
+  - Fixed dead `$('btnClosePickerModal')?.click()` (Android/HarmonyOS Back button previously trapped users inside `#playlistPickerModal`) and expanded `window.__aetherHandleBack` to cleanly dismiss all modals (`commandPaletteModal`, `lyricSyncerModal`, `insightsModal`, `studioModal`, `lanConfirmModal`, `lanSyncModal`, `accountModal`, `playlistPickerModal`).
+  - Fixed dead `$('btnAccountModal')?.click()` -> `$('btnAccounts')?.click()` for `?from=wallpaper&tab=accounts` Wallpaper Engine launches.
+  - Added permanent cross-reference guard `tests/dom-integrity.test.mjs` verifying every `$('id')`, `getElementById('id')`, and `querySelector('#id')` across `public/js/*.js` and `website/*.js` resolves to an existing HTML/dynamic ID, and synced live verified **`v2.9.6`** 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/updater-resilience.test.mjs`, `tests/offline-cache-client.test.mjs`, and `tests/dom-integrity.test.mjs` (**314 passing tests across 114 suites, 0 failures**).
+
 ## [2.9.7] - 2026-12-27
 ### Batch E Audit Round 6: Critical Share-Card `ReferenceError` Fix, GBK/UTF-16 Local `.lrc` & Symlink Guard, and Offline Cache Orphan Reaper
 - **CRITICAL FIX — Share Card PNG Generator `ReferenceError` Crash (`public/js/visual-studio.js`)**:

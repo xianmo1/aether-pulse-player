@@ -7,9 +7,11 @@ import { promisify } from 'node:util';
 import { app, shell } from 'electron';
 import {
   buildCandidateUrls,
+  cleanupStaleUpdateTemps,
   fetchLatestReleaseInfo,
   isValidSha256Hex,
   normalizeVersion,
+  readStreamWithIdleTimeout,
 } from '../server/updater-core.mjs';
 
 const CHROME_DESKTOP_UA =
@@ -43,6 +45,8 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
   const tempDir = path.join(app.getPath('temp'), 'aether-pulse-updates');
 
   let abortCtrl = null;
+  let downloadRunId = 0;
+  let cancelledRunId = 0;
   let state = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
     currentVersion: normalizeVersion(app.getVersion()),
@@ -103,13 +107,15 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
   }
 
   function cancelDownload() {
-    if (abortCtrl) {
+    cancelledRunId = downloadRunId;
+    const active = abortCtrl;
+    abortCtrl = null;
+    if (active) {
       try {
-        abortCtrl.abort(new Error('已取消下载'));
+        active.abort(new Error('已取消下载'));
       } catch {
         // ignore
       }
-      abortCtrl = null;
     }
     return emit({
       status: state.hasUpdate ? 'available' : 'idle',
@@ -130,10 +136,13 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
       return emit({ status: 'error', error: '当前平台暂无可用的更新安装包链接' });
     }
 
+    const runId = ++downloadRunId;
     if (abortCtrl) {
-      try { abortCtrl.abort(); } catch { /* ignore */ }
+      try { abortCtrl.abort(new Error('新的下载任务已启动')); } catch { /* ignore */ }
+      abortCtrl = null;
     }
     fs.mkdirSync(tempDir, { recursive: true });
+    cleanupStaleUpdateTemps(tempDir);
     const targetPath = path.join(tempDir, fileName);
     const partPath = `${targetPath}.part`;
 
@@ -141,8 +150,12 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
     let lastError = '所有下载节点均失败，请稍后重试';
 
     for (const cand of candidates) {
-      abortCtrl = new AbortController();
-      const connectTimer = setTimeout(() => abortCtrl?.abort(new Error('节点连接超时')), 15000);
+      if (cancelledRunId === runId || runId !== downloadRunId) {
+        return getState();
+      }
+      const attemptCtrl = new AbortController();
+      abortCtrl = attemptCtrl;
+      const connectTimer = setTimeout(() => attemptCtrl.abort(new Error('节点连接超时')), 15000);
       try {
         emit({
           status: 'downloading',
@@ -160,7 +173,7 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
         const res = await fetch(cand.url, {
           headers: { 'User-Agent': CHROME_DESKTOP_UA },
           redirect: 'follow',
-          signal: abortCtrl.signal,
+          signal: attemptCtrl.signal,
         });
         clearTimeout(connectTimer);
         if (!res.ok || !res.body) {
@@ -180,10 +193,10 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
         let lastBytes = 0;
 
         try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
+          await readStreamWithIdleTimeout(reader, {
+            idleTimeoutMs: 30000,
+            abortController: attemptCtrl,
+            onChunk: async (value) => {
               const chunk = Buffer.from(value);
               hasher.update(chunk);
               transferred += chunk.byteLength;
@@ -199,8 +212,8 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
                 lastEmitAt = now;
                 lastBytes = transferred;
               }
-            }
-          }
+            },
+          });
           await new Promise((resolve, reject) => {
             writer.on('finish', resolve);
             writer.on('error', reject);
@@ -210,6 +223,11 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
           writer.destroy();
           try { fs.unlinkSync(partPath); } catch { /* ignore */ }
           throw streamErr;
+        }
+
+        if (cancelledRunId === runId || runId !== downloadRunId) {
+          try { fs.unlinkSync(partPath); } catch { /* ignore */ }
+          return getState();
         }
 
         // Validate size (> 2MB), binary magic header, and strict SHA-256 integrity against official manifest
@@ -226,7 +244,7 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
 
         try { fs.unlinkSync(targetPath); } catch { /* ignore */ }
         fs.renameSync(partPath, targetPath);
-        abortCtrl = null;
+        if (abortCtrl === attemptCtrl) abortCtrl = null;
         return emit({
           status: 'downloaded',
           percent: 100,
@@ -240,7 +258,13 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
         });
       } catch (err) {
         clearTimeout(connectTimer);
-        if (abortCtrl?.signal?.aborted && String(err?.message || '').includes('已取消')) {
+        if (abortCtrl === attemptCtrl) abortCtrl = null;
+        if (
+          cancelledRunId === runId ||
+          runId !== downloadRunId ||
+          (attemptCtrl.signal.aborted && String(err?.message || '').includes('已取消'))
+        ) {
+          try { fs.unlinkSync(partPath); } catch { /* ignore */ }
           return getState();
         }
         lastError = `${cand.label}: ${err?.message || err}`;
@@ -248,6 +272,9 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
     }
 
     abortCtrl = null;
+    if (cancelledRunId === runId || runId !== downloadRunId) {
+      return getState();
+    }
     return emit({ status: 'error', error: lastError });
   }
 
@@ -345,36 +372,7 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
         }
 
         // .dmg fallback
-        if (process.platform === 'linux') {
-        fs.chmodSync(filePath, 0o755);
-        const currentAppImage = process.env.APPIMAGE || '';
-        if (currentAppImage && fs.existsSync(currentAppImage)) {
-          try {
-            fs.accessSync(path.dirname(currentAppImage), fs.constants.W_OK);
-            const helperSh = path.join(tempDir, 'apply-aether-linux-update.sh');
-            const sh = [
-              '#!/bin/sh',
-              'sleep 1.5',
-              `mv -f "${filePath}" "${currentAppImage}" || cp -f "${filePath}" "${currentAppImage}"`,
-              `chmod +x "${currentAppImage}"`,
-              `"${currentAppImage}" >/dev/null 2>&1 &`,
-              `rm -f "${helperSh}"`,
-            ].join('\n');
-            fs.writeFileSync(helperSh, sh, { mode: 0o755 });
-            const child = spawn('/bin/sh', [helperSh], { detached: true, stdio: 'ignore' });
-            child.unref();
-            if (typeof onBeforeInstallQuit === 'function') onBeforeInstallQuit();
-            setTimeout(() => app.quit(), 250);
-            return { ok: true, launched: true };
-          } catch {
-            // fallback to revealing the executable AppImage in file manager
-          }
-        }
-        shell.showItemInFolder(filePath);
-        return { ok: true, launched: true };
-      }
-
-      await shell.openPath(filePath);
+        await shell.openPath(filePath);
         return { ok: true, launched: true };
       }
 

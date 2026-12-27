@@ -6,9 +6,84 @@ const DB_VERSION = 1;
 const STORE_NAME = 'tracks';
 const MIN_AUDIO_BYTES = 4096;
 const MAX_SINGLE_TRACK_BYTES = 80 * 1024 * 1024;
+const MAX_ACTIVE_BLOB_URLS = 12;
 
 let dbPromise = null;
-const blobUrlCache = new Map();
+
+// Bounded LRU cache for Blob Object URLs so long mobile listening sessions never leak Blob memory.
+export function createBlobUrlLru({
+  maxEntries = MAX_ACTIVE_BLOB_URLS,
+  createObjectURL = (blob) => URL.createObjectURL(blob),
+  revokeObjectURL = (url) => URL.revokeObjectURL(url),
+} = {}) {
+  const cap = Math.max(1, Math.round(Number(maxEntries) || MAX_ACTIVE_BLOB_URLS));
+  const cache = new Map();
+
+  function safeRevoke(url) {
+    if (!url) return;
+    try {
+      revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    getOrCreate(key, blob) {
+      if (!key) return '';
+      if (cache.has(key)) {
+        const existing = cache.get(key);
+        cache.delete(key);
+        cache.set(key, existing);
+        return existing;
+      }
+      if (!blob) return '';
+      const url = createObjectURL(blob);
+      cache.set(key, url);
+      while (cache.size > cap) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey === undefined || oldestKey === key) break;
+        const oldestUrl = cache.get(oldestKey);
+        cache.delete(oldestKey);
+        safeRevoke(oldestUrl);
+      }
+      return url;
+    },
+    delete(key) {
+      const oldUrl = cache.get(key);
+      if (oldUrl) {
+        cache.delete(key);
+        safeRevoke(oldUrl);
+        return true;
+      }
+      return false;
+    },
+    clear() {
+      const count = cache.size;
+      for (const url of cache.values()) {
+        safeRevoke(url);
+      }
+      cache.clear();
+      return count;
+    },
+    size() {
+      return cache.size;
+    },
+    keys() {
+      return Array.from(cache.keys());
+    },
+  };
+}
+
+const blobUrlCache = createBlobUrlLru({ maxEntries: MAX_ACTIVE_BLOB_URLS });
+
+export function revokeAllMobileBlobUrls() {
+  return blobUrlCache.clear();
+}
+
+export function getMobileBlobUrlCacheSize() {
+  return blobUrlCache.size();
+}
 
 function isIdbAvailable() {
   return typeof indexedDB !== 'undefined';
@@ -85,11 +160,7 @@ async function putRecord(rec) {
 }
 
 async function deleteRecord(key) {
-  const oldUrl = blobUrlCache.get(key);
-  if (oldUrl) {
-    try { URL.revokeObjectURL(oldUrl); } catch { /* ignore */ }
-    blobUrlCache.delete(key);
-  }
+  blobUrlCache.delete(key);
   const db = await openDb();
   if (!db || !key) return false;
   return new Promise((resolve) => {
@@ -166,11 +237,7 @@ export async function getMobileCachedAudioUrl(platform, id) {
   if (!rec?.audioBlob) return null;
   rec.lastPlayedAt = Date.now();
   putRecord(rec).catch(() => {});
-  let url = blobUrlCache.get(key);
-  if (!url) {
-    url = URL.createObjectURL(rec.audioBlob);
-    blobUrlCache.set(key, url);
-  }
+  const url = blobUrlCache.getOrCreate(key, rec.audioBlob);
   return {
     url,
     proxyUrl: url,
@@ -224,9 +291,6 @@ export async function deleteMobileCachedTrack(key, opts) {
 }
 
 export async function clearMobileOfflineCache(opts) {
-  for (const url of blobUrlCache.values()) {
-    try { URL.revokeObjectURL(url); } catch { /* ignore */ }
-  }
   blobUrlCache.clear();
   const db = await openDb();
   if (db) {

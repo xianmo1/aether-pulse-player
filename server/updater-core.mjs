@@ -2,6 +2,7 @@
 // Used by both Desktop Electron (in-app download & self-install) and HTTP Gateway (/api/update/check).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 
 export const REPO = 'xianmo1/aether-pulse-player';
 export const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
@@ -248,7 +249,7 @@ export function selectAssetForEnvironment(assets = {}, { platform = 'win32', arc
 // Fetches latest release metadata from multiple resilient sources (GitHub API + GitHub Pages + China Mirror raw)
 // and picks the highest valid semantic version so China users never hit blocks or rate limits!
 export async function fetchLatestReleaseInfo({
-  currentVersion = '2.9.7',
+  currentVersion = '2.9.8',
   platform = process.platform,
   arch = process.arch,
   isPortable = false,
@@ -342,4 +343,91 @@ export async function fetchLatestReleaseInfo({
     recommendedAsset,
     mirrors: UPDATE_MIRRORS,
   };
+}
+
+// Reads a Web ReadableStreamDefaultReader chunk-by-chunk with a per-chunk idle timeout watchdog
+// so stalled mirrors abort cleanly and allow automatic failover to the next mirror node.
+export async function readStreamWithIdleTimeout(
+  reader,
+  { idleTimeoutMs = 30000, onChunk, abortController = null } = {}
+) {
+  const timeoutMs = Math.max(50, Number(idleTimeoutMs) || 30000);
+  while (true) {
+    let timer = null;
+    let timedOut = false;
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        const err = new Error('下载节点数据流停滞超时，正在切换备用加速节点');
+        try {
+          if (abortController && !abortController.signal?.aborted) {
+            abortController.abort(err);
+          }
+        } catch {
+          // ignore
+        }
+        try {
+          reader?.cancel?.(err)?.catch?.(() => {});
+        } catch {
+          // ignore
+        }
+        reject(err);
+      }, timeoutMs);
+      if (typeof timer.unref === 'function') timer.unref();
+    });
+
+    let readResult;
+    try {
+      readResult = await Promise.race([reader.read(), timeoutPromise]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+
+    if (timedOut) {
+      throw new Error('下载节点数据流停滞超时，正在切换备用加速节点');
+    }
+    const { done, value } = readResult || { done: true, value: undefined };
+    if (done) break;
+    if (value && typeof onChunk === 'function') {
+      await onChunk(value);
+    }
+  }
+}
+
+// Sweeps abandoned .part downloads, extract-* folders, and apply-aether-* helper scripts older than maxAgeMs.
+export function cleanupStaleUpdateTemps(tempDir, { maxAgeMs = 30 * 60 * 1000, now = Date.now() } = {}) {
+  const removed = [];
+  const kept = [];
+  if (!tempDir || !fs.existsSync(tempDir)) return { removed, kept };
+  const thresholdMs = Math.max(0, Number(maxAgeMs) || 0);
+  let entries = [];
+  try {
+    entries = fs.readdirSync(tempDir, { withFileTypes: true });
+  } catch {
+    return { removed, kept };
+  }
+  for (const ent of entries) {
+    const name = ent.name || '';
+    const isManagedTemp =
+      name.endsWith('.part') ||
+      name.startsWith('extract-') ||
+      name.startsWith('apply-aether-');
+    if (!isManagedTemp) {
+      kept.push(name);
+      continue;
+    }
+    const full = path.join(tempDir, name);
+    try {
+      const stat = fs.statSync(full);
+      if (now - stat.mtimeMs >= thresholdMs) {
+        fs.rmSync(full, { recursive: true, force: true });
+        removed.push(name);
+      } else {
+        kept.push(name);
+      }
+    } catch {
+      // ignore races
+    }
+  }
+  return { removed, kept };
 }

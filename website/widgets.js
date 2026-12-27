@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.8',
+    date: '2026-12-27',
+    tag: '更新器容错与防漏加固',
+    title: '修复桌面更新取消失效与节点卡死 · 手机离线缓存 Blob 内存 LRU 管控 · 全站死 DOM 钩子修复',
+    highlights: [
+      '修复桌面软件内更新点击「取消下载」仍继续重试后续镜像的缺陷，新增 30 秒单块数据流停滞看门狗自动切换国内高速节点、移除误嵌的 Linux 死代码分支并自动清理过期 .part/extract 临时残余',
+      '手机端 IndexedDB 离线缓存新增 12 槽位 Blob URL 有界 LRU 回收与 pagehide 全量释放；修复安卓/鸿蒙返回键关闭弹窗及壁纸直达账号页的 2 处失效 DOM ID 并固化全站 DOM 完整性测试，同步 v2.9.6 全 6 端实测 SHA-256（114 套件 / 314 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.7',
     date: '2026-12-27',
     tag: '关键崩溃与编码修复',
