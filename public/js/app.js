@@ -5236,6 +5236,8 @@ function bindEvents() {
       setPresetUI('astrolabe');
     } else if (e.key.toLowerCase() === 'y') {
       setPresetUI('crystal_tree');
+    } else if (e.key.toLowerCase() === 'r') {
+      setPresetUI('coral_reef');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

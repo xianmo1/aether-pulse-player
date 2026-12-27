@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.6.0',
+    date: '2026-12-27',
+    tag: '2.6 重大里程碑',
+    title: '第 22 种星云宇宙「琉璃珊瑚海」+ 221 项测试全绿 + 全站 V2.6 视觉焕新',
+    highlights: [
+      '89,000+ GPU 粒子化作深海荧光「琉璃珊瑚海」（快捷键 R / 官网巡游 #18）：水波焦散礁床、7 扇随频谱舒展摇曳的海扇珊瑚、5 簇随底鼓绽放的发光海葵与螺旋上升浮游星泡',
+      '同步更新 README V2.6 动态 SVG 视觉横幅与 Open Graph 分享卡片，全项目自动化测试突破 221 项（84 大套件 100% 全绿）',
+    ],
+  },
+  {
     version: 'v2.5.6',
     date: '2026-12-27',
-    tag: '最新正式版',
+    tag: 'SHA-256 同步',
     title: '全 6 端 v2.5.3 实测 SHA-256 同步（iOS 全绿回归）+ 官网一键「🔗 分享宇宙」互动卡片闭环',
     highlights: [
       '同步最新全 6 端（含修复 Xcode 16.4 构建的 iOS 零端口原生 HTTP 桥 IPA 与签名版 Android/鸿蒙 APK）实测 SHA-256 校验码与包体积至官网下载中心',

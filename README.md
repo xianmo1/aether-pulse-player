@@ -5,15 +5,15 @@
 <p align="center">
   <a href="https://github.com/xianmo1/aether-pulse-player/releases/latest"><img src="https://img.shields.io/github/v/release/xianmo1/aether-pulse-player?style=for-the-badge&color=52dbff&label=Release" alt="Latest Release" /></a>
   <a href="https://xianmo1.github.io/aether-pulse-player/"><img src="https://img.shields.io/badge/Website_2.0-Live_Playable_Stage-9473ff?style=for-the-badge" alt="Live Website" /></a>
-  <img src="https://img.shields.io/badge/Tests-200_Passing-42f5c5?style=for-the-badge" alt="200 Automated Tests" />
-  <img src="https://img.shields.io/badge/GPU_Universes-21_WebGL2_%2F_WebGPU_Probe-f28fe0?style=for-the-badge" alt="21 GPU Universes" />
+  <img src="https://img.shields.io/badge/Tests-221_Passing-42f5c5?style=for-the-badge" alt="221 Automated Tests" />
+  <img src="https://img.shields.io/badge/GPU_Universes-22_WebGL2_%2F_WebGPU_Probe-f28fe0?style=for-the-badge" alt="22 GPU Universes" />
   <img src="https://img.shields.io/badge/Platforms-Win_%7C_macOS_%7C_Linux_%7C_Android_%7C_iOS_%7C_HarmonyOS-3b82f6?style=for-the-badge" alt="6 Platforms" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-ffffff?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 # AETHER PULSE（星云律动）
 
-> **Apple 风格液态玻璃（Liquid Glass） · 21 大 3D 实时星芒粒子宇宙 · 抖音/B站一键歌词短视频导出 · 二维码互动分享卡片 · 200 项测试全绿全平台开源音乐播放器**
+> **Apple 风格液态玻璃（Liquid Glass） · 22 大 3D 实时星芒粒子宇宙 · 抖音/B站一键歌词短视频导出 · 二维码互动分享卡片 · 221 项测试全绿全平台开源音乐播放器**
 >
 > **产品官网（在线 89K+ 实时试玩舞台 & 国内加速下载）**：https://xianmo1.github.io/aether-pulse-player/ · **互动分享卡片预览**：https://xianmo1.github.io/aether-pulse-player/share.html
 
@@ -39,10 +39,10 @@
 
 ---
 
-## 核心特性（v2.5.0）
+## 核心特性（v2.6.0）
 
-### 1. 视觉产品化、21 宇宙 WebGL2/WebGPU 探测与极致工程质量（v1.7.0 – v2.5.0 核心亮点）
-- **21 种 GPU 粒子星云宇宙 + 自适应稳帧调度 + WebGPU 路径探测（v2.2.0 – v2.5.0）**：在 8 大经典星云基础上，完整集齐 **封面 3D RGB 点阵（`9`）**、**64×32 滚动频谱 3D 声波地形（`0`）**、**4D 量子魔方超立方体（`Q`）**、**发光深海星母（`J`）**、**三层底鼓绽放星海莲台（`L`）**、**GPU 洛伦兹混沌蝶影（`X`）**、**(3,5) 编织三维莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**双曲面星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）**、**四重嵌套星象浑天仪（`O`）** 与 **六脉流光冠盖琉璃生命树（`Y`）**；配套液态玻璃微波形进度条（含 A-B 区间高亮）、四档实时 FPS 自适应自动降档与迟滞回升（`perf-governor.js`）、异步 WebGPU 计算着色器探测与零报错 WebGL2 回退（`webgpu-probe.js`）以及 `<16ms` 首帧非阻塞极速启动（`boot-profiler.js`）。
+### 1. 视觉产品化、22 宇宙 WebGL2/WebGPU 探测与极致工程质量（v1.7.0 – v2.6.0 核心亮点）
+- **22 种 GPU 粒子星云宇宙 + 自适应稳帧调度 + WebGPU 路径探测（v2.2.0 – v2.6.0）**：在 8 大经典星云基础上，完整集齐 **封面 3D RGB 点阵（`9`）**、**64×32 滚动频谱 3D 声波地形（`0`）**、**4D 量子魔方超立方体（`Q`）**、**发光深海星母（`J`）**、**三层底鼓绽放星海莲台（`L`）**、**GPU 洛伦兹混沌蝶影（`X`）**、**(3,5) 编织三维莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**双曲面星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）**、**四重嵌套星象浑天仪（`O`）**、**六脉流光冠盖琉璃生命树（`Y`）** 与全新 **七扇荧光海扇+脉动海葵琉璃珊瑚海（`R`）**；配套液态玻璃微波形进度条（含 A-B 区间高亮）、ITU-R BS.1770 K 加权 LUFS 与 4× 真实峰值（`dBTP`）遥测、交互式 `⏱ 歌词打轴` 工坊、零云端听歌人格报告卡片、Mid-Side 立体声声场拓宽、播放队列 20 步撤销栈、四档实时 FPS 自适应自动降档与迟滞回升（`perf-governor.js`）、异步 WebGPU 计算着色器探测与零报错 WebGL2 回退（`webgpu-probe.js`）以及 `<16ms` 首帧非阻塞极速启动（`boot-profiler.js`）。
 - **三色星云调色盘工坊 & 官网手机端深度适配（v2.0.1 / v2.0.6）**：内置色彩学三角/邻近/极光和声随机生成器；官网 2.0 全面通过 `375px / 390px / 430px` 真机逐屏单列重排与全 `≥44px` 触摸热区校验，支持移动端性能分级粒子降档与手机陀螺仪液态重力流光。
 - **粒子歌词成形 & 自定义星云文字（v1.7.1 / v1.8.2）**：黄金比例笔划采样 + 动态 GPU 形态缓冲，让星芒粒子实时聚成当前演唱歌词或任意输入文字的汉字轮廓、随鼓点呼吸，并在换句前爆发为星尘散回宇宙。
 - **引力井鼓点呼吸 · GPU 流体拖尾 · 棱镜色散辉光 · 三层景深分层（v1.7.4 / v1.8.4）**：二阶阻尼弹簧引力井吸合回弹、Ping-Pong 双帧缓冲流体拖尾、底鼓软拐点径向玻璃棱镜色散与四点星芒柔焦辉光、前景柔焦散景 / 中景星芒 / 远景尘埃三层视差，以及可切换实时性能遥测 HUD（快捷键 `I`）。

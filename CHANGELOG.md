@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.6.0] - 2026-12-27
+### Major Milestone: 22nd GPU Particle Universe (Bioluminescent Coral Reef / 琉璃珊瑚海) & 220+ Automated Tests!
+- **22nd GPU Particle Universe (`public/js/coral-reef-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `琉璃珊瑚海` (`coral_reef`, Hotkey `R` in Player, Formation `#18` in Website 2.0): an undulating caustic seabed terrace, 7 fluted swaying sea-fan coral fronds opening with FFT energy, 5 beat-pulsing bioluminescent sea anemone crowns, and rising spiral starlight lagoon bubbles — wired into the Stage Choreographer calm pool, `AETHER1:` scene codes, bilingual `i18n`, and `share.html` deep-link round-trip!
+- **221 Automated Tests Across 84 Suites (`tests/coral-reef.test.mjs` + `tests/v2-ecosystem-e2e.test.mjs`)**: Surpassed **221 passing `node:test` automated tests across 84 suites (100% green, 0 failures)**!
+- **V2.6 Ecosystem Refresh (`docs/hero-banner.svg` + `README.md` + `website/assets/og-card.png`)**: Updated animated hero banner (`V2.6 · 22 GPU UNIVERSES · 221 TESTS`), refreshed Shields badges & `README.md`, and regenerated the `V2.6` Open Graph share card.
+
 ## [2.5.6] - 2026-12-27
 ### Verified 6-Platform v2.5.3 SHA-256 Sync & Website 2.0 One-Click Interactive Share-Universe Link (Batch E Cycle 4)
 - **Live 6-Platform Release Verification & Digest Sync (`website/version.json`)**: Confirmed GitHub Actions `Build Full-Platform Release` went **100% GREEN** across all 6 platforms (`v2.5.3`, including the newly fixed iOS zero-socket HTTP bridge IPA and signed Android/HarmonyOS APK) and synced all 10 verified SHA-256 digests & exact byte sizes into `website/version.json`.

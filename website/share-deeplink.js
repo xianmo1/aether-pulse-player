@@ -23,6 +23,7 @@ export const PRESET_TO_WEB_FORMATION = Object.freeze({
   harp: 15,
   astrolabe: 16,
   crystal_tree: 17,
+  coral_reef: 18,
 });
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i;
@@ -90,6 +91,7 @@ export const WEB_FORMATION_TO_PRESET = Object.freeze({
   15: 'harp',
   16: 'astrolabe',
   17: 'crystal_tree',
+  18: 'coral_reef',
 });
 
 export function buildWebsiteShareLandingUrl({

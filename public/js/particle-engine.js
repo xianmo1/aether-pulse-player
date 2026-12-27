@@ -33,6 +33,7 @@ export const PARTICLE_PRESETS = [
   { id: 'harp', index: 18, name: '星弦竖琴', en: 'CELESTIAL HARP' },
   { id: 'astrolabe', index: 19, name: '星象浑天仪', en: 'CELESTIAL ASTROLABE' },
   { id: 'crystal_tree', index: 20, name: '琉璃生命树', en: 'CRYSTAL PRISM TREE' },
+  { id: 'coral_reef', index: 21, name: '琉璃珊瑚海', en: 'BIOLUMINESCENT CORAL REEF' },
 ];
 
 export const COLOR_THEMES = [
@@ -646,6 +647,55 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float orbitR = 1.15 + r0 * 1.65;
       float y = -1.75 + fract(elev - t * 0.08) * 3.85 + sin(t * 2.1 + ang * 3.0) * 0.12;
       return vec3(cos(orbitA) * orbitR, y, sin(orbitA) * orbitR);
+    }
+  } else if (preset == 21) {
+    // 21: BIOLUMINESCENT CORAL REEF — Undulating caustic terrace, 7 fluted sea-fans, 5 pulsing anemones & rising bubbles
+    if (layer < 0.28) {
+      float rad = sqrt(clamp(r0, 0.0, 1.0)) * 2.55;
+      float theta = ang + t * 0.08;
+      float x = cos(theta) * rad;
+      float z = sin(theta) * rad;
+      float ripple = sin(x * 1.9 + t * 1.15) * 0.14 + cos(z * 1.7 - t * 0.95) * 0.12 + uBass * 0.14 * cos(rad * 2.4 - t * 2.0);
+      float y = -1.65 + ripple + (1.0 - min(1.0, rad / 2.6)) * 0.26;
+      return vec3(x, y, z);
+    } else if (layer < 0.64) {
+      float fIdx = floor(clamp(elev * 7.0, 0.0, 6.0));
+      float h = clamp(r0, 0.0, 1.0);
+      float baseAngle = fIdx * 0.8975979 + t * 0.08;
+      float baseDist = 0.85 + (mod(fIdx, 2.0) < 0.5 ? 0.45 : 0.08);
+      float bx = cos(baseAngle) * baseDist;
+      float bz = sin(baseAngle) * baseDist;
+      float fanHeight = (1.65 + mod(fIdx, 3.0) * 0.28) * (1.0 + specVal * 0.18 + uBass * 0.12);
+      float fanSpread = (0.12 + pow(h, 0.72) * 0.85) * (1.0 + specVal * 0.15);
+      float ruffle = sin(ang * 5.0 + h * 4.0 + fIdx) * 0.14 * h;
+      float currentSway = sin(t * 1.35 + fIdx * 1.2 + h * 2.6) * 0.18 * h;
+      float tangentX = -sin(baseAngle);
+      float tangentZ = cos(baseAngle);
+      float bladeOffset = cos(ang) * fanSpread;
+      float depthCurl = sin(ang) * 0.16 * h + ruffle;
+      return vec3(
+        bx + tangentX * bladeOffset + cos(baseAngle) * depthCurl + currentSway,
+        -1.52 + h * fanHeight + abs(sin(ang * 3.0)) * 0.08 * h,
+        bz + tangentZ * bladeOffset + sin(baseAngle) * depthCurl
+      );
+    } else if (layer < 0.86) {
+      float aIdx = floor(clamp(elev * 5.0, 0.0, 4.0));
+      float ringAngle = aIdx * 1.25663706 + 0.42 + t * 0.08;
+      float ringDist = aIdx < 0.5 ? 0.0 : 1.08;
+      float cx = cos(ringAngle) * ringDist;
+      float cz = sin(ringAngle) * ringDist;
+      float tentacleFrac = clamp(r0, 0.0, 1.0);
+      float pulse = 1.0 + uBass * 0.32 + uBeat * 0.28 + specVal * 0.16;
+      float openR = (0.14 + tentacleFrac * 0.52) * pulse;
+      float sway = sin(t * 2.1 + ang * 3.0 + aIdx) * 0.09 * tentacleFrac;
+      float y = -1.36 + sin(tentacleFrac * 2.4504) * 0.74 * pulse + (aIdx < 0.5 ? 0.16 : 0.0);
+      return vec3(cx + cos(ang) * openR + sway, y, cz + sin(ang) * openR);
+    } else {
+      float rise = fract(elev + t * (0.11 + r0 * 0.08));
+      float y = -1.55 + rise * 3.65;
+      float spiralA = ang + t * 0.32 + rise * 2.4;
+      float rad = (0.45 + r0 * 1.95) * (1.0 + uBeat * 0.08);
+      return vec3(cos(spiralA) * rad + sin(t * 1.8 + elev * 9.0) * 0.12, y, sin(spiralA) * rad);
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze

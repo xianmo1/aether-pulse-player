@@ -10,7 +10,7 @@
 // 5. Day/Night & Four-Seasons / Holiday Atmosphere (Dawn Mist Blue, Afternoon Gold, Dusk Rose,
 //    Deep Space Violet, Christmas/Winter Snow, Spring Festival Red-Gold, Sakura Spring, Summer Aurora, Autumn Amber)
 
-import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.5.6';
+import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.6.0';
 
 const NEBULA_VERT = `#version 300 es
 precision highp float;
@@ -598,6 +598,58 @@ vec3 crystalTreePos(vec4 seed, float t, float specVal) {
   return vec3(cos(orbitA) * orbitR, y, sin(orbitA) * orbitR);
 }
 
+vec3 coralReefPos(vec4 seed, float t, float specVal) {
+  float layer = seed.w;
+  if (layer < 0.28) {
+    float rad = sqrt(clamp(seed.x, 0.0, 1.0)) * 2.55;
+    float theta = seed.y + t * 0.08;
+    float x = cos(theta) * rad;
+    float z = sin(theta) * rad;
+    float ripple = sin(x * 1.9 + t * 1.15) * 0.14 + cos(z * 1.7 - t * 0.95) * 0.12 + uBass * 0.14 * cos(rad * 2.4 - t * 2.0);
+    float y = -1.65 + ripple + (1.0 - min(1.0, rad / 2.6)) * 0.26;
+    return vec3(x, y, z);
+  }
+  if (layer < 0.64) {
+    float fIdx = floor(clamp(seed.z * 7.0, 0.0, 6.0));
+    float h = clamp(seed.x, 0.0, 1.0);
+    float baseAngle = fIdx * 0.8975979 + t * 0.08;
+    float baseDist = 0.85 + (mod(fIdx, 2.0) < 0.5 ? 0.45 : 0.08);
+    float bx = cos(baseAngle) * baseDist;
+    float bz = sin(baseAngle) * baseDist;
+    float fanHeight = (1.65 + mod(fIdx, 3.0) * 0.28) * (1.0 + specVal * 0.18 + uBass * 0.12);
+    float fanSpread = (0.12 + pow(h, 0.72) * 0.85) * (1.0 + specVal * 0.15);
+    float ruffle = sin(seed.y * 5.0 + h * 4.0 + fIdx) * 0.14 * h;
+    float currentSway = sin(t * 1.35 + fIdx * 1.2 + h * 2.6) * 0.18 * h;
+    float tangentX = -sin(baseAngle);
+    float tangentZ = cos(baseAngle);
+    float bladeOffset = cos(seed.y) * fanSpread;
+    float depthCurl = sin(seed.y) * 0.16 * h + ruffle;
+    return vec3(
+      bx + tangentX * bladeOffset + cos(baseAngle) * depthCurl + currentSway,
+      -1.52 + h * fanHeight + abs(sin(seed.y * 3.0)) * 0.08 * h,
+      bz + tangentZ * bladeOffset + sin(baseAngle) * depthCurl
+    );
+  }
+  if (layer < 0.86) {
+    float aIdx = floor(clamp(seed.z * 5.0, 0.0, 4.0));
+    float ringAngle = aIdx * 1.25663706 + 0.42 + t * 0.08;
+    float ringDist = aIdx < 0.5 ? 0.0 : 1.08;
+    float cx = cos(ringAngle) * ringDist;
+    float cz = sin(ringAngle) * ringDist;
+    float tentacleFrac = clamp(seed.x, 0.0, 1.0);
+    float pulse = 1.0 + uBass * 0.32 + uBeat * 0.28 + specVal * 0.16;
+    float openR = (0.14 + tentacleFrac * 0.52) * pulse;
+    float sway = sin(t * 2.1 + seed.y * 3.0 + aIdx) * 0.09 * tentacleFrac;
+    float y = -1.36 + sin(tentacleFrac * 2.4504) * 0.74 * pulse + (aIdx < 0.5 ? 0.16 : 0.0);
+    return vec3(cx + cos(seed.y) * openR + sway, y, cz + sin(seed.y) * openR);
+  }
+  float rise = fract(seed.z + t * (0.11 + seed.x * 0.08));
+  float y = -1.55 + rise * 3.65;
+  float spiralA = seed.y + t * 0.32 + rise * 2.4;
+  float rad = (0.45 + seed.x * 1.95) * (1.0 + uBeat * 0.08);
+  return vec3(cos(spiralA) * rad + sin(t * 1.8 + seed.z * 9.0) * 0.12, y, sin(spiralA) * rad);
+}
+
 void main() {
   int specIdx = int(clamp(floor(aSeed.x * 31.0), 0.0, 31.0));
   float specVal = uSpectrum[specIdx];
@@ -608,10 +660,10 @@ void main() {
   float terrB = 0.0;
   vec3 pA = (fA == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : ((fA == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fA == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fA == 9) ? lotusPos(aSeed, uTime, specVal) : ((fA == 10) ? lorenzPos(aSeed, uTime, specVal) : ((fA == 11) ? torusknotPos(aSeed, uTime, specVal) : ((fA == 12) ? saturnPos(aSeed, uTime, specVal) : ((fA == 13) ? auroraCurtainPos(aSeed, uTime, specVal) : ((fA == 14) ? hourglassPos(aSeed, uTime, specVal) : ((fA == 15) ? harpPos(aSeed, uTime, specVal) : ((fA == 16) ? astrolabePos(aSeed, uTime, specVal) : ((fA == 17) ? crystalTreePos(aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal)))))))))))));
+    : ((fA == 6) ? terrainPos(aSeed, aExtra, uTime, terrA) : ((fA == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fA == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fA == 9) ? lotusPos(aSeed, uTime, specVal) : ((fA == 10) ? lorenzPos(aSeed, uTime, specVal) : ((fA == 11) ? torusknotPos(aSeed, uTime, specVal) : ((fA == 12) ? saturnPos(aSeed, uTime, specVal) : ((fA == 13) ? auroraCurtainPos(aSeed, uTime, specVal) : ((fA == 14) ? hourglassPos(aSeed, uTime, specVal) : ((fA == 15) ? harpPos(aSeed, uTime, specVal) : ((fA == 16) ? astrolabePos(aSeed, uTime, specVal) : ((fA == 17) ? crystalTreePos(aSeed, uTime, specVal) : ((fA == 18) ? coralReefPos(aSeed, uTime, specVal) : formationPos(fA, aSeed, aExtra, uTime, specVal))))))))))))));
   vec3 pB = (fB == 5)
     ? coverCloudPos(aCloudPos, aSeed, uTime, specVal)
-    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : ((fB == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fB == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fB == 9) ? lotusPos(aSeed, uTime, specVal) : ((fB == 10) ? lorenzPos(aSeed, uTime, specVal) : ((fB == 11) ? torusknotPos(aSeed, uTime, specVal) : ((fB == 12) ? saturnPos(aSeed, uTime, specVal) : ((fB == 13) ? auroraCurtainPos(aSeed, uTime, specVal) : ((fB == 14) ? hourglassPos(aSeed, uTime, specVal) : ((fB == 15) ? harpPos(aSeed, uTime, specVal) : ((fB == 16) ? astrolabePos(aSeed, uTime, specVal) : ((fB == 17) ? crystalTreePos(aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal)))))))))))));
+    : ((fB == 6) ? terrainPos(aSeed, aExtra, uTime, terrB) : ((fB == 7) ? tesseractPos(aSeed, uTime, specVal) : ((fB == 8) ? jellyfishPos(aSeed, uTime, specVal) : ((fB == 9) ? lotusPos(aSeed, uTime, specVal) : ((fB == 10) ? lorenzPos(aSeed, uTime, specVal) : ((fB == 11) ? torusknotPos(aSeed, uTime, specVal) : ((fB == 12) ? saturnPos(aSeed, uTime, specVal) : ((fB == 13) ? auroraCurtainPos(aSeed, uTime, specVal) : ((fB == 14) ? hourglassPos(aSeed, uTime, specVal) : ((fB == 15) ? harpPos(aSeed, uTime, specVal) : ((fB == 16) ? astrolabePos(aSeed, uTime, specVal) : ((fB == 17) ? crystalTreePos(aSeed, uTime, specVal) : ((fB == 18) ? coralReefPos(aSeed, uTime, specVal) : formationPos(fB, aSeed, aExtra, uTime, specVal))))))))))))));
   float m = smoothstep(0.0, 1.0, uMorph);
   vec3 pos = mix(pA, pB, m);
   float cloudBlend = mix(float(fA == 5), float(fB == 5), m) * step(0.5, aCloudPos.w);
@@ -639,7 +691,7 @@ void main() {
     pos = vec3(sx, sy, sz);
   }
 
-  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering + v2.5.6 Gyro Liquid Tilt Flow
+  // v1.7.4 Gravitational-Well Beat Breathing + 3-Tier Volumetric Depth Layering + v2.6.0 Gyro Liquid Tilt Flow
   float pLen = length(pos) + 0.001;
   float well = 1.0 / (0.7 + pLen * pLen * 0.45);
   pos += (pos / pLen) * (uGravityRecoil * (0.24 + 0.14 * aSeed.w) - uGravityPull * 0.22 * well);
