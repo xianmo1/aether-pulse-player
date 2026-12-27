@@ -95,6 +95,7 @@ import {
   STARTER_SEARCH_CHIPS,
   SearchHistoryStore,
 } from './search-history.js';
+import { auditTrackCollection } from './playlist-health.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -3624,6 +3625,10 @@ function bindEvents() {
     const label = djFlowMode === 'arc' ? '暖场 → 高潮 → 舒缓（Live 曲线）' : '深夜渐静（助眠降能）';
     djFlowMode = djFlowMode === 'arc' ? 'wind_down' : 'arc';
     showToast(`已完成 DJ 队列编排：${label} · 再点切换模式 / 可撤销`);
+  });
+  $('btnAuditQueue')?.addEventListener('click', () => {
+    const report = auditTrackCollection(state.queue);
+    showToast(report.summary);
   });
   $('btnDedupeQueue')?.addEventListener('click', () => {
     queueUndo.push(state.queue, state.currentIndex, '跨平台去重前');

@@ -2,6 +2,11 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.8.3] - 2026-12-27
+### Zero-Cloud Playlist & Playback Queue Health Auditor (Batch E Cycle 9 · Suite #99)
+- **Playlist & Queue Health Auditor (`public/js/playlist-health.js` + `public/index.html` + `public/js/app.js`, `#btnAuditQueue`)**: Added 1-click `🩺 体检` inside the Queue tab — instantaneously audits exact & cross-platform fuzzy duplicates, missing cover/duration metadata, artist diversity, and platform spread, producing a `0–100` health score and actionable advice 100% locally.
+- **Unit Tests**: Added `tests/playlist-health.test.mjs` (**269 passing `node:test` tests across 99 suites — 1 suite away from 100!**).
+
 ## [2.8.2] - 2026-12-27
 ### Studio Baxandall Single-Knob Tone Tilt Equalizer (`温暖 ↔ 通透` · Batch E Cycle 9 · Suite #98)
 - **Baxandall Tone Tilt EQ (`public/js/master-tone.js` + `audio-engine.js` + `public/index.html` + `app.js`, `#tiltSlider` / `#tiltVal`)**: Added a classic studio single-slider Baxandall Tilt Equalizer pivoting `340 Hz` low-shelf and `2100 Hz` high-shelf strictly symmetrically (`±6.0 dB` zero-sum) — glide left for velvety analog warmth or right for airy crystal sparkle in 1 gesture, click the badge to instant-flatten!

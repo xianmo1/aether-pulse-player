@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.8.2',
+    version: 'v2.8.3',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '零云端歌单与队列健康体检仪（🩺 体检：重复率/元数据/音源均衡评分 · 99 套件）',
+    highlights: [
+      '队列页新增「🩺 体检」零云端诊断引擎（playlist-health.js）：毫秒级扫描精确与跨平台模糊重复曲目、缺封面/缺时长元数据、歌手与多平台音源分布并生成 0–100 健康分',
+      '新增 playlist-health.test.mjs 单元测试，全项目达 269 项自动化测试（99 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.8.2',
+    date: '2026-12-27',
+    tag: '音色倾斜 EQ',
     title: '录音室巴克桑德尔单旋钮音色倾斜均衡器（温暖复古 ↔ 空气通透 · 98 套件）',
     highlights: [
       '母带链路新增经典 Baxandall 单滑杆音色倾斜均衡器（340Hz 低架与 2100Hz 高架 ±6dB 零和对称联动）：一指平滑切换模拟温暖感与水晶空气感，点击数值一键归零',
