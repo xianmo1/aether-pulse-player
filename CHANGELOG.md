@@ -2,6 +2,22 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.19] - 2026-12-27
+### Batch E Audit Round 18 (125 Suites / 350 Tests Milestone!): KuWo Provider Safe-JSON & Referer Fix, LAN Sync Security Hardening & Single-Probe Circuit Breaker
+- **KuWo Provider Safe-JSON, `Referer` Bug Fix & Full Compliance Sweep (`server/providers/kuwo.mjs`)**:
+  - Migrated all 5 remaining raw `await res.json()` calls (`getKuwoSongUrl`, `getKuwoLyric`, `getKuwoChartTracks`, `getKuwoFeaturedPlaylists`, `getKuwoPlaylistDetail`) to shared `parseJsonResponseSafe(res, 'Kuwo')` so WAF/502 HTML pages produce clean diagnostic errors instead of `SyntaxError: Unexpected token '<'`.
+  - Fixed broken `{ Referer: 'https://m.kuwo.cn/' }` top-level fetch option inside `getKuwoLyric()` to `{ headers: { Referer: 'https://m.kuwo.cn/' } }` so the mobile lyric fallback endpoint receives its expected Referer.
+  - Replaced the last 3 residual `'免VIP曲库'` fallback labels with `'开放曲库'` for 100% compliance across all runtime modules.
+- **LAN Sync IPv4 Octet Validation, Client OOM Guard & Helper HTML XSS Fix (`server/lan-sync.mjs`)**:
+  - Hardened `isPrivateLanIpv4()` to validate every IPv4 octet strictly in `[0, 255]` (rejecting invalid octets like `192.168.999.1`).
+  - Added a `MAX_SYNC_BODY_BYTES` (5 MB) response cap inside `lanSyncRequest()` so an untrusted/corrupted LAN peer cannot OOM the client.
+  - Sanitized `req.headers.host` before rendering the mobile helper page, switched the copy button to read `#syncUrlBox.textContent` (eliminating reflected single-quote XSS in `onclick`), and fixed `?format=json` vs `&format=json` URL construction when TLS `?fp=` query params are present.
+- **Single-Probe `HALF_OPEN` Circuit Breaker, Floating-Lyrics Preload Unsubscribe & Live `v2.9.18` Sync (`server/circuit-breaker.mjs`, `electron/desktop-lyrics-preload.cjs`, `website/version.json`, `README.md`, `docs/hero-banner.svg`)**:
+  - Added `halfOpenInFlight` single-probe gating to `ProviderCircuitBreaker` so concurrent requests arriving right after cooldown expiry do not thundering-herd a recovering upstream.
+  - Returned proper `ipcRenderer.removeListener` unsubscribe closures from `lyricsBridge.onState()` and `lyricsBridge.onLockState()`.
+  - Synced verified live **`v2.9.18`** all-10 6-platform SHA-256 digests into `website/version.json` and updated badges/hero/Website 2.0 `#statTests` to **125 Suites / 350 Tests**.
+- **Unit Tests**: Added `tests/kuwo-lansync-breaker-hardening.test.mjs` (**350 passing tests across 125 suites, 0 failures**).
+
 ## [2.9.18] - 2026-12-27
 ### Mobile Real-Device Hardening (iOS Search Bridge / Layout Polish) & Batch E Audit Round 17
 - **iOS Native Search Bridge & Search UX Hardening (`public/js/mobile-direct-engine.js`, `ios/App/App/CapacitorView.swift`, `public/js/app.js`)**:

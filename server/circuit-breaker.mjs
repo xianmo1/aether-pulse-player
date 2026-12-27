@@ -21,6 +21,7 @@ export class ProviderCircuitBreaker {
         tripCount: 0,
         openedAt: 0,
         cooldownMs: this.baseCooldownMs,
+        halfOpenInFlight: false,
         lastError: '',
         totalSuccesses: 0,
         totalFailures: 0,
@@ -37,9 +38,10 @@ export class ProviderCircuitBreaker {
     const elapsed = this.nowFn() - entry.openedAt;
     if (entry.state === 'OPEN' && elapsed >= entry.cooldownMs) {
       entry.state = 'HALF_OPEN';
+      entry.halfOpenInFlight = false;
       return true;
     }
-    if (entry.state === 'HALF_OPEN') return true;
+    if (entry.state === 'HALF_OPEN') return !entry.halfOpenInFlight;
     return false;
   }
 
@@ -49,6 +51,7 @@ export class ProviderCircuitBreaker {
     entry.consecutiveFailures = 0;
     entry.tripCount = 0;
     entry.cooldownMs = this.baseCooldownMs;
+    entry.halfOpenInFlight = false;
     entry.lastError = '';
     entry.totalSuccesses += 1;
   }
@@ -57,6 +60,7 @@ export class ProviderCircuitBreaker {
     const entry = this._getEntry(name);
     entry.consecutiveFailures += 1;
     entry.totalFailures += 1;
+    entry.halfOpenInFlight = false;
     entry.lastError = String(errMsg || 'Upstream error').slice(0, 140);
     if (entry.state === 'HALF_OPEN' || entry.consecutiveFailures >= this.failureThreshold) {
       entry.tripCount += 1;
@@ -70,11 +74,19 @@ export class ProviderCircuitBreaker {
     const entry = this._getEntry(name);
     if (!this.canRequest(name)) {
       entry.totalShortCircuits += 1;
-      const remainSec = Math.max(1, Math.ceil((entry.cooldownMs - (this.nowFn() - entry.openedAt)) / 1000));
-      const err = new Error(`熔断保护中（${remainSec}s 后自动探活）`);
+      const remainSec = entry.state === 'HALF_OPEN'
+        ? 1
+        : Math.max(1, Math.ceil((entry.cooldownMs - (this.nowFn() - entry.openedAt)) / 1000));
+      const err = new Error(
+        entry.state === 'HALF_OPEN'
+          ? '探活请求进行中，已拦截并发重试'
+          : `熔断保护中（${remainSec}s 后自动探活）`
+      );
       err.circuitOpen = true;
       throw err;
     }
+    const isProbe = entry.state === 'HALF_OPEN';
+    if (isProbe) entry.halfOpenInFlight = true;
     try {
       const res = await fn();
       this.recordSuccess(name);
@@ -82,6 +94,8 @@ export class ProviderCircuitBreaker {
     } catch (err) {
       this.recordFailure(name, err?.message || String(err));
       throw err;
+    } finally {
+      if (isProbe && entry.halfOpenInFlight) entry.halfOpenInFlight = false;
     }
   }
 

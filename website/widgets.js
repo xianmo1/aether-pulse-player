@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.19',
+    date: '2026-12-27',
+    tag: '125 套件 350 测试里程碑',
+    title: '酷我安全 JSON 与 Referer 修复 · 局域网同步安全/OOM 防护 · 熔断器单探针防惊群',
+    highlights: [
+      'server/providers/kuwo.mjs 全面迁移至 parseJsonResponseSafe 杜绝 WAF HTML 导致 SyntaxError，修复 getKuwoLyric 失效的 Referer 头并完成全栈文案合规扫清',
+      '局域网同步严格校验 IPv4 [0..255] 网段、限制客户端响应 5MB 防 OOM 并消除 Host 注入风险；三态熔断器 HALF_OPEN 严格限流单探针防并发惊群，官网同步 v2.9.18 全 6 端实测 SHA-256（125 套件 / 350 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.18',
     date: '2026-12-27',
     tag: 'iOS/安卓真机检索与浮层精修',

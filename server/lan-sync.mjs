@@ -21,13 +21,18 @@ let activeSession = null;
 
 export function isPrivateLanIpv4(ip = '') {
   const s = String(ip || '').trim();
-  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(s)) return true;
-  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s)) return true;
-  const m172 = s.match(/^172\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
-  if (m172) {
-    const second = Number(m172[1]);
-    return second >= 16 && second <= 31;
+  const parts = s.split('.');
+  if (parts.length !== 4) return false;
+  const nums = [];
+  for (const p of parts) {
+    if (!/^\d{1,3}$/.test(p)) return false;
+    const n = Number(p);
+    if (!Number.isInteger(n) || n < 0 || n > 255) return false;
+    nums.push(n);
   }
+  if (nums[0] === 192 && nums[1] === 168) return true;
+  if (nums[0] === 10) return true;
+  if (nums[0] === 172 && nums[1] >= 16 && nums[1] <= 31) return true;
   return false;
 }
 
@@ -79,8 +84,21 @@ export async function lanSyncRequest(targetUrl, {
           }
         }
         const chunks = [];
-        res.on('data', (c) => chunks.push(c));
+        let receivedBytes = 0;
+        let overflowed = false;
+        res.on('data', (c) => {
+          if (overflowed) return;
+          receivedBytes += c.length;
+          if (receivedBytes > MAX_SYNC_BODY_BYTES) {
+            overflowed = true;
+            res.destroy();
+            req.destroy();
+            return reject(new Error('LAN sync response exceeds 5MB limit'));
+          }
+          chunks.push(c);
+        });
         res.on('end', () => {
+          if (overflowed) return;
           const text = Buffer.concat(chunks).toString('utf8');
           resolve({
             ok: res.statusCode >= 200 && res.statusCode < 300,
@@ -143,8 +161,14 @@ function sendJson(res, status, obj) {
 }
 
 function renderMobileHelperHtml(syncUrl, summary) {
-  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const jsonUrl = `${syncUrl}?format=json`;
+  const esc = (s) =>
+    String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  const jsonUrl = `${syncUrl}${syncUrl.includes('?') ? '&' : '?'}format=json`;
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -178,7 +202,7 @@ function renderMobileHelperHtml(syncUrl, summary) {
       <div class="stat"><strong>${summary.history}</strong><span>播放历史</span></div>
     </div>
     <div class="url" id="syncUrlBox">${esc(syncUrl)}</div>
-    <button class="btn primary" onclick="navigator.clipboard?.writeText('${esc(syncUrl)}').then(()=>this.textContent='已复制！请在手机 Aether Pulse 粘贴同步')">复制同步链接（在 App 中一键合并）</button>
+    <button class="btn primary" onclick="navigator.clipboard?.writeText(document.getElementById('syncUrlBox').textContent).then(()=>this.textContent='已复制！请在手机 Aether Pulse 粘贴同步')">复制同步链接（在 App 中一键合并）</button>
     <a class="btn ghost" href="${esc(jsonUrl)}" download="aether-pulse-lan-backup.json">下载安全备份 JSON 文件</a>
   </div>
 </body>
@@ -334,8 +358,9 @@ export async function startLanSyncSession({
         if (wantsJson) {
           return sendJson(res, 200, data);
         }
-        const hostHeader = req.headers.host || `${primaryIp}:${activeSession?.port || ''}`;
-        const html = renderMobileHelperHtml(`${scheme}://${hostHeader}${expectedPath}`, {
+        const rawHost = String(req.headers.host || '').trim();
+        const safeHost = /^[a-z0-9.\-:\[\]]+$/i.test(rawHost) ? rawHost : `${primaryIp}:${activeSession?.port || ''}`;
+        const html = renderMobileHelperHtml(`${scheme}://${safeHost}${expectedPath}`, {
           playlists: Array.isArray(data.customPlaylists) ? data.customPlaylists.length : 0,
           favorites: Array.isArray(data.favorites) ? data.favorites.length : 0,
           history: Array.isArray(data.history) ? data.history.length : 0,

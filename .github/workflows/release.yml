@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — iOS/安卓直连与浮层精修 · 双语导出/本地筛选修复（346 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 酷我安全解析 · 局域网同步加固 · 熔断防惊群（125 套件 350 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 移动端直连桥接与浮层防遮挡精修、双语歌词导出与本地筛选修复（124 套件 / 346 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 125 套件 / 350 测试里程碑：酷我安全解析与 Referer 修复、局域网同步安全加固、熔断单探针防惊群
 
             #### 零、本版核心修复
-            - **iOS 原生桥接冷启加固与搜索竞态守护（`mobile-direct-engine.js` / `CapacitorView.swift` / `app.js`）**：幂等注入 iOS 原生 HTTP 桥接并消除 URLSession 返回后跌落回环代理引发的 Safari `expected pattern` 异常；跨平台搜索加入请求序号防竞态并在全音源报错时直接展示友好原因与重试按钮。
-            - **全端音质弹窗零遮挡 & 手机 Toast 排版优化（`styles.css`）**：音质选择器锚定至播放栏顶部之上，全端彻底杜绝遮挡进度条与时长标签；手机端 Toast 改用 `max-content` 宽度避免异常孤字折行。
-            - **双语 `.lrc`/`.srt` 译文导出、桌面 `pf:local` 筛选与打轴单调排序修复（`lyric-exporter.js` / `queue-filter.js` / `lyric-syncer.js`）**：补齐 `trans` 译文字段兼容并消除密集 SRT 字幕时间重叠；队列筛选 `pf:local` 完整命中本地扫描曲库；歌词打轴导出按时间戳自动排序。
+            - **酷我音源安全 JSON 与 Referer 修复（`server/providers/kuwo.mjs`）**：全量迁移至 `parseJsonResponseSafe` 消除 WAF HTML 导致的 JSON 崩溃，修复 `getKuwoLyric` 遗漏 `headers` 包装的 Referer 头并彻底扫清残留非合规文案。
+            - **局域网同步安全与 OOM 防护（`server/lan-sync.mjs`）**：严格校验 RFC1918 IPv4 `[0..255]` 段值，客户端响应强制 5MB 上限防 OOM，清洗 `Host` 头防助手页注入并修复 TLS 模式 `?fp=` 拼接 `?format=json` 的 URL 问题。
+            - **熔断器 `HALF_OPEN` 单探针防惊群与悬浮词解绑（`server/circuit-breaker.mjs` / `desktop-lyrics-preload.cjs`）**：冷却到期后仅放行单条探活请求避免并发打满故障上游，桌面悬浮词 IPC 监听器返回标准解绑函数。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

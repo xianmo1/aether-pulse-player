@@ -1,5 +1,6 @@
-// Kuwo Free Direct Provider (No Login / No VIP required for full-length FLAC & 320k MP3!)
+// Kuwo Free Direct Provider (Open Library full-length FLAC & 320k MP3)
 // Supports: Track search, full lossless/HQ stream URL, synced LRC lyrics, charts, albums, playlists.
+import { parseJsonResponseSafe } from './http-json.mjs';
 
 const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -231,7 +232,7 @@ export async function getKuwoSongUrl(id, { quality = 'exhigh', needCover = false
         `https://nmobi.kuwo.cn/mobi.s?f=web&user=0&source=kwplayer_ar_5.1.0.0_B_jiakong_vh.apk` +
         `&type=convert_url_with_sign&rid=${encodeURIComponent(rid)}&br=${encodeURIComponent(br)}`;
       const res = await fetchWithTimeout(endpoint, {}, 9000);
-      const data = await res.json();
+      const data = await parseJsonResponseSafe(res, 'Kuwo');
       const d = data?.data;
       // Reject tiny 11s audio-notice stubs (bitrate=1 or duration<=15)
       if (d?.url && Number(d.bitrate || 0) >= 64 && Number(d.duration || 0) > 15) {
@@ -294,8 +295,8 @@ export async function getKuwoLyric(id) {
 
   for (const url of endpoints) {
     try {
-      const res = await fetchWithTimeout(url, { Referer: 'https://m.kuwo.cn/' }, 8000);
-      const data = await res.json();
+      const res = await fetchWithTimeout(url, { headers: { Referer: 'https://m.kuwo.cn/' } }, 8000);
+      const data = await parseJsonResponseSafe(res, 'Kuwo');
       const list = data?.data?.lrclist;
       if (Array.isArray(list) && list.length > 0) {
         const lrc = list
@@ -313,7 +314,7 @@ export async function getKuwoLyric(id) {
 export async function getKuwoChartTracks(bangId = '16', { limit = 40 } = {}) {
   const url = `http://kbangserver.kuwo.cn/ksong.s?from=pc&fmt=json&pn=0&rn=${Math.min(60, limit)}&type=bang&data=content&id=${encodeURIComponent(bangId)}`;
   const res = await fetchWithTimeout(url);
-  const data = await res.json();
+  const data = await parseJsonResponseSafe(res, 'Kuwo');
   const list = data?.musiclist || [];
   const tracks = list
     .map((s) => {
@@ -420,7 +421,7 @@ export async function getKuwoAlbumDetail(albumId, { limit = 80 } = {}) {
 export async function getKuwoFeaturedPlaylists({ limit = 10 } = {}) {
   const url = `http://wapi.kuwo.cn/api/pc/classify/playlist/getRcmPlayList?loginUid=0&loginSid=0&appUid=76039576&pn=1&rn=${Math.min(24, limit)}&order=hot`;
   const res = await fetchWithTimeout(url);
-  const data = await res.json();
+  const data = await parseJsonResponseSafe(res, 'Kuwo');
   const list = data?.data?.data || [];
   return list
     .map((pl) => ({
@@ -431,7 +432,7 @@ export async function getKuwoFeaturedPlaylists({ limit = 10 } = {}) {
       cover: String(pl.img || '').replace(/^http:/, 'https:'),
       trackCount: Number(pl.total || 0),
       playCount: Number(pl.listencnt || 0),
-      creator: decodeHtmlEntities(pl.uname || '免VIP曲库'),
+      creator: decodeHtmlEntities(pl.uname || '开放曲库'),
     }))
     .filter((p) => p.id);
 }
@@ -455,7 +456,7 @@ export async function searchKuwoPlaylists(keyword, { limit = 10 } = {}) {
         cover: String(pl.pic || '').replace(/^http:/, 'https:'),
         trackCount: Number(pl.songnum || 0),
         playCount: Number(pl.playcnt || 0),
-        creator: decodeHtmlEntities(pl.nickname || '免VIP曲库'),
+        creator: decodeHtmlEntities(pl.nickname || '开放曲库'),
       };
     })
     .filter(Boolean);
@@ -466,7 +467,7 @@ export async function getKuwoPlaylistDetail(playlistId, { limit = 80 } = {}) {
   if (!id) return { playlist: null, tracks: [] };
   const url = `http://nplserver.kuwo.cn/pl.svc?op=getlistinfo&pid=${encodeURIComponent(id)}&pn=0&rn=${Math.min(100, limit)}&encode=utf8&keyset=pl2012&identity=kuwo&pcmp4=1&vipver=MUSIC_9.0.5.0_W1&newver=1`;
   const res = await fetchWithTimeout(url);
-  const data = await res.json();
+  const data = await parseJsonResponseSafe(res, 'Kuwo');
   const cover = String(data?.pic || data?.pic200 || '').replace(/^http:/, 'https:');
   const playlist = {
     uid: `kuwo:pl:${id}`,
@@ -475,7 +476,7 @@ export async function getKuwoPlaylistDetail(playlistId, { limit = 80 } = {}) {
     name: decodeHtmlEntities(data?.title || '免费精选歌单'),
     cover,
     trackCount: Number(data?.total || data?.musiclist?.length || 0),
-    creator: decodeHtmlEntities(data?.uname || '免VIP曲库'),
+    creator: decodeHtmlEntities(data?.uname || '开放曲库'),
   };
   const tracks = (data?.musiclist || [])
     .slice(0, limit)
