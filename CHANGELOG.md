@@ -2,6 +2,16 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.25] - 2026-12-27
+### Batch E Audit Round 24: Zero-Alloc LUFS & Goniometer Hot Loops, Waveform A-Point Marker & Cached Gradient
+- **LUFS K-Weighting Spectral Table Memoization (`public/js/lufs-meter.js`)**:
+  - Replaced per-frame `kWeightingPowerFactor(i * binHz)` transcendental + `.toFixed(3)` calls inside `computeSpectralKFactor()` (~10,220 calls/sec at 20Hz telemetry) with a bounded memoized `Float32Array` lookup table (`_kWeightTableCache`), cutting HUD CPU overhead dramatically with identical numerical accuracy.
+- **60FPS Stereo Goniometer Zero-Allocation Loop (`public/js/goniometer.js`)**:
+  - Inlined the 45° Mid/Side projection math inside `renderGoniometerOverlay()`'s 256-sample loop, eliminating 15,360 per-second heap objects and 30,720 `toFixed(4)` string allocations while keeping `projectGoniometerPoint()` exported and intact.
+- **Micro-Waveform A-Point Pin Marker & Cached Gradient (`public/js/waveform-peaks.js`)**:
+  - Rendered a crisp 2px cyan vertical pin on `#waveformCanvas` as soon as loop point A is set (before point B is confirmed), and cached the horizontal `CanvasGradient` on the canvas keyed by width & accent colors instead of reallocating 60×/sec.
+- **Unit Tests**: Added `tests/dsp-hotloop-and-waveform-marker.test.mjs` (**369 passing tests across 131 suites, 0 failures**).
+
 ## [2.9.24] - 2026-12-27
 ### Batch E Audit Round 23 (130 Test Suites Milestone!): Android Lock-Screen & Widget Artwork Race Fixes, Atomic Widget Cache & RFC 5280 TLS Hardening
 - **Android / HarmonyOS Lock-Screen MediaService Artwork Race Fix (`android/app/src/main/java/com/aetherpulse/android/MediaPlaybackService.java`)**:

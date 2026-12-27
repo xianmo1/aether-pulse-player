@@ -76,6 +76,28 @@ export function estimateTruePeakDb(samples, floorDb = LUFS_FLOOR) {
   };
 }
 
+const _kWeightTableCache = new Map();
+
+function getKWeightPowerTable(len, sampleRate, fftSize) {
+  const nyquist = Math.max(8000, Number(sampleRate) || 48000) * 0.5;
+  const maxBin = Math.min(len, Math.floor(fftSize * 0.5));
+  const key = `${len}:${nyquist}:${maxBin}`;
+  let table = _kWeightTableCache.get(key);
+  if (!table) {
+    table = new Float32Array(maxBin);
+    const binHz = nyquist / len;
+    for (let i = 1; i < maxBin; i++) {
+      table[i] = kWeightingPowerFactor(i * binHz);
+    }
+    if (_kWeightTableCache.size >= 8) {
+      const oldest = _kWeightTableCache.keys().next().value;
+      if (oldest !== undefined) _kWeightTableCache.delete(oldest);
+    }
+    _kWeightTableCache.set(key, table);
+  }
+  return table;
+}
+
 /**
  * Compute K-weighted spectral tilt correction ratio from FFT byte bins (0..255).
  * Returns a bounded multiplicative power factor (0.35..2.5) representing how much
@@ -83,17 +105,16 @@ export function estimateTruePeakDb(samples, floorDb = LUFS_FLOOR) {
  */
 export function computeSpectralKFactor(freqData, sampleRate = 48000, fftSize = 1024) {
   if (!freqData || !freqData.length) return 1.0;
-  const nyquist = Math.max(8000, Number(sampleRate) || 48000) * 0.5;
-  const binHz = nyquist / freqData.length;
+  const table = getKWeightPowerTable(freqData.length, sampleRate, fftSize);
   let rawPower = 0;
   let kPower = 0;
-  const maxBin = Math.min(freqData.length, Math.floor(fftSize * 0.5));
+  const maxBin = table.length;
   for (let i = 1; i < maxBin; i++) {
     const mag = (freqData[i] || 0) / 255;
     if (mag <= 0.002) continue;
     const p = mag * mag;
     rawPower += p;
-    kPower += p * kWeightingPowerFactor(i * binHz);
+    kPower += p * table[i];
   }
   if (rawPower <= 1e-8) return 1.0;
   return Math.max(0.35, Math.min(2.5, kPower / rawPower));

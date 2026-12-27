@@ -84,8 +84,9 @@ export function renderWaveformCanvas(
   ctx.clearRect(0, 0, w, h);
 
   const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  const hasStart = Number.isFinite(loopStartRatio);
   const hasLoop =
-    Number.isFinite(loopStartRatio) &&
+    hasStart &&
     Number.isFinite(loopEndRatio) &&
     loopEndRatio > loopStartRatio;
 
@@ -94,11 +95,21 @@ export function renderWaveformCanvas(
     const rx = Math.max(0, Math.min(1, loopEndRatio)) * w;
     ctx.fillStyle = 'rgba(82, 219, 255, 0.20)';
     ctx.fillRect(lx, 0, Math.max(2, rx - lx), h);
+  } else if (hasStart) {
+    const lx = Math.max(0, Math.min(1, loopStartRatio)) * w;
+    ctx.fillStyle = 'rgba(82, 219, 255, 0.85)';
+    ctx.fillRect(Math.max(0, lx - 1), 0, 2, h);
   }
 
-  const grad = ctx.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0, accentA);
-  grad.addColorStop(1, accentB);
+  const gradKey = `${w}:${accentA}:${accentB}`;
+  let grad = canvas._wfGradKey === gradKey ? canvas._wfGrad : null;
+  if (!grad) {
+    grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, accentA);
+    grad.addColorStop(1, accentB);
+    canvas._wfGrad = grad;
+    canvas._wfGradKey = gradKey;
+  }
 
   const n = peaks.length;
   const slotW = w / n;

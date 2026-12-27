@@ -113,9 +113,12 @@ export function renderGoniometerOverlay(ctx, leftSamples, rightSamples, {
     ctx.globalAlpha = 0.88;
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
-      const pt = projectGoniometerPoint(leftSamples[i], rightSamples[i]);
-      const px = cx + Math.max(-1, Math.min(1, pt.x * 1.45)) * radius;
-      const py = cy - Math.max(-1, Math.min(1, pt.y * 1.45)) * radius;
+      const l = leftSamples[i] || 0;
+      const r = rightSamples[i] || 0;
+      const gx = (r - l) * INV_SQRT2;
+      const gy = (l + r) * INV_SQRT2;
+      const px = cx + Math.max(-1, Math.min(1, gx * 1.45)) * radius;
+      const py = cy - Math.max(-1, Math.min(1, gy * 1.45)) * radius;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }

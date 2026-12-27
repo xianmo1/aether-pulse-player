@@ -94,7 +94,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   const uState = {
     status: 'idle', // idle | checking | available | up-to-date | downloading | downloaded | installing | error
-    currentVersion: '2.9.24',
+    currentVersion: '2.9.25',
     latestVersion: '',
     hasUpdate: false,
     releaseInfo: null,

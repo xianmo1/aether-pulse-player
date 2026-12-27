@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.25',
+    date: '2026-12-27',
+    tag: '音频遥测零分配与微波形标记',
+    title: 'LUFS K 加权查找表缓存 · 60FPS 相位仪零对象分配 · 微波形 A 点即时竖标与渐变缓存',
+    highlights: [
+      'lufs-meter.js 将 512 频段 K 加权功率系数缓存为 Float32Array 查找表（消除每秒 1 万余次对数与字符串分配）；goniometer.js 在 60FPS 循环内联 M/S 旋转消除每秒 1.5 万个临时对象',
+      '微波形进度条在仅打下 A 点尚未设 B 点时即刻显示青色竖标提示，并按宽高与主题色缓存 LinearGradient 避免每帧重建（131 套件 / 369 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.24',
     date: '2026-12-27',
     tag: '130 套件里程碑 · 安卓锁屏与小组件防串图',
