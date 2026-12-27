@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.30] - 2026-12-27
+### Batch E Audit Round 29: IPv4-Mapped IPv6 SSRF Hardening, Cmd-Free Windows URL Launch, Atomic Rollback Self-Updater & Validated Backup Import
+- **SSRF IPv4-Mapped IPv6 Defense & Windows Wallpaper Bridge URL Fix (`server/index.mjs`)**:
+  - Hardened & exported `isPrivateOrLocalHost()` to block IPv4-mapped IPv6 (`::ffff:127.0.0.1` and WHATWG hex form `[::ffff:7f00:1]`, `[::ffff:a9fe:a9fe]`), RFC 6598 CGNAT (`100.64.0.0/10`), `0.0.0.0/8`, `::`, and trailing-dot `localhost.`.
+  - Replaced Windows `cmd.exe /c start` in `openExternalBrowserUrl()` (which truncated `&tab=...&albumId=...` query parameters at `&`!) with shell-free `rundll32.exe url.dll,FileProtocolHandler`, strictly validated loopback `hostPort` in `/api/wallpaper/open-web`, and canceled 3xx redirect bodies cleanly.
+- **Desktop Self-Updater POSIX Quoting & Atomic macOS Rollback (`electron/updater.mjs`)**:
+  - Added POSIX single-quote escaping (`shellQuotePosix`) across macOS & Linux self-update helper scripts, upgraded macOS `.app` replacement to atomic backup + rollback (`mv -> .aether-old` before moving the new bundle into place), sanitized downloaded `assetName`, and wrapped `isExpectedBinaryMagic()` fd close in `try/finally`.
+- **Backup Import Preference Clamping & Opt-In Telemetry Protection (`server/store.mjs`)**:
+  - Added `sanitizeImportedPreferences()` in `importSafeBackup()` to validate & clamp numeric/5-band EQ/boolean ranges, bounded playlist IDs (`<=80` chars) & track counts (`<=2000`), and ensured imported backups can never silently enable local opt-in `crashReportEnabled`.
+- **Unit Tests**: Added `tests/security-ssrf-updater-backup.test.mjs` (**384 passing tests across 136 suites, 0 failures**).
+
 ## [2.9.29] - 2026-12-27
 ### Batch E Audit Round 28 (135 Test Suites Milestone!): Offline Cache Atomic Write Race & `ytlrc` Fix, Local MP3 ID3v2 GBK/UTF-8 Chinese Tag Decoding & MIDI/Website Locale Fixes
 - **Offline Audio Cache Atomic Staging, Chunked Size Cap & `ytlrc` Retention (`server/offline-cache.mjs`)**:

@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.30',
+    date: '2026-12-27',
+    tag: '安全纵深加固与更新回滚保护',
+    title: 'IPv4 映射 IPv6 SSRF 防护 · Windows 壁纸跳链修复 · macOS/Linux 自更新原子回滚与备份参数校验',
+    highlights: [
+      'server/index.mjs 补齐 [::ffff:7f00:1]/CGNAT/尾点 localhost 等 SSRF 拦截；Windows 外部跳转改用无 cmd.exe 解析的 rundll32，彻底修复壁纸跳链被 & 截断的问题',
+      'electron/updater.mjs 全量改用 POSIX 单引号转义并为 macOS .app 替换增加失败回滚；store.mjs 备份导入严格校验数值/EQ 范围且禁止外部备份开启本机 opt-in 崩溃诊断（136 套件 / 384 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.29',
     date: '2026-12-27',
     tag: '135 套件里程碑 · 本地 MP3 中文解码与离线缓存原子加固',

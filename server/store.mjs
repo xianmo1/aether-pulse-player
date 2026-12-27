@@ -412,6 +412,37 @@ function trackMergeKey(t) {
   return `${t.platform || 'local'}:${t.id || t.title || ''}`;
 }
 
+function sanitizeImportedPreferences(rawPrefs) {
+  if (!rawPrefs || typeof rawPrefs !== 'object') return {};
+  const out = {};
+  const clampNum = (v, min, max) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : null;
+  };
+  const strKeys = ['particlePreset', 'lyricMode', 'audioQuality', 'performanceTier', 'eqPreset', 'spatialMode'];
+  for (const k of strKeys) {
+    if (typeof rawPrefs[k] === 'string' && rawPrefs[k].trim()) {
+      out[k] = rawPrefs[k].trim().slice(0, 40);
+    }
+  }
+  const density = clampNum(rawPrefs.particleDensity, 0.2, 1.5);
+  if (density !== null) out.particleDensity = density;
+  const rate = clampNum(rawPrefs.playbackRate, 0.5, 2.0);
+  if (rate !== null) out.playbackRate = rate;
+  const crossfade = clampNum(rawPrefs.crossfadeSec, 0, 12);
+  if (crossfade !== null) out.crossfadeSec = crossfade;
+  const cacheMb = clampNum(rawPrefs.offlineCacheMaxMb, 64, 8192);
+  if (cacheMb !== null) out.offlineCacheMaxMb = Math.round(cacheMb);
+  if (Array.isArray(rawPrefs.eqGains) && rawPrefs.eqGains.length === 5) {
+    out.eqGains = rawPrefs.eqGains.map((g) => clampNum(g, -12, 12) ?? 0);
+  }
+  for (const bk of ['autoCrossMatch', 'loudnessNorm', 'offlineCacheEnabled']) {
+    if (typeof rawPrefs[bk] === 'boolean') out[bk] = rawPrefs[bk];
+  }
+  // Security/Privacy: crashReportEnabled is strictly local opt-in and never overwritten by imported backups
+  return out;
+}
+
 /**
  * Merges an imported backup cleanly without wiping existing playlists/favorites or accepting untrusted credentials.
  */
@@ -433,12 +464,17 @@ export function importSafeBackup(backup, sessionId = null) {
     const byId = new Map((s.customPlaylists || []).map((p) => [p.id, p]));
     for (const pl of incomingPlaylists) {
       if (!pl || typeof pl !== 'object' || !pl.name) continue;
-      const pid = String(pl.id || `cpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
-      const tracks = (Array.isArray(pl.tracks) ? pl.tracks : []).map(sanitizeBackupTrack).filter(Boolean);
+      const pid = String(pl.id || `cpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`).slice(0, 80);
+      const tracks = (Array.isArray(pl.tracks) ? pl.tracks : [])
+        .map(sanitizeBackupTrack)
+        .filter(Boolean)
+        .slice(0, 2000);
       if (byId.has(pid)) {
         const existing = byId.get(pid);
-        const seen = new Set((existing.tracks || []).map(trackMergeKey));
+        if (!Array.isArray(existing.tracks)) existing.tracks = [];
+        const seen = new Set(existing.tracks.map(trackMergeKey));
         for (const t of tracks) {
+          if (existing.tracks.length >= 2000) break;
           const k = trackMergeKey(t);
           if (!seen.has(k)) {
             existing.tracks.push(t);
@@ -490,14 +526,9 @@ export function importSafeBackup(backup, sessionId = null) {
     }
     s.history = s.history.slice(0, 200);
 
-    // 4. Merge safe preferences
+    // 4. Merge strictly validated & clamped safe preferences (never enables opt-in telemetry)
     if (incomingPrefs) {
-      const allowedKeys = Object.keys(DEFAULT_STATE.preferences);
-      for (const k of allowedKeys) {
-        if (incomingPrefs[k] !== undefined) {
-          s.preferences[k] = incomingPrefs[k];
-        }
-      }
+      Object.assign(s.preferences, sanitizeImportedPreferences(incomingPrefs));
     }
     return s;
   }, sessionId);

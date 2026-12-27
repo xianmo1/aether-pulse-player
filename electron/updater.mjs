@@ -19,12 +19,24 @@ const CHROME_DESKTOP_UA =
 
 const execFileAsync = promisify(execFile);
 
+function shellQuotePosix(str) {
+  return `'${String(str ?? '').replace(/'/g, `'\\''`)}'`;
+}
+
+function sanitizeAssetFilename(rawName) {
+  const clean = path
+    .basename(String(rawName || 'Aether-Pulse-Update.exe'))
+    .replace(/[\r\n\0"&|<>^%!`$]/g, '_')
+    .trim();
+  return clean || 'Aether-Pulse-Update.exe';
+}
+
 function isExpectedBinaryMagic(filePath) {
+  let fd = null;
   try {
-    const fd = fs.openSync(filePath, 'r');
+    fd = fs.openSync(filePath, 'r');
     const buf = Buffer.alloc(4);
     const bytesRead = fs.readSync(fd, buf, 0, 4, 0);
-    fs.closeSync(fd);
     if (bytesRead < 4) return false;
     const ext = path.extname(filePath).toLowerCase();
     if (ext === '.exe') return buf[0] === 0x4d && buf[1] === 0x5a; // 'MZ'
@@ -36,6 +48,10 @@ function isExpectedBinaryMagic(filePath) {
     return true;
   } catch {
     return false;
+  } finally {
+    if (fd !== null) {
+      try { fs.closeSync(fd); } catch { /* ignore */ }
+    }
   }
 }
 
@@ -128,7 +144,7 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
 
   async function downloadUpdate({ downloadUrl = '', assetName = '', mirrorId = 'auto', expectedSha256 = '' } = {}) {
     const rawUrl = downloadUrl || state.releaseInfo?.recommendedAsset?.url || '';
-    const fileName = path.basename(assetName || state.releaseInfo?.recommendedAsset?.name || 'Aether-Pulse-Update.exe');
+    const fileName = sanitizeAssetFilename(assetName || state.releaseInfo?.recommendedAsset?.name || 'Aether-Pulse-Update.exe');
     const targetSha256 = String(expectedSha256 || state.releaseInfo?.recommendedAsset?.sha256 || '')
       .trim()
       .toLowerCase();
@@ -350,14 +366,23 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
 
           if (canOverwrite) {
             const helperSh = path.join(tempDir, 'apply-aether-update.sh');
+            const qCur = shellQuotePosix(currentAppBundle);
+            const qBackup = shellQuotePosix(`${currentAppBundle}.aether-old`);
+            const qExt = shellQuotePosix(extractedApp);
+            const qDir = shellQuotePosix(extractDir);
+            const qSelf = shellQuotePosix(helperSh);
             const sh = [
               '#!/bin/sh',
               'sleep 1.5',
-              `rm -rf "${currentAppBundle}"`,
-              `mv "${extractedApp}" "${currentAppBundle}"`,
-              `xattr -cr "${currentAppBundle}" 2>/dev/null || true`,
-              `open "${currentAppBundle}"`,
-              `rm -rf "${extractDir}" "${helperSh}"`,
+              `rm -rf ${qBackup}`,
+              `if mv ${qCur} ${qBackup} && mv ${qExt} ${qCur}; then`,
+              `  rm -rf ${qBackup}`,
+              `  xattr -cr ${qCur} 2>/dev/null || true`,
+              `  open ${qCur}`,
+              'else',
+              `  [ ! -e ${qCur} ] && [ -e ${qBackup} ] && mv ${qBackup} ${qCur}`,
+              'fi',
+              `rm -rf ${qDir} ${qSelf}`,
             ].join('\n');
             fs.writeFileSync(helperSh, sh, { mode: 0o755 });
             const child = spawn('/bin/sh', [helperSh], { detached: true, stdio: 'ignore' });
@@ -383,13 +408,16 @@ export function createDesktopUpdater({ onStateChange, onBeforeInstallQuit } = {}
           try {
             fs.accessSync(path.dirname(currentAppImage), fs.constants.W_OK);
             const helperSh = path.join(tempDir, 'apply-aether-linux-update.sh');
+            const qSrc = shellQuotePosix(filePath);
+            const qDst = shellQuotePosix(currentAppImage);
+            const qSelf = shellQuotePosix(helperSh);
             const sh = [
               '#!/bin/sh',
               'sleep 1.5',
-              `mv -f "${filePath}" "${currentAppImage}" || cp -f "${filePath}" "${currentAppImage}"`,
-              `chmod +x "${currentAppImage}"`,
-              `"${currentAppImage}" >/dev/null 2>&1 &`,
-              `rm -f "${helperSh}"`,
+              `mv -f ${qSrc} ${qDst} || cp -f ${qSrc} ${qDst}`,
+              `chmod +x ${qDst}`,
+              `${qDst} >/dev/null 2>&1 &`,
+              `rm -f ${qSelf}`,
             ].join('\n');
             fs.writeFileSync(helperSh, sh, { mode: 0o755 });
             const child = spawn('/bin/sh', [helperSh], { detached: true, stdio: 'ignore' });

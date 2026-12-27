@@ -199,18 +199,22 @@ function isLoopbackRemote(req) {
 
 function openExternalBrowserUrl(targetUrl) {
   try {
+    const parsed = new URL(String(targetUrl || ''));
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return;
+    const safeUrl = parsed.toString();
     if (process.platform === 'win32') {
-      const child = spawn('cmd.exe', ['/c', 'start', '', targetUrl], {
+      // Launch via rundll32 url.dll (zero cmd.exe shell parsing -> preserves '&' query params safely!)
+      const child = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', safeUrl], {
         detached: true,
         stdio: 'ignore',
         windowsHide: true,
       });
       child.unref();
     } else if (process.platform === 'darwin') {
-      const child = spawn('open', [targetUrl], { detached: true, stdio: 'ignore' });
+      const child = spawn('open', [safeUrl], { detached: true, stdio: 'ignore' });
       child.unref();
     } else {
-      const child = spawn('xdg-open', [targetUrl], { detached: true, stdio: 'ignore' });
+      const child = spawn('xdg-open', [safeUrl], { detached: true, stdio: 'ignore' });
       child.unref();
     }
   } catch (err) {
@@ -241,16 +245,51 @@ async function readJsonBody(req) {
   return JSON.parse(raw);
 }
 
-function isPrivateOrLocalHost(hostname) {
-  const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+function isPrivateIpv4Octets(a, b) {
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // RFC 6598 CGNAT / internal cloud metadata
+  return false;
+}
+
+export function isPrivateOrLocalHost(hostname) {
+  const h = String(hostname || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.+$/, '');
   if (!h) return true;
-  if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || h.endsWith('.local') || h.endsWith('.internal')) {
+  if (
+    h === 'localhost' ||
+    h.endsWith('.localhost') ||
+    h === '::1' ||
+    h === '::' ||
+    h === '0:0:0:0:0:0:0:1' ||
+    h === '0:0:0:0:0:0:0:0' ||
+    h.endsWith('.local') ||
+    h.endsWith('.internal')
+  ) {
     return true;
   }
-  if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
-  const m172 = h.match(/^172\.(\d+)\./);
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
-  if (/^(fc|fd|fe80)/i.test(h)) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const octets = v4.slice(1).map(Number);
+    if (octets.some((n) => n < 0 || n > 255)) return true;
+    return isPrivateIpv4Octets(octets[0], octets[1]);
+  }
+  // IPv4-mapped IPv6 in dotted form (::ffff:127.0.0.1) or WHATWG URL hex form (::ffff:7f00:1)
+  const v6MappedDotted = h.match(/^(?:0{0,4}:){0,5}ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v6MappedDotted) {
+    return isPrivateIpv4Octets(Number(v6MappedDotted[1]), Number(v6MappedDotted[2]));
+  }
+  const v6MappedHex = h.match(/^(?:0{0,4}:){0,5}:?ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (v6MappedHex) {
+    const hi = parseInt(v6MappedHex[1], 16);
+    return isPrivateIpv4Octets((hi >> 8) & 0xff, hi & 0xff);
+  }
+  if (/^(fc|fd|fe[89ab])/i.test(h)) return true;
   return false;
 }
 
@@ -372,6 +411,7 @@ async function fetchMediaFollowingPublicRedirects(startUrl, headers = {}, timeou
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get('location');
       if (!loc) return res;
+      try { await res.body?.cancel?.(); } catch {}
       const next = new URL(loc, currentUrl);
       if ((next.protocol !== 'http:' && next.protocol !== 'https:') || isPrivateOrLocalHost(next.hostname)) {
         throw new Error('Blocked unsafe redirect host');
@@ -1909,7 +1949,12 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
       const body = await readJsonBody(req);
       const allowedTabs = new Set(['search', 'albums', 'playlists', 'custom', 'charts', 'queue', 'accounts', 'orbit']);
       const tab = allowedTabs.has(body.tab) ? body.tab : 'search';
-      const hostPort = (req.headers.host || `127.0.0.1:${DEFAULT_PORT}`).replace(/^0\.0\.0\.0/, '127.0.0.1');
+      const rawHostPort = String(req.headers.host || `127.0.0.1:${DEFAULT_PORT}`)
+        .trim()
+        .replace(/^0\.0\.0\.0/, '127.0.0.1');
+      const hostPort = /^(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?$/i.test(rawHostPort)
+        ? rawHostPort
+        : `127.0.0.1:${DEFAULT_PORT}`;
       const params = new URLSearchParams({ from: 'wallpaper', tab });
       if (body.platform && ['netease', 'qq', 'kugou'].includes(body.platform)) params.set('platform', body.platform);
       if (body.albumId) params.set('albumId', String(body.albumId).slice(0, 80));

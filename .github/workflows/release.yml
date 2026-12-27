@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 本地 MP3 中文解码 · 离线缓存原子加固 · 135 套件 381 测试里程碑
+          name: Aether Pulse ${{ github.ref_name }} — SSRF 纵深加固 · Windows 跳链修复 · 自更新原子回滚（384 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 本地 MP3 ID3v2 中文零乱码、离线缓存原子落盘与 MIDI/双语修复（135 套件 / 381 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — IPv4 映射 IPv6 SSRF 防护、无 cmd 跳链修复与自更新原子回滚（136 套件 / 384 项测试全绿）
 
             #### 零、本版核心修复
-            - **本地 MP3 ID3v2 中文标签无乱码与大写 `.LRC` 支持（`server/local-library.mjs`）**：修复 `encoding=0` 强制 `latin1` 导致的中文乱码，按 UTF-8 -> GB18030 -> Latin-1 自动无损识别，并在 Linux/macOS 下兼容 `.lrc`/`.LRC` 同名歌词。
-            - **离线缓存并发原子落盘与流式上限保护（`server/offline-cache.mjs`）**：修复并发缓存时孤儿清理误删在写 `.part` 文件的竞态，音频/封面/歌词统一原子 `.tmp` 落盘，补齐 `ytlrc` 离线译文与分块传输大小上限。
-            - **Web MIDI `note=0`/弯音/取消竞态与官网双语导航（`public/js/midi-bridge.js`、`website/main.js`、`website/version.json`）**：同步已验证的 `v2.9.26` 全 6 端实测 SHA-256 摘要。
+            - **SSRF 纵深拦截与 Windows 壁纸跳链修复（`server/index.mjs`）**：封堵 `[::ffff:7f00:1]`/CGNAT/尾点 `localhost.` 等绕过，Windows 外部链接改用无 `cmd.exe` 解析的 `rundll32` 避免 `&tab=` 被截断，并清理 3xx 重定向响应体。
+            - **桌面自更新 POSIX 转义与 macOS 原子回滚（`electron/updater.mjs`）**：单引号安全转义更新脚本路径，macOS `.app` 替换前先原子备份、失败自动回滚，防止异常中断损坏已安装应用。
+            - **备份导入偏好校验与隐私保护（`server/store.mjs`）**：严格校验/限幅导入的密度、倍速、5 段 EQ 与缓存上限，禁止外部备份文件静默开启本机 opt-in 崩溃诊断。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。
