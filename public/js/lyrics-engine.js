@@ -392,14 +392,20 @@ export class FloatingLyricsEngine {
 
       const maxVisible = isFloatBox ? 1 : isOrbit ? 2 : 4;
       if (Math.abs(intOffset) > maxVisible && absOff > maxVisible + 0.5) {
-        el.style.opacity = '0';
-        el.style.pointerEvents = 'none';
-        el.style.visibility = 'hidden';
+        if (!el._culled) {
+          el._culled = true;
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.style.visibility = 'hidden';
+        }
         continue;
       }
 
-      el.style.visibility = 'visible';
-      el.style.pointerEvents = 'auto';
+      if (el._culled !== false) {
+        el._culled = false;
+        el.style.visibility = 'visible';
+        el.style.pointerEvents = 'auto';
+      }
       const isActive = intOffset === 0;
       el.classList.toggle('is-active', isActive);
       el.classList.toggle('is-past', intOffset < 0);
@@ -441,8 +447,9 @@ export class FloatingLyricsEngine {
       el.style.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
       el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${floatRot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
 
-      // Update karaoke sweep progress
+      // Update karaoke sweep progress (skip redundant DOM writes for settled past/future lines!)
       if (isActive) {
+        el._sweepPhase = 'active';
         let linePct = 0;
         if (el._wordEls) {
           let doneWords = 0;
@@ -459,12 +466,16 @@ export class FloatingLyricsEngine {
         }
         this.updatePipWindow(line, linePct);
       } else if (offset < 0) {
-        if (el._wordEls) {
-          for (const w of el._wordEls) w.el.style.setProperty('--p', '100%');
-        } else if (el._sweepEl) {
-          el._sweepEl.style.setProperty('--p', '100%');
+        if (el._sweepPhase !== 'past') {
+          el._sweepPhase = 'past';
+          if (el._wordEls) {
+            for (const w of el._wordEls) w.el.style.setProperty('--p', '100%');
+          } else if (el._sweepEl) {
+            el._sweepEl.style.setProperty('--p', '100%');
+          }
         }
-      } else {
+      } else if (el._sweepPhase !== 'future') {
+        el._sweepPhase = 'future';
         if (el._wordEls) {
           for (const w of el._wordEls) w.el.style.setProperty('--p', '0%');
         } else if (el._sweepEl) {

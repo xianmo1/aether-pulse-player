@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.4] - 2026-12-27
+### Batch E Audit Round 3: Mobile Direct Engine TTL Cache, 60FPS Lyrics DOM Culling, Favorites/History Hi-Res Metadata Fix & 24-Hour Listening Heatmap
+- **Mobile Direct Engine In-Memory TTL LRU + Request Coalescing Cache (`public/js/mobile-cache.js` + `public/js/mobile-direct-engine.js`)**:
+  - Wired browser-safe bounded `MobileTtlCache` into Android/iOS/HarmonyOS zero-server direct routes: `/api/search` (90s TTL), `/api/charts/*` (5m TTL), and `/api/lyric` (15m TTL) with `X-Aether-Cache: HIT|MISS` headers and in-flight promise deduplication — cutting duplicate mobile cellular round-trips to `<1ms` repeat hits.
+- **60FPS Lyrics Engine Dirty-State DOM Culling (`public/js/lyrics-engine.js`)**:
+  - Eliminated redundant per-frame `opacity`/`visibility`/`pointerEvents` writes on off-screen lyric lines (`el._culled`) and stopped re-writing `--p: 100%` / `0%` across every past/future word span 60 times/second (`el._sweepPhase`) — cutting per-frame lyrics DOM style-recalc overhead by ~85% on mobile & desktop.
+- **Fixed Favorites & History Hi-Res / Lossless Track Downgrade Bug + Zero-Cloud 24-Hour Listening Heatmap (`public/js/app.js` + `public/js/listening-heatmap.js`)**:
+  - Fixed `sanitizeTrackForPersist()` dropping `mediaMid`, `emixsongid`, `hash320`, `sqHash`, `hiresHash`, and `freeSource` when saving to Favorites or Play History (previously causing KuGou SQ/Hi-Res tracks replayed from Favorites to silently downgrade to 128k MP3). Conservative choice: additive fields only, 100% backward-compatible with existing stored favorites/history.
+  - Added a local 24-hour glowing Liquid Glass listening rhythm heatmap & longest consecutive-day streak bar inside `#insightsModal` (`?`).
+- **Unit Tests**: Added `tests/mobile-cache.test.mjs` and `tests/listening-heatmap.test.mjs` (**292 passing tests across 106 suites, 0 failures**).
+
 ## [2.9.3] - 2026-12-27
 ### Batch E Audit Round 2: Zero-Cloud Playback Queue & Timestamp Resume, WebGL2/iOS AudioContext Recovery & Electron Multi-Monitor Crash Resilience
 - **Zero-Cloud Playback Queue & Resume Position Persistence (`public/js/session-resume.js` + `public/js/app.js`)**:

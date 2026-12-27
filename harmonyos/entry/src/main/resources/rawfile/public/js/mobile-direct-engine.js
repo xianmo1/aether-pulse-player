@@ -18,6 +18,7 @@ import {
   clearMobileOfflineCache,
   enforceMobileCacheLimit,
 } from './offline-cache-client.js';
+import { MobileTtlCache } from './mobile-cache.js';
 
 const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -26,7 +27,7 @@ const WEAPI_IV = '0102030405060708';
 const EAPI_KEY = 'e82ckenh8dichen8';
 const KUGOU_WEB_SIGN_KEY = 'NVPh5oo715z5DIWAeQlhMDsWXXf4hgot';
 const STORE_KEY = 'aether_mobile_direct_store_v1';
-const MOBILE_APP_VERSION = '2.9.3';
+const MOBILE_APP_VERSION = '2.9.4';
 const MOBILE_UPDATE_MIRRORS = [
   { id: 'gh-proxy-org', label: '国内极速主线 (gh-proxy.org)', prefix: 'https://gh-proxy.org/' },
   { id: 'gh-proxy', label: '国内首选 (gh-proxy.com)', prefix: 'https://gh-proxy.com/' },
@@ -131,6 +132,9 @@ export function createMobileDirectEngine({
 } = {}) {
   const kv = storage || getStorage();
   const qqQrSessions = new Map();
+  const mobileSearchCache = new MobileTtlCache({ maxEntries: 90, defaultTtlMs: 90_000 });
+  const mobileChartCache = new MobileTtlCache({ maxEntries: 40, defaultTtlMs: 5 * 60_000 });
+  const mobileLyricCache = new MobileTtlCache({ maxEntries: 160, defaultTtlMs: 15 * 60_000 });
 
   function loadStore() {
     try {
@@ -1960,10 +1964,10 @@ export function createMobileDirectEngine({
   }
 
   // ==================== FULL /api/* LOCAL ROUTER ====================
-  function jsonResponse(payload, status = 200) {
+  function jsonResponse(payload, status = 200, extraHeaders = {}) {
     return new Response(JSON.stringify(payload), {
       status,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      headers: { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders },
     });
   }
 
@@ -2411,56 +2415,68 @@ export function createMobileDirectEngine({
         return jsonResponse({ ok: true, preferences: next.preferences });
       }
 
-      // Unified Search (All + Free Libraries)
+      // Unified Search (All + Free Libraries, with Mobile TTL Cache & Coalescing)
       if (pathname === '/api/search' && method === 'GET') {
         const q = (urlObj.searchParams.get('q') || '').trim();
         const platform = urlObj.searchParams.get('platform') || 'all';
         const limit = Math.min(40, Math.max(1, Number(urlObj.searchParams.get('limit') || 15)));
         if (!q) return jsonResponse({ tracks: [], errors: {} });
         const store = loadStore();
-        const errors = {};
-        const wantFree = platform === 'all' || platform === 'free';
-        const [kw, ncm, qq, kg, aud] = await Promise.all([
-          wantFree || platform === 'kuwo'
-            ? searchKuwo(q, { limit }).catch((e) => { errors.kuwo = e.message; return []; })
-            : Promise.resolve([]),
-          platform === 'all' || platform === 'netease'
-            ? searchNetease(q, { limit, cookie: store.netease.cookie }).catch((e) => { errors.netease = e.message; return []; })
-            : Promise.resolve([]),
-          platform === 'all' || platform === 'qq'
-            ? searchQQ(q, { limit, cookie: store.qq.cookie }).catch((e) => { errors.qq = e.message; return []; })
-            : Promise.resolve([]),
-          platform === 'all' || platform === 'kugou'
-            ? searchKugou(q, { limit, cookie: store.kugou.cookie }).catch((e) => { errors.kugou = e.message; return []; })
-            : Promise.resolve([]),
-          wantFree || platform === 'audius'
-            ? searchAudius(q, { limit: platform === 'all' ? Math.min(6, limit) : limit }).catch((e) => { errors.audius = e.message; return []; })
-            : Promise.resolve([]),
-        ]);
-        return jsonResponse({
-          tracks: platform === 'free' ? interleaveLists(kw, aud) : interleaveLists(kw, ncm, qq, kg, aud),
-          counts: { netease: ncm.length, qq: qq.length, kugou: kg.length, kuwo: kw.length, audius: aud.length, free: kw.length + aud.length },
-          errors,
-        });
+        const cacheKey = `${platform}:${limit}:${q.toLowerCase()}`;
+        const { value: payload, hit } = await mobileSearchCache.getOrLoad(
+          cacheKey,
+          async () => {
+            const errors = {};
+            const wantFree = platform === 'all' || platform === 'free';
+            const [kw, ncm, qq, kg, aud] = await Promise.all([
+              wantFree || platform === 'kuwo'
+                ? searchKuwo(q, { limit }).catch((e) => { errors.kuwo = e.message; return []; })
+                : Promise.resolve([]),
+              platform === 'all' || platform === 'netease'
+                ? searchNetease(q, { limit, cookie: store.netease.cookie }).catch((e) => { errors.netease = e.message; return []; })
+                : Promise.resolve([]),
+              platform === 'all' || platform === 'qq'
+                ? searchQQ(q, { limit, cookie: store.qq.cookie }).catch((e) => { errors.qq = e.message; return []; })
+                : Promise.resolve([]),
+              platform === 'all' || platform === 'kugou'
+                ? searchKugou(q, { limit, cookie: store.kugou.cookie }).catch((e) => { errors.kugou = e.message; return []; })
+                : Promise.resolve([]),
+              wantFree || platform === 'audius'
+                ? searchAudius(q, { limit: platform === 'all' ? Math.min(6, limit) : limit }).catch((e) => { errors.audius = e.message; return []; })
+                : Promise.resolve([]),
+            ]);
+            return {
+              tracks: platform === 'free' ? interleaveLists(kw, aud) : interleaveLists(kw, ncm, qq, kg, aud),
+              counts: { netease: ncm.length, qq: qq.length, kugou: kg.length, kuwo: kw.length, audius: aud.length, free: kw.length + aud.length },
+              errors,
+            };
+          },
+          { shouldCache: (v) => Array.isArray(v?.tracks) && v.tracks.length > 0 }
+        );
+        return jsonResponse(payload, 200, { 'X-Aether-Cache': hit ? 'HIT' : 'MISS' });
       }
 
-      // Charts
+      // Charts (5-min Mobile TTL Cache)
       const chartMatch = pathname.match(/^\/api\/charts\/(netease|qq|kugou|kuwo|audius)\/([^/]+)$/);
       if (chartMatch && method === 'GET') {
         const [, platform, rawId] = chartMatch;
         const id = decodeURIComponent(rawId);
         const store = loadStore();
-        const tracks =
-          platform === 'netease'
-            ? (await getNeteasePlaylistDetail(id, { cookie: store.netease.cookie, limit: 40 })).tracks
-            : platform === 'qq'
-              ? await getQQChartTracks(id, { cookie: store.qq.cookie, limit: 40 })
-              : platform === 'kugou'
-                ? await getKugouChartTracks(id, { cookie: store.kugou.cookie, limit: 40 })
-                : platform === 'kuwo'
-                  ? await getKuwoChartTracks(id, { limit: 40 })
-                  : await getAudiusChartTracks(id, { limit: 40 });
-        return jsonResponse({ platform, id, tracks });
+        const { value: tracks, hit } = await mobileChartCache.getOrLoad(
+          `${platform}:${id}`,
+          async () =>
+            platform === 'netease'
+              ? (await getNeteasePlaylistDetail(id, { cookie: store.netease.cookie, limit: 40 })).tracks
+              : platform === 'qq'
+                ? await getQQChartTracks(id, { cookie: store.qq.cookie, limit: 40 })
+                : platform === 'kugou'
+                  ? await getKugouChartTracks(id, { cookie: store.kugou.cookie, limit: 40 })
+                  : platform === 'kuwo'
+                    ? await getKuwoChartTracks(id, { limit: 40 })
+                    : await getAudiusChartTracks(id, { limit: 40 }),
+          { shouldCache: (arr) => Array.isArray(arr) && arr.length > 0 }
+        );
+        return jsonResponse({ platform, id, tracks }, 200, { 'X-Aether-Cache': hit ? 'HIT' : 'MISS' });
       }
 
       // User Playlists
@@ -2783,28 +2799,35 @@ export function createMobileDirectEngine({
         return jsonResponse({ matched: false, sourcePlatform: targets[0] });
       }
 
-      // Lyrics (with Offline IndexedDB Cache Fallback)
+      // Lyrics (with Mobile TTL Cache + Offline IndexedDB Cache Fallback)
       if (pathname === '/api/lyric' && method === 'GET') {
         const platform = urlObj.searchParams.get('platform');
         const id = urlObj.searchParams.get('id') || '';
         const store = loadStore();
         const cachedLrc = await getMobileCachedLyric(platform, id).catch(() => null);
-        try {
-          if (platform === 'netease') return jsonResponse(await getNeteaseLyric(id, { cookie: store.netease.cookie }));
-          if (platform === 'qq') return jsonResponse(await getQQLyric(id, { cookie: store.qq.cookie }));
-          if (platform === 'kugou') {
-            return jsonResponse(
-              await getKugouLyric(id, {
-                keyword: urlObj.searchParams.get('keyword') || '',
-                duration: Number(urlObj.searchParams.get('duration') || 0),
-                albumId: urlObj.searchParams.get('albumId') || '',
-                cookie: store.kugou.cookie,
-              })
-            );
-          }
-          if (platform === 'kuwo') return jsonResponse(await getKuwoLyric(id));
-          if (platform === 'audius') return jsonResponse({ lrc: '', tlyric: '', yrc: '' });
+        if (platform === 'audius') return jsonResponse({ lrc: '', tlyric: '', yrc: '' });
+        if (!['netease', 'qq', 'kugou', 'kuwo'].includes(platform)) {
           return jsonResponse({ error: 'Unsupported platform' }, 400);
+        }
+        try {
+          const { value: lrcPayload, hit } = await mobileLyricCache.getOrLoad(
+            `${platform}:${id}`,
+            async () => {
+              if (platform === 'netease') return getNeteaseLyric(id, { cookie: store.netease.cookie });
+              if (platform === 'qq') return getQQLyric(id, { cookie: store.qq.cookie });
+              if (platform === 'kugou') {
+                return getKugouLyric(id, {
+                  keyword: urlObj.searchParams.get('keyword') || '',
+                  duration: Number(urlObj.searchParams.get('duration') || 0),
+                  albumId: urlObj.searchParams.get('albumId') || '',
+                  cookie: store.kugou.cookie,
+                });
+              }
+              return getKuwoLyric(id);
+            },
+            { shouldCache: (v) => Boolean(v && (v.lrc || v.yrc || v.qrc || v.krc)) }
+          );
+          return jsonResponse(lrcPayload, 200, { 'X-Aether-Cache': hit ? 'HIT' : 'MISS' });
         } catch (err) {
           if (cachedLrc) return jsonResponse({ ...cachedLrc, cached: true });
           throw err;

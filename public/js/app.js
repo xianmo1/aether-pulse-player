@@ -69,6 +69,7 @@ import {
   serializePlaybackSession,
   deserializePlaybackSession,
 } from './session-resume.js';
+import { computeListeningHeatmap, renderListeningHeatmapHtml } from './listening-heatmap.js';
 import { probeWebGpuCapability } from './webgpu-probe.js';
 import { BootProfiler, scheduleIdleBootTask } from './boot-profiler.js';
 import {
@@ -353,6 +354,7 @@ function openInsightsModal() {
     const topHtml = stats.topArtists.length
       ? stats.topArtists.map((a, i) => `<span class="fx-pill" style="cursor:default;">#${i + 1} ${escapeHtml(a.name)} (${a.score})</span>`).join(' ')
       : '<span style="opacity:0.65;">播放几首歌曲后，这里将生成你的本机专属歌手排行</span>';
+    const heatmapHtml = renderListeningHeatmapHtml(computeListeningHeatmap(state.history));
     statsEl.innerHTML = `
       <div class="glass-panel" style="padding:12px 14px;border-radius:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
@@ -367,6 +369,7 @@ function openInsightsModal() {
         <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.favoriteCount}</strong><span style="font-size:11px;opacity:0.72;">红心收藏</span></div>
         <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:15px;display:block;">${escapeHtml(stats.peakPeriod)}</strong><span style="font-size:11px;opacity:0.72;">活跃时段</span></div>
       </div>
+      ${heatmapHtml}
       <div style="font-size:12px;opacity:0.8;margin-bottom:6px;">本机最常聆听歌手（纯本地计算 · 零云端上报）：</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">${topHtml}</div>
     `;
@@ -2140,7 +2143,13 @@ function sanitizeTrackForPersist(track) {
     cover: track.cover || '',
     duration: Number(track.duration || 0),
     mid: track.mid || '',
+    mediaMid: track.mediaMid || '',
+    emixsongid: track.emixsongid || '',
     hash: track.hash || '',
+    hash320: track.hash320 || '',
+    sqHash: track.sqHash || '',
+    hiresHash: track.hiresHash || '',
+    freeSource: Boolean(track.freeSource),
   };
 }
 

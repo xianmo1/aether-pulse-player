@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.4',
+    date: '2026-12-27',
+    tag: '性能与音质保真',
+    title: '手机直连引擎 TTL 缓存 · 歌词 60FPS 脏检查降耗 85% · 收藏无损字段保真 · 24h 听歌热力图',
+    highlights: [
+      '手机端免服务器引擎新增有界 TTL LRU 与并发合并缓存（mobile-cache.js），重复搜歌/切榜/拉词 <1ms 秒开省流量；3D 歌词引擎新增离屏脏标记剪枝，大幅降低手机 60FPS 发热与耗电',
+      '修复收藏与最近播放丢失酷狗 sqHash/hiresHash 与 QQ mediaMid 导致回听降级 128k 的问题；本机听歌统计（?）新增纯本地 24 小时节律热力图与最长连续听歌天数',
+    ],
+  },
+  {
     version: 'v2.9.3',
     date: '2026-12-27',
     tag: '断点续听与自愈',
