@@ -32,7 +32,10 @@ export class TrackBookmarkStore {
         }))
         .sort((a, b) => a.time - b.time)
         .slice(0, this.maxPerTrack);
-      if (clean.length) this.map.set(uid, clean);
+      if (clean.length) {
+        this.map.set(uid, clean);
+        if (this.map.size >= this.maxTracks) break;
+      }
     }
   }
 
@@ -66,6 +69,9 @@ export class TrackBookmarkStore {
     }
     const cue = { id: `cue_${Date.now().toString(36)}_${Math.round(t * 10)}`, time: t, label: cleanLabel };
     const next = [...existing, cue].sort((a, b) => a.time - b.time).slice(0, this.maxPerTrack);
+    if (!next.some((x) => x.id === cue.id)) {
+      return null;
+    }
     // Refresh recency order & bound total tracks
     this.map.delete(uid);
     this.map.set(uid, next);

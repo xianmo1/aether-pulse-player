@@ -1,5 +1,5 @@
 // Aether Pulse (v2.6.2) — Apple Spotlight-Style Liquid Glass Command Palette (Ctrl/Cmd + K)
-// Zero external dependencies; fuzzy-searches all 22 GPU particle universes, scene presets,
+// Zero external dependencies; fuzzy-searches all 25 GPU particle universes, scene presets,
 // audio DSP modes, and studio tools in Chinese & English.
 
 export function buildCommandCatalog({ presets = [], scenes = [], eqIds = [], spatialIds = [] } = {}) {
@@ -19,14 +19,15 @@ export function buildCommandCatalog({ presets = [], scenes = [], eqIds = [], spa
   }
 
   for (const s of scenes) {
+    const sceneTitle = s.name || s.label || s.id;
     items.push({
       id: `scene:${s.id}`,
       type: 'scene',
       value: s.id,
       category: '一键场景',
-      title: s.name || s.id,
+      title: sceneTitle,
       subtitle: s.desc || '一键切换视觉 + 运镜 + 声场组合场景',
-      keywords: `scene preset ${s.id} ${s.name || ''} ${s.desc || ''}`,
+      keywords: `scene preset 场景 ${s.id} ${sceneTitle} ${s.preset || ''} ${s.desc || ''}`,
       icon: '🎬',
     });
   }

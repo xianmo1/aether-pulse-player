@@ -2,6 +2,19 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.20] - 2026-12-27
+### Batch E Audit Round 19: Spotlight Scene Labels Fix, Bilingual Lyric Search & Health Auditor Fixes, Bookmark & Chime Cleanup
+- **Spotlight Command Palette Scene Labels & Tooltip Drift Fix (`public/js/command-palette.js`, `public/index.html`)**:
+  - Fixed `buildCommandCatalog()` reading `s.name || s.id` instead of `s.name || s.label || s.id` (previously rendering all 5 `SCENE_PRESETS` as raw snake_case IDs like `nebula_cinema` and failing Chinese searches like `"深空影院"` / `"赛博山脉"` in `Ctrl+K / ⌘K`!).
+  - Updated `#btnCommandPalette` tooltip from stale `22 种粒子宇宙` to `25 种粒子宇宙`.
+- **In-Song Bilingual Lyric Search & Queue Health Auditor Fixes (`public/js/lyric-search.js`, `public/js/playlist-health.js`)**:
+  - Fixed `searchLyricLines()` to read both `l.translation` and `l.trans` (the actual field produced by `FloatingLyricsEngine.lines`) so in-song search matches bilingual translations in production.
+  - Fixed `auditTrackCollection()` constructing `uid = ":"` for untagged local tracks without `uid`/`id`, which previously flagged every subsequent local track as an exact duplicate.
+- **Hot-Cue Bookmark Capacity Guard & Pomodoro Chime AudioNode Cleanup (`public/js/track-bookmarks.js`, `public/js/focus-timer.js`)**:
+  - Enforced `maxTracks` inside `TrackBookmarkStore.loadFromObject()` and returned `null` in `add()` whenever a new cue exceeds `maxPerTrack` and would be sliced off (preventing false "saved" toasts for dropped cues).
+  - Attached `osc.onended` cleanup disconnecting oscillators and gain nodes in `playFocusCrystalChime()`.
+- **Unit Tests**: Added `tests/spotlight-search-health-bookmarks-fixes.test.mjs` (**353 passing tests across 126 suites, 0 failures**).
+
 ## [2.9.19] - 2026-12-27
 ### Batch E Audit Round 18 (125 Suites / 350 Tests Milestone!): KuWo Provider Safe-JSON & Referer Fix, LAN Sync Security Hardening & Single-Probe Circuit Breaker
 - **KuWo Provider Safe-JSON, `Referer` Bug Fix & Full Compliance Sweep (`server/providers/kuwo.mjs`)**:

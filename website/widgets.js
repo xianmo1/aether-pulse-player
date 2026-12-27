@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.20',
+    date: '2026-12-27',
+    tag: '命令面板与歌单体检修复',
+    title: '修复 Ctrl+K 场景英文原名与双语歌词搜索 · 消除本地曲目体检误报重复与热标/提示音清理',
+    highlights: [
+      '修复 Spotlight 快速命令面板（Ctrl+K/⌘K）因漏读 SCENE_PRESETS.label 导致 5 套一键场景显示英文 ID 且搜不到中文名的问题，并同步按钮文案至 25 粒子宇宙',
+      '修复曲内双语歌词搜索漏检 trans 译文字段与无 ID 本地曲目在队列健康体检中被误判为重复曲目；热标书签超上限不再返回幽灵成功态，番茄钟和弦播完即时释放 AudioNode（126 套件 / 353 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.19',
     date: '2026-12-27',
     tag: '125 套件 350 测试里程碑',

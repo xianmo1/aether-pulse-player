@@ -97,6 +97,10 @@ export function playFocusCrystalChime(audioCtx, destination, kind = 'focus_compl
     g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 1.15);
     osc.connect(g);
     g.connect(destination);
+    osc.onended = () => {
+      try { osc.disconnect(); } catch {}
+      try { g.disconnect(); } catch {}
+    };
     osc.start(now + idx * 0.14);
     osc.stop(now + idx * 0.14 + 1.2);
   });

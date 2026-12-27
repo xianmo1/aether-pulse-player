@@ -14,7 +14,7 @@ export function searchLyricLines(lines = [], query = '') {
     const l = lines[i];
     if (!l) continue;
     const text = String(l.text || '');
-    const trans = String(l.translation || '');
+    const trans = String(l.translation || l.trans || '');
     if (text.toLowerCase().includes(q) || trans.toLowerCase().includes(q)) {
       hits.push({
         index: i,

@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 酷我安全解析 · 局域网同步加固 · 熔断防惊群（125 套件 350 测试）
+          name: Aether Pulse ${{ github.ref_name }} — Ctrl+K 场景中文修复 · 双语搜索与体检去误报（353 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 125 套件 / 350 测试里程碑：酷我安全解析与 Referer 修复、局域网同步安全加固、熔断单探针防惊群
+            ### Aether Pulse ${{ github.ref_name }} — Spotlight 命令面板场景修复、双语歌词搜索与本地曲目体检去误报（126 套件 / 353 项测试全绿）
 
             #### 零、本版核心修复
-            - **酷我音源安全 JSON 与 Referer 修复（`server/providers/kuwo.mjs`）**：全量迁移至 `parseJsonResponseSafe` 消除 WAF HTML 导致的 JSON 崩溃，修复 `getKuwoLyric` 遗漏 `headers` 包装的 Referer 头并彻底扫清残留非合规文案。
-            - **局域网同步安全与 OOM 防护（`server/lan-sync.mjs`）**：严格校验 RFC1918 IPv4 `[0..255]` 段值，客户端响应强制 5MB 上限防 OOM，清洗 `Host` 头防助手页注入并修复 TLS 模式 `?fp=` 拼接 `?format=json` 的 URL 问题。
-            - **熔断器 `HALF_OPEN` 单探针防惊群与悬浮词解绑（`server/circuit-breaker.mjs` / `desktop-lyrics-preload.cjs`）**：冷却到期后仅放行单条探活请求避免并发打满故障上游，桌面悬浮词 IPC 监听器返回标准解绑函数。
+            - **Ctrl+K / ⌘K 命令面板场景名称修复（`command-palette.js` / `public/index.html`）**：修复漏读 `SCENE_PRESETS.label` 导致 5 套一键场景显示英文 ID 且无法中文搜索的问题，并同步按钮文案至 25 种粒子宇宙。
+            - **曲内双语歌词搜索 & 队列健康体检去误报（`lyric-search.js` / `playlist-health.js`）**：搜索兼容 `FloatingLyricsEngine.lines` 的 `trans` 译文字段；消除无 `uid`/`id` 本地曲目因拼出 `":"` 被误判为精确重复的缺陷。
+            - **热标书签上限防护 & 番茄钟节点释放（`track-bookmarks.js` / `focus-timer.js`）**：反序列化强制执行 `maxTracks` 上限且超 `maxPerTrack` 时返回 `null` 杜绝幽灵成功提示；和弦播完立即 `disconnect()` 释放 WebAudio 节点。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

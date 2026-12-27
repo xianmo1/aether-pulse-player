@@ -33,7 +33,11 @@ export function auditTrackCollection(tracks = []) {
   let totalDurationSec = 0;
 
   for (const t of list) {
-    const uid = String(t.uid || `${t.platform || ''}:${t.id || ''}`);
+    const uid = t.uid
+      ? String(t.uid).trim()
+      : t.platform && t.id
+        ? `${String(t.platform).trim()}:${String(t.id).trim()}`
+        : '';
     if (uid && seenUids.has(uid)) {
       exactDuplicates += 1;
     } else {
