@@ -50,4 +50,12 @@ describe('website-integrity (v1.8.1) DOM hooks, local assets, SEO & manifest gua
     assert.ok(html.includes('id="btnWebGyro"'), 'missing gyroscope liquid flow button');
     assert.ok(mainJs.includes('deviceorientation'), 'missing deviceorientation gyro listener');
   });
+
+  it('verifies all local relative assets in website/share.html exist on disk (zero 404 icons)', () => {
+    const shareHtml = fs.readFileSync(path.join(WEB_DIR, 'share.html'), 'utf8');
+    for (const m of shareHtml.matchAll(/(?:src|href)="\.\/([^"?#]+)(?:\?[^"]*)?"/g)) {
+      const full = path.join(WEB_DIR, m[1]);
+      assert.ok(fs.existsSync(full), `Missing local asset referenced in website/share.html: ${m[1]}`);
+    }
+  });
 });

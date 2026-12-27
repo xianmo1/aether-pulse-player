@@ -222,6 +222,39 @@ function pruneExpiredSessionFiles() {
   }
 }
 
+export function quarantineCorruptStoreFile(filePath, nowMs = Date.now()) {
+  try {
+    if (!filePath || !fs.existsSync(filePath)) return null;
+    const dir = path.dirname(filePath);
+    const base = path.basename(filePath);
+    const backupName = `${base}.corrupt-${Number(nowMs) || Date.now()}.bak`;
+    const backupPath = path.join(dir, backupName);
+    fs.copyFileSync(filePath, backupPath);
+    try {
+      fs.chmodSync(backupPath, 0o600);
+    } catch {
+      // Windows NTFS ignores POSIX chmod
+    }
+    // Keep at most 3 recent corrupt recovery copies
+    const prefix = `${base}.corrupt-`;
+    const allBaks = fs
+      .readdirSync(dir)
+      .filter((n) => n.startsWith(prefix) && n.endsWith('.bak'))
+      .sort();
+    while (allBaks.length > 3) {
+      const stale = allBaks.shift();
+      try {
+        fs.unlinkSync(path.join(dir, stale));
+      } catch {
+        // ignore concurrent unlink
+      }
+    }
+    return backupPath;
+  } catch {
+    return null;
+  }
+}
+
 export function loadStore(sessionId = null) {
   if (isMultiUserMode()) {
     const sid = normalizeSessionId(sessionId);
@@ -263,6 +296,7 @@ export function loadStore(sessionId = null) {
     }
     return state;
   } catch {
+    quarantineCorruptStoreFile(storePath);
     return structuredClone(DEFAULT_STATE);
   }
 }

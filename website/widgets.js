@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.5',
+    date: '2026-12-27',
+    tag: '300 项测试里程碑',
+    title: '分享落地页 404 修复与社交预览 · 损坏配置隔离备份 · 自建歌单 2×2 拼图封面 · 300 项测试全绿',
+    highlights: [
+      '修复官网 share.html 失效图标（./assets/icon.png -> ./assets/app-icon.png）并补齐 OpenGraph 社交卡片预览与切后台休眠省电；官网同步全 6 端 v2.9.4 实测 SHA-256',
+      '服务端 session.json 损坏自动隔离备份（.corrupt-*.bak 防意外断电覆盖丢失歌单）；全局 /api/* 响应挂载安全 JSON 解析器；自建歌单自动生成 2×2 液态玻璃专辑拼图封面，自动化测试突破 300 项（108 套件）全绿',
+    ],
+  },
+  {
     version: 'v2.9.4',
     date: '2026-12-27',
     tag: '性能与音质保真',

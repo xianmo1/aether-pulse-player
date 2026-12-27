@@ -70,6 +70,7 @@ import {
   deserializePlaybackSession,
 } from './session-resume.js';
 import { computeListeningHeatmap, renderListeningHeatmapHtml } from './listening-heatmap.js';
+import { renderMosaicCoverHtml } from './mosaic-cover.js';
 import { probeWebGpuCapability } from './webgpu-probe.js';
 import { BootProfiler, scheduleIdleBootTask } from './boot-profiler.js';
 import {
@@ -201,11 +202,24 @@ async function parseJsonResponseSafe(resp) {
   }
 }
 
+function attachSafeJson(resp) {
+  if (!resp || typeof resp.text !== 'function') return resp;
+  try {
+    Object.defineProperty(resp, 'json', {
+      configurable: true,
+      value: () => parseJsonResponseSafe(resp),
+    });
+  } catch {
+    // non-extensible Response fallback
+  }
+  return resp;
+}
+
 window.fetch = async (input, init) => {
   if (typeof input === 'string' && input.startsWith('/api/')) {
     if (shouldUseMobileDirectMode()) {
       await _mobileProxyReady;
-      return _mobileDirectEngine.handleApiRequest(input, init);
+      return attachSafeJson(await _mobileDirectEngine.handleApiRequest(input, init));
     }
     try {
       const nextInit = { ...(init || {}) };
@@ -220,13 +234,13 @@ window.fetch = async (input, init) => {
       if (isNativeCapacitorApp() && (!resp.ok || (ct && !ct.includes('json') && !ct.includes('octet-stream') && !ct.includes('audio') && !ct.includes('image')))) {
         // Stale or unreachable custom gateway on mobile -> seamlessly recover via built-in Direct Mobile Engine!
         await _mobileProxyReady;
-        return _mobileDirectEngine.handleApiRequest(input, init);
+        return attachSafeJson(await _mobileDirectEngine.handleApiRequest(input, init));
       }
-      return resp;
+      return attachSafeJson(resp);
     } catch (gatewayErr) {
       if (isNativeCapacitorApp()) {
         await _mobileProxyReady;
-        return _mobileDirectEngine.handleApiRequest(input, init);
+        return attachSafeJson(await _mobileDirectEngine.handleApiRequest(input, init));
       }
       throw gatewayErr;
     }
@@ -1838,14 +1852,23 @@ function renderCustomPlaylistsView() {
   for (const pl of state.customPlaylists) {
     const card = document.createElement('div');
     card.className = `pl-card${pl.id === state.activeCustomId ? ' active' : ''}`;
-    const coverSrc = getCoverDisplaySrc(pl.cover || pl.tracks?.[0]?.cover || '');
+    const coverHtml = renderMosaicCoverHtml({
+      tracks: pl.tracks || [],
+      explicitCover: pl.cover || '',
+      resolveSrc: (u) => getCoverDisplaySrc(u),
+      fallbackSrc: DEMO_TRACKS[0].cover,
+      className: 'mosaic-cover-box mosaic-sm',
+    });
     card.innerHTML = `
-      <img src="${coverSrc}" loading="lazy" alt="" />
+      ${coverHtml}
       <div class="pl-card-meta">
         <div class="pl-card-name">${escapeHtml(pl.name)}</div>
         <div class="pl-card-sub">自定义 · ${(pl.tracks || []).length} 首</div>
       </div>
     `;
+    card.querySelectorAll('img').forEach((img) => {
+      img.addEventListener('error', () => { img.src = DEMO_TRACKS[0].cover; }, { once: true });
+    });
     card.addEventListener('click', () => {
       state.activeCustomId = pl.id;
       renderCustomPlaylistsView();
@@ -1857,12 +1880,18 @@ function renderCustomPlaylistsView() {
   if (!active) return;
   state.activeCustomId = active.id;
   const tracks = active.tracks || [];
-  const coverSrc = getCoverDisplaySrc(active.cover || tracks[0]?.cover || '');
+  const bannerCoverHtml = renderMosaicCoverHtml({
+    tracks,
+    explicitCover: active.cover || '',
+    resolveSrc: (u) => getCoverDisplaySrc(u),
+    fallbackSrc: DEMO_TRACKS[0].cover,
+    className: 'mosaic-cover-box mosaic-lg',
+  });
 
   if (banner) {
     banner.hidden = false;
     banner.innerHTML = `
-      <img src="${coverSrc}" alt="" />
+      ${bannerCoverHtml}
       <div class="cb-body">
         <div class="cb-title" id="customTitleDisplay">
           <span class="source-badge demo">自建</span>

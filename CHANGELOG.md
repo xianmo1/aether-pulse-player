@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.5] - 2026-12-27
+### Batch E Audit Round 4 (300 Automated Tests Milestone!): `share.html` Broken Icon/SEO/Battery Fix, Corrupt Store Quarantine + Global Safe JSON, Custom Playlist 2×2 Mosaic Cover & Live `v2.9.4` Site Sync
+- **Fixed `website/share.html` 404 Broken Icon, Missing Social Previews & Background Battery Drain (`website/share.html` + `tests/website-integrity.test.mjs`)**:
+  - Replaced broken `./assets/icon.png` references in favicon & header logo with the real `./assets/app-icon.png` asset, added OpenGraph (`og:title`, `og:description`, `og:image`) + Twitter Card tags for rich WeChat/QQ/Telegram/X previews, and paused the ambient starfield `requestAnimationFrame` loop on `document.hidden` (`visibilitychange`) and `prefers-reduced-motion: reduce`.
+  - Extended `tests/website-integrity.test.mjs` to validate every local relative asset referenced in `website/share.html` (not just `website/index.html`) so 404 assets can never recur.
+- **Data-Safe Corrupt `session.json` Quarantine & Global Safe `/api/*` JSON Parser (`server/store.mjs` + `public/js/app.js`)**:
+  - Added `quarantineCorruptStoreFile()` in `server/store.mjs` so a power-loss-truncated `session.json` is safely copied to `session.json.corrupt-<ts>.bak` (capped at 3 backups) before falling back to `DEFAULT_STATE`, preventing subsequent writes from silently destroying recoverable playlists/favorites.
+  - Attached `attachSafeJson(resp)` on all `/api/*` responses in `window.fetch` (`public/js/app.js`), protecting all 43+ `r.json()` calls across the entire app from raw Safari/WKWebView `"The string did not match the expected pattern."` exceptions.
+- **Custom Playlist 2×2 Liquid Glass Album-Art Collage & Live `v2.9.4` Website Sync (`public/js/mosaic-cover.js` + `public/js/app.js` + `public/styles.css` + `website/version.json`)**:
+  - Custom playlist cards and detail banners now automatically render crisp 2×2 Retina album-art collages from up to 4 deduplicated unique track covers (with clean single-cover fallback and per-tile `onerror` recovery).
+  - Synced all 10 verified live **`v2.9.4`** 6-platform SHA-256 digests and exact sizes into `website/version.json`, and updated `README.md` / `docs/hero-banner.svg` to eliminate doc-drift (**300 passing tests across 108 suites, 0 failures**).
+
 ## [2.9.4] - 2026-12-27
 ### Batch E Audit Round 3: Mobile Direct Engine TTL Cache, 60FPS Lyrics DOM Culling, Favorites/History Hi-Res Metadata Fix & 24-Hour Listening Heatmap
 - **Mobile Direct Engine In-Memory TTL LRU + Request Coalescing Cache (`public/js/mobile-cache.js` + `public/js/mobile-direct-engine.js`)**:

@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 手机直连秒开缓存 · 歌词 60FPS 降耗 85% · 收藏无损保真 · 24h 热力图
+          name: Aether Pulse ${{ github.ref_name }} — 300 项测试里程碑 · 分享页修复 · 歌单 2×2 拼图封面 · 损坏数据隔离保护
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 移动端性能提速、音质保真修复与本机听歌节律热力图（106 套件 / 292 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 300 项自动化测试里程碑（108 套件 100% 全绿）
 
-            #### 零、本版核心性能与 Bug 修复
-            - **手机直连引擎 TTL 缓存 & 并发合并**：iOS / 安卓 / 鸿蒙免服务器引擎新增 `mobile-cache.js`（搜索 90s / 榜单 5m / 歌词 15m），重复检索与切榜 `<1ms` 秒开并大幅节省移动流量。
-            - **3D 歌词 60FPS 脏检查剪枝**：离屏歌词与已唱/未唱词句跳过每帧重复 DOM 样式写入，降低约 85% 歌词渲染 CPU 开销，手机发热量更低更跟手。
-            - **修复收藏/历史回听无损降级 + 24h 听歌热力图**：`sanitizeTrackForPersist` 完整保留酷狗 `sqHash / hiresHash / hash320 / emixsongid` 与 QQ `mediaMid`，防止收藏歌单重播降级 128k；统计面板（`?`）新增纯本地 24 小时节律热力图与最长连续天数。
+            #### 零、本版核心修复与体验升级
+            - **修复 `share.html` 图标 404、补齐社交预览与后台省电**：修复分享卡片落地页引用不存在图标路径导致破图的问题，补全 OpenGraph/Twitter 预览卡片并在隐藏标签页与减弱动态模式下自动暂停星空循环。
+            - **本地数据防损隔离 & 全局安全 JSON 解析**：`server/store.mjs` 在读取到异常截断的 `session.json` 时先隔离保留 `.corrupt-*.bak` 备份（最多留 3 份）防止覆盖丢歌单；前端 `window.fetch` 为全部 `/api/*` 响应挂载 `attachSafeJson`，彻底杜绝 43 处调用点在 iOS WebKit 抛出原始 `expected pattern`。
+            - **自建歌单 2×2 液态玻璃拼图封面 & 官网同步 v2.9.4**：`mosaic-cover.js` 自动聚合歌单内最多 4 张不同专辑封面渲染 2×2 高清拼图；官网同步全 6 端 `v2.9.4` 实测 SHA-256 并对齐 README / 横幅口径至 **300 项测试 / 108 套件**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

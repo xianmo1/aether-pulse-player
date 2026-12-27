@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Aether Pulse · 星云歌词分享卡片</title>
   <meta name="description" content="Aether Pulse 星云律动液态玻璃互动歌词卡片 — 扫码体验 89K+ 实时粒子舞台并免费下载全平台开源播放器。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Aether Pulse · 星云律动液态玻璃互动歌词卡片" />
+  <meta property="og:description" content="打开即看 89,000+ GPU 粒子实时声场与 3D 浮动歌词，全 6 端免费开源播放器。" />
+  <meta property="og:image" content="https://xianmo1.github.io/aether-pulse-player/assets/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#060914" />
-  <link rel="icon" type="image/png" href="./assets/icon.png" />
+  <link rel="icon" type="image/png" href="./assets/app-icon.png" />
   <style>
     :root {
       --accent-a: #52dbff;
@@ -175,7 +180,7 @@
   <main class="wrap">
     <header class="top-row">
       <a class="brand" href="./index.html">
-        <img src="./assets/icon.png" alt="Aether Pulse" />
+        <img src="./assets/app-icon.png" alt="Aether Pulse" />
         <span>
           <strong>AETHER PULSE</strong>
           <small id="brandSub">星云律动 · 液态玻璃分享卡片</small>
@@ -288,7 +293,7 @@
     }
     resize();
     window.addEventListener('resize', resize);
-    function tick() {
+    function drawFrame(advance = true) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
@@ -305,16 +310,35 @@
       ctx.fillRect(0, 0, w, h);
 
       for (const s of stars) {
-        s.x = (s.x + s.vx + 1) % 1;
-        s.y = (s.y + s.vy + 1) % 1;
+        if (advance) {
+          s.x = (s.x + s.vx + 1) % 1;
+          s.y = (s.y + s.vy + 1) % 1;
+        }
         ctx.beginPath();
         ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(235, 246, 255, ${s.a.toFixed(2)})`;
         ctx.fill();
       }
-      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    let rafId = 0;
+    function tick() {
+      if (document.hidden || reducedMotion) {
+        rafId = 0;
+        return;
+      }
+      drawFrame(true);
+      rafId = requestAnimationFrame(tick);
+    }
+    drawFrame(false);
+    if (!reducedMotion && !document.hidden) {
+      rafId = requestAnimationFrame(tick);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !reducedMotion && !rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    });
   </script>
 </body>
 </html>
