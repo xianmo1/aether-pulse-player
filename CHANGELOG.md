@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.7.2] - 2026-12-27
+### Per-Provider 3-State Circuit Breaker & Timestamped Track Hot-Cue Bookmarks (Batch E Cycle 7)
+- **Upstream Resilience Circuit Breaker (`server/circuit-breaker.mjs` + `server/index.mjs`)**: Added a zero-dependency 3-state circuit breaker (`CLOSED → OPEN → HALF_OPEN`) wrapping all 5 music providers (`kuwo`, `netease`, `qq`, `kugou`, `audius`) in `/api/search`. After 3 consecutive failures, a stalled or blocked provider short-circuits in `0 ms` with exponential cooldown backoff (`45s → 90s → 180s → 300s`) and automatic `HALF_OPEN` self-healing probes, keeping the other 4 healthy platforms instantaneous while exposing per-provider health on `/api/health`.
+- **Zero-Cloud Timestamped Track Bookmarks & Hot-Cues (`public/js/track-bookmarks.js` + `public/index.html` + `public/js/app.js`, `#btnPinBookmark` / `#trackBookmarksRow`)**: Pin up to 12 timestamped hot-cues per track (auto-labeled from the active 3D lyric line!), click any cue pill to jump straight to that moment with a particle burst, or right-click to remove.
+- **Unit Tests**: Added `tests/circuit-breaker.test.mjs` and `tests/track-bookmarks.test.mjs` (**249 passing `node:test` tests across 93 suites**).
+
 ## [2.7.1] - 2026-12-27
 ### Zero-Dependency Bounded TTL LRU Cache & In-Flight Request Coalescing Gateway (Batch E Cycle 7)
 - **Gateway TTL LRU + Coalescing Cache (`server/ttl-cache.mjs` + `server/index.mjs`)**: Added a zero-dependency bounded LRU cache with TTL expiry (`search`: 160 entries / 90s TTL; `lyric`: 300 entries / 15m TTL) and anti-thundering-herd in-flight Promise coalescing (`getOrCompute`). Repeated searches and song lyric replays now return in `< 2 ms` with `X-Aether-Cache: hit|coalesced|miss`, never caching errors or empty payloads, and exposing cache hit-rate telemetry on `/api/health`.

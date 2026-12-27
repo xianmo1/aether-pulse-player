@@ -85,6 +85,11 @@ import { filterQueueTracks } from './queue-filter.js';
 import { buildCommandCatalog, searchCommands } from './command-palette.js';
 import { normalizeOutputDevices } from './audio-balance.js';
 import { sortQueueByDjFlow } from './dj-flow.js';
+import {
+  BOOKMARKS_STORAGE_KEY,
+  formatCueTimestamp,
+  TrackBookmarkStore,
+} from './track-bookmarks.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -278,6 +283,10 @@ const abLoop = new ABLoopController();
 const silenceTrimmer = new TrailingSilenceTrimmer();
 const queueUndo = new QueueUndoStack({ maxDepth: 20 });
 const lyricOffsets = new LyricOffsetManager();
+const trackBookmarks = new TrackBookmarkStore();
+try {
+  trackBookmarks.loadFromObject(JSON.parse(localStorage.getItem(BOOKMARKS_STORAGE_KEY) || '{}'));
+} catch {}
 const focusTimer = new FocusPomodoroTimer();
 const breathingCoach = new BreathingCoachController();
 const audioMeter = new AudioTelemetryMeter();
@@ -366,6 +375,23 @@ function openInsightsModal() {
 
 function closeInsightsModal() {
   $('insightsModal')?.classList.remove('open');
+}
+
+function renderTrackBookmarks() {
+  const row = $('trackBookmarksRow');
+  if (!row) return;
+  const uid = state.queue[state.currentIndex]?.uid;
+  const cues = trackBookmarks.list(uid);
+  if (!cues.length) {
+    row.innerHTML = '';
+    return;
+  }
+  row.innerHTML = cues
+    .map(
+      (c) =>
+        `<button type="button" class="mini-btn" data-cue-id="${escapeHtml(c.id)}" data-cue-time="${c.time}" title="单击跳至 ${formatCueTimestamp(c.time)} · 右键删除标记">📌 ${formatCueTimestamp(c.time)} ${escapeHtml(c.label)}</button>`
+    )
+    .join('');
 }
 
 function syncLyricOffsetBadge() {
@@ -825,6 +851,7 @@ function updateNowPlayingUI(track, qualityText = '') {
     lastUiTrackUid = track.uid;
     abLoop.reset();
     lufsMeter.reset();
+    renderTrackBookmarks();
     if ($('btnABLoop')) {
       $('btnABLoop').textContent = 'A-B 循环';
       $('btnABLoop').classList.remove('active');
@@ -4682,6 +4709,37 @@ function bindEvents() {
   };
   $('btnExportLrc')?.addEventListener('click', () => downloadSubtitleFile('lrc'));
   $('btnExportSrt')?.addEventListener('click', () => downloadSubtitleFile('srt'));
+  $('btnPinBookmark')?.addEventListener('click', () => {
+    const track = state.queue[state.currentIndex];
+    if (!track?.uid) return showToast('请先播放一首曲目再标记亮点');
+    const cur = audio.getCurrentTime();
+    const activeLine = lyrics.getActiveSnapshot(Math.max(0, cur + lyricOffsets.get(track.uid)))?.activeLine?.text || '';
+    const hint = activeLine ? activeLine.slice(0, 12) : `亮点 ${formatCueTimestamp(cur)}`;
+    const cue = trackBookmarks.add(track.uid, cur, hint);
+    try { localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(trackBookmarks.toObject())); } catch {}
+    renderTrackBookmarks();
+    particles.triggerBurst(0, 0, 0.9);
+    if (cue) showToast(`已标记时间轴书签 ${formatCueTimestamp(cue.time)} · 「${cue.label}」`);
+  });
+  $('trackBookmarksRow')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cue-time]');
+    if (!btn) return;
+    const t = Number(btn.dataset.cueTime) || 0;
+    audio.seek(t);
+    particles.triggerBurst(0, 0, 1.0);
+    showToast(`已跳至书签 ${formatCueTimestamp(t)}`);
+  });
+  $('trackBookmarksRow')?.addEventListener('contextmenu', (e) => {
+    const btn = e.target.closest('[data-cue-id]');
+    if (!btn) return;
+    e.preventDefault();
+    const uid = state.queue[state.currentIndex]?.uid;
+    if (trackBookmarks.remove(uid, btn.dataset.cueId)) {
+      try { localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(trackBookmarks.toObject())); } catch {}
+      renderTrackBookmarks();
+      showToast('已删除该时间轴书签');
+    }
+  });
 
   // Interactive Plain-Text Lyric Tap-Sync Studio (v2.5.4)
   let lyricSyncSession = null;

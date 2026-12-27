@@ -116,9 +116,15 @@ import {
 } from './offline-cache.mjs';
 import { buildDailyRecommendations } from './local-recommend.mjs';
 import { TtlLruCache } from './ttl-cache.mjs';
+import { ProviderCircuitBreaker } from './circuit-breaker.mjs';
 
 const searchCache = new TtlLruCache({ maxEntries: 160, defaultTtlMs: 90_000 });
 const lyricCache = new TtlLruCache({ maxEntries: 300, defaultTtlMs: 15 * 60_000 });
+const providerBreaker = new ProviderCircuitBreaker({
+  failureThreshold: 3,
+  baseCooldownMs: 45_000,
+  maxCooldownMs: 300_000,
+});
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_PKG_VERSION = (() => {
@@ -551,6 +557,7 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
           search: searchCache.getStats(),
           lyric: lyricCache.getStats(),
         },
+        providers: providerBreaker.getSnapshot(),
       });
     }
 
@@ -995,46 +1002,60 @@ export function createGatewayServer({ publicDir = DEFAULT_PUBLIC_DIR } = {}) {
 
         const [kwTracks, ncmTracks, qqTracks, kgTracks, audTracks] = await Promise.all([
           wantFree || platform === 'kuwo'
-            ? searchKuwo(q, { limit }).catch((e) => {
+            ? providerBreaker.execute('kuwo', () => searchKuwo(q, { limit })).catch((e) => {
                 errors.kuwo = e.message;
                 return [];
               })
             : Promise.resolve([]),
           platform === 'all' || platform === 'netease'
-            ? searchNetease(q, {
-                limit,
-                cookie: store.netease.cookie,
-                apiBase: store.netease.apiBase,
-              }).catch((e) => {
-                errors.netease = e.message;
-                return [];
-              })
+            ? providerBreaker
+                .execute('netease', () =>
+                  searchNetease(q, {
+                    limit,
+                    cookie: store.netease.cookie,
+                    apiBase: store.netease.apiBase,
+                  })
+                )
+                .catch((e) => {
+                  errors.netease = e.message;
+                  return [];
+                })
             : Promise.resolve([]),
           platform === 'all' || platform === 'qq'
-            ? searchQQ(q, {
-                limit,
-                cookie: store.qq.cookie,
-                apiBase: store.qq.apiBase,
-              }).catch((e) => {
-                errors.qq = e.message;
-                return [];
-              })
+            ? providerBreaker
+                .execute('qq', () =>
+                  searchQQ(q, {
+                    limit,
+                    cookie: store.qq.cookie,
+                    apiBase: store.qq.apiBase,
+                  })
+                )
+                .catch((e) => {
+                  errors.qq = e.message;
+                  return [];
+                })
             : Promise.resolve([]),
           platform === 'all' || platform === 'kugou'
-            ? searchKugou(q, {
-                limit,
-                cookie: store.kugou?.cookie,
-                apiBase: store.kugou?.apiBase,
-              }).catch((e) => {
-                errors.kugou = e.message;
-                return [];
-              })
+            ? providerBreaker
+                .execute('kugou', () =>
+                  searchKugou(q, {
+                    limit,
+                    cookie: store.kugou?.cookie,
+                    apiBase: store.kugou?.apiBase,
+                  })
+                )
+                .catch((e) => {
+                  errors.kugou = e.message;
+                  return [];
+                })
             : Promise.resolve([]),
           wantFree || platform === 'audius'
-            ? searchAudius(q, { limit: platform === 'all' ? Math.min(6, limit) : limit }).catch((e) => {
-                errors.audius = e.message;
-                return [];
-              })
+            ? providerBreaker
+                .execute('audius', () => searchAudius(q, { limit: platform === 'all' ? Math.min(6, limit) : limit }))
+                .catch((e) => {
+                  errors.audius = e.message;
+                  return [];
+                })
             : Promise.resolve([]),
         ]);
 

@@ -117,7 +117,7 @@
       </button>
       <button class="pill-btn update-pill-btn" id="btnUpdateCenter" title="检查新版本与软件内更新">
         <span class="upd-dot" aria-hidden="true"></span>
-        <span id="updateBtnLabel">v2.7.1</span>
+        <span id="updateBtnLabel">v2.7.2</span>
       </button>
       <button class="pill-btn" id="btnCommandPalette" title="快速命令面板：一键直达 22 种粒子宇宙、音效与工坊 (Ctrl+K / ⌘K)">⌘K</button>
       <button class="pill-btn" id="btnInsightsModal" title="本机听歌统计报告与快捷键速查 (按 ? 打开)">
@@ -409,6 +409,7 @@
       <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;align-items:center;">
         <button type="button" class="mini-btn" id="btnJumpChorus" title="智能定位全曲高潮副歌锚点并一键跳转（适合直接录制 9:16 歌词大片）">跳至副歌</button>
         <button type="button" class="mini-btn" id="btnABLoop" title="A-B 区间精听循环：点 1 次设起点 A，点 2 次设终点 B，点 3 次取消">A-B 循环</button>
+        <button type="button" class="mini-btn" id="btnPinBookmark" title="在当前播放秒数打下时间戳热标书签（右键书签胶囊可删除）">📌 标亮点</button>
         <button type="button" class="mini-btn" id="btnLyricEarly" title="歌词提前 0.25 秒（快捷键 [）">词 -0.25s</button>
         <span id="lyricOffsetBadge" style="font-size:11px;opacity:0.78;min-width:38px;text-align:center;">0.0s</span>
         <button type="button" class="mini-btn" id="btnLyricLate" title="歌词延后 0.25 秒（快捷键 ]）">词 +0.25s</button>
@@ -416,6 +417,7 @@
         <button type="button" class="mini-btn" id="btnExportSrt" title="导出剪映 / Premiere 通用双语 .srt 字幕文件">导出 SRT</button>
         <button type="button" class="mini-btn accent" id="btnOpenLyricSyncer" title="粘贴纯文本歌词并随播放实时打轴生成精准 .lrc 时间轴">⏱ 歌词打轴</button>
       </div>
+      <div id="trackBookmarksRow" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;"></div>
 
       <div class="audio-opts-grid">
         <label class="audio-opt-item">
@@ -1181,7 +1183,7 @@
       <div class="upd-version-strip">
         <div class="upd-ver-card">
           <span class="upd-ver-lbl">当前版本</span>
-          <strong id="updCurrentVer">v2.7.1</strong>
+          <strong id="updCurrentVer">v2.7.2</strong>
         </div>
         <div class="upd-ver-arrow" aria-hidden="true">→</div>
         <div class="upd-ver-card highlight">
@@ -1221,7 +1223,7 @@
     </div>
   </div>
 
-  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.7.1) -->
+  <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.7.2) -->
   <div class="modal-backdrop" id="insightsModal">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
@@ -1236,7 +1238,7 @@
     </div>
   </div>
 
-  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.7.1) -->
+  <!-- Interactive Lyric Tap-Sync Studio Modal (v2.7.2) -->
   <div class="modal-backdrop" id="lyricSyncerModal" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:600px;width:94vw;">
       <div class="modal-head">
@@ -1265,7 +1267,7 @@
     </div>
   </div>
 
-  <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.7.1 · Ctrl/Cmd+K) -->
+  <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.7.2 · Ctrl/Cmd+K) -->
   <div class="modal-backdrop" id="commandPaletteModal" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:560px;width:92vw;">
       <div class="modal-head" style="padding-bottom:10px;">
@@ -1282,7 +1284,7 @@
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>
 
-  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.7.1) -->
+  <!-- Wallpaper / Screensaver Mode Auto-Hiding Clock & Exit Pill (v2.7.2) -->
   <div id="wallpaperClock" class="wallpaper-clock" hidden aria-hidden="true">
     <div id="wallpaperClockTime" class="wp-clock-time">00:00</div>
     <div id="wallpaperClockDate" class="wp-clock-date">12月27日 · 星期日</div>

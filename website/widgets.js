@@ -652,9 +652,19 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
-    version: 'v2.7.1',
+    version: 'v2.7.2',
     date: '2026-12-27',
     tag: '最新正式版',
+    title: '多音源三态熔断器（防卡死自愈）+ 曲目时间轴热标书签（📌 标亮点）',
+    highlights: [
+      '服务端跨平台检索接入零依赖三态熔断器（server/circuit-breaker.mjs）：单一音源连续失败 3 次自动 0ms 快速熔断并指数退避（45s→300s），避免拖慢其余 4 路健康音源并支持到期自动探活自愈',
+      '播放器新增「📌 标亮点」曲目时间轴热标书签（自动截取当前歌词命名、单击直跳、右键删除），全项目自动化测试突破 249 项（93 大套件 100% 全绿）',
+    ],
+  },
+  {
+    version: 'v2.7.1',
+    date: '2026-12-27',
+    tag: '网关缓存',
     title: '零依赖网关有界 TTL LRU 缓存 + 并发请求合并（搜索与歌词复访 <2ms 秒开）',
     highlights: [
       '服务端音乐网关新增有界 TTL LRU 缓存与并发请求合并引擎（server/ttl-cache.mjs）：重复跨平台搜索与歌词拉取毫秒级响应（X-Aether-Cache），彻底消除并发雪崩并降低上游限流风险，/api/health 实时暴露命中率',
