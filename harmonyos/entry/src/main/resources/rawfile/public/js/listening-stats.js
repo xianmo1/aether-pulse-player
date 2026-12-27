@@ -32,6 +32,16 @@ export const KEYBOARD_SHORTCUTS = [
   { key: '?', label: '打开本快捷键与本机听歌报告浮窗' },
 ];
 
+const PLACEHOLDER_ARTISTS = new Set([
+  'aether pulse studio',
+  '未知歌手',
+  '未知艺术家',
+  '本地歌手',
+  'unknown',
+  'unknown artist',
+  'various artists',
+]);
+
 export function computeLocalListeningInsights({ history = [], favorites = [], customPlaylists = [] } = {}) {
   const validHistory = (Array.isArray(history) ? history : []).filter((t) => t && t.title);
   const validFavs = (Array.isArray(favorites) ? favorites : []).filter((t) => t && t.title);
@@ -40,8 +50,18 @@ export function computeLocalListeningInsights({ history = [], favorites = [], cu
   let totalPlays = 0;
   let totalMinutes = 0;
   const artistCounts = new Map();
+  const artistDisplayNames = new Map();
   const platformCounts = new Map();
   const hourBuckets = new Array(24).fill(0);
+
+  const addArtistScore = (rawArtist, weight) => {
+    const artist = String(rawArtist || '').trim();
+    if (!artist) return;
+    const key = artist.toLowerCase();
+    if (PLACEHOLDER_ARTISTS.has(key)) return;
+    if (!artistDisplayNames.has(key)) artistDisplayNames.set(key, artist);
+    artistCounts.set(key, (artistCounts.get(key) || 0) + weight);
+  };
 
   for (const h of validHistory) {
     const plays = Math.max(1, Number(h.playCount) || 1);
@@ -49,10 +69,7 @@ export function computeLocalListeningInsights({ history = [], favorites = [], cu
     const durSec = Math.max(60, Math.min(1800, Number(h.duration) || 210));
     totalMinutes += (durSec * plays) / 60;
 
-    const artist = String(h.artist || '').trim();
-    if (artist && artist !== 'Aether Pulse Studio') {
-      artistCounts.set(artist, (artistCounts.get(artist) || 0) + plays);
-    }
+    addArtistScore(h.artist, plays);
     const pf = String(h.platform || 'local');
     platformCounts.set(pf, (platformCounts.get(pf) || 0) + plays);
 
@@ -64,16 +81,13 @@ export function computeLocalListeningInsights({ history = [], favorites = [], cu
   }
 
   for (const f of validFavs) {
-    const artist = String(f.artist || '').trim();
-    if (artist && artist !== 'Aether Pulse Studio') {
-      artistCounts.set(artist, (artistCounts.get(artist) || 0) + 2);
-    }
+    addArtistScore(f.artist, 2);
   }
 
   const topArtists = [...artistCounts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
-    .map(([name, score]) => ({ name, score }));
+    .map(([key, score]) => ({ name: artistDisplayNames.get(key) || key, score }));
 
   let peakHour = -1;
   let peakVal = 0;

@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 尾白防误切 · 导播零 GC · 422 项测试全绿
+          name: Aether Pulse ${{ github.ref_name }} — 双屏零 GC · 调性查找表 · 425 项测试全绿
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 跳过尾白 `NaN` 误切修复、乐段导播 60 FPS 零分配与听歌人格/DJ 淡入校准（148 套件 / 422 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 双屏同步零 GC/首帧修复、实时调性 LUT 缓存与节拍点测/听歌统计加固（149 套件 / 425 项测试全绿）
 
             #### 零、本版核心修复
-            - **跳过尾白 `NaN` 误切修复与零 GC（`public/js/silence-trimmer.js`）**：修复音频缓冲初始 `currentTime=NaN` 绕过 75%/18s 安全窗导致提前切歌的隐患，移除热循环 `.toFixed()` 分配。
-            - **智能乐段导播 60 FPS 零分配（`public/js/stage-choreographer.js`）**：稳态帧复用预分配结果对象且初始化 `lastSwitchAt = -Infinity`。
-            - **听歌人格歌手大小写去重与超短音频 DJ 淡入夹紧（`public/js/taste-card.js`、`public/js/dj-transition.js`）**：全量 `node:test` 升至 **422 项测试（148 套件，0 失败）**。
+            - **双屏副舞台同步零分配与冷启动首帧修复（`public/js/stage-sync-bridge.js`）**：消除 30 Hz 发包每秒 690 次 `.toFixed(4)` 分配，`lastSentAt = -Infinity` 确保首帧必达，`close()` 解绑 `onmessage`。
+            - **实时调性估计 FFT 音高 LUT 缓存与防 `NaN`（`public/js/key-estimator.js`）**：缓存 `Int8Array` 频点映射表消除逐帧 `Math.log2()`，支持 `outChroma` 复用并隔离 `NaN`/负值污染。
+            - **节拍点测与本机听歌统计校准（`public/js/eq-profiles.js`、`public/js/listening-stats.js`）**：修复 `tap(0)` 与时钟回拨污染，大小写归并歌手并过滤占位名，全量 `node:test` 升至 **425 项测试（149 套件，0 失败）**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

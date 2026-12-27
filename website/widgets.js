@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.43',
+    date: '2026-12-28',
+    tag: '双屏零 GC · 调性查找表 · 425 项测试全绿',
+    title: '双屏同步零字符串分配与首帧修复 · 实时调性 LUT 缓存 · 节拍点测回拨与听歌统计去重',
+    highlights: [
+      'public/js/stage-sync-bridge.js 消除 30Hz 双屏同步每秒 690 次 toFixed 字符串分配，修复 nowMs<33 首帧漏发并在 close() 解绑 onmessage；key-estimator.js 缓存 FFT 音高查找表、支持缓冲区复用并拦截 NaN 污染',
+      'public/js/eq-profiles.js 修复 TapTempoTracker.tap(0) 回退与时钟回拨污染；listening-stats.js 归并大小写歌手并排除“未知歌手”占位，测试达 149 套件 / 425 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.42',
     date: '2026-12-28',
     tag: '尾白防误切 · 导播零 GC · 422 项测试全绿',

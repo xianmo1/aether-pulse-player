@@ -34,21 +34,49 @@ function pearsonCorrelation(a, b) {
   return denom > 1e-9 ? num / denom : 0;
 }
 
-/**
- * Project linear FFT magnitude bins into a 12-semitone chromatic pitch-class energy vector (C=0..B=11).
- */
-export function spectrumBinsToChroma12(bins = [], sampleRate = 48000, fftSize = 1024) {
-  const chroma = new Float32Array(12);
-  if (!bins || !bins.length) return chroma;
-  const binHz = sampleRate / Math.max(128, fftSize);
-  for (let i = 1; i < bins.length; i++) {
-    const mag = Math.max(0, Number(bins[i]) || 0);
-    if (mag <= 1e-4) continue;
+const _chromaLutCache = new Map();
+const _rotated12 = new Float32Array(12);
+
+function getChromaBinLut(length, sampleRate, fftSize) {
+  const key = `${length}|${sampleRate}|${fftSize}`;
+  const cached = _chromaLutCache.get(key);
+  if (cached) return cached;
+  const lut = new Int8Array(length);
+  lut.fill(-1);
+  const binHz = sampleRate / fftSize;
+  for (let i = 1; i < length; i++) {
     const freq = i * binHz;
     if (freq < 65 || freq > 2600) continue; // focus on musical harmonic range C2..E7
     const midi = Math.round(69 + 12 * Math.log2(freq / 440));
-    const pc = ((midi % 12) + 12) % 12;
-    chroma[pc] += mag;
+    lut[i] = ((midi % 12) + 12) % 12;
+  }
+  if (_chromaLutCache.size >= 16) {
+    const oldest = _chromaLutCache.keys().next().value;
+    _chromaLutCache.delete(oldest);
+  }
+  _chromaLutCache.set(key, lut);
+  return lut;
+}
+
+/**
+ * Project linear FFT magnitude bins into a 12-semitone chromatic pitch-class energy vector (C=0..B=11).
+ * Uses a cached bin-to-pitch-class LUT to avoid per-frame Math.log2() calls and supports optional outChroma buffer reuse.
+ */
+export function spectrumBinsToChroma12(bins = [], sampleRate = 48000, fftSize = 1024, outChroma = null) {
+  const chroma = outChroma instanceof Float32Array && outChroma.length >= 12 ? outChroma : new Float32Array(12);
+  chroma.fill(0, 0, 12);
+  if (!bins || !bins.length) return chroma;
+  const srRaw = Number(sampleRate);
+  const sr = Number.isFinite(srRaw) && srRaw > 0 ? srRaw : 48000;
+  const fftRaw = Number(fftSize);
+  const fft = Math.max(128, Number.isFinite(fftRaw) && fftRaw > 0 ? fftRaw : 1024);
+  const lut = getChromaBinLut(bins.length, sr, fft);
+  for (let i = 1; i < bins.length; i++) {
+    const pc = lut[i];
+    if (pc < 0) continue;
+    const raw = Number(bins[i]);
+    if (!Number.isFinite(raw) || raw <= 1e-4) continue;
+    chroma[pc] += raw;
   }
   return chroma;
 }
@@ -61,7 +89,10 @@ export function estimateMusicalKey(chroma12) {
     return { key: '--', mode: 'unknown', camelot: '--', confidence: 0 };
   }
   let energy = 0;
-  for (let i = 0; i < 12; i++) energy += Math.max(0, Number(chroma12[i]) || 0);
+  for (let i = 0; i < 12; i++) {
+    const v = Number(chroma12[i]);
+    if (Number.isFinite(v) && v > 0) energy += v;
+  }
   if (energy < 0.05) {
     return { key: '--', mode: 'unknown', camelot: '--', confidence: 0 };
   }
@@ -69,17 +100,19 @@ export function estimateMusicalKey(chroma12) {
   let bestScore = -2;
   let bestRoot = 0;
   let bestMode = 'major';
-  const rotated = new Float32Array(12);
 
   for (let root = 0; root < 12; root++) {
-    for (let i = 0; i < 12; i++) rotated[i] = chroma12[(i + root) % 12];
-    const maj = pearsonCorrelation(rotated, MAJOR_PROFILE);
+    for (let i = 0; i < 12; i++) {
+      const v = Number(chroma12[(i + root) % 12]);
+      _rotated12[i] = Number.isFinite(v) && v > 0 ? v : 0;
+    }
+    const maj = pearsonCorrelation(_rotated12, MAJOR_PROFILE);
     if (maj > bestScore) {
       bestScore = maj;
       bestRoot = root;
       bestMode = 'major';
     }
-    const min = pearsonCorrelation(rotated, MINOR_PROFILE);
+    const min = pearsonCorrelation(_rotated12, MINOR_PROFILE);
     if (min > bestScore) {
       bestScore = min;
       bestRoot = root;
@@ -89,10 +122,11 @@ export function estimateMusicalKey(chroma12) {
 
   const rootName = NOTE_NAMES[bestRoot];
   const camelot = bestMode === 'major' ? CAMELOT_MAJOR[bestRoot] : CAMELOT_MINOR[bestRoot];
+  const clamped = Math.max(0, Math.min(1, bestScore));
   return {
     key: `${rootName}${bestMode === 'minor' ? 'm' : ''}`,
     mode: bestMode,
     camelot,
-    confidence: Number(Math.max(0, Math.min(1, bestScore)).toFixed(3)),
+    confidence: Math.round(clamped * 1000) / 1000,
   };
 }

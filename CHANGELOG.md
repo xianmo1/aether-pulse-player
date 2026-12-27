@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.43] - 2026-12-28
+### Batch E Audit Round 42: Dual-Stage Sync Zero-GC/Init Fix, Cached Key-Estimator Chroma LUT & Tap-Tempo/Insights Guard
+- **Dual-Monitor Stage Sync Zero-Alloc Packetization & Startup Frame Fix (`public/js/stage-sync-bridge.js`)**:
+  - Hoisted `safeSyncNum()` and replaced 23 per-packet `.toFixed(4)` string allocations (690/sec at 30 Hz) with arithmetic rounding.
+  - Initialized `StageSyncBridge.lastSentAt = -Infinity` so the initial `broadcast(payload, nowMs < 33)` frame on cold startup is never silently dropped, and detached `this.channel.onmessage = null` inside `close()` to prevent listener leaks.
+- **Cached Chromagram Pitch-Class LUT & `NaN`-Safe Key Estimation (`public/js/key-estimator.js`)**:
+  - Added a bounded `Int8Array` bin-to-pitch-class LUT cache in `spectrumBinsToChroma12()` (eliminating per-frame `Math.log2()` loops), supported optional `outChroma` buffer reuse, reused module-level `_rotated12` in `estimateMusicalKey()`, and guarded correlation inputs against `NaN`/negative chroma bins.
+- **Tap-Tempo Clock-Jump Safety & Case-Normalized Listening Insights (`public/js/eq-profiles.js`, `public/js/listening-stats.js`)**:
+  - Fixed `TapTempoTracker.tap(nowMs)` so `nowMs = 0` is respected (instead of falling through to `Date.now()`) and backward/non-monotonic timestamps reset the tap window cleanly.
+  - Added case-insensitive artist deduplication and placeholder filtering (`未知歌手`, `本地歌手`, `Unknown Artist`, etc.) to `computeLocalListeningInsights()`.
+- **Unit Tests**: Added `tests/sync-key-tap-insights.test.mjs` (**425 passing tests across 149 suites, 0 failures**).
+
 ## [2.9.42] - 2026-12-28
 ### Batch E Audit Round 41: Trailing-Silence `NaN` False-Skip Fix, Zero-Alloc Choreographer, Case-Normalized Persona & Short-Track DJ Fade
 - **Trailing-Silence Trimmer `NaN` False-Skip Prevention & Zero-Alloc dBFS (`public/js/silence-trimmer.js`)**:

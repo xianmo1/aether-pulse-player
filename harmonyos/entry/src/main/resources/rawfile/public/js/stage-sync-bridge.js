@@ -4,6 +4,13 @@
 
 export const STAGE_CHANNEL_NAME = 'aether_pulse_stage_v2';
 
+function safeSyncNum(v, max = 2) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0;
+  const clamped = Math.max(0, Math.min(max, n));
+  return Math.round(clamped * 10000) / 10000;
+}
+
 export function buildStageSyncPacket({
   presetId = 'supernova',
   cameraMode = 'drift',
@@ -14,14 +21,10 @@ export function buildStageSyncPacket({
   lyricProgress = 0.5,
   metrics = null,
 } = {}) {
-  const safeNum = (v, max = 2) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? Number(Math.max(0, Math.min(max, n)).toFixed(4)) : 0;
-  };
   const bins16 = [];
   if (metrics?.bins64) {
     for (let i = 0; i < 16; i++) {
-      bins16.push(safeNum(metrics.bins64[i * 4], 1));
+      bins16.push(safeSyncNum(metrics.bins64[i * 4], 1));
     }
   }
   return {
@@ -40,17 +43,17 @@ export function buildStageSyncPacket({
       : null,
     lyricText: String(lyricText || '').slice(0, 120),
     lyricSub: String(lyricSub || '').slice(0, 160),
-    lyricProgress: safeNum(lyricProgress, 1),
+    lyricProgress: safeSyncNum(lyricProgress, 1),
     metrics: metrics
       ? {
-          bass: safeNum(metrics.bass, 1.5),
-          mid: safeNum(metrics.mid, 1.5),
-          treble: safeNum(metrics.treble, 1.5),
-          energy: safeNum(metrics.energy, 1.5),
+          bass: safeSyncNum(metrics.bass, 1.5),
+          mid: safeSyncNum(metrics.mid, 1.5),
+          treble: safeSyncNum(metrics.treble, 1.5),
+          energy: safeSyncNum(metrics.energy, 1.5),
           beat: Boolean(metrics.beat),
-          beatPulse: safeNum(metrics.beatPulse, 2.0),
+          beatPulse: safeSyncNum(metrics.beatPulse, 2.0),
           snare: Boolean(metrics.snare),
-          snarePulse: safeNum(metrics.snarePulse, 1.5),
+          snarePulse: safeSyncNum(metrics.snarePulse, 1.5),
           bins16,
         }
       : null,
@@ -92,7 +95,7 @@ export class StageSyncBridge {
     this.role = role;
     this.onPacket = onPacket;
     this.channel = null;
-    this.lastSentAt = 0;
+    this.lastSentAt = -Infinity;
     this.connected = false;
     this._recvBins64 = new Float32Array(64);
     if (typeof BroadcastChannel !== 'undefined') {
@@ -125,7 +128,10 @@ export class StageSyncBridge {
   }
 
   close() {
-    try { this.channel?.close(); } catch {}
+    if (this.channel) {
+      try { this.channel.onmessage = null; } catch {}
+      try { this.channel.close(); } catch {}
+    }
     this.channel = null;
     this.connected = false;
   }

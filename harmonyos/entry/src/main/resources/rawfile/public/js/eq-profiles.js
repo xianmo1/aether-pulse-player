@@ -63,9 +63,13 @@ export class TapTempoTracker {
   }
 
   tap(nowMs = Date.now()) {
-    const t = Number(nowMs) || Date.now();
-    if (this.taps.length > 0 && t - this.taps[this.taps.length - 1] > this.resetGapMs) {
-      this.taps = [];
+    const raw = Number(nowMs);
+    const t = Number.isFinite(raw) ? raw : Date.now();
+    if (this.taps.length > 0) {
+      const dtLast = t - this.taps[this.taps.length - 1];
+      if (dtLast > this.resetGapMs || dtLast < 0) {
+        this.taps = [];
+      }
     }
     this.taps.push(t);
     if (this.taps.length > this.maxTaps) {

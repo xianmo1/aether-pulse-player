@@ -388,7 +388,7 @@ final class LocalMediaProxy {
         }
 
         if path == "/api/health" {
-            let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.42"
+            let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.43"
             sendJSON(connection: connection, status: 200, object: [
                 "ok": true,
                 "mode": "ios-local-proxy",
