@@ -2,6 +2,12 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.1] - 2026-12-27
+### Pixel-Verified 360px/390px Mobile Player Dock, Search Bar & Quality Popover Layout Polish
+- **Zero-Overlap Mobile Quality Popover (`public/styles.css`)**: Overrode `.glass-panel > *` relative positioning on `.player-dock > .dock-controls-row` (`position: static` + `.player-dock::before { z-index: -1 }`), anchoring `#qualityMenu` cleanly **above the entire `.player-dock`** (`9px` air gap above `00:00` / waveform scrubber / `01:36`, verified at both `360×800` and `390×844`!).
+- **Zero-Overflow Mobile Search Bar & Balanced 7-Control Playback Dock (`public/styles.css`)**: Constrained `.search-box` (`width: 100%; min-width: 0; overflow: hidden`) and `.search-box input` (`flex: 1 1 0; width: 0; min-width: 0`) so the `搜索` submit button stays 100% inside `#topBar` even on narrow `360px` phones; rebalanced `.dock-left / .dock-center / .dock-right` & `#btnQuality` (`max-width: 78px`) so the loop button (`⟳`) is never occluded by the mini-cover and the quality pill never overflows the right edge!
+- **Regression Guard (`tests/mobile-resilience.test.mjs`)**: Locked `.player-dock > .dock-controls-row { position: static; }` into the automated mobile resilience suite (**275 passing tests across 100 suites**).
+
 ## [2.9.0] - 2026-12-27
 ### Centennial Milestone: 25th GPU Particle Universe (Celestial Star Mandala / 九曜星曼陀罗) & 100 Automated Test Suites (275 Passing Tests)!
 - **25th GPU Particle Universe (`public/js/star-mandala-math.js` + `particle-engine.js` + `website/webgl-stage.js`)**: Added `九曜星曼陀罗` (`star_mandala`, Hotkey `M` in Player, Formation `#21` in Website 2.0): a sacred 9-fold rose-curve crystal mandala core pulsing radially on bass/beat, 9 orbiting planetary jewel satellites ("九曜星"), an 18-fold counter-rotating stained-glass rosette halo breathing with FFT spectrum energy, and ascending spiraling stardust filaments — wired into Stage Choreographer Drop pool, `Ctrl/⌘+K` Command Palette, `AETHER1:` scene codes, bilingual `i18n`, and `share.html` deep-link loop!

@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 2.9 百套件里程碑 · iOS/安卓/鸿蒙真机专项修复 · 25 大粒子宇宙（九曜星曼陀罗）
+          name: Aether Pulse ${{ github.ref_name }} — iOS/安卓/鸿蒙真机专项修复 & 360px/390px 像素级移动端布局精修
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 2.9 全平台里程碑 & 手机端真机专项修复版
+            ### Aether Pulse ${{ github.ref_name }} — iOS / 安卓 / 鸿蒙真机专项修复版（像素级复测全绿）
 
             #### 零、iOS / 安卓 / 鸿蒙真机专项深度修复（强烈建议手机端用户更新本版）
             - **彻底修复 iOS「检索异常: The string did not match the expected pattern.」**：将 `window.__AetherIOSHttp` 零端口原生 URLSession 桥接提前至 `capacitorDidLoad()`（早于 `loadWebView()` 消除冷启动竞态），对 `resolveIOSHttp` 补充 `U+2028/U+2029` 转义与错误回调兜底，并在搜索/榜单/专辑/歌单全链路统一安全 JSON 解析与异常自愈。
             - **彻底消除安卓/鸿蒙顶部白色标题栏与安全区错位**：新增 `values-v29/styles.xml`（禁用系统强行反色与状态栏白底蒙层）+ `FEATURE_NO_TITLE` + `onPageLoaded` 安全区重注入（鸿蒙 NEXT 同步 `onPageEnd` 注入），启动即纯暗黑全面屏。
-            - **移动端布局精修**：封面底部 4 枚操作按钮改为单行自适应网格（彻底消除文字竖排折行与右侧裁切）；顶部 Toast 提示固定到播放栏上方安全区（不再被顶部裁切或遮挡顶栏）；音质弹窗锚定在播放栏整条上方（不再压住进度条）；手机顶栏隐藏 `⌘K` 防止窄屏溢出。
+            - **360×800 / 390×844 像素级移动端布局全项通过**：音质弹窗严格悬浮在底栏整条进度条上方（9px 留白零遮挡）；搜索框与「搜索」按钮在 360px 窄屏完整贴合零溢出；底栏 7 枚控件（小封面/循环/上一首/播放/下一首/收藏/音质）零遮挡零右溢；封面 4 枚按钮单行网格零竖排折行；Toast 固定在底栏上方安全区零裁切。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

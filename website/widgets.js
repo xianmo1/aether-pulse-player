@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.1',
+    date: '2026-12-27',
+    tag: '真机专项修复',
+    title: 'iOS / 安卓 / 鸿蒙真机底层与 360px/390px 像素级移动端布局精修',
+    highlights: [
+      '彻底修复 iOS「检索异常: The string did not match the expected pattern.」：原生桥接提前至 capacitorDidLoad()、转义 U+2028/U+2029 并统一搜索/榜单/专辑/歌单安全 JSON 解析',
+      '消除安卓/鸿蒙白色标题栏与冷启动安全区丢失（values-v29 暗色全面屏 + onPageLoaded/onPageEnd 注入），并在 360×800 / 390×844 像素级实测全绿修复音质弹窗遮挡、搜索框右溢、底栏遮挡与封面四键折行',
+    ],
+  },
+  {
     version: 'v2.9.0',
     date: '2026-12-27',
     tag: '百套件里程碑',

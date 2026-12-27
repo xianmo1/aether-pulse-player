@@ -99,6 +99,7 @@ it('iOS Swift native bridge, Android NoActionBar dark chrome & mobile player CSS
   assert.match(css, /#btnCommandPalette/);
   assert.match(css, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(css, /word-break:\s*keep-all/);
+  assert.match(css, /\.player-dock > \.dock-controls-row \{ position: static;/, 'Mobile dock controls row must be position: static so #qualityMenu anchors above .player-dock progress bar');
   assert.match(css, /\.quality-wrap\s*\{\s*position:\s*static;\s*\}/);
   assert.match(css, /bottom:\s*calc\(126px \+ var\(--safe-bottom\)\)/);
 
