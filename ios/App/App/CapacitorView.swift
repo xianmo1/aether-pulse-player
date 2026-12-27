@@ -35,6 +35,12 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
         AetherIOSController.shared.landscapeImmersive ? .landscape : .allButUpsideDown
     }
 
+    public override func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        AetherIOSController.shared.bridgeViewController = self
+        configureWebView()
+    }
+
     public override func viewDidLoad() {
         super.viewDidLoad()
         AetherIOSController.shared.bridgeViewController = self
@@ -166,14 +172,29 @@ public final class AetherBridgeViewController: CAPBridgeViewController {
 
     private func resolveIOSHttp(id: String, result: [String: Any]) {
         let jsonData = (try? JSONSerialization.data(withJSONObject: result, options: [])) ?? Data("{\"error\":\"JSON encode failed\"}".utf8)
-        let jsonStr = String(data: jsonData, encoding: .utf8) ?? "{\"error\":\"UTF8 decode failed\"}"
+        let rawJson = String(data: jsonData, encoding: .utf8) ?? "{\"error\":\"UTF8 decode failed\"}"
+        // Escape JS line/paragraph separators (U+2028/U+2029) and closing script tokens so evaluateJavaScript never throws SyntaxError
+        let jsonStr = rawJson
+            .replacingOccurrences(of: "\u{2028}", with: "\\u2028")
+            .replacingOccurrences(of: "\u{2029}", with: "\\u2029")
+            .replacingOccurrences(of: "</", with: "<\\/")
         let safeId = id.replacingOccurrences(of: "'", with: "")
         let proxyBase = LocalMediaProxy.shared.baseUrl
         DispatchQueue.main.async { [weak self] in
             self?.webView?.evaluateJavaScript(
-                "window.__AETHER_LOCAL_PROXY__='\(proxyBase)';window.__aetherIOSHttpResolve&&window.__aetherIOSHttpResolve('\(safeId)',\(jsonStr));",
-                completionHandler: nil
-            )
+                "window.__AETHER_LOCAL_PROXY__='\(proxyBase)';window.__aetherIOSHttpResolve&&window.__aetherIOSHttpResolve('\(safeId)',\(jsonStr));"
+            ) { _, err in
+                if let err = err {
+                    let msg = err.localizedDescription
+                        .replacingOccurrences(of: "\\", with: "\\\\")
+                        .replacingOccurrences(of: "\"", with: "\\\"")
+                        .replacingOccurrences(of: "\n", with: " ")
+                    self?.webView?.evaluateJavaScript(
+                        "window.__aetherIOSHttpResolve&&window.__aetherIOSHttpResolve('\(safeId)',{\"error\":\"iOS 原生桥接响应解析失败: \(msg)\"});",
+                        completionHandler: nil
+                    )
+                }
+            }
         }
     }
 }

@@ -200,13 +200,13 @@ window.fetch = async (input, init) => {
       await _mobileProxyReady;
       return _mobileDirectEngine.handleApiRequest(input, init);
     }
-    const nextInit = { ...(init || {}) };
-    const headers = new Headers(nextInit.headers || {});
-    if (!headers.has('X-Aether-Session')) {
-      headers.set('X-Aether-Session', getOrCreateSessionId());
-    }
-    nextInit.headers = headers;
     try {
+      const nextInit = { ...(init || {}) };
+      const headers = new Headers(nextInit.headers || {});
+      if (!headers.has('X-Aether-Session')) {
+        headers.set('X-Aether-Session', getOrCreateSessionId());
+      }
+      nextInit.headers = headers;
       const targetUrl = apiUrl(input);
       const resp = await _origFetch(targetUrl, nextInit);
       const ct = String(resp.headers?.get?.('content-type') || '').toLowerCase();
@@ -1377,7 +1377,7 @@ async function runSearch(query) {
   if ($('albumSearchInput')) $('albumSearchInput').value = q;
   try {
     const resp = await fetch(
-      `/api/search?q=${encodeURIComponent(q)}&platform=${state.searchPlatform}&limit=15`
+      `/api/search?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(state.searchPlatform || 'all')}&limit=15`
     );
     const res = await parseJsonResponseSafe(resp);
     if (res?.error && !Array.isArray(res?.tracks)) {
@@ -1426,10 +1426,10 @@ async function loadChart(platform, id, btnEl = null) {
   }
   $('chartTracksList').innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">正在加载榜单...</div>';
   try {
-    const res = await fetch(`/api/charts/${platform}/${id}`).then((r) => r.json());
+    const res = await parseJsonResponseSafe(await fetch(`/api/charts/${platform}/${id}`));
     renderTrackRows($('chartTracksList'), res.tracks || [], { replaceQueue: true });
   } catch (err) {
-    $('chartTracksList').innerHTML = `<div class="pane-hint">加载榜单失败: ${escapeHtml(err.message)}</div>`;
+    $('chartTracksList').innerHTML = `<div class="pane-hint">加载榜单失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
   }
 }
 
@@ -1469,7 +1469,9 @@ async function searchAlbums(keyword, platform = null) {
   }
   grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">正在检索「${escapeHtml(q)}」三平台专辑...</div>`;
   try {
-    const res = await fetch(`/api/albums/search?q=${encodeURIComponent(q)}&platform=${pf}&limit=8`).then((r) => r.json());
+    const res = await parseJsonResponseSafe(
+      await fetch(`/api/albums/search?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(pf)}&limit=8`)
+    );
     const albums = res.albums || [];
     grid.innerHTML = '';
     if (!albums.length) {
@@ -1498,7 +1500,7 @@ async function searchAlbums(keyword, platform = null) {
       grid.appendChild(card);
     }
   } catch (err) {
-    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">专辑检索失败: ${escapeHtml(err.message)}</div>`;
+    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">专辑检索失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
   }
 }
 
@@ -1513,7 +1515,7 @@ async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMe
   if (banner) banner.hidden = true;
   listEl.innerHTML = '<div class="pane-hint" style="padding:14px;text-align:center;">正在载入整张专辑曲目...</div>';
   try {
-    const res = await fetch(`/api/album/${platform}/${encodeURIComponent(albumId)}`).then((r) => r.json());
+    const res = await parseJsonResponseSafe(await fetch(`/api/album/${platform}/${encodeURIComponent(albumId)}`));
     const alb = res.album || fallbackMeta || { platform, id: albumId, name: '专辑详情', artist: '', cover: '' };
     const tracks = res.tracks || [];
     const pfName = platformLabel(platform, false);
@@ -1546,7 +1548,7 @@ async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMe
       showToast(`已载入专辑「${alb.name}」（${tracks.length} 首）`);
     }
   } catch (err) {
-    listEl.innerHTML = `<div class="pane-hint">载入专辑失败: ${escapeHtml(err.message)}</div>`;
+    listEl.innerHTML = `<div class="pane-hint">载入专辑失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
   }
 }
 
@@ -1621,13 +1623,13 @@ async function loadDiscoverPlaylists(query = '') {
   try {
     const params = new URLSearchParams({ platform: pf, limit: pf === 'all' ? '6' : '12' });
     if (query) params.set('q', query);
-    const res = await fetch(`/api/playlists/discover?${params}`).then((r) => r.json());
+    const res = await parseJsonResponseSafe(await fetch(`/api/playlists/discover?${params}`));
     renderPlaylistCardsGrid(
       res.playlists || [],
       query ? '未找到相关歌单，试试换个关键词或直接粘贴歌单链接/ID' : '暂未拉取到精选歌单，请尝试搜索或粘贴歌单链接/ID'
     );
   } catch (err) {
-    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">加载歌单失败: ${escapeHtml(err.message)}</div>`;
+    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">加载歌单失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
   }
 }
 
@@ -1635,7 +1637,7 @@ async function loadUserPlaylists() {
   const grid = $('userPlaylistsGrid');
   grid.innerHTML = '<div class="pane-hint" style="grid-column:1/-1;">正在同步已关联的三平台个人歌单...</div>';
   try {
-    const res = await fetch('/api/playlists').then((r) => r.json());
+    const res = await parseJsonResponseSafe(await fetch('/api/playlists'));
     let all = [...(res.netease || []), ...(res.qq || []), ...(res.kugou || [])];
     if (state.plPlatform !== 'all') {
       all = all.filter((p) => p.platform === state.plPlatform);
@@ -1645,7 +1647,7 @@ async function loadUserPlaylists() {
       '尚未关联账号或歌单为空。点击顶部「三平台账号」登录，或切换到「精选 / 搜歌单」直接畅听三平台公开歌单。'
     );
   } catch (err) {
-    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">同步失败: ${escapeHtml(err.message)}</div>`;
+    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">同步失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
   }
 }
 
@@ -1656,7 +1658,7 @@ async function loadPlaylistTracks(platform, id, name = '', fallbackMeta = null) 
   if (banner) banner.hidden = true;
   $('playlistTracksList').innerHTML = `<div class="pane-hint" style="padding:14px;text-align:center;">正在载入歌单 ${escapeHtml(name || id)}...</div>`;
   try {
-    const res = await fetch(`/api/playlist/${platform}/${encodeURIComponent(id)}`).then((r) => r.json());
+    const res = await parseJsonResponseSafe(await fetch(`/api/playlist/${platform}/${encodeURIComponent(id)}`));
     const tracks = res.tracks || [];
     const pl = res.playlist || fallbackMeta || { platform, id, name: name || `歌单 #${id}`, cover: '' };
     const pfName = platformLabel(platform, false);
@@ -1685,7 +1687,7 @@ async function loadPlaylistTracks(platform, id, name = '', fallbackMeta = null) 
     renderTrackRows($('playlistTracksList'), tracks, { replaceQueue: true });
     showToast(`已载入「${pl.name || id}」（${tracks.length} 首）`);
   } catch (err) {
-    $('playlistTracksList').innerHTML = `<div class="pane-hint">载入失败: ${escapeHtml(err.message)}</div>`;
+    $('playlistTracksList').innerHTML = `<div class="pane-hint">载入失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
   }
 }
 
@@ -5581,6 +5583,8 @@ function bindEvents() {
       setPresetUI('flux_torus');
     } else if (e.key.toLowerCase() === 'f') {
       setPresetUI('glass_fountain');
+    } else if (e.key.toLowerCase() === 'm') {
+      setPresetUI('star_mandala');
     } else if (e.key.toLowerCase() === 'z') {
       toggleZen();
     } else if (e.key.toLowerCase() === 'w') {

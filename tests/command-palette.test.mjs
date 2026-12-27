@@ -20,9 +20,10 @@ describe('command-palette (v2.6.2) Apple Spotlight Ctrl/Cmd+K quick launcher', (
     spatialIds: ['off', 'intimate', 'theater', 'nebula_hall', 'orbit_8d'],
   });
 
-  it('indexes all 24 GPU particle universes, scenes, audio modes, and core studio tools', () => {
+  it('indexes all 25 GPU particle universes, scenes, audio modes, and core studio tools', () => {
     const presetItems = catalog.filter((c) => c.type === 'preset');
-    assert.equal(presetItems.length, 24);
+    assert.equal(presetItems.length, 25);
+    assert.ok(catalog.some((c) => c.id === 'preset:star_mandala'));
     assert.ok(catalog.some((c) => c.id === 'preset:glass_fountain'));
     assert.ok(catalog.some((c) => c.id === 'preset:flux_torus'));
     assert.ok(catalog.some((c) => c.id === 'preset:coral_reef'));

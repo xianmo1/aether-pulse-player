@@ -1448,6 +1448,7 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   #btnOpenStudio,
   #btnWallpaperMode,
   #btnOpenStageWindow,
+  #btnCommandPalette,
   #btnInsightsModal,
   #btnLocaleToggle { display: none !important; }
   .update-pill-btn:not(.has-update) { display: none; }
@@ -1464,13 +1465,15 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   /* Keep Mobile Toast Cleanly Above Bottom Dock (Zero Top-Bar Overlap / Clipping!) */
   .toast {
     top: auto;
-    bottom: calc(122px + var(--safe-bottom));
+    bottom: calc(126px + var(--safe-bottom));
     max-width: calc(100vw - 28px);
     text-align: center;
     font-size: 12px;
+    line-height: 1.4;
+    white-space: normal;
     padding: 8px 15px;
     transform: translate(-50%, 14px);
-    z-index: 60;
+    z-index: 65;
   }
   .toast.show { transform: translate(-50%, 0); }
 
@@ -1507,29 +1510,29 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   .cover-meta-album { display: none; }
   .cover-meta-actions {
     margin-top: 8px;
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 5px;
     width: 100%;
-    padding-bottom: 1px;
+    overflow: visible;
+    padding-bottom: 0;
   }
-  .cover-meta-actions::-webkit-scrollbar { display: none; }
   #btnStageStudio { display: none; }
   .cover-ghost-btn {
-    flex: 1 0 auto;
-    min-height: 30px;
-    padding: 5px 9px;
-    font-size: 11px;
+    min-width: 0;
+    min-height: 32px;
+    padding: 5px 4px;
+    font-size: 10.5px;
     line-height: 1.15;
     white-space: nowrap;
     word-break: keep-all;
+    overflow: hidden;
+    text-overflow: ellipsis;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
   }
 
   .lyrics-stage {
@@ -1603,7 +1606,7 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   .quality-popover {
     position: absolute;
     width: min(272px, calc(100vw - 28px));
-    max-height: 56vh;
+    max-height: min(52vh, 360px);
     overflow-y: auto;
     right: 8px;
     bottom: calc(100% + 12px);
@@ -1650,6 +1653,7 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
   #btnOpenStudio,
   #btnWallpaperMode,
   #btnOpenStageWindow,
+  #btnCommandPalette,
   #btnInsightsModal,
   #btnLocaleToggle { display: none !important; }
   .fx-rail {

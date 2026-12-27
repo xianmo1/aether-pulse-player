@@ -36,6 +36,7 @@ export const PARTICLE_PRESETS = [
   { id: 'coral_reef', index: 21, name: '琉璃珊瑚海', en: 'BIOLUMINESCENT CORAL REEF' },
   { id: 'flux_torus', index: 22, name: '量子磁通环', en: 'QUANTUM FLUX TORUS' },
   { id: 'glass_fountain', index: 23, name: '琉璃光瀑', en: 'PRISMATIC GLASS FOUNTAIN' },
+  { id: 'star_mandala', index: 24, name: '九曜星曼陀罗', en: 'CELESTIAL STAR MANDALA' },
 ];
 
 export const COLOR_THEMES = [
@@ -767,6 +768,35 @@ vec3 formationPos(int preset, vec4 seed, vec2 extra, float t, float specVal) {
       float theta = ang + t * (0.24 - r0 * 0.08);
       float y = -1.43 + mistCycle * 3.55 + sin(t * 1.9 + ang * 2.0) * 0.14;
       return vec3(cos(theta) * rad, y, sin(theta) * rad);
+    }
+  } else if (preset == 24) {
+    // 24: CELESTIAL STAR MANDALA — 9-fold rose-curve sacred core, 9 orbiting planetary jewels, 18-fold rosette halo & stardust
+    if (layer < 0.28) {
+      float theta = ang + t * 0.22;
+      float petal = 0.52 + 0.48 * cos(theta * 9.0);
+      float rad = (0.35 + r0 * 1.15) * petal * (1.0 + uBass * 0.24 + uBeat * 0.20);
+      float z = sin(theta * 9.0 + t * 1.4) * 0.24 * r0 + (elev - 0.5) * 0.18;
+      return vec3(cos(theta) * rad, sin(theta) * rad, z);
+    } else if (layer < 0.62) {
+      float oIdx = floor(clamp(elev * 9.0, 0.0, 8.0));
+      float orbAngle = oIdx * 0.69813170 - t * 0.18;
+      float ringR = (1.58 + (mod(oIdx, 2.0) < 0.5 ? 0.18 : -0.10)) * (1.0 + specVal * 0.16 + uBass * 0.10);
+      vec3 center = vec3(cos(orbAngle) * ringR, sin(orbAngle) * ringR, sin(orbAngle * 2.0 + t * 0.9) * 0.34);
+      float jewelR = (0.14 + pow(r0, 0.55) * 0.20) * (1.0 + uBeat * 0.32 + specVal * 0.15);
+      float phi = acos(clamp(fract(elev * 13.7) * 2.0 - 1.0, -1.0, 1.0));
+      float az = ang + t * 0.6;
+      return center + vec3(jewelR * sin(phi) * cos(az), jewelR * cos(phi), jewelR * sin(phi) * sin(az));
+    } else if (layer < 0.86) {
+      float theta = ang - t * 0.14;
+      float lace = abs(sin(theta * 9.0));
+      float rad = (1.92 + lace * 0.42 + (r0 - 0.5) * 0.14) * (1.0 + specVal * 0.18 + uBass * 0.12);
+      float z = cos(theta * 18.0 - t * 1.2) * 0.22 + (elev - 0.5) * 0.28;
+      return vec3(cos(theta) * rad, sin(theta) * rad, z);
+    } else {
+      float rise = fract(elev + t * 0.09);
+      float swirl = ang + t * 0.26 + rise * 2.1;
+      float rad = 0.85 + r0 * 1.95;
+      return vec3(cos(swirl) * rad, -1.95 + rise * 3.9, sin(swirl) * rad - 0.55);
     }
   } else {
     // 7: GLASS PETALS — Swirling translucent crystal blossom breeze

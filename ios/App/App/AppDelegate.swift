@@ -282,8 +282,19 @@ final class LocalMediaProxy {
         return false
     }
 
+    private func safeURL(from raw: String) -> URL? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let u = URL(string: trimmed) { return u }
+        if let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+           let u = URL(string: encoded) {
+            return u
+        }
+        return nil
+    }
+
     private func isAllowedUrl(_ raw: String) -> Bool {
-        guard let url = URL(string: raw),
+        guard let url = safeURL(from: raw),
               let scheme = url.scheme?.lowercased(),
               (scheme == "http" || scheme == "https"),
               let host = url.host?.lowercased() else {
@@ -426,7 +437,7 @@ final class LocalMediaProxy {
     func performNativeHttp(payload obj: [String: Any], completion: @escaping ([String: Any]) -> Void) {
         guard let targetUrl = obj["url"] as? String,
               isAllowedUrl(targetUrl),
-              let url = URL(string: targetUrl) else {
+              let url = safeURL(from: targetUrl) else {
             completion(["error": "Invalid or disallowed upstream URL"])
             return
         }
@@ -539,7 +550,7 @@ final class LocalMediaProxy {
         rangeHeader: String?,
         isAudio: Bool
     ) {
-        guard isAllowedUrl(targetUrl), let url = URL(string: targetUrl) else {
+        guard isAllowedUrl(targetUrl), let url = safeURL(from: targetUrl) else {
             sendJSON(connection: connection, status: 400, object: ["error": "Invalid or disallowed proxy URL"])
             return
         }

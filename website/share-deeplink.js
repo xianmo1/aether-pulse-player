@@ -26,6 +26,7 @@ export const PRESET_TO_WEB_FORMATION = Object.freeze({
   coral_reef: 18,
   flux_torus: 19,
   glass_fountain: 20,
+  star_mandala: 21,
 });
 
 const HEX6_RE = /^#[0-9a-f]{6}$/i;
@@ -96,6 +97,7 @@ export const WEB_FORMATION_TO_PRESET = Object.freeze({
   18: 'coral_reef',
   19: 'flux_torus',
   20: 'glass_fountain',
+  21: 'star_mandala',
 });
 
 export function buildWebsiteShareLandingUrl({

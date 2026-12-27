@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -55,6 +56,7 @@ public class MainActivity extends BridgeActivity {
 
     private LocalMediaProxy mediaProxy;
     private volatile boolean landscapeImmersiveActive = false;
+    private volatile Insets lastSystemInsets = null;
     private final AtomicBoolean notifPermissionRequested = new AtomicBoolean(false);
 
     public static void dispatchSeekCommand(double seconds) {
@@ -160,6 +162,10 @@ public class MainActivity extends BridgeActivity {
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                     getWindow().setAttributes(lp);
                 }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                getWindow().setStatusBarContrastEnforced(false);
+                getWindow().setNavigationBarContrastEnforced(false);
             }
             if (getSupportActionBar() != null) {
                 getSupportActionBar().hide();
@@ -326,9 +332,9 @@ public class MainActivity extends BridgeActivity {
         public String getAppVersion() {
             try {
                 PackageInfo info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
-                return info != null && info.versionName != null ? info.versionName : "2.8.3";
+                return info != null && info.versionName != null ? info.versionName : "2.9.0";
             } catch (Throwable e) {
-                return "2.8.3";
+                return "2.9.0";
             }
         }
 
@@ -657,6 +663,9 @@ public class MainActivity extends BridgeActivity {
         mediaProxy.start();
 
         try {
+            supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
+        } catch (Throwable ignored) {}
+        try {
             EdgeToEdge.enable(
                 this,
                 SystemBarStyle.dark(Color.TRANSPARENT),
@@ -676,17 +685,47 @@ public class MainActivity extends BridgeActivity {
                         Insets sysBars = windowInsets.getInsets(
                             WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                         );
+                        lastSystemInsets = sysBars;
                         injectSafeAreaInsets(sysBars);
                     } catch (Throwable ignored) {}
                     return windowInsets;
                 });
+                ViewCompat.requestApplyInsets(rootView);
             }
         } catch (Throwable ignored) {}
 
         Bridge bridge = getBridge();
         if (bridge != null) {
-            // Critical HarmonyOS anti-crash shield: handle WebView renderer OOM/GPU kill gracefully instead of crashing!
+            // Re-inject safe-area insets on page load (prevents cold-start inset loss on Android/HarmonyOS)
+            // + Critical HarmonyOS anti-crash shield: handle WebView renderer OOM/GPU kill gracefully instead of crashing!
             bridge.addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageStarted(WebView webView) {
+                    applyDarkEdgeToEdgeChrome(landscapeImmersiveActive);
+                    if (lastSystemInsets != null) {
+                        injectSafeAreaInsets(lastSystemInsets);
+                    }
+                }
+
+                @Override
+                public void onPageCommitVisible(WebView view, String url) {
+                    if (lastSystemInsets != null) {
+                        injectSafeAreaInsets(lastSystemInsets);
+                    }
+                }
+
+                @Override
+                public void onPageLoaded(WebView webView) {
+                    applyDarkEdgeToEdgeChrome(landscapeImmersiveActive);
+                    if (lastSystemInsets != null) {
+                        injectSafeAreaInsets(lastSystemInsets);
+                    }
+                    try {
+                        View decor = getWindow() != null ? getWindow().getDecorView() : null;
+                        if (decor != null) ViewCompat.requestApplyInsets(decor);
+                    } catch (Throwable ignored) {}
+                }
+
                 @Override
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                     long now = System.currentTimeMillis();

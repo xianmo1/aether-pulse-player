@@ -69,6 +69,8 @@ it('iOS Swift native bridge, Android NoActionBar dark chrome & mobile player CSS
   const capView = fs.readFileSync(path.join(ROOT, 'ios/App/App/CapacitorView.swift'), 'utf8');
   const mainAct = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/aetherpulse/android/MainActivity.java'), 'utf8');
   const nightStyles = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values-night/styles.xml'), 'utf8');
+  const v29Styles = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values-v29/styles.xml'), 'utf8');
+  const harmonyIndex = fs.readFileSync(path.join(ROOT, 'harmonyos/entry/src/main/ets/pages/Index.ets'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
 
@@ -76,18 +78,29 @@ it('iOS Swift native bridge, Android NoActionBar dark chrome & mobile player CSS
   assert.doesNotMatch(appDelegate, /==\s*\.waiting\b/, 'NWListener.State.waiting has an associated NWError and must be matched via switch');
   assert.match(appDelegate, /willEnterForegroundNotification/);
   assert.match(appDelegate, /func performNativeHttp\(/);
+  assert.match(appDelegate, /private func safeURL\(from raw: String\)/);
+  assert.match(capView, /public override func capacitorDidLoad\(\)/, 'iOS JS bridge must register in capacitorDidLoad() before loadWebView()');
+  assert.match(capView, /\\u\{2028\}/, 'resolveIOSHttp must escape JS line separators U+2028/U+2029');
   assert.match(capView, /window\.__AetherIOSHttp\s*=/);
   assert.match(capView, /getProxyBase:/);
   assert.match(capView, /case "httpRequest":/);
 
   assert.match(mainAct, /getActionBar\(\)/);
+  assert.match(mainAct, /FEATURE_NO_TITLE/);
+  assert.match(mainAct, /onPageLoaded\(WebView webView\)/, 'Android must re-inject safe-area insets on WebView page load');
+  assert.match(mainAct, /setStatusBarContrastEnforced\(false\)/);
   assert.match(nightStyles, /Theme\.AppCompat\.NoActionBar/);
+  assert.match(v29Styles, /android:enforceStatusBarContrast">false</);
+  assert.match(v29Styles, /android:forceDarkAllowed">false</);
+  assert.match(harmonyIndex, /\.onPageEnd\(\(\) => \{/);
 
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
   assert.match(css, /#btnOpenStudio/);
+  assert.match(css, /#btnCommandPalette/);
+  assert.match(css, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(css, /word-break:\s*keep-all/);
   assert.match(css, /\.quality-wrap\s*\{\s*position:\s*static;\s*\}/);
-  assert.match(css, /bottom:\s*calc\(122px \+ var\(--safe-bottom\)\)/);
+  assert.match(css, /bottom:\s*calc\(126px \+ var\(--safe-bottom\)\)/);
 
   assert.match(appJs, /formatReadableFetchError/);
   assert.match(appJs, /btnRetrySearch/);

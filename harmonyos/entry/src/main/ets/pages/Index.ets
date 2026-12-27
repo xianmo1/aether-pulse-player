@@ -145,6 +145,18 @@ struct Index {
     return false;
   }
 
+  private injectSafeInsets(): void {
+    try {
+      const topVp = Math.round(px2vp(this.topSafeInsetPx));
+      const bottomVp = Math.round(px2vp(this.bottomSafeInsetPx));
+      this.webController.runJavaScript(
+        `window.__AETHER_HARMONY__ = true; document.documentElement.style.setProperty('--harmony-inset-top', '${topVp}px'); document.documentElement.style.setProperty('--harmony-inset-bottom', '${bottomVp}px');`
+      );
+    } catch {
+      // ignore before document ready
+    }
+  }
+
   build() {
     Column() {
       Web({
@@ -168,15 +180,10 @@ struct Index {
           controller: this.webController,
         })
         .onPageBegin(() => {
-          try {
-            const topVp = Math.round(px2vp(this.topSafeInsetPx));
-            const bottomVp = Math.round(px2vp(this.bottomSafeInsetPx));
-            this.webController.runJavaScript(
-              `window.__AETHER_HARMONY__ = true; document.documentElement.style.setProperty('--harmony-inset-top', '${topVp}px'); document.documentElement.style.setProperty('--harmony-inset-bottom', '${bottomVp}px');`
-            );
-          } catch {
-            // ignore before document ready
-          }
+          this.injectSafeInsets();
+        })
+        .onPageEnd(() => {
+          this.injectSafeInsets();
         })
     }
     .width('100%')
