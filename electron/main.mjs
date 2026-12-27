@@ -18,6 +18,7 @@ import {
 } from 'electron';
 import { createDesktopUpdater } from './updater.mjs';
 import { registerSecretCipher } from '../server/store.mjs';
+import { loadWindowState, saveWindowState } from './window-state.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.join(__dirname, '..');
@@ -41,6 +42,9 @@ let isQuitting = false;
 let lyricsLocked = false;
 let wallpaperModeActive = false;
 let wallpaperBlockerId = null;
+let lastRendererRecoverMs = 0;
+const MAIN_WIN_STATE_PATH = path.join(process.env.AETHER_DATA_DIR, 'window-state.json');
+const LYRICS_WIN_STATE_PATH = path.join(process.env.AETHER_DATA_DIR, 'lyrics-window-state.json');
 let lastLyricState = {
   main: '♪ Aether Pulse · 星云律动 ♪',
   sub: '等待播放...',
@@ -96,12 +100,18 @@ function createDesktopLyricsWindow() {
   const { width: sw, height: sh } = display.workAreaSize;
   const winW = Math.min(820, Math.round(sw * 0.62));
   const winH = 138;
-
-  lyricsWindow = new BrowserWindow({
+  const savedLyrics = loadWindowState(LYRICS_WIN_STATE_PATH, screen.getAllDisplays(), {
     width: winW,
     height: winH,
-    x: Math.round((sw - winW) / 2),
-    y: sh - winH - 28,
+    minWidth: 360,
+    minHeight: 96,
+  });
+
+  lyricsWindow = new BrowserWindow({
+    width: savedLyrics.width,
+    height: savedLyrics.height,
+    x: savedLyrics.x,
+    y: savedLyrics.y,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -128,7 +138,21 @@ function createDesktopLyricsWindow() {
     lyricsWindow?.webContents.send('lyrics:lockState', lyricsLocked);
   });
 
+  let lyricsSaveTimer = null;
+  const scheduleLyricsSave = () => {
+    if (!lyricsWindow || lyricsWindow.isDestroyed()) return;
+    clearTimeout(lyricsSaveTimer);
+    lyricsSaveTimer = setTimeout(() => {
+      if (lyricsWindow && !lyricsWindow.isDestroyed()) {
+        saveWindowState(LYRICS_WIN_STATE_PATH, lyricsWindow.getBounds());
+      }
+    }, 350);
+  };
+  lyricsWindow.on('move', scheduleLyricsSave);
+  lyricsWindow.on('resize', scheduleLyricsSave);
+
   lyricsWindow.on('closed', () => {
+    clearTimeout(lyricsSaveTimer);
     lyricsWindow = null;
     lyricsLocked = false;
     mainWindow?.webContents.send('desktop:lyricsToggled', false);
@@ -336,9 +360,18 @@ async function createMainWindow() {
         frame: false,
       };
 
-  mainWindow = new BrowserWindow({
+  const savedMain = loadWindowState(MAIN_WIN_STATE_PATH, screen.getAllDisplays(), {
     width: 1380,
     height: 860,
+    minWidth: 1020,
+    minHeight: 660,
+  });
+
+  mainWindow = new BrowserWindow({
+    x: savedMain.x,
+    y: savedMain.y,
+    width: savedMain.width,
+    height: savedMain.height,
     minWidth: 1020,
     minHeight: 660,
     ...macWindowOpts,
@@ -354,7 +387,41 @@ async function createMainWindow() {
   });
 
   mainWindow.once('ready-to-show', () => {
+    if (savedMain.isMaximized && !mainWindow.isMaximized()) {
+      mainWindow.maximize();
+    }
     mainWindow.show();
+  });
+
+  let mainSaveTimer = null;
+  const persistMainBounds = () => {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isFullScreen()) return;
+    const isMaximized = mainWindow.isMaximized();
+    const bounds = isMaximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+    saveWindowState(MAIN_WIN_STATE_PATH, { ...bounds, isMaximized });
+  };
+  const scheduleMainBoundsSave = () => {
+    clearTimeout(mainSaveTimer);
+    mainSaveTimer = setTimeout(persistMainBounds, 400);
+  };
+  mainWindow.on('resize', scheduleMainBoundsSave);
+  mainWindow.on('move', scheduleMainBoundsSave);
+  mainWindow.on('maximize', persistMainBounds);
+  mainWindow.on('unmaximize', persistMainBounds);
+
+  // Renderer GPU/OOM crash resilience: auto-reload cleanly with a 4s anti-loop cooldown
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    const now = Date.now();
+    console.warn('[Aether Pulse] Renderer process gone:', details?.reason || 'unknown');
+    if (isQuitting || !mainWindow || mainWindow.isDestroyed() || !gateway?.url) return;
+    if (now - lastRendererRecoverMs > 4000) {
+      lastRendererRecoverMs = now;
+      setTimeout(() => {
+        if (!isQuitting && mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.loadURL(gateway.url).catch(() => {});
+        }
+      }, 350);
+    }
   });
 
   // Open external links in system browser safely
@@ -366,6 +433,7 @@ async function createMainWindow() {
   });
 
   mainWindow.on('close', (e) => {
+    persistMainBounds();
     if (!isQuitting && tray) {
       e.preventDefault();
       mainWindow.hide();

@@ -2,6 +2,19 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.3] - 2026-12-27
+### Batch E Audit Round 2: Zero-Cloud Playback Queue & Timestamp Resume, WebGL2/iOS AudioContext Recovery & Electron Multi-Monitor Crash Resilience
+- **Zero-Cloud Playback Queue & Resume Position Persistence (`public/js/session-resume.js` + `public/js/app.js`)**:
+  - Automatically persists up to 120 serializable queue items (filtering out transient `blob:` file drops while preserving online, open-library, and local-library tracks), active track index, exact playback timestamp, loop mode, and volume to `localStorage` (throttled every 5s during playback + immediate flush on track switch, pause, and `pagehide`).
+  - Conservative UX choice: restores paused on cold launch so the app never blares sound unexpectedly; tapping Play resumes the exact track from the exact saved timestamp.
+- **WebGL2 Context-Loss FBO Recovery & iOS/Mobile `AudioContext` Interruption Auto-Resume (`public/js/particle-engine.js` + `public/js/audio-engine.js`)**:
+  - Fixed stale dead FBO/texture handles after `webglcontextlost` / `webglcontextrestored` (Windows GPU driver resets, sleep/wake, mobile backgrounding) by clearing `trailFbos`, `trailTexs`, `trailReady`, and `terrainTex` and immediately re-invoking `resize()` after `initGL()`.
+  - Hardened `AudioEngine` with `resumeContextSafe()` handling both `'suspended'` and iOS Safari `'interrupted'` states (phone calls, Siri, Bluetooth headset reconnects) plus a `statechange` auto-resume listener and `<audio>` `play` resume hook.
+- **Electron Multi-Monitor-Safe Window Bounds Persistence & Renderer Crash Auto-Recovery (`electron/window-state.mjs` + `electron/main.mjs`)**:
+  - Persists `mainWindow` bounds/maximized state and `lyricsWindow` position inside `AETHER_DATA_DIR`, validating saved coordinates against `screen.getAllDisplays()` work areas so unplugging an external monitor never traps the window off-screen.
+  - Added `render-process-gone` auto-reload recovery with a 4-second anti-loop cooldown (matching Android/HarmonyOS `onRenderProcessGone` protection).
+- **Unit Tests**: Added `tests/session-resume.test.mjs` and `tests/window-state.test.mjs` (**287 passing tests across 104 suites, 0 failures**).
+
 ## [2.9.2] - 2026-12-27
 ### Batch E Audit Round 1: Stale Track-Switch Race Guard, Local Audio Memory Leak Fix, Gateway Metrics/HEAD Proxy & Live v2.9.1 Website Conversion Sync
 - **Eliminated Async Track-Switch & Cover-Palette Race Conditions + Local Audio Blob URL Leak (`public/js/playback-guard.js` + `public/js/app.js`)**:

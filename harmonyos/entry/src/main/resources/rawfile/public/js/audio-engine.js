@@ -593,7 +593,10 @@ export class AudioEngine {
     this.smoothTreble = 0;
 
     this.audioEl.addEventListener('ended', () => this.onEnded());
-    this.audioEl.addEventListener('play', () => this.onStateChange(true));
+    this.audioEl.addEventListener('play', () => {
+      this.resumeContextSafe();
+      this.onStateChange(true);
+    });
     this.audioEl.addEventListener('pause', () => this.onStateChange(false));
     this.audioEl.addEventListener('error', () => {
       if (this.mode === 'stream' && this.audioEl.src) {
@@ -859,8 +862,24 @@ export class AudioEngine {
       this.mediaSource.connect(this.inputBus);
 
       this.synth = new DemoSynthPlayer(this.ctx, this.inputBus);
+      if (typeof this.ctx.addEventListener === 'function') {
+        this.ctx.addEventListener('statechange', () => {
+          if (
+            this.ctx &&
+            (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') &&
+            this.isPlaying()
+          ) {
+            this.ctx.resume().catch(() => {});
+          }
+        });
+      }
     }
-    if (this.ctx.state === 'suspended') {
+    this.resumeContextSafe();
+  }
+
+  resumeContextSafe() {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
       this.ctx.resume().catch(() => {});
     }
   }

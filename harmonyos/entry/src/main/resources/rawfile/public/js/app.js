@@ -64,6 +64,11 @@ import {
   AdaptivePerfGovernor,
 } from './perf-governor.js';
 import { createAsyncLatestGuard, createObjectUrlTracker } from './playback-guard.js';
+import {
+  PLAYBACK_SESSION_KEY,
+  serializePlaybackSession,
+  deserializePlaybackSession,
+} from './session-resume.js';
 import { probeWebGpuCapability } from './webgpu-probe.js';
 import { BootProfiler, scheduleIdleBootTask } from './boot-profiler.js';
 import {
@@ -857,9 +862,76 @@ function platformLabel(pf, short = false) {
 }
 
 let lastUiTrackUid = '';
+let lastSessionSaveAt = 0;
 const playGuard = createAsyncLatestGuard();
 const paletteGuard = createAsyncLatestGuard();
 const localBlobTracker = createObjectUrlTracker();
+
+function savePlaybackSession({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && now - lastSessionSaveAt < 4500) return;
+  lastSessionSaveAt = now;
+  try {
+    const snap = serializePlaybackSession({
+      queue: state.queue,
+      currentIndex: state.currentIndex,
+      currentTime: state.pendingResumeTrackUid ? state.pendingResumeTime || 0 : audio.getCurrentTime(),
+      loopMode: state.loopMode,
+      volume: audio.volume,
+    });
+    if (snap) {
+      localStorage.setItem(PLAYBACK_SESSION_KEY, JSON.stringify(snap));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function restorePlaybackSession() {
+  if (IS_STAGE_ONLY_WINDOW) return false;
+  try {
+    const raw = localStorage.getItem(PLAYBACK_SESSION_KEY);
+    const restored = deserializePlaybackSession(raw, DEMO_TRACKS);
+    if (!restored || !restored.queue.length) return false;
+    state.queue = restored.queue;
+    state.currentIndex = restored.currentIndex;
+    state.loopMode = restored.loopMode;
+    const icons = { list: '⟳', single: '🔂', shuffle: '🔀' };
+    const names = { list: '列表循环', single: '单曲循环', shuffle: '随机漫游' };
+    if ($('btnLoopMode')) {
+      $('btnLoopMode').textContent = icons[state.loopMode] || '⟳';
+      $('btnLoopMode').title = names[state.loopMode] || '列表循环';
+    }
+    audio.setVolume(restored.volume);
+    if ($('volumeSlider')) $('volumeSlider').value = String(Math.round(restored.volume * 100));
+    const active = state.queue[state.currentIndex];
+    if (active) {
+      state.pendingResumeTrackUid = active.uid;
+      state.pendingResumeTime = restored.currentTime || 0;
+      updateNowPlayingUI(active, restored.currentTime > 2 ? `续听 ${formatTime(restored.currentTime)}` : '上次进度');
+      if (active.lyric) {
+        state.currentLyricPayload = active.lyric;
+        lyrics.setLyrics(active.lyric);
+      }
+      if ($('timeCurrent') && restored.currentTime > 0) {
+        $('timeCurrent').textContent = formatTime(restored.currentTime);
+      }
+      if ($('timeTotal') && active.duration > 0) {
+        $('timeTotal').textContent = formatTime(active.duration);
+      }
+      renderQueueList();
+      showToast(
+        restored.currentTime > 2
+          ? `已恢复上次队列（${state.queue.length} 首）· 点播放从 ${formatTime(restored.currentTime)} 续听`
+          : `已恢复上次队列（共 ${state.queue.length} 首）`
+      );
+      return true;
+    }
+  } catch {
+    // ignore corrupt session storage
+  }
+  return false;
+}
 
 function pruneUnusedLocalObjectUrls() {
   const active = [];
@@ -872,6 +944,7 @@ function pruneUnusedLocalObjectUrls() {
 }
 
 window.addEventListener('pagehide', () => {
+  savePlaybackSession({ force: true });
   localBlobTracker.revokeAll();
 });
 
@@ -952,6 +1025,8 @@ function updateNowPlayingUI(track, qualityText = '') {
 
 async function playTrack(track, { autoPlay = true, addToQueue = false, preserveTime = 0, bypassCache = false } = {}) {
   if (!track) return;
+  state.pendingResumeTrackUid = '';
+  state.pendingResumeTime = 0;
   const playToken = playGuard.begin();
   if (addToQueue) {
     const existingIdx = state.queue.findIndex((t) => t.uid === track.uid);
@@ -967,6 +1042,7 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
   }
 
   updateNowPlayingUI(track, '加载中...');
+  savePlaybackSession({ force: true });
   if (autoPlay && track.platform !== 'demo') {
     recordPlayHistory(track);
   }
@@ -3477,7 +3553,16 @@ function togglePlay() {
   triggerNativeHaptic('light');
   if (audio.isPlaying()) {
     audio.pause();
+    savePlaybackSession({ force: true });
   } else {
+    const active = state.queue[state.currentIndex];
+    if (active && state.pendingResumeTrackUid && state.pendingResumeTrackUid === active.uid) {
+      const resumeAt = state.pendingResumeTime || 0;
+      state.pendingResumeTrackUid = '';
+      state.pendingResumeTime = 0;
+      playTrack(active, { autoPlay: true, preserveTime: resumeAt });
+      return;
+    }
     audio.play().catch((err) => showToast(`播放启动受阻: ${err.message}`));
   }
 }
@@ -5909,7 +5994,10 @@ function frame(now) {
       }
     }
 
-    if (audio.isPlaying()) pushWallpaperNowPlaying(false);
+    if (audio.isPlaying()) {
+      pushWallpaperNowPlaying(false);
+      savePlaybackSession();
+    }
     if (!IS_STAGE_ONLY_WINDOW && stageSyncBridge.connected) {
       const snap = lyrics.getActiveSnapshot(lyricTime);
       stageSyncBridge.broadcast(
@@ -5983,6 +6071,7 @@ async function boot() {
   }, { timeoutMs: 900 });
 
   await fetchInitialState();
+  restorePlaybackSession();
   bootProfiler.mark('state_hydrated');
   try { window.__AETHER_BOOT_PROFILE__ = bootProfiler.summary(); } catch {}
 

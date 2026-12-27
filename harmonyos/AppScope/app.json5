@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.aetherpulse.harmony",
     "vendor": "Aether Pulse",
-    "versionCode": 2090200,
-    "versionName": "2.9.2",
+    "versionCode": 2090300,
+    "versionName": "2.9.3",
     "icon": "$media:app_icon",
     "label": "$string:app_name"
   }

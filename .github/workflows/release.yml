@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 切歌竞态消除 · 内存回收 · 网关 HEAD/延迟遥测 · 官网转化升级
+          name: Aether Pulse ${{ github.ref_name }} — 重启断点续听 · WebGL2/iOS 音频自愈 · 桌面多屏窗口记忆与崩溃自恢
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 稳定性、性能与官网转化专项升级（102 套件 / 281 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 体验短板补齐与全端自愈加固（104 套件 / 287 项测试全绿）
 
-            #### 零、本版核心稳定性与体验修复
-            - **彻底消除快速切歌异步竞态 & 本地音频内存泄漏**：引入 `playback-guard.js` 单调世代锁保护 `playTrack()`、`tryCrossPlatformMatch()` 与封面取色，连续切歌永不串歌/错词/错色；自动回收移出队列或离开页面时的本地音频 `Blob URL`。
-            - **服务端网关音频代理与可观测性加固**：`/api/proxy/audio` 新增 `HEAD` 方法支持（修复流媒体探测 404）与上游超时 502 优雅兜底；`/api/health` 新增零依赖有界环状 `p50 / p95` 延迟与错误率分路由遥测。
-            - **官网转化与信任闭环升级**：同步全 6 端实测 SHA-256，并在主下载卡片新增「一键复制 SHA-256」与分平台极简安装指引（iOS 侧载 / 安卓覆盖装 / macOS 解除隔离 / Windows 放行）。
+            #### 零、本版核心稳定性与体验升级
+            - **零云端重启断点续听**：自动保存上次播放队列（最多 120 首）、曲目进度、循环模式与音量；重启后静默恢复，轻点播放即从精确秒数续听。
+            - **WebGL2 黑屏与 iOS 音频打断自愈**：修复 GPU 驱动重置/休眠唤醒后 `webglcontextrestored` 残影 FBO 失效黑屏；补齐 iOS 通话/蓝牙切换引发的 `AudioContext.state === 'interrupted'` 自动恢复。
+            - **桌面端多屏安全窗口记忆 & 崩溃自恢**：记忆主窗口与悬浮歌词窗位置/最大化状态（拔掉外接显示器自动回弹主屏防丢窗），并新增 `render-process-gone` 4 秒防抖自动重载恢复。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

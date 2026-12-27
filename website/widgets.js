@@ -652,6 +652,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.3',
+    date: '2026-12-27',
+    tag: '断点续听与自愈',
+    title: '重启断点续听队列 · WebGL2/iOS 音频上下文自愈 · 桌面多屏窗口记忆与崩溃自恢',
+    highlights: [
+      '零云端播放会话续听（session-resume.js）：重启应用自动恢复上次播放队列（最多 120 首）、循环模式、音量与精确播放秒数，默认静音就绪、点击播放无缝续听',
+      '修复 WebGL2 上下文丢失恢复后残影 FBO 黑屏与 iOS 通话/蓝牙打断后 AudioContext interrupted 静音问题；桌面端新增多显示器安全窗口坐标记忆与渲染进程崩溃 4 秒冷却自动恢复',
+    ],
+  },
+  {
     version: 'v2.9.2',
     date: '2026-12-27',
     tag: '稳定性与转化',

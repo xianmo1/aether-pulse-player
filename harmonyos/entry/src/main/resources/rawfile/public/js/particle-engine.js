@@ -1160,10 +1160,23 @@ export class WebGLParticleEngine {
       this.canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault();
         this.contextLost = true;
+        this.ready = false;
+        this.trailReady = false;
+        this.trailFbos = [null, null];
+        this.trailTexs = [null, null];
+        this.trailWidth = 0;
+        this.trailHeight = 0;
+        this.terrainTex = null;
       });
       this.canvas.addEventListener('webglcontextrestored', () => {
         this.contextLost = false;
+        this.trailReady = false;
+        this.trailFbos = [null, null];
+        this.trailTexs = [null, null];
+        this.trailWidth = 0;
+        this.trailHeight = 0;
         this.initGL();
+        this.resize();
       });
     }
 
