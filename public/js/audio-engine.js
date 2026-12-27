@@ -579,6 +579,21 @@ export class AudioEngine {
     this.freqData = null;
     this.prevFreq = null;
     this.bins64 = new Float32Array(64);
+    this._logBinStarts = new Uint16Array(64);
+    this._logBinEnds = new Uint16Array(64);
+    this._logBinCount = 0;
+    this._metricsOut = {
+      bass: 0,
+      mid: 0,
+      treble: 0,
+      energy: 0,
+      beat: false,
+      beatStrength: 0,
+      beatPulse: 0,
+      snare: false,
+      snarePulse: 0,
+      bins64: this.bins64,
+    };
 
     // Dual-band spectral-flux Kick & Snare drum transient detectors
     this.kickHistory = new Float32Array(36);
@@ -1410,18 +1425,17 @@ export class AudioEngine {
         this.smoothBass += (micSnap.bass - this.smoothBass) * Math.min(1, safeDt * 18);
         this.smoothMid += (micSnap.mid - this.smoothMid) * Math.min(1, safeDt * 14);
         this.smoothTreble += (micSnap.treble - this.smoothTreble) * Math.min(1, safeDt * 14);
-        return {
-          bass: this.smoothBass,
-          mid: this.smoothMid,
-          treble: this.smoothTreble,
-          energy: micSnap.energy,
-          beat: micSnap.beat,
-          beatStrength: micSnap.beatStrength,
-          beatPulse: micSnap.beatPulse,
-          snare: micSnap.snare,
-          snarePulse: micSnap.snarePulse,
-          bins64: this.bins64,
-        };
+        const out = this._metricsOut;
+        out.bass = this.smoothBass;
+        out.mid = this.smoothMid;
+        out.treble = this.smoothTreble;
+        out.energy = micSnap.energy;
+        out.beat = micSnap.beat;
+        out.beatStrength = micSnap.beatStrength;
+        out.beatPulse = micSnap.beatPulse;
+        out.snare = micSnap.snare;
+        out.snarePulse = micSnap.snarePulse;
+        return out;
       }
     }
     let bass = 0;
@@ -1435,15 +1449,23 @@ export class AudioEngine {
       this.analyser.getByteFrequencyData(this.freqData);
       const count = this.freqData.length; // 512 bins (~43Hz/bin at 44.1kHz)
 
-      // Log-scaled 64 bins
+      // Cached log-scaled 64-bin index ranges (eliminates 128 Math.pow() calls per frame)
+      if (this._logBinCount !== count) {
+        this._logBinCount = count;
+        const limit = count * 0.72;
+        for (let i = 0; i < 64; i++) {
+          const start = Math.floor(Math.pow(i / 64, 1.85) * limit);
+          const end = Math.max(start + 1, Math.floor(Math.pow((i + 1) / 64, 1.85) * limit));
+          this._logBinStarts[i] = start;
+          this._logBinEnds[i] = Math.min(count, end);
+        }
+      }
       for (let i = 0; i < 64; i++) {
-        const t0 = Math.pow(i / 64, 1.85);
-        const t1 = Math.pow((i + 1) / 64, 1.85);
-        const start = Math.floor(t0 * (count * 0.72));
-        const end = Math.max(start + 1, Math.floor(t1 * (count * 0.72)));
+        const start = this._logBinStarts[i];
+        const end = this._logBinEnds[i];
         let sum = 0;
-        for (let j = start; j < end && j < count; j++) sum += this.freqData[j];
-        this.bins64[i] = sum / ((end - start) * 255);
+        for (let j = start; j < end; j++) sum += this.freqData[j];
+        this.bins64[i] = end > start ? sum / ((end - start) * 255) : 0;
       }
 
       // Kick / Sub-bass energy (bins 0..6 => ~0..260Hz) + positive spectral flux!
@@ -1529,18 +1551,32 @@ export class AudioEngine {
     this.snarePulse *= Math.pow(0.018, safeDt);
     if (this.snarePulse < 0.005) this.snarePulse = 0;
 
-    return {
-      bass: this.smoothBass,
-      mid: this.smoothMid,
-      treble: this.smoothTreble,
-      energy: this.smoothBass * 0.5 + this.smoothMid * 0.35 + this.smoothTreble * 0.15,
-      beat,
-      beatStrength,
-      beatPulse: this.beatPulse,
-      snare,
-      snarePulse: this.snarePulse,
-      bins64: this.bins64,
-    };
+    const out = this._metricsOut;
+    out.bass = this.smoothBass;
+    out.mid = this.smoothMid;
+    out.treble = this.smoothTreble;
+    out.energy = this.smoothBass * 0.5 + this.smoothMid * 0.35 + this.smoothTreble * 0.15;
+    out.beat = beat;
+    out.beatStrength = beatStrength;
+    out.beatPulse = this.beatPulse;
+    out.snare = snare;
+    out.snarePulse = this.snarePulse;
+    return out;
+  }
+
+  dispose() {
+    this.clearPendingSeek();
+    this.clearSleepTimer();
+    try { this.pause(); } catch {}
+    try { this.synth?.stop?.(); } catch {}
+    try { this.stopMicVisualizer?.(); } catch {}
+    try { this.ambientMixer?.dispose?.(); } catch {}
+    try { this.binauralEngine?.dispose?.(); } catch {}
+    if (this.ctx) {
+      const ctx = this.ctx;
+      this.ctx = null;
+      try { ctx.close?.().catch?.(() => {}); } catch {}
+    }
   }
 }
 

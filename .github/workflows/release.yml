@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 人声单声道修复 · 官网触控与梯度优化 · 410 项测试全绿
+          name: Aether Pulse ${{ github.ref_name }} — AudioEngine 零 GC · LAN TLS 发前验签 · 145 套件 413 测试
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 人声分离单声道修复、官网深链/触控清理与作品墙零梯度分配（144 套件 / 410 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — AudioEngine 对数频段 LUT 缓存与完整回收、局域网 TLS 发前验签与网页录屏安全终止（145 套件 / 413 项测试全绿）
 
             #### 零、本版核心修复
-            - **人声分离单声道 0 值修复（`public/js/vocal-isolator.js`）**：修复 `spatialSide=0` 在与人声/伴奏分离组合时被 `|| 1` 覆盖导致单声道失效的问题。
-            - **官网样片点击覆盖修复、触控蓄力取消与作品墙缓存（`website/main.js`、`website/webgl-stage.js`、`website/widgets.js`）**：移除样片卡重复深链覆盖，补充 `pointercancel`/`blur` 取消蓄力防止手机滚动卡死，预缓存作品墙背景渐变并更新局域网 HTTPS TLS FAQ。
-            - **iOS Swift 兜底版本自动同步（`scripts/bump-version.mjs`、`CapacitorView.swift`、`AppDelegate.swift`）**：全量 `node:test` 自动化测试升至 **410 项（144 套件，0 失败）**。
+            - **AudioEngine 零 GC 频谱表与完整 `dispose()`（`public/js/audio-engine.js`、`public/js/app.js`）**：预缓存 64 段对数 FFT 索引表消除每秒 7,680 次 `Math.pow()` 与每帧指标对象分配，页面退出自动关闭 `AudioContext`。
+            - **局域网同步 TLS 发前指纹校验与崩溃防护（`server/lan-sync.mjs`）**：在 `secureConnect` 阶段发送任何 `POST` 备份字节前即校验 SHA-256 指纹，拦截畸形指纹长度引发的 `timingSafeEqual` `RangeError` 并监听 `res.on('error')`。
+            - **官网 9:16 录屏启动容错与 `pagehide` 自动释放（`website/main.js`）**：全量 `node:test` 正式突破 **145 套件 / 413 项测试（0 失败）**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

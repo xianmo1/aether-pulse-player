@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.39',
+    date: '2026-12-28',
+    tag: '145 套件里程碑 · 音频零 GC · TLS 发前验签',
+    title: 'AudioEngine 对数频段 LUT 缓存与完整 dispose · 局域网 TLS 载荷发送前指纹校验 · 网页录屏安全终止',
+    highlights: [
+      'public/js/audio-engine.js 预缓存 64 段对数 FFT 索引表消除每秒 7,680 次 Math.pow() 与每帧对象分配，补齐 AudioEngine.dispose() 并接入 pagehide 释放 AudioContext',
+      'server/lan-sync.mjs 提前在 secureConnect 阶段校验 TLS SHA-256 指纹（不匹配前零字节发送备份载荷）并拦截非法指纹长度异常；website/main.js 为网页录屏补齐 start() 异常捕获与 pagehide 中止，测试达 145 套件 / 413 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.38',
     date: '2026-12-28',
     tag: '人声分离单声道修复 · 官网交互清理 · Swift 版本自动同步',

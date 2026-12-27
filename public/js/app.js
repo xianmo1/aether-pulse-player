@@ -1001,6 +1001,7 @@ window.addEventListener('pagehide', () => {
   try { particles?.dispose?.(); } catch { /* ignore */ }
   try { visualStudio?.dispose?.(); } catch { /* ignore */ }
   try { stageSyncBridge?.close?.(); } catch { /* ignore */ }
+  try { audio.dispose?.(); } catch { /* ignore */ }
 });
 
 function updateNowPlayingUI(track, qualityText = '') {

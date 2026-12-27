@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.39] - 2026-12-28
+### Batch E Audit Round 38: AudioEngine Log-Bin LUT/Zero-GC/Dispose, Pre-Send LAN TLS Pinning & Website Recorder Safety
+- **AudioEngine 60 FPS Log-Bin LUT, Zero-Alloc Metrics & Full `dispose()` (`public/js/audio-engine.js`, `public/js/app.js`)**:
+  - Cached the 64-entry log-scaled FFT index table (`_logBinStarts`/`_logBinEnds`) eliminating **128 `Math.pow()` calls per frame (7,680/sec)** and reused a pre-allocated `_metricsOut` object in `getMetrics()` to eliminate per-frame heap churn.
+  - Added `AudioEngine.dispose()` (clearing pending seek handlers, sleep timer, synth/mic/ambient/binaural chains, and closing `AudioContext`) and wired it into `app.js`'s `pagehide` handler.
+- **LAN Sync Pre-Send TLS Certificate Pinning & Malformed-Fingerprint Crash Guard (`server/lan-sync.mjs`)**:
+  - Validated `expectedFp.length === 64` before calling `crypto.timingSafeEqual()` (preventing an uncaught `RangeError` crash on malformed/truncated fingerprints).
+  - Verified the server's TLS SHA-256 certificate fingerprint on the TLS socket's `'secureConnect'` event **before writing any `POST` backup payload bytes** (preventing data leakage to a MITM peer), and added `res.on('error', fail)` so dropped LAN sockets reject cleanly instead of hanging.
+- **Website 9:16 Video Recorder Startup & `pagehide` Teardown (`website/main.js`)**:
+  - Wrapped `rec.start(250)` in `try/catch` (releasing captured tracks and resetting UI state on encoder failure) and wired `abortActiveWebRecorder()` into `pagehide` so navigating away mid-recording cleanly halts capture and frees MediaStream tracks.
+- **Unit Tests**: Added `tests/audio-metrics-lan-tls-webrec.test.mjs` (**413 passing tests across 145 suites, 0 failures — 145 Test Suites Milestone!**).
+
 ## [2.9.38] - 2026-12-28
 ### Batch E Audit Round 37: Vocal Isolator Mono-Zero Fix, Website Deep-Link/Charge/Gradient Fixes & iOS Swift Bumper Sync
 - **Vocal Isolator Mono-Zero Preservation (`public/js/vocal-isolator.js`)**:

@@ -57,10 +57,33 @@ export async function lanSyncRequest(targetUrl, {
 } = {}) {
   const u = new URL(targetUrl);
   const isHttps = u.protocol === 'https:';
-  const expectedFp = normalizeFingerprint(expectedFingerprint || u.searchParams.get('fp') || '');
+  const rawFpInput = String(expectedFingerprint || u.searchParams.get('fp') || '').trim();
+  const expectedFp = normalizeFingerprint(rawFpInput);
+  if (isHttps && rawFpInput && expectedFp.length !== 64) {
+    throw new Error('Invalid LAN TLS SHA-256 fingerprint format');
+  }
   const transport = isHttps ? https : http;
 
+  const verifyPeerCert = (sock) => {
+    if (!isHttps || !expectedFp) return true;
+    const peer = sock?.getPeerCertificate?.(true);
+    const actualFp = normalizeFingerprint(peer?.fingerprint256 || '');
+    if (actualFp.length !== 64) return false;
+    return crypto.timingSafeEqual(Buffer.from(actualFp, 'hex'), Buffer.from(expectedFp, 'hex'));
+  };
+
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+    const succeed = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
     const req = transport.request(
       u,
       {
@@ -69,23 +92,20 @@ export async function lanSyncRequest(targetUrl, {
         timeout: timeoutMs,
         ...(isHttps
           ? {
-              // Ephemeral self-signed LAN certificate verified explicitly via SHA-256 fingerprint pinning when provided
+              // Ephemeral self-signed LAN certificate verified explicitly via SHA-256 fingerprint pinning before sending body
               rejectUnauthorized: false,
             }
           : {}),
       },
       (res) => {
-        if (isHttps && expectedFp) {
-          const peer = res.socket?.getPeerCertificate?.(true);
-          const actualFp = normalizeFingerprint(peer?.fingerprint256 || '');
-          if (actualFp.length !== 64 || !crypto.timingSafeEqual(Buffer.from(actualFp, 'hex'), Buffer.from(expectedFp, 'hex'))) {
-            res.resume();
-            return reject(new Error('LAN TLS certificate SHA-256 fingerprint mismatch (possible MITM)'));
-          }
+        if (!verifyPeerCert(res.socket)) {
+          res.resume();
+          return fail(new Error('LAN TLS certificate SHA-256 fingerprint mismatch (possible MITM)'));
         }
         const chunks = [];
         let receivedBytes = 0;
         let overflowed = false;
+        res.on('error', fail);
         res.on('data', (c) => {
           if (overflowed) return;
           receivedBytes += c.length;
@@ -93,14 +113,14 @@ export async function lanSyncRequest(targetUrl, {
             overflowed = true;
             res.destroy();
             req.destroy();
-            return reject(new Error('LAN sync response exceeds 5MB limit'));
+            return fail(new Error('LAN sync response exceeds 5MB limit'));
           }
           chunks.push(c);
         });
         res.on('end', () => {
           if (overflowed) return;
           const text = Buffer.concat(chunks).toString('utf8');
-          resolve({
+          succeed({
             ok: res.statusCode >= 200 && res.statusCode < 300,
             status: res.statusCode || 0,
             text,
@@ -111,14 +131,39 @@ export async function lanSyncRequest(targetUrl, {
         });
       }
     );
+    const sendPayload = () => {
+      if (settled || req.destroyed) return;
+      if (body !== null && body !== undefined) {
+        req.write(typeof body === 'string' ? body : JSON.stringify(body));
+      }
+      req.end();
+    };
+    if (isHttps && expectedFp) {
+      let sent = false;
+      req.on('socket', (sock) => {
+        const onSecure = () => {
+          if (sent || settled) return;
+          if (!verifyPeerCert(sock)) {
+            const err = new Error('LAN TLS certificate SHA-256 fingerprint mismatch (possible MITM)');
+            req.destroy(err);
+            return fail(err);
+          }
+          sent = true;
+          sendPayload();
+        };
+        if (sock.authorized !== undefined && sock.encrypted && sock.getPeerCertificate?.(true)?.fingerprint256) {
+          onSecure();
+        } else {
+          sock.once('secureConnect', onSecure);
+        }
+      });
+    } else {
+      sendPayload();
+    }
     req.on('timeout', () => {
       req.destroy(new Error('LAN sync request timeout'));
     });
-    req.on('error', reject);
-    if (body !== null && body !== undefined) {
-      req.write(typeof body === 'string' ? body : JSON.stringify(body));
-    }
-    req.end();
+    req.on('error', fail);
   });
 }
 
