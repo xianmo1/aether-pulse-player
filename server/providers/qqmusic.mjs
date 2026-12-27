@@ -3,8 +3,20 @@ import { parseJsonResponseSafe } from './http-json.mjs';
 const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-// In-memory QR session cache (token -> { qrsig, ptqrtoken, createdAt })
+// In-memory QR session cache (token -> { qrsig, ptqrtoken, createdAt }, bounded at 50 entries)
 const qrSessions = new Map();
+const MAX_QR_SESSIONS = 50;
+
+export function isTrustedQQRedirectUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || ''));
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'qq.com' || host.endsWith('.qq.com') || host === 'gtimg.cn' || host.endsWith('.gtimg.cn');
+  } catch {
+    return false;
+  }
+}
 
 function hash33(str) {
   let e = 0;
@@ -158,7 +170,7 @@ export async function searchQQ(keyword, { limit = 20, page = 1, cookie = '', api
   u.searchParams.set('cr', '1');
   u.searchParams.set('aggr', '1');
   const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(12000) });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'QQ Music');
   const list = json?.data?.song?.list || [];
   return list.map(normalizeSearchSong);
 }
@@ -288,7 +300,7 @@ export async function getQQLyric(songmid, { cookie = '', apiBase = '' } = {}) {
     headers: buildHeaders(cookie, { Referer: 'https://y.qq.com/portal/player.html' }),
     signal: AbortSignal.timeout(12000),
   });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'QQ Music');
   const decode = (b64) => (b64 ? Buffer.from(b64, 'base64').toString('utf8') : '');
   return {
     lrc: decode(json?.lyric),
@@ -321,7 +333,7 @@ export async function getQQAccount({ cookie = '', uin = '', apiBase = '' } = {})
     u.searchParams.set('reqfrom', '1');
     u.searchParams.set('format', 'json');
     const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-    const json = await res.json();
+    const json = await parseJsonResponseSafe(res, 'QQ Music');
     const creator = json?.data?.creator;
     if (creator?.nick) {
       return {
@@ -370,7 +382,7 @@ export async function getQQUserPlaylists(uin, { cookie = '', apiBase = '' } = {}
     u.searchParams.set('reqfrom', '1');
     u.searchParams.set('format', 'json');
     const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(12000) });
-    const json = await res.json();
+    const json = await parseJsonResponseSafe(res, 'QQ Music');
 
     const mymusic = json?.data?.mymusic || [];
     for (const item of mymusic) {
@@ -411,7 +423,7 @@ export async function getQQUserPlaylists(uin, { cookie = '', apiBase = '' } = {}
       u.searchParams.set('size', '40');
       u.searchParams.set('format', 'json');
       const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(12000) });
-      const json = await res.json();
+      const json = await parseJsonResponseSafe(res, 'QQ Music');
       const list = json?.data?.disslist || [];
       for (const pl of list) {
         if (!pl.tid) continue;
@@ -504,7 +516,7 @@ export async function getQQPlaylistDetail(dissid, { cookie = '', apiBase = '', l
     headers: buildHeaders(cookie, { Referer: `https://y.qq.com/n/ryqq/playlist/${dissid}` }),
     signal: AbortSignal.timeout(12000),
   });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'QQ Music');
   const cd = json?.cdlist?.[0] || {};
   const list = cd.songlist || [];
   return {
@@ -700,9 +712,15 @@ export async function createQQQr() {
   const buf = Buffer.from(await res.arrayBuffer());
   const token = `qqqr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   qrSessions.set(token, { qrsig, ptqrtoken: hash33(qrsig), createdAt: Date.now() });
-  // Cleanup stale sessions
+  // Cleanup stale sessions & enforce upper capacity bound
+  const now = Date.now();
   for (const [k, v] of qrSessions.entries()) {
-    if (Date.now() - v.createdAt > 10 * 60 * 1000) qrSessions.delete(k);
+    if (now - v.createdAt > 10 * 60 * 1000) qrSessions.delete(k);
+  }
+  while (qrSessions.size > MAX_QR_SESSIONS) {
+    const oldestKey = qrSessions.keys().next().value;
+    if (oldestKey === undefined) break;
+    qrSessions.delete(oldestKey);
   }
   return {
     token,
@@ -759,16 +777,18 @@ export async function checkQQQr(token) {
     };
     absorb(setCookies);
 
-    // Follow sigx redirect manually to collect p_skey / uin
-    try {
-      const r2 = await fetch(redirectUrl, {
-        redirect: 'manual',
-        headers: { 'User-Agent': DEFAULT_UA, Cookie: Array.from(jar.entries()).map(([k, v]) => `${k}=${v}`).join('; ') },
-        signal: AbortSignal.timeout(10000),
-      });
-      absorb(getSetCookies(r2));
-    } catch {
-      // continue with collected cookies
+    // Follow sigx redirect manually to collect p_skey / uin (strictly restricted to trusted QQ HTTPS origins)
+    if (isTrustedQQRedirectUrl(redirectUrl)) {
+      try {
+        const r2 = await fetch(redirectUrl, {
+          redirect: 'manual',
+          headers: { 'User-Agent': DEFAULT_UA, Cookie: Array.from(jar.entries()).map(([k, v]) => `${k}=${v}`).join('; ') },
+          signal: AbortSignal.timeout(10000),
+        });
+        absorb(getSetCookies(r2));
+      } catch {
+        // continue with collected cookies
+      }
     }
 
     const cookieStr = Array.from(jar.entries())

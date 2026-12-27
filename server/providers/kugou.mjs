@@ -122,13 +122,17 @@ function normalizeSearchItem(item) {
 
 export function decryptKrcBuffer(buf) {
   // KRC starts with 4-byte magic 'krc1'
-  if (!buf || buf.length < 8) return '';
+  if (!buf || typeof buf.length !== 'number' || buf.length < 8) return '';
   const body = buf.subarray(4);
   const decoded = Buffer.alloc(body.length);
   for (let i = 0; i < body.length; i++) {
     decoded[i] = body[i] ^ KRC_XOR_KEY[i % KRC_XOR_KEY.length];
   }
-  return zlib.inflateSync(decoded).toString('utf8');
+  try {
+    return zlib.inflateSync(decoded).toString('utf8');
+  } catch {
+    return '';
+  }
 }
 
 export async function searchKugou(keyword, { limit = 20, page = 1, cookie = '', apiBase = '' } = {}) {
@@ -148,7 +152,7 @@ export async function searchKugou(keyword, { limit = 20, page = 1, cookie = '', 
     u.searchParams.set('filter', '2');
     u.searchParams.set('iscorrection', '1');
     const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-    const json = await res.json();
+    const json = await parseJsonResponseSafe(res, 'KuGou');
     const lists = json?.data?.lists || [];
     if (lists.length > 0) return lists.map(normalizeSearchItem);
   } catch {
@@ -162,7 +166,7 @@ export async function searchKugou(keyword, { limit = 20, page = 1, cookie = '', 
   u2.searchParams.set('pagesize', String(limit));
   u2.searchParams.set('showtype', '1');
   const res = await fetch(u2.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'KuGou');
   const list = json?.data?.info || [];
   return list.map(normalizeSearchItem);
 }
@@ -181,7 +185,7 @@ export async function getKugouSongUrl(
       { hash, quality: qMap[quality] || '320', userid: auth.userid, token: auth.token },
       cookie
     );
-    const url = Array.isArray(json?.url) ? json.url[0] : json?.url || json?.data?.play_url || '';
+    const url = String((Array.isArray(json?.url) ? json.url[0] : json?.url || json?.data?.play_url) || '');
     return {
       url: url ? url.replace(/^http:/, 'https:') : '',
       br: json?.bitRate || (quality === 'lossless' ? 960000 : 320000),
@@ -234,7 +238,7 @@ export async function getKugouSongUrl(
       const u = new URL('https://wwwapi.kugou.com/play/songinfo');
       for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
       const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-      const json = await res.json();
+      const json = await parseJsonResponseSafe(res, 'KuGou');
       const d = json?.data;
       const playUrl = d?.play_url || d?.play_backup_url || '';
       if (playUrl) {
@@ -263,7 +267,7 @@ export async function getKugouSongUrl(
     u.searchParams.set('mid', auth.mid);
     u.searchParams.set('platid', '4');
     const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-    const json = await res.json();
+    const json = await parseJsonResponseSafe(res, 'KuGou');
     const d = json?.data;
     const playUrl = d?.play_url || d?.play_backup_url || '';
     if (playUrl) {
@@ -309,7 +313,7 @@ export async function getKugouLyric(hash, { keyword = '', duration = 0, albumId 
     if (duration) searchUrl.searchParams.set('duration', String(Number(duration) * 1000));
 
     const res = await fetch(searchUrl.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-    const json = await res.json();
+    const json = await parseJsonResponseSafe(res, 'KuGou');
     const cand = json?.candidates?.[0];
     if (cand?.id && cand?.accesskey) {
       // Request KRC (word-by-word karaoke!) first, then LRC fallback
@@ -324,7 +328,7 @@ export async function getKugouLyric(hash, { keyword = '', duration = 0, albumId 
         krcUrl.searchParams.set('fmt', 'krc');
         krcUrl.searchParams.set('charset', 'utf8');
         const kr = await fetch(krcUrl.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-        const kj = await kr.json();
+        const kj = await parseJsonResponseSafe(kr, 'KuGou');
         if (kj?.content) {
           krcText = decryptKrcBuffer(Buffer.from(kj.content, 'base64'));
         }
@@ -341,7 +345,7 @@ export async function getKugouLyric(hash, { keyword = '', duration = 0, albumId 
         lrcUrl.searchParams.set('fmt', 'lrc');
         lrcUrl.searchParams.set('charset', 'utf8');
         const lr = await fetch(lrcUrl.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-        const lj = await lr.json();
+        const lj = await parseJsonResponseSafe(lr, 'KuGou');
         if (lj?.content) {
           lrcText = Buffer.from(lj.content, 'base64').toString('utf8');
         }
@@ -366,7 +370,7 @@ export async function getKugouChartTracks(rankId = '8888', { limit = 40, cookie 
   u.searchParams.set('pagesize', String(limit));
   u.searchParams.set('json', 'true');
   const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'KuGou');
   const list = json?.data?.info || [];
   return list.map(normalizeSearchItem);
 }
@@ -394,12 +398,12 @@ export async function getKugouPlaylistDetail(specialId, { limit = 80, cookie = '
       headers: buildHeaders(cookie),
       signal: AbortSignal.timeout(10000),
     })
-      .then((r) => r.json())
+      .then((r) => parseJsonResponseSafe(r, 'KuGou'))
       .catch(() => ({})),
     fetch(
       `http://mobilecdnbj.kugou.com/api/v3/special/song?specialid=${encodeURIComponent(specialId)}&page=1&pagesize=${limit}&json=true`,
       { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) }
-    ).then((r) => r.json()),
+    ).then((r) => parseJsonResponseSafe(r, 'KuGou')),
   ]);
   const info = infoRes?.data || {};
   const list = songRes?.data?.info || [];
@@ -431,7 +435,7 @@ export async function searchKugouAlbums(keyword, { limit = 12, page = 1, cookie 
   u.searchParams.set('page', String(page));
   u.searchParams.set('pagesize', String(limit));
   const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'KuGou');
   const list = json?.data?.info || [];
   return list.map((a) => ({
     uid: `kugou:alb:${a.albumid}`,
@@ -452,12 +456,12 @@ export async function getKugouAlbumDetail(albumId, { limit = 80, cookie = '' } =
       headers: buildHeaders(cookie),
       signal: AbortSignal.timeout(10000),
     })
-      .then((r) => r.json())
+      .then((r) => parseJsonResponseSafe(r, 'KuGou'))
       .catch(() => ({})),
     fetch(
       `http://mobilecdnbj.kugou.com/api/v3/album/song?albumid=${encodeURIComponent(albumId)}&page=1&pagesize=${limit}&json=true`,
       { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) }
-    ).then((r) => r.json()),
+    ).then((r) => parseJsonResponseSafe(r, 'KuGou')),
   ]);
   const info = infoRes?.data || {};
   const cover = fixCoverUrl(info.imgurl || '');
@@ -492,7 +496,7 @@ export async function searchKugouPlaylists(keyword, { limit = 12, page = 1, cook
   u.searchParams.set('page', String(page));
   u.searchParams.set('pagesize', String(limit));
   const res = await fetch(u.toString(), { headers: buildHeaders(cookie), signal: AbortSignal.timeout(10000) });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'KuGou');
   const list = json?.data?.info || [];
   return list.map((pl) => ({
     uid: `kugou:pl:${pl.specialid}`,
@@ -511,7 +515,7 @@ export async function getKugouFeaturedPlaylists({ limit = 12, cookie = '' } = {}
     headers: buildHeaders(cookie),
     signal: AbortSignal.timeout(10000),
   });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'KuGou');
   const list = json?.plist?.list?.info || [];
   return list.slice(0, limit).map((pl) => ({
     uid: `kugou:pl:${pl.specialid}`,
@@ -585,7 +589,7 @@ export async function checkKugouQr(key, { apiBase = '' } = {}) {
   u.searchParams.set('qrcode', key);
   u.searchParams.set('srcappid', '2919');
   const res = await fetch(u.toString(), { headers: buildHeaders(), signal: AbortSignal.timeout(10000) });
-  const json = await res.json();
+  const json = await parseJsonResponseSafe(res, 'KuGou');
   const d = json?.data || {};
   return {
     status: Number(d.status ?? -1), // 0 expired, 1 waiting, 2 scanned, 4 confirmed

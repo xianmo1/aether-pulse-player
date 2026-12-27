@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 离线二维码扩容 V15 · 页面零泄漏清理 · KRC 防崩溃（372 测试）
+          name: Aether Pulse ${{ github.ref_name }} — 全五音源安全解析 · 酷狗 KRC 防崩 · QQ 扫码重定向白名单（375 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 离线二维码 V1–V15 扩容（520B）、pagehide 全量清理与移动端 KRC 加固（132 套件 / 372 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 全五音源零裸 `.json()` 迁移、酷狗 KRC 防崩与 QQ 扫码安全白名单（133 套件 / 375 项测试全绿）
 
             #### 零、本版核心修复
-            - **离线二维码升级至 ISO/IEC 18004 V1–V15（`public/js/qrcode-mini.js`）**：突破 131B 上限扩容至 520 UTF-8 字节，彻底修复 TLS 局域网同步（`~138B`）与中文歌词分享卡片（`160–450B`）二维码超长降级问题。
-            - **页面退出全量释放与异步轮询防重入（`public/js/app.js`）**：`pagehide` 统一清理所有定时轮询、麦克风/白噪音/脑波/助眠音频节点与画中画窗口，并为壁纸/局域网/三平台扫码轮询增加并发锁。
-            - **移动端 KRC/RSA 加固与官网 `v2.9.23` 摘要同步（`public/js/mobile-crypto.js`、`website/version.json`）**：损坏或截断的酷狗 KRC 压缩流安全降级且零未捕获 Promise 拒绝。
+            - **酷狗音源全面安全解析与 KRC 防崩溃（`server/providers/kugou.mjs`）**：15 处 `res.json()` 统一接入 `parseJsonResponseSafe()`，为 `decryptKrcBuffer()` 增加损坏流安全降级，并修复自定义 API 空数组 `url` 空引用。
+            - **QQ 音乐安全解析、扫码队列上限与重定向白名单（`server/providers/qqmusic.mjs`）**：6 处遗留解析统一接入安全解析器，`qrSessions` 限定 50 条防泄漏，扫码 Cookie 重定向严格校验 HTTPS `qq.com`/`gtimg.cn` 域名白名单。
+            - **网易云 WEAPI 保留 `ytlrc` 译文与官网 `v2.9.24` 摘要同步（`server/providers/netease.mjs`、`website/version.json`）**：补齐降级路径双语逐字译文并同步 `v2.9.24` 全 6 端实测 SHA-256。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

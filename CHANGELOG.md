@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.27] - 2026-12-27
+### Batch E Audit Round 26: Zero Raw `.json()` Across All 5 Music Providers, Safe KuGou KRC Inflate & QQ QR Redirect Allowlist
+- **KuGou Provider Full Safe JSON & KRC Crash Fix (`server/providers/kugou.mjs`)**:
+  - Migrated all 15 remaining unguarded `res.json()` calls across search, song URL, lyrics, charts, playlists, albums, and QR status checks to `parseJsonResponseSafe(res, 'KuGou')`.
+  - Wrapped `zlib.inflateSync()` in `decryptKrcBuffer()` with a safe fallback returning `''` on corrupt/truncated KRC buffers, and fixed an `undefined.includes('.flac')` crash when a custom `apiBase` returns an empty `url: []`.
+- **QQ Music Provider Safe JSON, Bounded QR Cache & Redirect Allowlist (`server/providers/qqmusic.mjs`)**:
+  - Migrated all 6 remaining raw `res.json()` calls to `parseJsonResponseSafe(res, 'QQ Music')` (transparently handling JSONP `MusicJsonCallback(...)` and WAF HTML pages).
+  - Bounded `qrSessions` to `MAX_QR_SESSIONS = 50` and added `isTrustedQQRedirectUrl()` restricting QR sigx cookie-following redirects exclusively to HTTPS `*.qq.com` / `*.gtimg.cn` hosts.
+- **NetEase WEAPI Bilingual `ytlrc` Preservation, Safe JSON & Live `v2.9.24` Digests (`server/providers/netease.mjs`, `website/version.json`)**:
+  - Preserved `data?.ytlrc?.lyric` in `getNeteaseLyric()` WEAPI fallback (previously hardcoded to `''`), migrated `weapiPost()` to `parseJsonResponseSafe()`, guarded `rsaNoPaddingEncrypt()` against `>128`-byte payloads, and synced verified live **`v2.9.24`** all-10 6-platform SHA-256 digests into `website/version.json`.
+- **Unit Tests**: Added `tests/providers-safe-json-and-security.test.mjs` (**375 passing tests across 133 suites, 0 failures**).
+
 ## [2.9.26] - 2026-12-27
 ### Batch E Audit Round 25: QR Versions 1–15 (520B) for TLS LAN Sync & Chinese Share Cards, Full `pagehide` Teardown & Mobile KRC Hardening
 - **Offline QR Generator Upgraded to ISO/IEC 18004 Versions 1–15 (`public/js/qrcode-mini.js`)**:

@@ -31,6 +31,9 @@ function modPow(base, exp, mod) {
 }
 
 function rsaNoPaddingEncrypt(buffer) {
+  if (buffer.length > 128) {
+    throw new RangeError('RSA input exceeds 128-byte modulus block');
+  }
   const padded = Buffer.concat([Buffer.alloc(128 - buffer.length), buffer]);
   const num = BigInt('0x' + padded.toString('hex'));
   const encrypted = modPow(num, RSA_EXPONENT, RSA_MODULUS);
@@ -129,13 +132,7 @@ async function weapiPost(endpoint, payload = {}, cookie = '') {
     signal: AbortSignal.timeout(12000),
   });
   const setCookies = getSetCookies(res);
-  const text = await res.text();
-  let json;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new Error(`NetEase response parse failed (HTTP ${res.status})`);
-  }
+  const json = await parseJsonResponseSafe(res, 'NetEase');
   return { data: json, setCookies };
 }
 
@@ -331,7 +328,7 @@ export async function getNeteaseLyric(id, { cookie = '', apiBase = '' } = {}) {
     lrc: data?.lrc?.lyric || '',
     tlyric: data?.tlyric?.lyric || '',
     yrc: data?.yrc?.lyric || '',
-    ytlrc: '',
+    ytlrc: data?.ytlrc?.lyric || '',
     romalrc: data?.romalrc?.lyric || '',
   };
 }

@@ -662,6 +662,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.27',
+    date: '2026-12-27',
+    tag: '全五音源安全解析与扫码重定向校验',
+    title: '全 5 大服务端音源零裸 .json() 迁移 · 酷狗 KRC 解压防崩 · QQ 扫码重定向 HTTPS 域名白名单',
+    highlights: [
+      'kugou.mjs（15 处）、qqmusic.mjs（6 处）与 netease.mjs 全面切换至 parseJsonResponseSafe()，上游返回 JSONP/HTML 风控页不再抛出未捕获解析异常；修复酷狗损坏 KRC 抛出 Z_DATA_ERROR 与网易云 WEAPI 降级丢失 ytlrc 译文',
+      'QQ 扫码登录新增 MAX_QR_SESSIONS=50 内存上限与 isTrustedQQRedirectUrl() 严格限定 HTTPS qq.com/gtimg.cn 重定向域；官网同步 v2.9.24 全 6 端实测 SHA-256（133 套件 / 375 测试全绿）',
+    ],
+  },
+  {
     version: 'v2.9.26',
     date: '2026-12-27',
     tag: '二维码扩容至 V15 与生命周期零泄漏',
