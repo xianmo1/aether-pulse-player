@@ -80,7 +80,7 @@ export function parseSha256Sums(text = '') {
     const m = line.match(/^([a-f0-9]{64})\s+\*?(.+)$/i);
     if (m) {
       const hash = m[1].toLowerCase();
-      const fileName = m[2].trim().split('/').pop();
+      const fileName = m[2].trim().split(/[/\\]/).pop();
       if (fileName) map[fileName] = hash;
     }
   }
@@ -249,7 +249,7 @@ export function selectAssetForEnvironment(assets = {}, { platform = 'win32', arc
 // Fetches latest release metadata from multiple resilient sources (GitHub API + GitHub Pages + China Mirror raw)
 // and picks the highest valid semantic version so China users never hit blocks or rate limits!
 export async function fetchLatestReleaseInfo({
-  currentVersion = '2.9.44',
+  currentVersion = '2.9.45',
   platform = process.platform,
   arch = process.arch,
   isPortable = false,
@@ -377,8 +377,11 @@ export async function readStreamWithIdleTimeout(
     });
 
     let readResult;
+    const readPromise = reader.read();
+    // Prevent Node.js UnhandledPromiseRejection if timeoutPromise wins and reader.read() later rejects on abort/cancel
+    readPromise.catch(() => {});
     try {
-      readResult = await Promise.race([reader.read(), timeoutPromise]);
+      readResult = await Promise.race([readPromise, timeoutPromise]);
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -400,6 +403,7 @@ export function cleanupStaleUpdateTemps(tempDir, { maxAgeMs = 30 * 60 * 1000, no
   const kept = [];
   if (!tempDir || !fs.existsSync(tempDir)) return { removed, kept };
   const thresholdMs = Math.max(0, Number(maxAgeMs) || 0);
+  const safeNow = Number.isFinite(Number(now)) ? Number(now) : Date.now();
   let entries = [];
   try {
     entries = fs.readdirSync(tempDir, { withFileTypes: true });
@@ -419,7 +423,7 @@ export function cleanupStaleUpdateTemps(tempDir, { maxAgeMs = 30 * 60 * 1000, no
     const full = path.join(tempDir, name);
     try {
       const stat = fs.statSync(full);
-      if (now - stat.mtimeMs >= thresholdMs) {
+      if (safeNow - stat.mtimeMs >= thresholdMs) {
         fs.rmSync(full, { recursive: true, force: true });
         removed.push(name);
       } else {

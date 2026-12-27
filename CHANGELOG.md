@@ -2,6 +2,18 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.45] - 2026-12-28
+### Batch E Audit Round 44: Circuit-Breaker Storm/Clock Guard, Mosaic Proxy Dedupe & XSS Fix, Updater Unhandled-Rejection Safety
+- **Circuit Breaker Backoff-Escalation & Backward-Clock Guard (`server/circuit-breaker.mjs`)**:
+  - Guarded `recordFailure()` so concurrent in-flight failures completing after the breaker is already `OPEN` never repeatedly escalate `tripCount`/`cooldownMs` to 5 minutes from a single network hiccup.
+  - Re-anchored `openedAt` in `canRequest()` and clamped elapsed time in `getSnapshot()` against backward NTP/system clock jumps, and capped exponential backoff shifts safely.
+- **2×2 Album Mosaic Proxy Cover Dedupe & Scheme Allowlist (`public/js/mosaic-cover.js`)**:
+  - Preserved discriminating identity query parameters (`url`, `id`, `mid`, `hash`, `pic`, `album`, `songid`) during cover deduplication so proxied `/api/cover?url=...` and local `/api/local/cover?id=...` playlists render true 2×2 mosaics instead of collapsing to a single tile, while still deduplicating CDN resize variants.
+  - Enforced an explicit URL scheme allowlist (`https:`, `http:`, raster `data:image/*`, safe relative `/`), blocking `javascript:`, `data:text/html`, and protocol-relative `//` URLs.
+- **Updater Stream Abort Safety, Windows Checksum Paths & Web En/Em-Dash Filenames (`server/updater-core.mjs`, `website/local-audio-helper.js`)**:
+  - Attached a detached rejection guard to `reader.read()` inside `readStreamWithIdleTimeout()` so late `AbortError` rejections after timeout wins `Promise.race` never emit Node `unhandledRejection` crashes, supported backslash paths (`dist\...`) in `parseSha256Sums()`, and handled spaced `–`/`—` dashes in `parseTrackFilenameMeta()`.
+- **Unit Tests**: Added `tests/breaker-mosaic-updater-fixes.test.mjs` (**431 passing tests across 151 suites, 0 failures**).
+
 ## [2.9.44] - 2026-12-28
 ### Batch E Audit Round 43 (150 Test Suites Milestone!): Windowed Session Resume & Cover Allowlist, QRC Parentheses & Binary-Search Trans, Smart-Curator Clock Guard
 - **Session Persistence Cover Allowlist, Active-Track Windowing & Remap Fix (`public/js/session-resume.js`)**:

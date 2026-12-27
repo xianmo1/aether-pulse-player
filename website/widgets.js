@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.45',
+    date: '2026-12-28',
+    tag: '熔断防雪崩 · 拼贴修复 · 更新零未捕获异常',
+    title: '音源熔断器防并发退避升级与时钟回拨 · 2×2 封面拼贴修复代理 URL 塌缩 · 更新超时防未捕获拒绝',
+    highlights: [
+      'server/circuit-breaker.mjs 防止并发在途超时重复升级熔断冷却至 5 分钟并免疫系统时钟回拨；public/js/mosaic-cover.js 保留 /api/cover?url= 与 /api/local/cover?id= 区分键并拦截非法协议，修复代理/本地歌单无法拼出 2×2 四宫格封面的缺陷',
+      'server/updater-core.mjs 消除镜像超时切换后 reader.read() 延迟中止触发的 unhandledRejection 风险并兼容 Windows 反斜杠校验清单，官网拖入本地音频支持 –/— 破折号拆分，测试达 151 套件 / 431 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.44',
     date: '2026-12-28',
     tag: '150 套件里程碑 · 会话恢复 · 歌词与智能策展加固',

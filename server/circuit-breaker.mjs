@@ -35,7 +35,12 @@ export class ProviderCircuitBreaker {
   canRequest(name) {
     const entry = this._getEntry(name);
     if (entry.state === 'CLOSED') return true;
-    const elapsed = this.nowFn() - entry.openedAt;
+    const now = this.nowFn();
+    if (entry.state === 'OPEN' && now < entry.openedAt) {
+      // System clock jumped backward; re-anchor openedAt so the provider is never locked out indefinitely
+      entry.openedAt = now;
+    }
+    const elapsed = now - entry.openedAt;
     if (entry.state === 'OPEN' && elapsed >= entry.cooldownMs) {
       entry.state = 'HALF_OPEN';
       entry.halfOpenInFlight = false;
@@ -62,11 +67,14 @@ export class ProviderCircuitBreaker {
     entry.totalFailures += 1;
     entry.halfOpenInFlight = false;
     entry.lastError = String(errMsg || 'Upstream error').slice(0, 140);
-    if (entry.state === 'HALF_OPEN' || entry.consecutiveFailures >= this.failureThreshold) {
+    // Only trip CLOSED->OPEN (at threshold) or HALF_OPEN->OPEN (failed probe);
+    // concurrent in-flight failures finishing AFTER the breaker already opened must NOT escalate backoff!
+    if (entry.state === 'HALF_OPEN' || (entry.state === 'CLOSED' && entry.consecutiveFailures >= this.failureThreshold)) {
       entry.tripCount += 1;
       entry.state = 'OPEN';
       entry.openedAt = this.nowFn();
-      entry.cooldownMs = Math.min(this.maxCooldownMs, this.baseCooldownMs * Math.pow(2, Math.max(0, entry.tripCount - 1)));
+      const exp = Math.min(10, Math.max(0, entry.tripCount - 1));
+      entry.cooldownMs = Math.min(this.maxCooldownMs, this.baseCooldownMs * Math.pow(2, exp));
     }
   }
 
@@ -103,7 +111,8 @@ export class ProviderCircuitBreaker {
     const out = {};
     const now = this.nowFn();
     for (const [k, e] of this.providers.entries()) {
-      const remainMs = e.state === 'OPEN' ? Math.max(0, e.cooldownMs - (now - e.openedAt)) : 0;
+      const elapsed = Math.max(0, now - e.openedAt);
+      const remainMs = e.state === 'OPEN' ? Math.max(0, Math.min(e.cooldownMs, e.cooldownMs - elapsed)) : 0;
       out[k] = {
         state: e.state,
         consecutiveFailures: e.consecutiveFailures,

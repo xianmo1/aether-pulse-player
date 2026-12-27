@@ -9,6 +9,39 @@ function escapeAttr(str) {
     .replace(/>/g, '&gt;');
 }
 
+const SAFE_DATA_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif|avif|bmp);/i;
+const IDENTITY_QUERY_KEYS = ['url', 'id', 'mid', 'hash', 'pic', 'album', 'songid'];
+
+function isSafeMosaicCoverUrl(clean) {
+  if (!clean) return false;
+  if (/^https?:\/\//i.test(clean)) return true;
+  if (clean.startsWith('/') && !clean.startsWith('//')) return true;
+  if (SAFE_DATA_IMAGE_RE.test(clean)) return true;
+  return false;
+}
+
+function normalizeMosaicKey(clean) {
+  const noHash = clean.replace(/^http:/i, 'https:').replace(/#.*$/, '');
+  const qIdx = noHash.indexOf('?');
+  if (qIdx < 0) return noHash;
+  const base = noHash.slice(0, qIdx);
+  const qs = noHash.slice(qIdx + 1);
+  try {
+    const sp = new URLSearchParams(qs);
+    const idParts = [];
+    for (const k of IDENTITY_QUERY_KEYS) {
+      const v = sp.get(k);
+      if (v) {
+        const normVal = k === 'url' ? v.replace(/^http:/i, 'https:').replace(/[?#].*$/, '') : v;
+        idParts.push(`${k}=${normVal}`);
+      }
+    }
+    return idParts.length ? `${base}?${idParts.join('&')}` : base;
+  } catch {
+    return base;
+  }
+}
+
 export function selectMosaicCoverUrls(tracks = [], explicitCover = '', maxTiles = 4) {
   const cap = Math.max(1, Math.min(4, Number(maxTiles) || 4));
   const seen = new Set();
@@ -16,8 +49,8 @@ export function selectMosaicCoverUrls(tracks = [], explicitCover = '', maxTiles 
 
   const pushUnique = (raw) => {
     const clean = String(raw || '').trim();
-    if (!clean || clean.startsWith('data:image/svg')) return;
-    const norm = clean.replace(/^http:/i, 'https:').replace(/[?#].*$/, '');
+    if (!isSafeMosaicCoverUrl(clean)) return;
+    const norm = normalizeMosaicKey(clean);
     if (seen.has(norm)) return;
     seen.add(norm);
     urls.push(clean);

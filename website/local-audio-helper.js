@@ -35,11 +35,11 @@ export function parseTrackFilenameMeta(filename = '') {
   if (!base) {
     return { title: '本地音频 · Local Track', artist: 'Local WebAudio FFT' };
   }
-  const sepIdx = base.indexOf(' - ');
-  if (sepIdx > 0 && sepIdx < base.length - 3) {
+  const sepMatch = base.match(/\s+[-–—]\s+/);
+  if (sepMatch && sepMatch.index > 0 && sepMatch.index + sepMatch[0].length < base.length) {
     return {
-      artist: base.slice(0, sepIdx).trim(),
-      title: base.slice(sepIdx + 3).trim(),
+      artist: base.slice(0, sepMatch.index).trim(),
+      title: base.slice(sepMatch.index + sepMatch[0].length).trim(),
     };
   }
   return { title: base, artist: '本地直播 · 零上传 WebAudio' };
