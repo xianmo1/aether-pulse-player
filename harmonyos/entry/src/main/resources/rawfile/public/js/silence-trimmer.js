@@ -3,9 +3,10 @@
 // and smoothly triggers next-track transition without ever cutting quiet mid-song passages.
 
 export function linearRmsToDbfs(rms) {
-  const v = Math.max(0, Number(rms) || 0);
+  const raw = Number(rms);
+  const v = Number.isFinite(raw) ? Math.max(0, raw) : 0;
   if (v <= 1e-6) return -120;
-  return Number((20 * Math.log10(Math.min(1, v))).toFixed(2));
+  return Math.round(20 * Math.log10(Math.min(1, v)) * 100) / 100;
 }
 
 export class TrailingSilenceTrimmer {
@@ -55,6 +56,10 @@ export class TrailingSilenceTrimmer {
     }
     if (trackUid && trackUid === this.triggeredForTrackUid) return false;
     if (!Number.isFinite(duration) || duration < this.minTrackDurationSec) {
+      this.silentAccumSec = 0;
+      return false;
+    }
+    if (!Number.isFinite(currentTime) || currentTime < 0) {
       this.silentAccumSec = 0;
       return false;
     }

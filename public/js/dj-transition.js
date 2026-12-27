@@ -50,8 +50,10 @@ export function computeSmartCrossfadePlan({
   const base = Math.max(0.5, Math.min(8, Number(baseFadeSec) || 3.0));
   // Harmonious BPMs earn a lush extended blend; abrupt tempo jumps use a tight clean cut
   const mult = compat.score >= 0.78 ? 1.45 : compat.score >= 0.45 ? 1.0 : 0.65;
-  const maxSafeFade = Math.max(0.5, (Number(trackDurationSec) || 180) * 0.22);
-  const fadeSec = Number(Math.max(0.8, Math.min(7.5, Math.min(maxSafeFade, base * mult))).toFixed(2));
+  const dur = Math.max(1, Number(trackDurationSec) || 180);
+  const maxSafeFade = Math.max(0.3, dur * 0.22);
+  const desired = Math.max(0.8, Math.min(7.5, base * mult));
+  const fadeSec = Math.round(Math.min(maxSafeFade, desired) * 100) / 100;
   return {
     fadeSec,
     compatibility: compat,

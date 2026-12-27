@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 体检分桶提速 50× · 筛选与书签加固 · 419 项测试全绿
+          name: Aether Pulse ${{ github.ref_name }} — 尾白防误切 · 导播零 GC · 422 项测试全绿
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 队列健康体检 O(N) 分桶提速、未知平台筛选修复与场景码/书签加固（147 套件 / 419 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 跳过尾白 `NaN` 误切修复、乐段导播 60 FPS 零分配与听歌人格/DJ 淡入校准（148 套件 / 422 项测试全绿）
 
             #### 零、本版核心修复
-            - **队列健康体检分桶 O(N) 加速（`public/js/playlist-health.js`）**：按标准化标题前缀与主歌手分桶比对跨平台模糊重复曲目，1,500+ 首超大歌单体检提速 50× 以上、零主线程卡顿。
-            - **未知平台筛选与场景码校验加固（`public/js/queue-filter.js`、`public/js/scene-presets.js`）**：修复 `pf:<未知>` 静默返回整份队列的问题；拦截数组型 `AETHER1:` 载荷并修复 `density=0` 误回退至 `0.85`。
-            - **时间轴书签 `NaN` 拦截与 LRU 保鲜（`public/js/track-bookmarks.js`）**：全量 `node:test` 升至 **419 项测试（147 套件，0 失败）**。
+            - **跳过尾白 `NaN` 误切修复与零 GC（`public/js/silence-trimmer.js`）**：修复音频缓冲初始 `currentTime=NaN` 绕过 75%/18s 安全窗导致提前切歌的隐患，移除热循环 `.toFixed()` 分配。
+            - **智能乐段导播 60 FPS 零分配（`public/js/stage-choreographer.js`）**：稳态帧复用预分配结果对象且初始化 `lastSwitchAt = -Infinity`。
+            - **听歌人格歌手大小写去重与超短音频 DJ 淡入夹紧（`public/js/taste-card.js`、`public/js/dj-transition.js`）**：全量 `node:test` 升至 **422 项测试（148 套件，0 失败）**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

@@ -43,17 +43,24 @@ export function buildListeningPersona({
   const artists = new Set();
   const platforms = new Set();
 
+  const IGNORE_ARTISTS = new Set(['', '未知歌手', '本地歌手', 'unknown', 'unknown artist']);
+  const recordArtist = (raw) => {
+    if (!raw) return;
+    const norm = String(raw).split(/[/,&、，]+/)[0].trim().toLowerCase();
+    if (!IGNORE_ARTISTS.has(norm)) artists.add(norm);
+  };
+
   for (const t of hist) {
     if (!t) continue;
     const c = Math.max(1, Number(t.playCount || 1));
     totalPlays += c;
     if (c > maxSingleRepeat) maxSingleRepeat = c;
-    if (t.artist) artists.add(String(t.artist).split(/[/,&、，]+/)[0].trim());
+    recordArtist(t.artist);
     if (t.platform && t.platform !== 'demo') platforms.add(String(t.platform));
   }
   for (const t of favs) {
     if (!t) continue;
-    if (t.artist) artists.add(String(t.artist).split(/[/,&、，]+/)[0].trim());
+    recordArtist(t.artist);
     if (t.platform && t.platform !== 'demo') platforms.add(String(t.platform));
   }
 

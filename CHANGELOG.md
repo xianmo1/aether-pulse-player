@@ -2,6 +2,17 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.42] - 2026-12-28
+### Batch E Audit Round 41: Trailing-Silence `NaN` False-Skip Fix, Zero-Alloc Choreographer, Case-Normalized Persona & Short-Track DJ Fade
+- **Trailing-Silence Trimmer `NaN` False-Skip Prevention & Zero-Alloc dBFS (`public/js/silence-trimmer.js`)**:
+  - Guarded `TrailingSilenceTrimmer.update()` against `NaN` and negative `currentTime` values (previously `NaN < 0.75` evaluated `false`, bypassing the 75%/18s safety window and prematurely skipping tracks during startup buffering), and replaced 60 FPS `.toFixed(2)` allocations in `linearRmsToDbfs()` with arithmetic rounding.
+- **Stage Choreographer 60 FPS Zero-Allocation & `nowMs = 0` Cooldown (`public/js/stage-choreographer.js`)**:
+  - Initialized & reset `lastSwitchAt = -Infinity`, removed 60 FPS `.toFixed(3)` string allocations, and reused a pre-allocated `_steadyOut` snapshot on unchanged frames while preserving immutable snapshots on section transitions.
+- **Case-Normalized Listening Persona & Ultra-Short Track DJ Crossfade Cap (`public/js/taste-card.js`, `public/js/dj-transition.js`)**:
+  - Normalized artist names case-insensitively and excluded placeholder names (`未知歌手`, `unknown`, `本地歌手`) in `buildListeningPersona()`.
+  - Fixed `computeSmartCrossfadePlan()` so `Math.max(0.8, ...)` never overrides `maxSafeFade` on ultra-short tracks (`< 3.6s`).
+- **Unit Tests**: Added `tests/trimmer-choreographer-taste-dj.test.mjs` (**422 passing tests across 148 suites, 0 failures**).
+
 ## [2.9.41] - 2026-12-28
 ### Batch E Audit Round 40: Bucketed O(N) Playlist Health Audit, Unknown `pf:` Filter Fix, Scene-Code & Bookmark LRU/NaN Guards
 - **Bucketed O(N) Fuzzy Duplicate Detection (`public/js/playlist-health.js`)**:

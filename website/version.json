@@ -6,8 +6,8 @@
   "releaseUrl": "https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.36",
   "notes": [
     "全 6 端官方实测 SHA-256 完整性校验通过（Windows / macOS / Linux / Android & 鸿蒙 / iOS / HarmonyOS NEXT）",
-    "AudioEngine 对数频段 LUT 缓存与完整回收、局域网 TLS 发前验签、M3U/JSON 安全导入与 410+ 项自动化测试全绿",
-    "官网支持 6 条国内公益加速线路一键测速优选与离线 PWA 实时试玩"
+    "AudioEngine 对数频段 LUT 缓存、局域网 TLS 发前验签、队列体检分桶提速 50× 与 420+ 项自动化测试全绿",
+    "官网支持 6 条国内公益加速线路一键测速优选、离线 PWA 实时试玩与一键分享卡片"
   ],
   "assets": {
     "linux-appimage": {

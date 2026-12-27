@@ -30,8 +30,17 @@ export class StageChoreographer {
     this.longEnergy = 0.22;
     this.recentSnares = 0;
     this.section = 'calm';
-    this.lastSwitchAt = 0;
+    this.lastSwitchAt = -Infinity;
     this.sectionCursor = { calm: 0, buildup: 0, drop: 0 };
+    this._steadyOut = {
+      section: 'calm',
+      label: SECTION_PROFILES.calm.label,
+      energyRatio: 1,
+      changed: false,
+      recommendedPreset: null,
+      recommendedCamera: null,
+      burstIntensity: 0,
+    };
   }
 
   reset() {
@@ -39,7 +48,7 @@ export class StageChoreographer {
     this.longEnergy = 0.22;
     this.recentSnares = 0;
     this.section = 'calm';
-    this.lastSwitchAt = 0;
+    this.lastSwitchAt = -Infinity;
   }
 
   update(nowMs, dt, { energy = 0, bass = 0, beat = false, snare = false } = {}) {
@@ -53,6 +62,7 @@ export class StageChoreographer {
     this.recentSnares = Math.max(0, this.recentSnares - safeDt * 0.75) + (snare ? 0.55 : 0);
 
     const ratio = this.shortEnergy / Math.max(0.12, this.longEnergy);
+    const roundedRatio = Math.round(ratio * 1000) / 1000;
     let candidate = this.section;
 
     if ((ratio >= 1.32 && (beat || b > 0.42)) || (this.shortEnergy > 0.62 && b > 0.46)) {
@@ -63,34 +73,30 @@ export class StageChoreographer {
       candidate = 'calm';
     }
 
-    let changed = false;
-    let recommendedPreset = null;
-    let recommendedCamera = null;
-    let burstIntensity = 0;
-
     if (
       candidate !== this.section &&
-      (this.lastSwitchAt === 0 || nowMs - this.lastSwitchAt >= this.switchCooldownMs)
+      nowMs - this.lastSwitchAt >= this.switchCooldownMs
     ) {
       this.section = candidate;
       this.lastSwitchAt = nowMs;
-      changed = true;
       const prof = SECTION_PROFILES[candidate] || SECTION_PROFILES.calm;
       const idx = this.sectionCursor[candidate] % prof.presets.length;
       this.sectionCursor[candidate] += 1;
-      recommendedPreset = prof.presets[idx];
-      recommendedCamera = prof.cameraMode;
-      burstIntensity = candidate === 'drop' ? 1.75 : candidate === 'buildup' ? 1.15 : 0.75;
+      return {
+        section: this.section,
+        label: prof.label,
+        energyRatio: roundedRatio,
+        changed: true,
+        recommendedPreset: prof.presets[idx],
+        recommendedCamera: prof.cameraMode,
+        burstIntensity: candidate === 'drop' ? 1.75 : candidate === 'buildup' ? 1.15 : 0.75,
+      };
     }
 
-    return {
-      section: this.section,
-      label: SECTION_PROFILES[this.section].label,
-      energyRatio: Number(ratio.toFixed(3)),
-      changed,
-      recommendedPreset,
-      recommendedCamera,
-      burstIntensity,
-    };
+    const out = this._steadyOut;
+    out.section = this.section;
+    out.label = SECTION_PROFILES[this.section].label;
+    out.energyRatio = roundedRatio;
+    return out;
   }
 }

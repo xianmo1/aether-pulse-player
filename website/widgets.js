@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.42',
+    date: '2026-12-28',
+    tag: '尾白防误切 · 导播零 GC · 422 项测试全绿',
+    title: '跳过尾白修复 NaN 开播误切 · 智能乐段导播零分配 · 听歌人格歌手归并与超短音频 DJ 淡入夹紧',
+    highlights: [
+      'public/js/silence-trimmer.js 拦截音频缓冲前 currentTime=NaN/负值绕过 75% 安全窗口导致的误切歌，并消除 60FPS 字符串分配；stage-choreographer.js 复用稳态输出对象并修复 nowMs=0 冷却判断',
+      'public/js/taste-card.js 大小写归一化去重歌手并排除“未知歌手”占位；dj-transition.js 收紧超短音频淡入淡出时长不越界，自动化测试升至 148 套件 / 422 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.41',
     date: '2026-12-28',
     tag: '体检分桶加速 · 队列筛选修复 · 场景/书签加固',
