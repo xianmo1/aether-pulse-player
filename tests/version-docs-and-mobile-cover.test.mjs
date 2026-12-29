@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { PARTICLE_PRESETS } from '../public/js/particle-engine.js';
+import { getLiveProjectMetrics, buildReadmePreviewHtml } from '../scripts/render-readme-preview.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const readText = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -57,6 +59,9 @@ describe('Step 8: version/docs consistency & mobile 44px cover button layout', (
     assert.match(html, new RegExp(`ui-revolution\\.js\\?v=${pkgEsc}`));
     assert.match(html, new RegExp(`id="statTests"[^>]*aria-label="${actualTests} 项自动化测试"`));
     assert.match(html, new RegExp(`${actualSuites} 大套件`));
+    assert.match(html, new RegExp(`${PARTICLE_PRESETS.length} 种 3D 粒子宇宙`));
+    assert.match(html, new RegExp(`${PARTICLE_PRESETS.length} 种 3D 星云宇宙`));
+    assert.doesNotMatch(html, /8 种 3D 形态/);
     assert.doesNotMatch(html, /v2\.9\.36|v2\.2\.0/);
 
     const mainJs = readText('website/main.js');
@@ -116,9 +121,63 @@ describe('Step 8: version/docs consistency & mobile 44px cover button layout', (
     assert.match(checklist, new RegExp(`${actualSuites} suites / ${actualTests} tests`));
 
     const releaseYml = readText('.github/workflows/release.yml');
+    const universeCount = PARTICLE_PRESETS.length;
     assert.match(releaseYml, new RegExp(`（${actualTests} 测试）`));
     assert.match(releaseYml, new RegExp(`（${actualSuites} 套件 / ${actualTests} 项测试全绿）`));
     assert.match(releaseYml, new RegExp(`\\*\\*${actualTests} 项测试（${actualSuites} 套件，0 失败）\\*\\*`));
+    assert.match(releaseYml, new RegExp(`${universeCount} 大 GPU 粒子宇宙`));
+    assert.match(releaseYml, new RegExp(`${universeCount} 种 WebGL2 粒子宇宙`));
+    assert.match(releaseYml, new RegExp(`${actualSuites} 大测试套件 / ${actualTests} 项自动化测试`));
+    assert.doesNotMatch(releaseYml, /20 大 GPU|20 种 WebGL2|275 项|443 项|155 套件/);
+
+    // Step 25: Single-source README preview generator & universe/metric anti-drift sweep
+    const metrics = getLiveProjectMetrics(ROOT);
+    assert.equal(metrics.devVersion, pkg.version);
+    assert.equal(metrics.releaseVersion, ver.version);
+    assert.equal(metrics.suiteCount, actualSuites);
+    assert.equal(metrics.testCount, actualTests);
+    assert.equal(metrics.universeCount, universeCount);
+
+    const previewHtml = buildReadmePreviewHtml(ROOT);
+    assert.match(previewHtml, new RegExp(`>${escapeRegExp(ver.tag)}<`));
+    assert.match(previewHtml, new RegExp(`>v${pkgEsc}<`));
+    assert.match(previewHtml, new RegExp(`${actualTests} PASSING \\(${actualSuites} SUITES\\)`));
+    assert.match(previewHtml, new RegExp(`V${pkgEsc} · ${universeCount} GPU UNIVERSES · ${actualSuites} SUITES · ${actualTests} TESTS`));
+    assert.match(previewHtml, /docs\/demo-stage-worlds\.gif/);
+    assert.match(previewHtml, /docs\/preview-lyric-video\.gif/);
+    assert.doesNotMatch(previewHtml, /\b467\b|\b161\b|470\s*PASSING|162\s*SUITES|443\s*PASSING|155\s*SUITES|V1\.7/i);
+
+    const appHtml = readText('public/index.html');
+    assert.match(appHtml, new RegExp(`${universeCount} 种粒子宇宙`));
+    assert.match(appHtml, new RegExp(`${universeCount} 种星云形态`));
+    assert.match(appHtml, new RegExp(`搜索 ${universeCount} 种星云宇宙`));
+    assert.doesNotMatch(appHtml, /22 种星云宇宙/);
+
+    const ogScript = readText('scripts/generate-og-card.mjs');
+    assert.match(ogScript, /PKG_MAJOR_MINOR/);
+    assert.doesNotMatch(ogScript, /'OPEN SOURCE MUSIC PLAYER · V2\.9'/);
+
+    // Non-historical external & generator surfaces must never regress to stale test/suite counts
+    // (Historical CHANGELOG.md, website/widgets.js CHANGELOG_ENTRIES, and website/version.json v2.9.46 snapshot title are intentionally preserved.)
+    const externalFiles = [
+      'README.md',
+      'docs/hero-banner.svg',
+      'docs/share-card-spec.md',
+      'docs/ui-acceptance-checklist.md',
+      'docs/ui-revolution-mount-guide.md',
+      'website/index.html',
+      'website/main.js',
+      'website/hero-copy.md',
+      'website/faq-copy.md',
+      'public/index.html',
+      '.github/workflows/release.yml',
+      'scripts/generate-readme-gif.mjs',
+      'scripts/render-readme-preview.mjs',
+    ];
+    const staleCountRe = /\b467\b|\b161\b|\b470\s*(?:项|tests?|PASSING)|\b162\s*(?:大?套件|suites?)|\b472\s*(?:项|tests?|PASSING)|\b443\s*(?:项|测试|tests?|PASSING)|\b155\s*(?:大?套件|suites?)/i;
+    for (const rel of externalFiles) {
+      assert.doesNotMatch(readText(rel), staleCountRe, `${rel} must not contain stale test/suite counts`);
+    }
   });
 
   it('decouples mobile 1:1 #coverWell from 44px cover action buttons and disables mobile 3D tilt', () => {

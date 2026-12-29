@@ -10,6 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OG_OUT = path.join(ROOT, 'website', 'assets', 'og-card.png');
 const GIF_SRC = path.join(ROOT, 'docs', 'preview-lyric-video.gif');
 const GIF_DST = path.join(ROOT, 'website', 'assets', 'preview-lyric-video.gif');
+const PKG_MAJOR_MINOR = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version.split('.').slice(0, 2).join('.');
 
 const W = 1200;
 const H = 630;
@@ -233,7 +234,7 @@ drawGlassRect(48, 62, 650, 506, 36, [12, 18, 38], 0.58, 0.42);
 
 // Top Badge Pill
 drawGlassRect(88, 102, 424, 42, 21, [20, 36, 68], 0.65, 0.48);
-drawText('OPEN SOURCE MUSIC PLAYER · V2.9', 110, 117, 2, [132, 232, 255], 0.96);
+drawText(`OPEN SOURCE MUSIC PLAYER · V${PKG_MAJOR_MINOR}`, 110, 117, 2, [132, 232, 255], 0.96);
 
 // Main Brand Title
 drawText('AETHER PULSE', 88, 178, 7, [248, 252, 255], 0.99, [88, 224, 255]);

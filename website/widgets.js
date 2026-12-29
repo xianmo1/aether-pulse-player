@@ -1,5 +1,5 @@
 // Aether Pulse Website 2.0 — Interactive Widgets
-// 1. Breathing Particle Typography Stats (89K+ / 38 / 6 — particles spell numbers & scatter on hover!)
+// 1. Breathing Particle Typography Stats (89K+ / 473 / 6 — particles spell numbers & scatter on hover!)
 // 2. Download Ceremony Overlay (Particles morph into Platform Icon -> Star-Trail Arc -> "欢迎来到星云")
 // 3. v1.7 9:16 Lyric Video Community Wall (Real exported GIF + 4 live real-time Canvas 9:16 demos)
 // 4. Synced Changelog Timeline (v1.7.0..v1.0.0) & Interactive FAQ Accordion
