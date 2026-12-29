@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xianmo1/aether-pulse-player/releases/latest"><img src="https://img.shields.io/github/v/release/xianmo1/aether-pulse-player?style=for-the-badge&color=52dbff&label=Release" alt="Latest Release" /></a>
+  <a href="https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.46"><img src="https://img.shields.io/badge/Release-v2.9.46-52dbff?style=for-the-badge" alt="Release v2.9.46" /></a>
   <a href="https://xianmo1.github.io/aether-pulse-player/"><img src="https://img.shields.io/badge/Website_2.0-Live_Playable_Stage-9473ff?style=for-the-badge" alt="Live Website" /></a>
   <img src="https://img.shields.io/badge/Tests-467_Passing_(161_Suites)-42f5c5?style=for-the-badge" alt="467 Automated Tests across 161 Suites" />
   <img src="https://img.shields.io/badge/GPU_Universes-25_WebGL2_%2F_WebGPU_Probe-f28fe0?style=for-the-badge" alt="25 GPU Universes" />

@@ -45,6 +45,9 @@ describe('Step 8: version/docs consistency & mobile 44px cover button layout', (
     assert.match(dlSection, /releases\/download\/v2\.9\.46\/Aether-Pulse-iOS-2\.9\.46-unsigned\.ipa/);
     assert.match(dlSection, /releases\/download\/v2\.9\.46\/Aether-Pulse-HarmonyOS-NEXT-Project-2\.9\.46\.zip/);
     assert.match(readme, /467_Passing_\(161_Suites\)/);
+    assert.match(readme, /href="https:\/\/github\.com\/xianmo1\/aether-pulse-player\/releases\/tag\/v2\.9\.46"><img src="https:\/\/img\.shields\.io\/badge\/Release-v2\.9\.46-52dbff\?style=for-the-badge"/);
+    assert.doesNotMatch(readme, /img\.shields\.io\/github\/v\/release\//);
+    assert.doesNotMatch(readme, /releases\/latest/);
 
     const svg = readText('docs/hero-banner.svg');
     assert.match(svg, /V2\.9\.46 · 25 GPU UNIVERSES · 161 SUITES · 467 TESTS/);
