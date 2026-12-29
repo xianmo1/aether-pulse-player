@@ -2056,11 +2056,7 @@ body.ap-ui-rev:fullscreen .float-lyric-line.is-active[data-lyric-len="long"] .fl
 
 body.ap-ui-rev .mini-btn,
 body.ap-ui-rev .fx-pill,
-body.ap-ui-rev a.mini-btn,
-body.ap-ui-rev .upd-banner-actions button,
-body.ap-ui-rev #btnUpdBannerOpen,
-body.ap-ui-rev #btnUpdBannerLater,
-body.ap-ui-rev #btnUpdBannerSkip {
+body.ap-ui-rev a.mini-btn {
   min-height: 28px !important;
   min-width: 28px !important;
 }
@@ -2147,8 +2143,7 @@ body.ap-ui-rev input[type="range"].cyber-range::-webkit-slider-thumb {
 
 body.ap-ui-rev .mini-btn,
 body.ap-ui-rev .fx-pill,
-body.ap-ui-rev a.mini-btn,
-body.ap-ui-rev .upd-banner-actions button {
+body.ap-ui-rev a.mini-btn {
   min-height: 28px;
   min-width: 28px;
 }
@@ -2565,6 +2560,86 @@ body.ap-ui-rev .quality-popover {
   body.ap-ui-rev .ap-morph-search-input {
     min-height: var(--ap-hit-mobile);
     padding-right: 48px;
+  }
+}
+
+/* ==========================================================================
+   Step 20: #updateBanner >=44px Hit Targets & Contrast Hardening (Zero Nested Glass)
+   ========================================================================== */
+
+body.ap-ui-rev #updateBanner {
+  border-radius: var(--ap-radius-panel);
+  gap: 10px;
+}
+
+body.ap-ui-rev #updateBanner .upd-banner-badge {
+  font-size: var(--ap-font-caption-2);
+}
+
+body.ap-ui-rev #updateBanner .upd-banner-desc {
+  font-size: var(--ap-font-caption-1);
+}
+
+body.ap-ui-rev #updateBanner .upd-banner-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+body.ap-ui-rev #updateBanner button,
+body.ap-ui-rev #updateBanner .upd-banner-actions button,
+body.ap-ui-rev #btnUpdBannerOpen,
+body.ap-ui-rev #btnUpdBannerLater,
+body.ap-ui-rev #btnUpdBannerSkip {
+  min-height: 44px !important;
+  min-width: 44px !important;
+  padding: 0 14px;
+  font-size: var(--ap-font-body);
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+body.ap-ui-rev #updateBanner .close-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 0;
+}
+
+body.ap-ui-rev #updateBanner .upd-banner-actions .ghost-link,
+body.ap-ui-rev #btnUpdBannerSkip {
+  color: var(--ap-text-secondary);
+  padding: 0 12px;
+}
+
+body.ap-ui-rev #updateBanner .upd-banner-actions .ghost-link:hover,
+body.ap-ui-rev #btnUpdBannerSkip:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  body.ap-ui-rev #updateBanner {
+    top: calc(68px + var(--safe-top));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: calc(100vw - 20px);
+    padding: 12px 14px;
+    box-sizing: border-box;
+  }
+
+  body.ap-ui-rev #updateBanner .upd-banner-actions {
+    gap: 8px;
+  }
+
+  body.ap-ui-rev #btnUpdBannerOpen {
+    flex: 1 1 auto;
   }
 }
 
