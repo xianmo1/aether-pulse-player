@@ -15,6 +15,11 @@ import {
   pickNextOverflowCandidate,
 } from './topbar-overflow.js';
 import {
+  LYRIC_CLARITY_DEFAULTS,
+  resolveLyricClarityProfile,
+  formatLyricDisplayLayout,
+} from './particle-morph-sampler.js';
+import {
   DEFAULT_RECENT_MORPHS,
   FAVORITE_MORPHS_KEY,
   MORPH_GROUPS,
@@ -40,28 +45,64 @@ import { MOBILE_NAV_TABS } from './mobile-layout.js';
   const HIG_RADII = [0, 12, 16, 24, 999];
 
   /**
-   * Particle Lyrics Readability Tuning Preset
+   * Particle Lyrics Readability Tuning Preset (backed by particle-morph-sampler.js)
    * Consumers (particle-engine.js / lyrics-engine.js) can read window.AetherLyricsRevolution
    */
   window.AetherLyricsRevolution = {
-    densityScale: 0.68,
+    defaults: LYRIC_CLARITY_DEFAULTS,
+    densityScale: LYRIC_CLARITY_DEFAULTS.desktop.density,
     strokeGapPx: 2.2,
-    coreAlpha: 0.96,
-    edgeAlpha: 0.22,
-    glowRadiusScale: 0.85,
-    maxCharsPerLine: 14,
-    autoScaleMin: 0.76,
-    fullscreenBoost: 1.18,
-    formatLine(text) {
-      const clean = String(text || '').trim();
-      if (clean.length <= this.maxCharsPerLine) return [clean];
-      const mid = Math.ceil(clean.length / 2);
-      const splitIdx = clean.lastIndexOf(' ', mid + 3);
-      if (splitIdx > 4) {
-        return [clean.slice(0, splitIdx).trim(), clean.slice(splitIdx + 1).trim()];
-      }
-      return [clean.slice(0, mid), clean.slice(mid)];
+    coreAlpha: LYRIC_CLARITY_DEFAULTS.desktop.coreAlpha,
+    edgeAlpha: LYRIC_CLARITY_DEFAULTS.desktop.edgeAlpha,
+    glowRadiusScale: 0.72,
+    maxCharsPerLine: LYRIC_CLARITY_DEFAULTS.desktop.maxCharsPerLine,
+    bgDimFactor: LYRIC_CLARITY_DEFAULTS.desktop.bgDimFactor,
+    getProfile() {
+      return resolveLyricClarityProfile({
+        viewportWidth: window.innerWidth,
+        isFullscreen: Boolean(
+          document.fullscreenElement ||
+            document.body?.classList?.contains('zen-mode') ||
+            document.body?.classList?.contains('landscape-immersive')
+        ),
+        isMobile: window.innerWidth <= 768,
+      });
     },
+    formatLine(text) {
+      return formatLyricDisplayLayout(text, this.getProfile()).lines;
+    },
+  };
+
+  window.__AETHER_LYRIC_CLARITY__ = function getLyricClarityState() {
+    const profile = window.AetherLyricsRevolution.getProfile();
+    const active = document.querySelector('.float-lyric-line.is-active');
+    const r = active ? active.getBoundingClientRect() : null;
+    return {
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      profile,
+      densityValText: document.getElementById('densityVal')?.textContent?.trim() || '',
+      lyricSculptChecked: Boolean(document.getElementById('chkLyricSculpt')?.checked),
+      activeLyric: active
+        ? {
+            text: active.textContent?.trim() || '',
+            lenBucket: active.dataset.lyricLen || '',
+            lineCount: Number(active.dataset.lyricLines || 1),
+            rect: r
+              ? {
+                  x: Math.round(r.left * 10) / 10,
+                  y: Math.round(r.top * 10) / 10,
+                  w: Math.round(r.width * 10) / 10,
+                  h: Math.round(r.height * 10) / 10,
+                  b: Math.round(r.bottom * 10) / 10,
+                }
+              : null,
+          }
+        : null,
+      particleMetrics:
+        typeof window.__AETHER_PARTICLE_METRICS__ === 'function'
+          ? window.__AETHER_PARTICLE_METRICS__()
+          : null,
+    };
   };
 
   function getFocusablePopoverItems(popover) {

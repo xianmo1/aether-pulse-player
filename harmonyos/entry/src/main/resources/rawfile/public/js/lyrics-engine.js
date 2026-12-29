@@ -24,6 +24,7 @@ function parseTimestamp(min, sec, frac = '0') {
 }
 
 import { computeSpatialLyricOffset } from './mobile-layout.js';
+import { formatLyricDisplayLayout, resolveLyricClarityProfile } from './particle-morph-sampler.js';
 
 export function parseLrc(text = '') {
   const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
@@ -250,6 +251,23 @@ export class FloatingLyricsEngine {
     this._cachedStageHeight = 0;
     this._cachedStageWidth = 0;
     this._measuredForIdx = -1;
+    this._lastLayoutTier = '';
+  }
+
+  _getCurrentLayoutProfile() {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const isFullscreen =
+      typeof document !== 'undefined' &&
+      Boolean(
+        document.fullscreenElement ||
+          document.body?.classList?.contains('zen-mode') ||
+          document.body?.classList?.contains('landscape-immersive')
+      );
+    return resolveLyricClarityProfile({
+      viewportWidth: vw,
+      isFullscreen,
+      isMobile: vw <= 768,
+    });
   }
 
   setDesktopVisualState({ colors, playing } = {}) {
@@ -339,11 +357,21 @@ export class FloatingLyricsEngine {
       return;
     }
 
+    const layoutProfile = this._getCurrentLayoutProfile();
+    this._lastLayoutTier = layoutProfile.tier;
+
     const frag = document.createDocumentFragment();
     this.lines.forEach((line, idx) => {
       const el = document.createElement('div');
       el.className = 'float-lyric-line';
       el.dataset.index = String(idx);
+      el._culled = true;
+      el.style.opacity = '0';
+      el.style.visibility = 'hidden';
+      el.style.pointerEvents = 'none';
+      const layout = formatLyricDisplayLayout(line.text, layoutProfile);
+      el.dataset.lyricLen = layout.bucket;
+      el.dataset.lyricLines = String(layout.lineCount || 1);
       // Deterministic per-line buoyancy seed
       const seed = ((idx * 1.6180339) % 1) * Math.PI * 2;
       el.dataset.seed = seed.toFixed(4);
@@ -352,19 +380,30 @@ export class FloatingLyricsEngine {
       mainWrap.className = 'float-lyric-main';
 
       if (line.words && line.words.length > 0) {
+        let charAccum = 0;
+        let breakInserted = false;
+        const needBreak = layout.lines.length > 1 && layout.splitIndex > 0;
         const wordEls = line.words.map((w) => {
           const span = document.createElement('span');
           span.className = 'lyric-word';
           span.textContent = w.text;
           span.style.setProperty('--p', '0%');
           mainWrap.appendChild(span);
+          charAccum += Array.from(String(w.text || '')).length;
+          if (needBreak && !breakInserted && charAccum >= layout.splitIndex) {
+            const br = document.createElement('br');
+            br.className = 'lyric-wrap-br';
+            br.setAttribute('aria-hidden', 'true');
+            mainWrap.appendChild(br);
+            breakInserted = true;
+          }
           return { el: span, start: w.start, duration: w.duration };
         });
         el._wordEls = wordEls;
       } else {
         const span = document.createElement('span');
         span.className = 'lyric-line-sweep';
-        span.textContent = line.text;
+        span.textContent = layout.lines.length > 1 ? layout.lines.join('\n') : line.text;
         span.style.setProperty('--p', '0%');
         mainWrap.appendChild(span);
         el._sweepEl = span;
@@ -414,6 +453,13 @@ export class FloatingLyricsEngine {
     this.parallax.y += (this.parallax.ty - this.parallax.y) * Math.min(1, safeDt * 5);
 
     if (!this.lines.length || !this.nodes.length) return;
+
+    const curTier = this._getCurrentLayoutProfile().tier;
+    if (this._lastLayoutTier && curTier !== this._lastLayoutTier) {
+      this._measuredForIdx = -1;
+      this.renderLinesDom();
+      this.activeIndex = -1;
+    }
 
     const newIdx = this.findActiveIndex(currentTime);
     const beat = audio?.beatPulse || 0;

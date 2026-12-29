@@ -1,6 +1,8 @@
 // Aether Pulse — WebGL2 120,000+ Silky Liquid-Flow GPU Particle & Iridescent Glass Caustics Engine
 // Zero harsh flicker / zero strobe: smooth hydrodynamic bass ripples & luminous silk flow
 import {
+  LYRIC_CLARITY_DEFAULTS,
+  resolveLyricClarityProfile,
   computeLyricMorphPhase,
   sampleLyricTextToBuffer,
   sampleImageElementToPointCloud,
@@ -177,6 +179,11 @@ uniform float uMouseCharge;
 uniform float uDensityScale;
 uniform float uSculptStrength;
 uniform float uSculptDisperse;
+uniform vec4 uLyricSafeZone;
+uniform float uBgLyricDim;
+uniform float uSculptPointMax;
+uniform float uSculptCoreAlpha;
+uniform float uSculptEdgeAlpha;
 uniform float uGravityPull;
 uniform float uGravityRecoil;
 uniform float uGravitySwirl;
@@ -191,6 +198,7 @@ out float vGlassSheen;
 out float vDepth;
 out float vPetal;
 out float vBokeh;
+out float vSculptCore;
 out vec3 vCloudColor;
 out float vCloudMix;
 
@@ -884,12 +892,13 @@ void main() {
   pos.xz = rot2(uCamRig.x) * pos.xz;
   pos.yz = rot2(uCamRig.y) * pos.yz;
 
-  // v1.7.1 Lyric Chinese Contour Particle Sculpting (Gather -> Luminous Hold -> Stardust Disperse)
+  // v1.7.1 + Batch 6 Lyric Chinese Contour Particle Sculpting (Crisp Core / Faded Edge / Safe Zone Dimming)
   float isSculpted = step(0.5, aMorphTarget.w) * uSculptStrength;
+  float coreWeight = clamp((aMorphTarget.w - 0.55) / 0.45, 0.0, 1.0);
   if (aMorphTarget.w > 0.5 && (uSculptStrength > 0.005 || uSculptDisperse > 0.005)) {
     vec3 targetPos = aMorphTarget.xyz;
-    // Gentle crystalline shimmer along lyric strokes
-    targetPos.z += sin(uTime * 2.2 + aSeed.y * 4.0) * 0.045 + smoothKick * 0.09;
+    // Tightened shimmer so glyph strokes stay razor legible on beats
+    targetPos.z += sin(uTime * 2.2 + aSeed.y * 4.0) * 0.014 + smoothKick * 0.025;
     // Explosive stardust dispersion outward when the lyric line finishes
     vec3 burstDir = normalize(vec3(targetPos.x, targetPos.y - 0.35, aSeed.z - 0.5) + vec3(0.001));
     vec3 dispersed = targetPos + (burstDir * 1.45 + fluidCurl(targetPos * 1.8, uTime) * 0.85) * uSculptDisperse;
@@ -950,6 +959,28 @@ void main() {
   vec2 projected = vec2(pos.x / max(aspect, 0.68), pos.y * (1.0 + portrait * 0.24)) * (fov / zDist)
     + (uMouse - 0.5) * parallaxShift;
 
+  // Dim and gently part non-sculpted background particles inside the lyric safe zone
+  vec2 zoneCenter = vec2((uLyricSafeZone.x + uLyricSafeZone.z) * 0.5, (uLyricSafeZone.y + uLyricSafeZone.w) * 0.5);
+  vec2 zoneSize = max(vec2(0.25), uLyricSafeZone.zw - uLyricSafeZone.xy);
+  float inSafeX = smoothstep(uLyricSafeZone.x - 0.14, uLyricSafeZone.x + 0.05, projected.x)
+                * (1.0 - smoothstep(uLyricSafeZone.z - 0.05, uLyricSafeZone.z + 0.14, projected.x));
+  float inSafeY = smoothstep(uLyricSafeZone.y - 0.14, uLyricSafeZone.y + 0.05, projected.y)
+                * (1.0 - smoothstep(uLyricSafeZone.w - 0.05, uLyricSafeZone.w + 0.14, projected.y));
+  float lyricZoneMask = inSafeX * inSafeY * (1.0 - isSculpted);
+  vec2 repelVec = projected - zoneCenter;
+  float repelLen = max(0.08, length(repelVec));
+  projected += (repelVec / repelLen) * lyricZoneMask * (0.065 + bokehFactor * 0.085);
+
+  // Anchor sculpted lyric particle constellation cleanly inside the lyric stage safe zone above the active DOM lyric
+  if (isSculpted > 0.005) {
+    vec2 normGlyph = vec2(aMorphTarget.x / 2.35, (aMorphTarget.y - 0.42) / 0.78);
+    vec2 sculptAnchor = zoneCenter + vec2(0.0, zoneSize.y * mix(0.26, 0.22, portrait));
+    vec2 sculptSpan = vec2(min(zoneSize.x * 0.44, mix(0.46, 0.74, portrait)), min(zoneSize.y * 0.18, mix(0.16, 0.12, portrait)));
+    vec2 burst2 = (vec2(aMorphTarget.x, aMorphTarget.y - 0.42) * 0.18 + fluidCurl(aMorphTarget.xyz * 1.4, uTime).xy * 0.09) * uSculptDisperse;
+    vec2 sculptNdc = sculptAnchor + normGlyph * sculptSpan + burst2;
+    projected = mix(projected, sculptNdc, clamp(isSculpted, 0.0, 1.0));
+  }
+
   gl_Position = vec4(projected, clamp(pos.z * 0.1, -0.99, 0.99), 1.0);
 
   // Crisp starlight pinpoint sizing + soft foreground bokeh aperture discs
@@ -958,17 +989,22 @@ void main() {
   float baseSize = mix(1.2, 4.0, pow(aSeed.w, 2.5)) + hero * 5.6 + sakuraBlend * 1.1 + bokehFactor * 7.5;
   float audioBoost = 1.0 + specVal * 1.18 + smoothKick * 0.54 + rippleGlow * 0.88;
   float resScale = clamp(max(uResolution.x, uResolution.y) / 1360.0, 0.96, 2.15) * (1.0 + portrait * 0.28);
-  gl_PointSize = clamp((baseSize * audioBoost * resScale * uDensityScale) / (zDist * 0.45), 1.35, 28.0);
+  float ambientSize = clamp(((baseSize * audioBoost * resScale * uDensityScale) / (zDist * 0.45)) * mix(1.0, 0.72, lyricZoneMask), 1.35, 28.0);
+  float sculptSize = clamp(mix(1.3, uSculptPointMax, pow(coreWeight, 0.85)) * (0.94 + smoothKick * 0.12), 1.2, uSculptPointMax);
+  gl_PointSize = mix(ambientSize, sculptSize, isSculpted);
 
   vColorMix = mix(fract(aSeed.x * 0.85 + specVal * 0.44 + rippleGlow * 0.25), clamp(terrainElev * 1.22, 0.0, 1.0), terrainBlend);
-  // Steady hero star flares + smooth beat/ripple glow (NO rapid strobe sine!)
-  vGlassSheen = hero * 1.12 + rippleGlow * 0.72 + smoothKick * 0.30 + isSculpted * 0.42 + contourLine * 0.55 + pointerGlow * 0.9;
+  // Steady hero star flares + smooth beat/ripple glow (suppressed on sculpted lyric strokes for crisp edges)
+  vGlassSheen = (hero * 1.12 + rippleGlow * 0.72 + smoothKick * 0.30 + contourLine * 0.55 + pointerGlow * 0.9) * (1.0 - isSculpted * 0.95);
   vDepth = clamp(1.0 - (zDist - 1.2) / 6.2, 0.20, 1.0);
   vPetal = sakuraBlend * step(0.88, aSeed.w) * (1.0 - isSculpted) * (1.0 - cloudBlend) * (1.0 - terrainBlend);
   vBokeh = bokehFactor;
+  vSculptCore = isSculpted * mix(0.18, 1.0, coreWeight);
   vCloudColor = aCloudColor.rgb;
   vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
-  vAlpha = clamp((0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + isSculpted * 0.46 + cloudBlend * (0.28 + aCloudColor.a * 0.38) + contourLine * 0.35) * vDepth * (1.0 - bokehFactor * 0.45) * (1.0 - farDust * 0.35), 0.05, 0.98);
+  float ambientAlpha = (0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + cloudBlend * (0.28 + aCloudColor.a * 0.38) + contourLine * 0.35) * vDepth * (1.0 - bokehFactor * 0.45) * (1.0 - farDust * 0.35) * mix(1.0, uBgLyricDim, lyricZoneMask);
+  float sculptAlpha = mix(uSculptEdgeAlpha, uSculptCoreAlpha, pow(coreWeight, 1.45)) * (0.92 + smoothKick * 0.08);
+  vAlpha = clamp(mix(ambientAlpha, sculptAlpha, isSculpted), 0.04, 0.98);
 }
 `;
 
@@ -981,6 +1017,7 @@ in float vGlassSheen;
 in float vDepth;
 in float vPetal;
 in float vBokeh;
+in float vSculptCore;
 in vec3 vCloudColor;
 in float vCloudMix;
 
@@ -1007,13 +1044,16 @@ void main() {
   float r2 = dot(p, p);
   if (r2 > 1.0) discard;
 
-  // Version 1 signature crisp plasma orb + hot pinpoint core + delicate 4-point hero star flare + foreground bokeh disc!
-  float halo = exp(-r2 * mix(5.8, 1.8, vBokeh));
-  float core = exp(-r2 * mix(22.0, 4.5, vBokeh));
-  float bokehRim = smoothstep(0.45, 0.82, r2) * smoothstep(1.0, 0.80, r2) * vBokeh * 0.65;
+  // Sculpted lyric strokes render with a tight luminous core & soft faded edge; ambient stars retain V1 bokeh flare
+  float sculptFlag = smoothstep(0.01, 0.12, vSculptCore);
+  float haloExp = mix(mix(5.8, 1.8, vBokeh), 14.5, sculptFlag);
+  float coreExp = mix(mix(22.0, 4.5, vBokeh), 24.0, sculptFlag);
+  float halo = exp(-r2 * haloExp);
+  float core = exp(-r2 * coreExp);
+  float bokehRim = smoothstep(0.45, 0.82, r2) * smoothstep(1.0, 0.80, r2) * vBokeh * 0.65 * (1.0 - sculptFlag);
 
   float flare = 0.0;
-  if (vGlassSheen > 0.88 && vBokeh < 0.4) {
+  if (vGlassSheen > 0.88 && vBokeh < 0.4 && sculptFlag < 0.2) {
     float crossX = exp(-abs(p.y) * 15.0) * exp(-abs(p.x) * 2.8);
     float crossY = exp(-abs(p.x) * 15.0) * exp(-abs(p.y) * 2.8);
     flare = (crossX + crossY) * 0.56 * min(vGlassSheen, 1.6);
@@ -1022,9 +1062,13 @@ void main() {
   vec3 col = mix(uColorA, uColorB, smoothstep(0.0, 0.62, vColorMix));
   col = mix(col, uColorC, smoothstep(0.55, 1.0, vColorMix));
   col = mix(col, vCloudColor, clamp(vCloudMix * 0.94, 0.0, 1.0));
-  col = mix(col, vec3(1.0, 0.99, 1.0), core * (0.82 - vCloudMix * 0.48 - vBokeh * 0.35) + flare * 0.55 + bokehRim * 0.4);
+  vec3 sculptTint = mix(col, vec3(0.92, 0.98, 1.0), 0.35 + vSculptCore * 0.55);
+  col = mix(col, sculptTint, sculptFlag);
+  col = mix(col, vec3(1.0, 0.99, 1.0), core * mix(0.82 - vCloudMix * 0.48 - vBokeh * 0.35, 0.92, sculptFlag) + flare * 0.55 + bokehRim * 0.4);
 
-  float intensity = (halo * 0.46 + core * (0.90 - vBokeh * 0.42) + flare + bokehRim) * vAlpha;
+  float haloWeight = mix(0.46, 0.22, sculptFlag);
+  float coreWeightMul = mix(0.90 - vBokeh * 0.42, 1.06, sculptFlag);
+  float intensity = (halo * haloWeight + core * coreWeightMul + flare + bokehRim) * vAlpha;
   fragColor = vec4(col * intensity, intensity);
 }
 `;
@@ -1098,8 +1142,8 @@ export class WebGLParticleEngine {
     this.maxParticles = maxParticles;
     this.maxDpr = maxDpr;
     this.mobileFastNebula = Boolean(mobileFastNebula);
-    this.activeParticles = Math.floor(maxParticles * 0.85);
-    this.density = 0.85;
+    this.density = LYRIC_CLARITY_DEFAULTS.desktop.density;
+    this.activeParticles = Math.floor(maxParticles * this.density);
 
     this.fromPreset = 0;
     this.toPreset = 0;
@@ -1130,14 +1174,19 @@ export class WebGLParticleEngine {
     this.ready = false;
     this.contextLost = false;
 
-    // v1.7.1 Lyric Contour Sculpting state
+    // v1.7.1 + Batch 6 Lyric Contour Sculpting & Safe-Zone Dimming state
     this.lyricSculptEnabled = false;
     this.sculptTextKey = '';
+    this.sculptTierKey = '';
     this.sculptHasData = false;
     this.sculptStrength = 0;
     this.sculptTargetStrength = 0;
     this.sculptDisperse = 0;
     this.sculptTargetDisperse = 0;
+    this.lyricSafeZone = [-0.10, -0.45, 0.92, 0.55];
+    this.lyricClarityProfile = resolveLyricClarityProfile();
+    this.lastSculptActiveCount = 0;
+    this.lastSculptLayout = null;
     this.morphTargetData = new Float32Array(maxParticles * 4);
     // v1.7.2 Album Cover RGB Point-Cloud buffers
     this.cloudPosData = new Float32Array(maxParticles * 4);
@@ -1307,6 +1356,11 @@ export class WebGLParticleEngine {
       densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
       sculptStrength: gl.getUniformLocation(this.particleProg, 'uSculptStrength'),
       sculptDisperse: gl.getUniformLocation(this.particleProg, 'uSculptDisperse'),
+      lyricSafeZone: gl.getUniformLocation(this.particleProg, 'uLyricSafeZone'),
+      bgLyricDim: gl.getUniformLocation(this.particleProg, 'uBgLyricDim'),
+      sculptPointMax: gl.getUniformLocation(this.particleProg, 'uSculptPointMax'),
+      sculptCoreAlpha: gl.getUniformLocation(this.particleProg, 'uSculptCoreAlpha'),
+      sculptEdgeAlpha: gl.getUniformLocation(this.particleProg, 'uSculptEdgeAlpha'),
       gravityPull: gl.getUniformLocation(this.particleProg, 'uGravityPull'),
       gravityRecoil: gl.getUniformLocation(this.particleProg, 'uGravityRecoil'),
       gravitySwirl: gl.getUniformLocation(this.particleProg, 'uGravitySwirl'),
@@ -1340,6 +1394,50 @@ export class WebGLParticleEngine {
     }
     this.gl.viewport(0, 0, w, h);
     this._ensureTrailBuffers(w, h);
+    this.refreshLyricSafeZone();
+  }
+
+  refreshLyricSafeZone() {
+    if (typeof window === 'undefined') return this.lyricSafeZone;
+    const vw = Math.max(1, window.innerWidth || 1440);
+    const vh = Math.max(1, window.innerHeight || 900);
+    const isFullscreen =
+      typeof document !== 'undefined' &&
+      Boolean(
+        document.fullscreenElement ||
+          document.body?.classList?.contains('zen-mode') ||
+          document.body?.classList?.contains('landscape-immersive')
+      );
+    this.lyricClarityProfile = resolveLyricClarityProfile({
+      viewportWidth: vw,
+      isFullscreen,
+      isMobile: vw <= 768,
+    });
+    const el = typeof document !== 'undefined' ? document.getElementById('lyricsStage') : null;
+    if (el && typeof el.getBoundingClientRect === 'function') {
+      const r = el.getBoundingClientRect();
+      if (r.width > 12 && r.height > 12) {
+        const minX = Math.max(-1, Math.min(1, (r.left / vw) * 2 - 1));
+        const maxX = Math.max(-1, Math.min(1, (r.right / vw) * 2 - 1));
+        const maxY = Math.max(-1, Math.min(1, 1 - (r.top / vh) * 2));
+        const minY = Math.max(-1, Math.min(1, 1 - (r.bottom / vh) * 2));
+        this.lyricSafeZone = [minX, minY, maxX, maxY];
+      }
+    }
+    return this.lyricSafeZone;
+  }
+
+  getLyricSculptMetrics() {
+    return {
+      density: this.density,
+      activeParticles: this.activeParticles,
+      maxParticles: this.maxParticles,
+      sculptEnabled: this.lyricSculptEnabled,
+      sculptActiveCount: this.lastSculptActiveCount,
+      profile: { ...this.lyricClarityProfile },
+      safeZoneNdc: [...this.lyricSafeZone],
+      layout: this.lastSculptLayout ? { ...this.lastSculptLayout } : null,
+    };
   }
 
   _releaseTrailBuffers() {
@@ -1529,15 +1627,31 @@ export class WebGLParticleEngine {
       this.sculptTargetDisperse = 0;
       return;
     }
-    if (clean !== this.sculptTextKey) {
+    this.refreshLyricSafeZone();
+    const prof = this.lyricClarityProfile || resolveLyricClarityProfile();
+    if (clean !== this.sculptTextKey || prof.tier !== this.sculptTierKey) {
       this.sculptTextKey = clean;
+      this.sculptTierKey = prof.tier;
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+      const isFullscreen =
+        typeof document !== 'undefined' &&
+        Boolean(
+          document.fullscreenElement ||
+            document.body?.classList?.contains('zen-mode') ||
+            document.body?.classList?.contains('landscape-immersive')
+        );
       const sampled = sampleLyricTextToBuffer(clean, this.maxParticles, {
-        sculptRatio: 0.34,
+        viewportWidth: vw,
+        isFullscreen,
+        isMobile: vw <= 768,
+        sculptRatio: prof.sculptRatio,
+        maxSculptParticles: prof.maxSculptParticles,
         scaleX: 2.35,
-        scaleY: 0.65,
-        yOffset: 0.52,
+        yOffset: 0.42,
       });
       this.morphTargetData = sampled.buffer;
+      this.lastSculptActiveCount = sampled.activeCount;
+      this.lastSculptLayout = sampled.layout || null;
       this.sculptHasData = sampled.activeCount > 0;
       if (this.ready && this.gl && !this.gl.isContextLost() && this.morphTargetBuf) {
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.morphTargetBuf);
@@ -1605,6 +1719,13 @@ export class WebGLParticleEngine {
     gl.uniform1f(this.uParticle.densityScale, 0.80 + this.density * 0.24);
     gl.uniform1f(this.uParticle.sculptStrength, this.sculptStrength);
     gl.uniform1f(this.uParticle.sculptDisperse, this.sculptDisperse);
+    const prof = this.lyricClarityProfile || LYRIC_CLARITY_DEFAULTS.desktop;
+    const sz = this.lyricSafeZone || [-0.10, -0.45, 0.92, 0.55];
+    if (this.uParticle.lyricSafeZone) gl.uniform4f(this.uParticle.lyricSafeZone, sz[0], sz[1], sz[2], sz[3]);
+    if (this.uParticle.bgLyricDim) gl.uniform1f(this.uParticle.bgLyricDim, prof.bgDimFactor);
+    if (this.uParticle.sculptPointMax) gl.uniform1f(this.uParticle.sculptPointMax, prof.maxPointPx);
+    if (this.uParticle.sculptCoreAlpha) gl.uniform1f(this.uParticle.sculptCoreAlpha, prof.coreAlpha);
+    if (this.uParticle.sculptEdgeAlpha) gl.uniform1f(this.uParticle.sculptEdgeAlpha, prof.edgeAlpha);
     gl.uniform1f(this.uParticle.gravityPull, gw.pull);
     gl.uniform1f(this.uParticle.gravityRecoil, gw.recoil);
     gl.uniform1f(this.uParticle.gravitySwirl, gw.swirlBoost);

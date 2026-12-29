@@ -6170,15 +6170,20 @@ function frame(now) {
 async function boot() {
   const bootProfiler = new BootProfiler();
   const isMobile = window.innerWidth <= 940;
-  const initDensity = isMobile ? 0.72 : 0.85; // ~75K crisp 60FPS starlight particles on mobile OLED, ~89K on Desktop GPU
+  const initDensity = isMobile ? 0.58 : 0.68; // Calibrated for crisp lyric legibility while keeping rich starlight depth
   particles.setDensity(initDensity);
+  try {
+    window.__AETHER_PARTICLE_METRICS__ = () => particles.getLyricSculptMetrics();
+  } catch {
+    // ignore readonly window errors
+  }
   particles.setLyricSculptEnabled($('chkLyricSculpt')?.checked !== false);
   particles.setFluidTrailsEnabled($('chkFluidTrails')?.checked !== false && !IS_ANDROID_OR_HARMONY);
   if (IS_ANDROID_OR_HARMONY && $('chkFluidTrails')) $('chkFluidTrails').checked = false;
   applyPerformanceTier('auto', { persist: false });
   if (isMobile && $('densitySlider')) {
-    $('densitySlider').value = '72';
-    $('densityVal').textContent = '72%';
+    $('densitySlider').value = '58';
+    $('densityVal').textContent = '58%';
   }
   audio.setBeatGain(isMobile ? 1.25 : 1.1);
   state.uiLocale = detectInitialLocale({
