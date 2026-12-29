@@ -35,7 +35,7 @@ describe('Step 8: version/docs consistency & mobile 44px cover button layout', (
     assert.doesNotMatch(mainJs, /v2\.9\.36|v2\.9\.48/);
   });
 
-  it('syncs README.md download table and docs/hero-banner.svg to v2.9.46 / 25 universes / 163 suites / 472 tests', () => {
+  it('syncs README.md download table and docs/hero-banner.svg to v2.9.46 / 25 universes / 163 suites / 473 tests', () => {
     const readme = readText('README.md');
     const dlSection = readme.slice(readme.indexOf('## 全平台下载与支持分层'));
     assert.doesNotMatch(dlSection, /v2\.2\.0|2\.2\.0|20 种星云宇宙|全套 20 宇宙/);
@@ -44,13 +44,13 @@ describe('Step 8: version/docs consistency & mobile 44px cover button layout', (
     assert.match(dlSection, /releases\/download\/v2\.9\.46\/Aether-Pulse-Android-HarmonyOS-2\.9\.46\.apk/);
     assert.match(dlSection, /releases\/download\/v2\.9\.46\/Aether-Pulse-iOS-2\.9\.46-unsigned\.ipa/);
     assert.match(dlSection, /releases\/download\/v2\.9\.46\/Aether-Pulse-HarmonyOS-NEXT-Project-2\.9\.46\.zip/);
-    assert.match(readme, /472_Passing_\(163_Suites\)/);
+    assert.match(readme, /473_Passing_\(163_Suites\)/);
     assert.match(readme, /href="https:\/\/github\.com\/xianmo1\/aether-pulse-player\/releases\/tag\/v2\.9\.46"><img src="https:\/\/img\.shields\.io\/badge\/Release-v2\.9\.46-52dbff\?style=for-the-badge"/);
     assert.doesNotMatch(readme, /img\.shields\.io\/github\/v\/release\//);
     assert.doesNotMatch(readme, /releases\/latest/);
 
     const svg = readText('docs/hero-banner.svg');
-    assert.match(svg, /V2\.9\.46 · 25 GPU UNIVERSES · 163 SUITES · 472 TESTS/);
+    assert.match(svg, /V2\.9\.46 · 25 GPU UNIVERSES · 163 SUITES · 473 TESTS/);
   });
 
   it('decouples mobile 1:1 #coverWell from 44px cover action buttons and disables mobile 3D tilt', () => {

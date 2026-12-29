@@ -144,4 +144,17 @@ describe('ui-audit visibility filtering (Step 19)', () => {
     assert.match(auditFnBody, /isElementVisibleForAudit\(/);
     assert.doesNotMatch(auditFnBody, /updateBanner/i);
   });
+
+  it('guarantees mobile #morphDrawer toolbar buttons and expanded #topBar search controls meet >=44x44px hit targets', () => {
+    const css = fs.readFileSync(path.join(ROOT, 'public/ui-revolution.css'), 'utf8');
+
+    assert.match(css, /#topBar\.ap-search-expanded\s+#searchForm\s*\{[^}]*flex-wrap:\s*wrap;/);
+    assert.match(css, /#topBar\.ap-search-expanded\s+#searchInput\s*\{[^}]*height:\s*44px;[^}]*min-height:\s*44px;/);
+    assert.match(css, /#topBar\.ap-search-expanded\s+\.icon-btn\s*\{[^}]*min-height:\s*44px;[^}]*height:\s*44px;/);
+    assert.match(css, /#topBar\.ap-search-expanded\s+#btnTopbarSearchClose\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;/);
+    assert.match(css, /#topBar\.ap-search-expanded\s+\.pf-chip\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;[^}]*height:\s*44px;/);
+    assert.match(css, /#morphDrawer\s+\.ap-morph-search-input\s*\{[^}]*min-height:\s*44px;[^}]*height:\s*44px;/);
+    assert.match(css, /#morphDrawer\s+\.ap-morph-tool-btn\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;[^}]*height:\s*44px;/);
+    assert.match(css, /#morphDrawer\s+\.ap-morph-close-btn\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/);
+  });
 });

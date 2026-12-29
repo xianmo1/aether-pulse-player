@@ -126,4 +126,4 @@ window.__AETHER_WEB_AUDIT__()
 |---|---|---|---|
 | 软件 4 视口截图 + `__AETHER_UI_AUDIT__()` | `[ ] 待验证` | — | 挂载后在 Electron / 浏览器执行 |
 | 官网 4+1 视口截图 + `__AETHER_WEB_AUDIT__()` | `[ ] 待验证` | — | 挂载后在桌面与移动端仿真执行 |
-| 全量 163 suites / 472 tests 回归 | `[ ] 待验证` | — | `npm test` 需全绿 |
+| 全量 163 suites / 473 tests 回归 | `[ ] 待验证` | — | `npm test` 需全绿 |
