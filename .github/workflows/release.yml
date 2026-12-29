@@ -99,7 +99,7 @@ jobs:
 
   build-ios:
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.only_android != true) || startsWith(github.ref, 'refs/tags/v') }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       BUNDLE_ID: com.aetherpulse.ios
       SCHEME: App
@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 视频导出防跨域崩溃 · 专辑日期防崩 · 440 项测试全绿
+          name: Aether Pulse ${{ github.ref_name }} — 离线缓存超时原子化 · 每日推荐互质步长 · 安卓代理 SSRF 加固（443 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 歌词视频导出防跨域 `SecurityError` 与录制状态恢复、网易云专辑日期防崩及 QR/分享链加固（154 套件 / 440 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — 离线缓存全链路超时/原子写入、每日推荐互质步长修复与安卓原生代理防 SSRF 纵深加固（155 套件 / 443 项测试全绿）
 
             #### 零、本版核心修复
-            - **歌词视频导出防跨域污染与录制恢复（`public/js/visual-studio.js`）**：三大模板启用 `requireClean` + `WeakMap` 探针缓存，包裹 `captureStream`/`recorder.start` 杜绝 `isRecording` 死锁与媒体轨道泄漏。
-            - **网易云专辑日期防 `RangeError` 与 QQ 扫码会话清理（`server/providers/netease.mjs`、`server/providers/qqmusic.mjs`）**：免疫异常时间戳导致专辑检索失败，及时清理过期扫码会话。
-            - **分享链接基准协议白名单与离线 QR RS 多项式缓存（`public/js/share-link.js`、`public/js/qrcode-mini.js`）**：全量 `node:test` 正式突破 **440 项测试（154 套件，0 失败）**！
+            - **离线音频缓存全链路超时、5 MB 封面限制与并发安全原子写入（`server/offline-cache.mjs`）**：杜绝流式下载卡死永久锁死预取队列与同进程 `.tmp` 竞态。
+            - **本地每日推荐互质步长与歌手归并（`server/local-recommend.mjs`）**：修复 7/14/21 首本地曲库漫游重复抽中同一首歌，大小写归并歌手并拆分 `feat.`。
+            - **安卓 `LocalMediaProxy` 手动防 SSRF 重定向与请求头上限（`LocalMediaProxy.java`）**：校验每一跳重定向目标（含 IPv6 ULA/link-local），跨站剥离敏感头并限制 16KB/64 头；全量 `node:test` 升至 **443 项测试（155 套件，0 失败）**。
 
             #### 一、20 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **20 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）** 与 **四重嵌套星象浑天仪（`O`）**。

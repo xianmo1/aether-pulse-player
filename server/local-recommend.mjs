@@ -24,11 +24,42 @@ function dailySeedIndex(dateKey = '') {
   return Math.abs(h >>> 0);
 }
 
+const PLACEHOLDER_ARTISTS_LOWER = new Set([
+  '未知歌手',
+  '未知艺术家',
+  '本地歌手',
+  'unknown',
+  'unknown artist',
+  'various artists',
+  'aether pulse studio',
+  'neon horizon',
+  'solaris drift',
+]);
+
 function cleanArtistTokens(artist = '') {
   return String(artist || '')
-    .split(/[/,&、，]+/)
+    .split(/\s*(?:[/,&、，]|feat\.?|ft\.?)\s*/i)
     .map((s) => s.trim())
-    .filter((s) => s.length >= 1 && !['未知歌手', '本地歌手', 'Aether Pulse Studio', 'Neon Horizon', 'Solaris Drift'].includes(s));
+    .filter((s) => s.length >= 1 && !PLACEHOLDER_ARTISTS_LOWER.has(s.toLowerCase()));
+}
+
+function gcd(a, b) {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x || 1;
+}
+
+function pickCoprimeStride(len) {
+  if (len <= 1) return 1;
+  for (const step of [7, 5, 3, 2, 1]) {
+    if (gcd(step, len) === 1) return step;
+  }
+  return 1;
 }
 
 export function extractLocalTasteProfile({
@@ -39,6 +70,7 @@ export function extractLocalTasteProfile({
   dateKey = '',
 } = {}) {
   const artistScores = new Map();
+  const artistDisplay = new Map();
   const knownUids = new Set();
 
   const bump = (track, weight) => {
@@ -46,7 +78,9 @@ export function extractLocalTasteProfile({
     if (track.uid) knownUids.add(track.uid);
     if (track.platform && track.id) knownUids.add(`${track.platform}:${track.id}`);
     for (const name of cleanArtistTokens(track.artist)) {
-      artistScores.set(name, (artistScores.get(name) || 0) + weight);
+      const key = name.toLowerCase();
+      if (!artistDisplay.has(key)) artistDisplay.set(key, name);
+      artistScores.set(key, (artistScores.get(key) || 0) + weight);
     }
   };
 
@@ -62,7 +96,7 @@ export function extractLocalTasteProfile({
 
   const ranked = [...artistScores.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([artist, score]) => ({ artist, score: Number(score.toFixed(2)) }));
+    .map(([key, score]) => ({ artist: artistDisplay.get(key) || key, score: Math.round(score * 100) / 100 }));
 
   const hasPersonalHistory = ranked.length > 0;
   const seedBase = dailySeedIndex(dateKey);
@@ -135,11 +169,13 @@ export async function buildDailyRecommendations({
     }
   }
 
-  // 2. Interleave rediscovered local library tracks (if user has local music folders)
+  // 2. Interleave rediscovered local library tracks using a stride coprime to localTracks.length
+  // so track counts divisible by 7 (7, 14, 21...) still yield 4 distinct tracks instead of repeating index 0!
   const seed = dailySeedIndex(profile.dateKey);
   if (Array.isArray(localTracks) && localTracks.length > 0) {
+    const stride = pickCoprimeStride(localTracks.length);
     for (let i = 0; i < Math.min(4, localTracks.length); i++) {
-      const t = localTracks[(seed + i * 7) % localTracks.length];
+      const t = localTracks[(seed + i * stride) % localTracks.length];
       pushUnique(t, '本地曲库漫游');
     }
   }

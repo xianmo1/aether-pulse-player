@@ -663,6 +663,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.9.49',
+    date: '2026-12-28',
+    tag: '离线缓存防挂死 · 推荐互质步长 · 安卓代理防 SSRF',
+    title: '离线缓存流式全链路超时与原子落盘 · 每日推荐修复 7 的倍数曲库重复抽签 · 安卓代理防重定向 SSRF',
+    highlights: [
+      'server/offline-cache.mjs 将超时守护覆盖完整音频流读取并提前拦截超 5MB 封面，统一唯一临时文件原子落盘消除并发 rename 竞态；local-recommend.mjs 引入互质步长修复 7/14/21 首本地曲库抽重同一首歌，并大小写归并歌手',
+      'android LocalMediaProxy.java 为 handleNativeHttp 补齐 5 跳手动防 SSRF 重定向校验（覆盖 IPv6 ULA/fe80/::ffff 与跨站剔除 Cookie）及 16KB/64 头上限，测试达 155 套件 / 443 项全绿',
+    ],
+  },
+  {
     version: 'v2.9.48',
     date: '2026-12-28',
     tag: '视频导出防跨域崩溃 · 专辑日期与二维码加固 · 440 测试',
