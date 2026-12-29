@@ -90,6 +90,7 @@
         autocomplete="off"
       />
       <button type="submit" class="icon-btn primary-glow" title="搜索">搜索</button>
+      <button type="button" class="topbar-search-close" id="btnTopbarSearchClose" aria-label="收起搜索" title="收起搜索 (Esc)" hidden>✕</button>
     </form>
 
     <div class="header-actions">
@@ -126,6 +127,8 @@
       </button>
       <button class="pill-btn" id="btnLocaleToggle" title="Switch UI Language to English">EN</button>
       <button class="pill-btn" id="btnZenMode" title="沉浸模式 (快捷键 Z)">沉浸</button>
+      <button type="button" class="pill-btn topbar-search-toggle" id="btnTopbarSearchToggle" aria-label="展开搜索" aria-expanded="false" title="展开搜索 (/)" hidden>⌕</button>
+      <button type="button" class="pill-btn topbar-more-btn" id="btnTopbarMore" aria-haspopup="menu" aria-expanded="false" aria-label="更多功能" title="更多功能与版本更新"><span class="topbar-more-dots" aria-hidden="true">···</span><span class="ap-version-dot" id="topbarVersionDot" hidden aria-hidden="true"></span></button>
       <div class="win-controls" id="winControls">
         <button class="win-btn" id="btnWinMin" title="最小化">─</button>
         <button class="win-btn" id="btnWinMax" title="最大化 / 还原">□</button>
@@ -133,6 +136,7 @@
       </div>
     </div>
   </header>
+  <div class="topbar-more-popover glass-panel" id="topbarMorePopover" role="menu" aria-label="顶栏更多功能" hidden></div>
 
   <!-- Left Liquid Glass Visual Control Rail (slides up as iOS Sheet on mobile) -->
   <aside class="fx-rail glass-panel" id="fxRail">
@@ -1308,6 +1312,6 @@
   <button id="landscapeExitBtn" class="landscape-exit-btn glass-panel">✕ 退出横屏沉浸</button>
 
   <script type="module" src="/js/app.js"></script>
-  <script src="js/ui-revolution.js"></script>
+  <script type="module" src="js/ui-revolution.js"></script>
 </body>
 </html>

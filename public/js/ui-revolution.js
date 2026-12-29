@@ -1,12 +1,19 @@
 /* ==========================================================================
    Aether Pulse Player — UI Revolution Runtime (public/js/ui-revolution.js)
    Non-destructive progressive enhancement for:
-   1. Apple HIG typography / hit-target / glass audit & clamping
-   2. Topbar overflow consolidation into More menu + dot version indicator
-   3. Morph panel compact mode (~1/3 height) + grouped thumbnail drawer
+   1. Apple HIG typography / hit-target / glass audit
+   2. Topbar overflow consolidation into detached "···" More popover + 8px update dot
+   3. Morph panel compact mode (~1/3 height) + grouped thumbnail drawer (Batch 2)
    4. Particle lyrics readability preset (lower density, stroke gap, wrap)
-   5. Mobile fullscreen player + 4-tab bottom nav + morph bottom sheet
+   5. Mobile fullscreen player + 4-tab bottom nav + morph bottom sheet (Batch 4)
    ========================================================================== */
+
+import {
+  TOPBAR_ALWAYS_IN_MORE,
+  TOPBAR_OVERFLOW_PRIORITY,
+  computeTopbarLayoutPlan,
+  pickNextOverflowCandidate,
+} from './topbar-overflow.js';
 
 (function initAetherUIRevolution() {
   'use strict';
@@ -19,16 +26,16 @@
   const RECENT_MORPHS_KEY = 'aether_ui_rev_recent_morphs_v1';
 
   /**
-   * 5. Particle Lyrics Readability Tuning Preset
+   * Particle Lyrics Readability Tuning Preset
    * Consumers (particle-engine.js / lyrics-engine.js) can read window.AetherLyricsRevolution
    */
   window.AetherLyricsRevolution = {
-    densityScale: 0.68,          // Lower default density to prevent clumping
-    strokeGapPx: 2.2,            // Leave breathing gap between strokes
-    coreAlpha: 0.96,             // Bright core
-    edgeAlpha: 0.22,             // Soft fading edge
+    densityScale: 0.68,
+    strokeGapPx: 2.2,
+    coreAlpha: 0.96,
+    edgeAlpha: 0.22,
     glowRadiusScale: 0.85,
-    maxCharsPerLine: 14,         // Auto-wrap or scale down long lines
+    maxCharsPerLine: 14,
     autoScaleMin: 0.76,
     fullscreenBoost: 1.18,
     formatLine(text) {
@@ -43,119 +50,478 @@
     },
   };
 
-  function snapToHigFontSize(px) {
-    if (!Number.isFinite(px) || px <= 0) return 13;
-    if (px < 10) return 10;
-    if (px < 11) return 11;
-    let best = HIG_SCALE[0];
-    let minDiff = Math.abs(px - best);
-    for (let i = 1; i < HIG_SCALE.length; i += 1) {
-      const diff = Math.abs(px - HIG_SCALE[i]);
-      if (diff < minDiff) {
-        minDiff = diff;
-        best = HIG_SCALE[i];
-      }
-    }
-    return best;
+  function getFocusablePopoverItems(popover) {
+    return Array.from(popover.querySelectorAll('button:not([disabled]):not([hidden])'));
   }
 
   /**
-   * 1. Clamp inline or legacy sub-11px fonts on mount
-   */
-  function normalizeSmallFonts() {
-    const nodes = document.querySelectorAll('body *');
-    let clamped = 0;
-    nodes.forEach((el) => {
-      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'CANVAS') return;
-      const cs = window.getComputedStyle(el);
-      const size = parseFloat(cs.fontSize);
-      if (Number.isFinite(size) && size > 0 && size < 11) {
-        el.style.fontSize = `${size < 10 ? 11 : Math.round(size)}px`;
-        clamped += 1;
-      }
-    });
-    return clamped;
-  }
-
-  /**
-   * 2. Topbar Consolidation: keep core controls visible, move overflow into More menu
+   * Topbar Overflow Consolidation:
+   * - Always routes #btnUpdateCenter into the detached "···" popover top row (8px dot on trigger when .has-update)
+   * - Applies width-tier collapse plan from topbar-overflow.js + real-pixel ResizeObserver spillover guard
+   * - Supports collapsible search icon on narrow desktop windows with full keyboard navigation
    */
   function setupTopbarConsolidation() {
-    const topbar = document.querySelector('#topbar, .topbar, header.app-header, header');
-    if (!topbar || topbar.dataset.apTopbarBound) return;
-    topbar.dataset.apTopbarBound = '1';
+    const topBar = document.getElementById('topBar');
+    const actionsEl = topBar?.querySelector('.header-actions');
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+    const btnSearchToggle = document.getElementById('btnTopbarSearchToggle');
+    const btnSearchClose = document.getElementById('btnTopbarSearchClose');
+    const btnMore = document.getElementById('btnTopbarMore');
+    const versionDot = document.getElementById('topbarVersionDot');
+    const popover = document.getElementById('topbarMorePopover');
+    const btnUpdate = document.getElementById('btnUpdateCenter');
+    const updateLabel = document.getElementById('updateBtnLabel');
 
-    // Convert verbose version badges to subtle dot
-    topbar.querySelectorAll('[class*="version"], [id*="version"], [data-version]').forEach((badge) => {
-      const text = (badge.textContent || '').trim();
-      if (text && /v?\d+\.\d+/i.test(text)) {
-        badge.setAttribute('title', text);
-        badge.setAttribute('aria-label', text);
-        badge.textContent = '';
-        badge.classList.add('ap-version-dot');
+    if (!topBar || !actionsEl || !btnMore || !popover || topBar.dataset.apTopbarBound) return;
+    topBar.dataset.apTopbarBound = '1';
+
+    let collapsedIdSet = new Set(TOPBAR_ALWAYS_IN_MORE);
+    let searchExpanded = false;
+    let rafId = 0;
+
+    function syncVersionDot() {
+      const hasUpdate = Boolean(btnUpdate?.classList.contains('has-update'));
+      if (versionDot) versionDot.hidden = !hasUpdate;
+      btnMore.setAttribute(
+        'aria-label',
+        hasUpdate ? '更多功能（有新版本可用）' : '更多功能'
+      );
+      btnMore.title = hasUpdate ? '有新版本可用 · 点击查看更新与更多功能' : '更多功能与版本更新';
+    }
+
+    function positionPopover() {
+      const rect = topBar.getBoundingClientRect();
+      popover.style.top = `${Math.round(rect.bottom + 8)}px`;
+      popover.style.right = `${Math.max(12, Math.round(window.innerWidth - rect.right))}px`;
+    }
+
+    function setCollapsedState(el, collapsed) {
+      if (!el) return;
+      if (collapsed) {
+        el.classList.add('ap-topbar-collapsed');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('tabindex', '-1');
+      } else {
+        el.classList.remove('ap-topbar-collapsed');
+        el.removeAttribute('aria-hidden');
+        el.removeAttribute('tabindex');
+      }
+    }
+
+    function isTopbarOverflowing() {
+      if (topBar.scrollWidth > topBar.clientWidth + 1) return true;
+      const barRect = topBar.getBoundingClientRect();
+      const actRect = actionsEl.getBoundingClientRect();
+      if (actRect.right > barRect.right - 2) return true;
+      if (searchForm && window.getComputedStyle(searchForm).display !== 'none') {
+        const sRect = searchForm.getBoundingClientRect();
+        if (sRect.width > 0 && sRect.width < 180) return true;
+        if (sRect.right > actRect.left - 4) return true;
+      }
+      return false;
+    }
+
+    function buildMorePopover() {
+      popover.innerHTML = '';
+
+      // 1. Always show version / update entry cleanly at top of More menu
+      if (btnUpdate) {
+        const hasUpdate = btnUpdate.classList.contains('has-update');
+        const labelText = (updateLabel?.textContent || btnUpdate.textContent || '检查更新').trim();
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `ap-more-update-row${hasUpdate ? ' has-update' : ''}`;
+        row.setAttribute('role', 'menuitem');
+
+        const left = document.createElement('span');
+        left.className = 'ap-more-update-left';
+        if (hasUpdate) {
+          const dot = document.createElement('span');
+          dot.className = 'ap-version-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          left.appendChild(dot);
+        }
+        const text = document.createElement('span');
+        text.className = 'ap-more-update-text';
+        text.textContent = hasUpdate ? `发现新版本 · ${labelText}` : `版本与更新 · ${labelText}`;
+        left.appendChild(text);
+
+        const arrow = document.createElement('span');
+        arrow.className = 'ap-more-update-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+
+        row.append(left, arrow);
+        row.addEventListener('click', () => {
+          closePopover(false);
+          btnUpdate.click();
+        });
+        popover.appendChild(row);
+      }
+
+      // 2. Gather collapsed priority items (highest frequency near top after update row)
+      const collapsedItems = TOPBAR_OVERFLOW_PRIORITY.filter((spec) => {
+        if (!collapsedIdSet.has(spec.id)) return false;
+        const el = document.getElementById(spec.id);
+        return Boolean(el);
+      }).reverse();
+
+      if (collapsedItems.length > 0) {
+        const divider = document.createElement('div');
+        divider.className = 'ap-more-divider';
+        divider.setAttribute('role', 'separator');
+        popover.appendChild(divider);
+
+        collapsedItems.forEach((spec) => {
+          const srcBtn = document.getElementById(spec.id);
+          if (!srcBtn) return;
+
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'ap-more-item';
+          item.setAttribute('role', 'menuitem');
+          item.dataset.apSourceId = spec.id;
+
+          const left = document.createElement('span');
+          left.className = 'ap-more-item-left';
+
+          const icon = document.createElement('span');
+          icon.className = 'ap-more-item-icon';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = spec.icon;
+          left.appendChild(icon);
+
+          if (spec.id === 'btnAccounts') {
+            const dotsWrap = document.createElement('span');
+            dotsWrap.className = 'ap-more-item-dots';
+            dotsWrap.setAttribute('aria-hidden', 'true');
+            srcBtn.querySelectorAll('.pf-dot').forEach((dot) => {
+              const clone = dot.cloneNode(false);
+              clone.removeAttribute('id');
+              dotsWrap.appendChild(clone);
+            });
+            left.appendChild(dotsWrap);
+          }
+
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'ap-more-item-label';
+          const rawLive =
+            spec.id === 'btnAccounts'
+              ? document.getElementById('accountBtnLabel')?.textContent?.trim()
+              : srcBtn.textContent?.trim();
+          let cleanLabel = rawLive || spec.fallbackLabel;
+          if (spec.id === 'btnOpenStudio') cleanLabel = cleanLabel.replace(/^✦\s*/, '');
+          else if (spec.id === 'btnInsightsModal') cleanLabel = cleanLabel.replace(/^\?\s*/, '');
+          else if (spec.id === 'btnCommandPalette' && cleanLabel === '⌘K') cleanLabel = spec.fallbackLabel;
+          labelSpan.textContent = cleanLabel || spec.fallbackLabel;
+          left.appendChild(labelSpan);
+
+          const right = document.createElement('span');
+          right.className = 'ap-more-item-right';
+
+          if (srcBtn.classList.contains('active')) {
+            const activePill = document.createElement('span');
+            activePill.className = 'ap-more-active-pill';
+            activePill.textContent = '已开启';
+            right.appendChild(activePill);
+          }
+
+          if (spec.shortcut) {
+            const kbd = document.createElement('kbd');
+            kbd.className = 'ap-more-kbd';
+            kbd.textContent = spec.shortcut;
+            right.appendChild(kbd);
+          }
+
+          item.append(left, right);
+          item.addEventListener('click', () => {
+            closePopover(false);
+            srcBtn.click();
+          });
+          popover.appendChild(item);
+        });
+      }
+    }
+
+    function openPopover(focusFirst = false) {
+      buildMorePopover();
+      positionPopover();
+      popover.hidden = false;
+      btnMore.setAttribute('aria-expanded', 'true');
+      btnMore.classList.add('active');
+      if (focusFirst) {
+        const first = getFocusablePopoverItems(popover)[0];
+        first?.focus();
+      }
+    }
+
+    function closePopover(restoreFocus = false) {
+      if (popover.hidden) return;
+      popover.hidden = true;
+      btnMore.setAttribute('aria-expanded', 'false');
+      btnMore.classList.remove('active');
+      if (restoreFocus) btnMore.focus();
+    }
+
+    function expandSearch() {
+      if (!searchForm || !topBar.classList.contains('ap-search-collapsed')) return;
+      searchExpanded = true;
+      topBar.classList.add('ap-search-expanded');
+      searchForm.classList.add('is-expanded');
+      if (btnSearchClose) btnSearchClose.hidden = false;
+      if (btnSearchToggle) btnSearchToggle.setAttribute('aria-expanded', 'true');
+      closePopover(false);
+      requestAnimationFrame(() => searchInput?.focus());
+    }
+
+    function collapseExpandedSearch(restoreFocus = false) {
+      if (!searchExpanded) return;
+      searchExpanded = false;
+      topBar.classList.remove('ap-search-expanded');
+      searchForm?.classList.remove('is-expanded');
+      if (btnSearchClose) btnSearchClose.hidden = true;
+      if (btnSearchToggle) btnSearchToggle.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && btnSearchToggle && !btnSearchToggle.hidden) {
+        btnSearchToggle.focus();
+      }
+    }
+
+    function reflowTopbar() {
+      rafId = 0;
+      const plan = computeTopbarLayoutPlan(window.innerWidth, {
+        isDesktop: document.body.classList.contains('is-desktop'),
+        isMacos: document.body.classList.contains('is-macos'),
+      });
+
+      syncVersionDot();
+
+      // Always keep version update text bar consolidated inside "···" More menu
+      setCollapsedState(btnUpdate, true);
+
+      if (plan.isMobile) {
+        topBar.classList.remove(
+          'ap-hide-brand-sub',
+          'ap-hide-brand-title',
+          'ap-compact-platforms',
+          'ap-search-collapsed',
+          'ap-search-expanded'
+        );
+        searchForm?.classList.remove('is-expanded');
+        if (btnSearchToggle) btnSearchToggle.hidden = true;
+        if (btnSearchClose) btnSearchClose.hidden = true;
+        searchExpanded = false;
+
+        // Defer mobile button visibility to existing mobile CSS rules
+        TOPBAR_OVERFLOW_PRIORITY.forEach((spec) => {
+          setCollapsedState(document.getElementById(spec.id), false);
+        });
+        collapsedIdSet = new Set(TOPBAR_ALWAYS_IN_MORE);
+        // Include mobile-hidden controls inside More popover when user taps "···"
+        if (window.innerWidth <= 768) {
+          TOPBAR_OVERFLOW_PRIORITY.forEach((spec) => {
+            if (spec.id !== 'btnAccounts') collapsedIdSet.add(spec.id);
+          });
+        }
+        if (!popover.hidden) {
+          buildMorePopover();
+          positionPopover();
+        }
+        return;
+      }
+
+      // Desktop layout pass
+      const nextCollapsed = new Set(plan.collapsedIds);
+      const visibleIds = [...plan.visibleIds];
+
+      topBar.classList.toggle('ap-hide-brand-sub', plan.hideBrandSub);
+      topBar.classList.toggle('ap-hide-brand-title', plan.hideBrandTitle);
+      topBar.classList.toggle('ap-compact-platforms', plan.compactPlatformSwitch);
+
+      if (!plan.collapseSearch && searchExpanded) {
+        collapseExpandedSearch(false);
+      }
+      topBar.classList.toggle('ap-search-collapsed', plan.collapseSearch);
+      if (btnSearchToggle) btnSearchToggle.hidden = !plan.collapseSearch;
+      if (btnSearchClose && !searchExpanded) btnSearchClose.hidden = true;
+
+      TOPBAR_OVERFLOW_PRIORITY.forEach((spec) => {
+        setCollapsedState(document.getElementById(spec.id), nextCollapsed.has(spec.id));
+      });
+
+      // Real-pixel spillover guard: collapse lowest-priority visible items until zero truncation
+      if (!searchExpanded) {
+        let guard = 0;
+        while (guard < TOPBAR_OVERFLOW_PRIORITY.length + 1 && isTopbarOverflowing()) {
+          guard += 1;
+          const victimId = pickNextOverflowCandidate(visibleIds);
+          if (!victimId) {
+            if (!topBar.classList.contains('ap-search-collapsed')) {
+              topBar.classList.add('ap-search-collapsed');
+              if (btnSearchToggle) btnSearchToggle.hidden = false;
+            }
+            break;
+          }
+          const idx = visibleIds.indexOf(victimId);
+          if (idx >= 0) visibleIds.splice(idx, 1);
+          nextCollapsed.add(victimId);
+          setCollapsedState(document.getElementById(victimId), true);
+        }
+      }
+
+      collapsedIdSet = nextCollapsed;
+      if (!popover.hidden) {
+        buildMorePopover();
+        positionPopover();
+      }
+    }
+
+    function scheduleReflow() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(reflowTopbar);
+    }
+
+    // Event wiring
+    btnMore.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (popover.hidden) openPopover(false);
+      else closePopover(false);
+    });
+
+    btnMore.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openPopover(true);
       }
     });
 
-    const moreBtn = document.createElement('button');
-    moreBtn.type = 'button';
-    moreBtn.className = 'ap-more-trigger';
-    moreBtn.setAttribute('aria-haspopup', 'menu');
-    moreBtn.setAttribute('aria-expanded', 'false');
-    moreBtn.textContent = '更多';
+    popover.addEventListener('keydown', (e) => {
+      const items = getFocusablePopoverItems(popover);
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(idx + 1 + items.length) % items.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(idx - 1 + items.length) % items.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closePopover(true);
+      }
+    });
 
-    const popover = document.createElement('div');
-    popover.className = 'ap-more-popover ap-glass-drawer';
-    popover.setAttribute('role', 'menu');
-
-    moreBtn.addEventListener('click', (e) => {
+    btnSearchToggle?.addEventListener('click', (e) => {
       e.stopPropagation();
-      const open = popover.classList.toggle('is-open');
-      moreBtn.setAttribute('aria-expanded', String(open));
+      expandSearch();
+    });
+
+    btnSearchClose?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      collapseExpandedSearch(true);
+    });
+
+    searchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && searchExpanded) {
+        e.preventDefault();
+        collapseExpandedSearch(true);
+      }
     });
 
     document.addEventListener('click', (e) => {
-      if (!popover.contains(e.target) && e.target !== moreBtn) {
-        popover.classList.remove('is-open');
-        moreBtn.setAttribute('aria-expanded', 'false');
+      if (!popover.hidden && !popover.contains(e.target) && !btnMore.contains(e.target)) {
+        closePopover(false);
       }
     });
 
-    topbar.appendChild(moreBtn);
-    document.body.appendChild(popover);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!popover.hidden) {
+          closePopover(true);
+        } else if (searchExpanded) {
+          collapseExpandedSearch(true);
+        }
+        return;
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) {
+          return;
+        }
+        if (topBar.classList.contains('ap-search-collapsed') && !searchExpanded) {
+          e.preventDefault();
+          expandSearch();
+        }
+      }
+    });
 
-    function collectLowPriorityButtons() {
-      popover.innerHTML = '';
-      const candidates = Array.from(topbar.querySelectorAll('button, a.btn')).filter((btn) => {
-        if (btn === moreBtn) return false;
-        const label = (btn.textContent || btn.getAttribute('aria-label') || '').trim();
-        // Keep Logo, Source switcher, Search visible
-        if (/logo|aether|搜索|search|音源|来源|source/i.test(label)) return false;
-        return btn.offsetLeft + btn.offsetWidth > topbar.clientWidth - 96;
+    // Observe resize + update badge + locale text changes
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(scheduleReflow);
+      ro.observe(topBar);
+    }
+    window.addEventListener('resize', scheduleReflow, { passive: true });
+
+    if (typeof MutationObserver === 'function') {
+      const mo = new MutationObserver(() => {
+        syncVersionDot();
+        scheduleReflow();
       });
-
-      candidates.forEach((btn) => {
-        btn.classList.add('ap-topbar-collapsed-item');
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'ap-more-popover-item';
-        item.textContent = (btn.textContent || btn.getAttribute('aria-label') || '功能').trim();
-        item.addEventListener('click', () => {
-          popover.classList.remove('is-open');
-          moreBtn.setAttribute('aria-expanded', 'false');
-          btn.click();
-        });
-        popover.appendChild(item);
-      });
-
-      moreBtn.style.display = candidates.length > 0 ? 'inline-flex' : 'none';
+      if (btnUpdate) mo.observe(btnUpdate, { attributes: true, attributeFilter: ['class'] });
+      if (updateLabel) mo.observe(updateLabel, { childList: true, characterData: true, subtree: true });
+      const btnLocale = document.getElementById('btnLocaleToggle');
+      if (btnLocale) mo.observe(btnLocale, { childList: true, characterData: true, subtree: true });
     }
 
-    collectLowPriorityButtons();
-    window.addEventListener('resize', collectLowPriorityButtons, { passive: true });
+    // Initial synchronous pass + post-font/layout settle pass
+    reflowTopbar();
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(scheduleReflow).catch(() => {});
+    }
+
+    // Debug/audit helper for verification scripts
+    window.__AETHER_TOPBAR_STATE__ = () => {
+      const barRect = topBar.getBoundingClientRect();
+      const visibleTopbarIds = [];
+      const collapsedTopbarIds = [...collapsedIdSet];
+      const clippedTopbarButtons = [];
+
+      topBar.querySelectorAll('button').forEach((btn) => {
+        if (btn.offsetParent === null) return;
+        const r = btn.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return;
+        if (btn.id) visibleTopbarIds.push(btn.id);
+        if (r.right > barRect.right + 1 || r.left < barRect.left - 1 || btn.scrollWidth > btn.clientWidth + 1) {
+          clippedTopbarButtons.push(btn.id || btn.textContent?.trim() || 'button');
+        }
+      });
+
+      return {
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        topBarScrollW: topBar.scrollWidth,
+        topBarClientW: topBar.clientWidth,
+        topbarOverflowPx: Math.max(0, topBar.scrollWidth - topBar.clientWidth),
+        docOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+        searchCollapsed: topBar.classList.contains('ap-search-collapsed'),
+        searchExpanded,
+        moreOpen: !popover.hidden,
+        moreMenuCount: popover.hidden ? collapsedIdSet.size : getFocusablePopoverItems(popover).length,
+        versionDotVisible: versionDot ? !versionDot.hidden : false,
+        visibleTopbarIds,
+        collapsedTopbarIds,
+        clippedTopbarButtons,
+      };
+    };
   }
 
   /**
-   * 3. Morph Drawer Controller (compact ~1/3 height + grouped thumbnail grid)
+   * Morph Drawer Controller (stub preserved until Batch 2)
    */
   function setupMorphDrawer() {
     const morphButtons = Array.from(
@@ -233,7 +599,7 @@
   }
 
   /**
-   * 6. Mobile Bottom Navigation (Home / Library / Search / Me)
+   * Mobile Bottom Navigation (preserved until Batch 4)
    */
   function setupMobileBottomNav() {
     if (document.querySelector('.ap-mobile-bottom-nav')) return;
@@ -307,6 +673,21 @@
       }
     });
 
+    const topBar = document.getElementById('topBar');
+    const barRect = topBar ? topBar.getBoundingClientRect() : null;
+    let topbarClippedButtons = 0;
+    if (topBar && barRect) {
+      topBar.querySelectorAll('button').forEach((btn) => {
+        if (btn.offsetParent === null) return;
+        const r = btn.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          if (r.right > barRect.right + 1 || r.left < barRect.left - 1 || btn.scrollWidth > btn.clientWidth + 1) {
+            topbarClippedButtons += 1;
+          }
+        }
+      });
+    }
+
     return {
       viewport: `${window.innerWidth}x${window.innerHeight}`,
       distinctFontSizes: Array.from(fontSizes).sort((a, b) => b - a),
@@ -314,6 +695,8 @@
       undersizedTouchTargets: undersizedHitCount,
       nestedGlassLayers: nestedGlassCount,
       horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+      topbarOverflowPx: topBar ? Math.max(0, topBar.scrollWidth - topBar.clientWidth) : 0,
+      topbarClippedButtons,
       higFontTarget: HIG_SCALE,
       higRadiusTarget: HIG_RADII,
     };
@@ -321,7 +704,6 @@
 
   function boot() {
     document.body.classList.add('ap-ui-rev');
-    normalizeSmallFonts();
     setupTopbarConsolidation();
     setupMorphDrawer();
     setupMobileBottomNav();

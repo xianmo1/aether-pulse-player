@@ -1,0 +1,832 @@
+/* ==========================================================================
+   Aether Pulse Player — UI Revolution Overlay (public/ui-revolution.css)
+   Target: Apple HIG Quantified Discipline + Particle Stage Priority
+   Branch: ui-revolution-test (non-destructive overlay layer)
+   ========================================================================== */
+
+:root {
+  /* 1. Spacing Scale (4 / 8 / 12 / 16 / 24 / 32) */
+  --ap-space-1: 4px;
+  --ap-space-2: 8px;
+  --ap-space-3: 12px;
+  --ap-space-4: 16px;
+  --ap-space-5: 24px;
+  --ap-space-6: 32px;
+
+  /* 2. Radius Scale (4 tiers: 12 / 16 / 24 / 999) */
+  --ap-radius-control: 12px;
+  --ap-radius-card: 16px;
+  --ap-radius-panel: 24px;
+  --ap-radius-pill: 999px;
+
+  /* 3. Apple HIG Typography Scale (34/28/22/20/17/16/15/13/12/11, floor 10) */
+  --ap-font-large-title: 34px;
+  --ap-font-title-1: 28px;
+  --ap-font-title-2: 22px;
+  --ap-font-title-3: 20px;
+  --ap-font-headline: 17px;
+  --ap-font-callout: 16px;
+  --ap-font-subhead: 15px;
+  --ap-font-body: 13px;      /* Desktop body standard */
+  --ap-font-caption-1: 12px;
+  --ap-font-caption-2: 11px;
+  --ap-font-micro: 10px;     /* Absolute minimum floor */
+
+  /* 4. Contrast-Safe Colors (Body >= 4.5:1, Dark small text target 7:1) */
+  --ap-text-primary: rgba(248, 248, 255, 0.96);
+  --ap-text-secondary: rgba(235, 235, 245, 0.68);
+  --ap-text-tertiary: rgba(235, 235, 245, 0.60);
+  --ap-surface-stage: #070811;
+  --ap-surface-card: rgba(18, 20, 34, 0.88);
+  --ap-surface-elevated: rgba(24, 27, 44, 0.92);
+  --ap-scrim-bright: rgba(8, 10, 18, 0.35); /* 35% darken scrim on bright content */
+  --ap-border-subtle: rgba(255, 255, 255, 0.11);
+  --ap-border-strong: rgba(255, 255, 255, 0.18);
+
+  /* 5. Brand Accent Gradient (Purple -> Pink -> Orange) */
+  --ap-accent-purple: #7c6cff;
+  --ap-accent-pink: #ff5c8a;
+  --ap-accent-orange: #ffb35c;
+  --ap-accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
+  --ap-accent-glow: 0 8px 28px rgba(124, 108, 255, 0.36), 0 2px 12px rgba(255, 92, 138, 0.24);
+
+  /* 6. Liquid Glass (2 Tiers — Functional Chrome ONLY: Topbar / Dock / Drawer) */
+  --ap-glass-bar-bg: rgba(14, 16, 28, 0.62);
+  --ap-glass-bar-blur: saturate(180%) blur(20px);
+  --ap-glass-drawer-bg: rgba(12, 14, 26, 0.78);
+  --ap-glass-drawer-blur: saturate(190%) blur(28px);
+
+  /* 7. Touch & Pointer Targets */
+  --ap-hit-desktop: 28px;
+  --ap-hit-mobile: 44px;
+
+  /* 8. Layout Discipline Metrics */
+  --ap-topbar-height: 52px;
+  --ap-morph-collapsed-max-h: 33vh;
+  --ap-mobile-nav-height: 64px;
+}
+
+/* ==========================================================================
+   Global Typography & Touch Baseline
+   ========================================================================== */
+
+body.ap-ui-rev {
+  font-size: var(--ap-font-body);
+  line-height: 1.48;
+  color: var(--ap-text-primary);
+  background-color: var(--ap-surface-stage);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Clamp legacy sub-11px scatter values to HIG scale */
+body.ap-ui-rev small,
+body.ap-ui-rev .badge,
+body.ap-ui-rev .tag,
+body.ap-ui-rev .meta,
+body.ap-ui-rev .caption,
+body.ap-ui-rev .hint,
+body.ap-ui-rev [class*="badge"],
+body.ap-ui-rev [class*="meta"],
+body.ap-ui-rev [class*="label"] {
+  font-size: max(var(--ap-font-caption-2), 11px);
+  color: var(--ap-text-secondary);
+}
+
+/* Desktop minimum interactive hit target >= 28px (preserve existing pill/circle radii) */
+body.ap-ui-rev button,
+body.ap-ui-rev [role="button"],
+body.ap-ui-rev a.btn,
+body.ap-ui-rev input[type="button"],
+body.ap-ui-rev input[type="submit"],
+body.ap-ui-rev select {
+  min-height: var(--ap-hit-desktop);
+  min-width: var(--ap-hit-desktop);
+}
+
+/* Liquid Glass Discipline: Functional Chrome ONLY; preserve dynamic #topBar.glass-panel */
+.ap-glass-bar,
+body.ap-ui-rev .topbar,
+body.ap-ui-rev .player-bar,
+body.ap-ui-rev .playback-bar {
+  background: var(--ap-glass-bar-bg);
+  -webkit-backdrop-filter: var(--ap-glass-bar-blur);
+  backdrop-filter: var(--ap-glass-bar-blur);
+  border-color: var(--ap-border-subtle);
+}
+
+.ap-glass-drawer,
+.ap-morph-drawer,
+.ap-more-popover,
+.ap-mobile-sheet {
+  background: var(--ap-glass-drawer-bg);
+  -webkit-backdrop-filter: var(--ap-glass-drawer-blur);
+  backdrop-filter: var(--ap-glass-drawer-blur);
+  border: 1px solid var(--ap-border-subtle);
+  border-radius: var(--ap-radius-panel);
+}
+
+/* Content layers MUST NOT stack backdrop-filter glass */
+body.ap-ui-rev .card,
+body.ap-ui-rev .track-item,
+body.ap-ui-rev .playlist-item,
+body.ap-ui-rev .queue-item,
+body.ap-ui-rev .ap-content-layer,
+body.ap-ui-rev .ap-glass-bar .ap-glass-bar,
+body.ap-ui-rev .ap-glass-drawer .ap-glass-drawer {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ==========================================================================
+   2. Topbar Consolidation (#topBar: Brand + Source/Search + Priority Actions + More)
+   ========================================================================== */
+
+body.ap-ui-rev #topBar {
+  flex-wrap: nowrap;
+  overflow: visible;
+}
+
+/* Version update indicator reduced to subtle 8px dot on More button */
+.ap-version-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-accent-gradient);
+  box-shadow: 0 0 10px rgba(255, 92, 138, 0.78);
+  border: 1.5px solid rgba(10, 14, 28, 0.92);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.topbar-more-btn,
+.topbar-search-toggle {
+  position: relative;
+  min-width: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.topbar-more-dots {
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.topbar-more-btn .ap-version-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+
+.topbar-search-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: var(--ap-radius-pill);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  transition: background 160ms ease;
+}
+
+.topbar-search-close:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.ap-topbar-collapsed {
+  display: none !important;
+}
+
+/* Desktop responsive overflow & inline search expansion */
+@media (min-width: 769px) {
+  body.ap-ui-rev #topBar {
+    height: 54px;
+    padding: 0 12px 0 16px;
+    gap: 10px;
+  }
+
+  body.ap-ui-rev #topBar .brand-group {
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  body.ap-ui-rev #topBar.ap-hide-brand-sub .brand-sub {
+    display: none;
+  }
+
+  body.ap-ui-rev #topBar.ap-hide-brand-title .brand-text {
+    display: none;
+  }
+
+  body.ap-ui-rev #topBar #searchForm {
+    flex: 1 1 260px;
+    min-width: 180px;
+    max-width: 520px;
+    height: 38px;
+    overflow: hidden;
+  }
+
+  body.ap-ui-rev #topBar #searchForm input {
+    min-width: 64px;
+  }
+
+  body.ap-ui-rev #topBar.ap-compact-platforms .pf-chip {
+    padding: 3.5px 7px;
+    font-size: 11px;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-collapsed #searchForm:not(.is-expanded) {
+    display: none;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-collapsed #btnTopbarSearchToggle {
+    display: inline-flex !important;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded .brand-group,
+  body.ap-ui-rev #topBar.ap-search-expanded .header-actions > :not(#winControls) {
+    display: none !important;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded #searchForm.is-expanded {
+    display: flex !important;
+    flex: 1 1 auto;
+    max-width: none;
+    width: 100%;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded #btnTopbarSearchClose {
+    display: inline-flex !important;
+  }
+
+  body.ap-ui-rev #topBar .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
+  body.ap-ui-rev #topBar .header-actions .pill-btn {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  body.ap-ui-rev #topBar .header-actions .topbar-more-btn,
+  body.ap-ui-rev #topBar .header-actions .topbar-search-toggle {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+}
+
+/* Mobile keeps legacy wrapped topbar layout until Batch 4; hide desktop-only triggers */
+@media (max-width: 768px) {
+  body.ap-ui-rev #topBar {
+    flex-wrap: wrap;
+  }
+
+  body.ap-ui-rev #btnTopbarSearchToggle,
+  body.ap-ui-rev #btnTopbarSearchClose {
+    display: none !important;
+  }
+
+  body.ap-ui-rev #btnTopbarMore {
+    min-width: 32px;
+    width: 32px;
+    height: 28px;
+    padding: 0;
+  }
+}
+
+/* Detached Floating Liquid Glass "···" More Popover (physically outside #topBar -> zero nested glass) */
+.topbar-more-popover {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  z-index: 65;
+  width: min(296px, calc(100vw - 24px));
+  max-height: min(72vh, 520px);
+  overflow-y: auto;
+  border-radius: 22px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+}
+
+.topbar-more-popover[hidden] {
+  display: none !important;
+}
+
+.ap-more-update-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(135deg, rgba(124, 108, 255, 0.18), rgba(82, 219, 255, 0.12));
+  color: var(--ap-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.ap-more-update-row:hover {
+  background: linear-gradient(135deg, rgba(124, 108, 255, 0.28), rgba(82, 219, 255, 0.20));
+  border-color: rgba(255, 255, 255, 0.30);
+}
+
+.ap-more-update-row.has-update {
+  border-color: rgba(255, 92, 138, 0.48);
+  background: linear-gradient(135deg, rgba(124, 108, 255, 0.24), rgba(255, 92, 138, 0.22));
+}
+
+.ap-more-update-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ap-more-update-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-more-update-arrow {
+  color: var(--ap-text-secondary);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.ap-more-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(255, 255, 255, 0.10);
+  flex-shrink: 0;
+}
+
+.ap-more-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ap-text-primary);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.ap-more-item:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.ap-more-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ap-more-item-icon {
+  width: 18px;
+  text-align: center;
+  font-size: 13px;
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.ap-more-item-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-more-item-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.ap-more-item-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ap-more-active-pill {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(82, 219, 255, 0.22);
+  color: #dff8ff;
+  border: 1px solid rgba(82, 219, 255, 0.42);
+}
+
+.ap-more-kbd {
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ap-text-secondary);
+}
+
+body.ap-ui-rev #topBar button:focus-visible,
+body.ap-ui-rev #topbarMorePopover button:focus-visible {
+  outline: 2px solid #7c6cff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(124, 108, 255, 0.28);
+}
+
+@media (max-width: 768px) {
+  .ap-more-item,
+  .ap-more-update-row {
+    min-height: 44px;
+  }
+}
+
+/* ==========================================================================
+   3. Morph Selector -> Compact Panel (~1/3 height) + Visual Thumbnail Drawer
+   ========================================================================== */
+
+body.ap-ui-rev .ap-morph-host {
+  max-height: var(--ap-morph-collapsed-max-h);
+  overflow: hidden;
+  border-radius: var(--ap-radius-panel);
+  padding: var(--ap-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-2);
+}
+
+.ap-morph-compact-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-2);
+}
+
+.ap-morph-current-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-1) var(--ap-space-3);
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-accent-gradient);
+  color: #ffffff;
+  font-size: var(--ap-font-caption-1);
+  font-weight: 600;
+  box-shadow: var(--ap-accent-glow);
+}
+
+.ap-morph-recent-row,
+.ap-morph-presets-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.ap-morph-recent-row::-webkit-scrollbar,
+.ap-morph-presets-row::-webkit-scrollbar {
+  display: none;
+}
+
+.ap-morph-chip {
+  flex: 0 0 auto;
+  padding: var(--ap-space-1) var(--ap-space-3);
+  border-radius: var(--ap-radius-pill);
+  border: 1px solid var(--ap-border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ap-text-primary);
+  font-size: var(--ap-font-caption-1);
+  cursor: pointer;
+}
+
+.ap-morph-chip.is-active {
+  border-color: var(--ap-accent-purple);
+  background: rgba(124, 108, 255, 0.22);
+}
+
+.ap-morph-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  background: rgba(5, 6, 14, 0.56);
+  display: none;
+  align-items: center;
+  justify-content: flex-start;
+  padding: var(--ap-space-4);
+}
+
+.ap-morph-drawer-backdrop.is-open {
+  display: flex;
+}
+
+.ap-morph-drawer {
+  width: min(440px, 92vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-4);
+  overflow-y: auto;
+}
+
+.ap-morph-group-title {
+  font-size: var(--ap-font-caption-1);
+  font-weight: 600;
+  color: var(--ap-text-secondary);
+  margin: var(--ap-space-2) 0 var(--ap-space-1);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ap-morph-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ap-space-2);
+}
+
+.ap-morph-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-2);
+  border-radius: var(--ap-radius-card);
+  border: 1px solid var(--ap-border-subtle);
+  background: var(--ap-surface-card);
+  color: var(--ap-text-primary);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.ap-morph-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--ap-accent-purple);
+}
+
+.ap-morph-tile.is-active {
+  border-color: var(--ap-accent-pink);
+  box-shadow: var(--ap-accent-glow);
+}
+
+.ap-morph-thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--ap-radius-control);
+  background: radial-gradient(circle at 35% 30%, rgba(124, 108, 255, 0.45), rgba(14, 16, 28, 0.92));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ap-font-title-3);
+}
+
+.ap-morph-tile-label {
+  font-size: var(--ap-font-caption-1);
+  color: var(--ap-text-primary);
+  text-align: center;
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+   4. Cover Card Discipline (1:1 Full Square Cover + Info Below + Zero Clip)
+   ========================================================================== */
+
+body.ap-ui-rev .cover-card,
+body.ap-ui-rev .now-playing-card,
+body.ap-ui-rev #nowPlayingCard,
+body.ap-ui-rev [data-ap-role="cover-card"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-3);
+  border-radius: var(--ap-radius-card);
+  background: var(--ap-surface-card);
+  border: 1px solid var(--ap-border-subtle);
+  overflow: visible;
+}
+
+body.ap-ui-rev .cover-card .cover-wrap,
+body.ap-ui-rev .now-playing-card .cover-wrap,
+body.ap-ui-rev #nowPlayingCard .cover-wrap,
+body.ap-ui-rev [data-ap-role="cover-frame"] {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1 !important;
+  height: auto !important;
+  max-height: none !important;
+  border-radius: var(--ap-radius-control);
+  overflow: hidden;
+  /* Preserve iconic cover glow & reflection aura */
+  box-shadow: 0 14px 36px rgba(124, 108, 255, 0.24), 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+body.ap-ui-rev .cover-card img,
+body.ap-ui-rev .now-playing-card img,
+body.ap-ui-rev #nowPlayingCard img,
+body.ap-ui-rev [data-ap-role="cover-frame"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+/* Source & quality tags: never obstruct face; use 35% dark scrim if floating */
+body.ap-ui-rev .cover-card .quality-badge,
+body.ap-ui-rev .cover-card .source-badge,
+body.ap-ui-rev .now-playing-card .badge,
+body.ap-ui-rev [data-ap-role="cover-badge"] {
+  background: var(--ap-scrim-bright);
+  color: var(--ap-text-primary);
+  border: 1px solid var(--ap-border-subtle);
+  border-radius: var(--ap-radius-pill);
+  padding: 2px var(--ap-space-2);
+  font-size: var(--ap-font-caption-2);
+  line-height: 1.4;
+}
+
+/* Action buttons below cover: wrap cleanly, zero overflow clipping */
+body.ap-ui-rev .cover-card .card-actions,
+body.ap-ui-rev .now-playing-card .actions,
+body.ap-ui-rev [data-ap-role="cover-actions"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2);
+  width: 100%;
+  overflow: visible;
+}
+
+/* ==========================================================================
+   5. Particle Lyrics Readability Layer
+   ========================================================================== */
+
+body.ap-ui-rev .particle-lyrics-layer,
+body.ap-ui-rev #lyricsOverlay,
+body.ap-ui-rev .lyrics-stage-overlay {
+  /* Core bright, edge soft, breathing room for strokes */
+  letter-spacing: 0.04em;
+  line-height: 1.45;
+  text-wrap: balance;
+  max-width: min(86ch, 92vw);
+  margin-inline: auto;
+  padding: var(--ap-space-3) var(--ap-space-4);
+  text-shadow:
+    0 0 10px rgba(255, 255, 255, 0.42),
+    0 0 26px rgba(124, 108, 255, 0.35),
+    0 2px 12px rgba(7, 8, 17, 0.72);
+}
+
+/* ==========================================================================
+   6. Mobile App Layout (<= 768px): Fullscreen Player + Bottom Nav + Sheet
+   ========================================================================== */
+
+.ap-mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body.ap-ui-rev {
+    padding-bottom: calc(var(--ap-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    overflow-x: clip;
+  }
+
+  /* Touch targets >= 44px on mobile */
+  body.ap-ui-rev button,
+  body.ap-ui-rev [role="button"],
+  body.ap-ui-rev a.btn,
+  body.ap-ui-rev input[type="button"],
+  body.ap-ui-rev input[type="submit"],
+  body.ap-ui-rev select {
+    min-height: var(--ap-hit-mobile);
+    min-width: var(--ap-hit-mobile);
+  }
+
+  /* Fullscreen Mobile Player Stage */
+  body.ap-ui-rev[data-ap-mobile-tab="home"] .ap-mobile-player-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    min-height: calc(100svh - var(--ap-mobile-nav-height) - env(safe-area-inset-bottom, 0px));
+    padding: var(--ap-space-4);
+    gap: var(--ap-space-4);
+  }
+
+  /* Morph drawer becomes a Bottom Sheet on mobile */
+  .ap-morph-drawer-backdrop {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .ap-morph-drawer {
+    width: 100%;
+    max-width: 100%;
+    max-height: 76svh;
+    border-radius: var(--ap-radius-panel) var(--ap-radius-panel) 0 0;
+    padding-bottom: calc(var(--ap-space-5) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ap-morph-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Fixed Bottom Navigation (Home / Library / Search / Me) */
+  .ap-mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 940;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    height: calc(var(--ap-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding: var(--ap-space-1) var(--ap-space-2) env(safe-area-inset-bottom, 0px);
+    background: var(--ap-glass-bar-bg);
+    -webkit-backdrop-filter: var(--ap-glass-bar-blur);
+    backdrop-filter: var(--ap-glass-bar-blur);
+    border-top: 1px solid var(--ap-border-subtle);
+  }
+
+  .ap-mobile-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: var(--ap-hit-mobile);
+    border: 0;
+    border-radius: var(--ap-radius-control);
+    background: transparent;
+    color: var(--ap-text-secondary);
+    font-size: var(--ap-font-caption-2);
+    cursor: pointer;
+  }
+
+  .ap-mobile-nav-btn.is-active {
+    color: var(--ap-text-primary);
+    background: rgba(124, 108, 255, 0.16);
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion Compliance
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  body.ap-ui-rev *,
+  body.ap-ui-rev *::before,
+  body.ap-ui-rev *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
