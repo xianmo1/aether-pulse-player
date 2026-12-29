@@ -22,41 +22,43 @@
 
   <!-- Layer 3: Center Spatial Stage (Full-Bleed Recessed Dynamic Album Artwork + 3D Floating Lyrics) -->
   <main id="lyricsViewport" class="lyrics-viewport">
-    <!-- Apple Music iOS 26 Full-Bleed Embedded Dynamic Cover Plinth -->
+    <!-- Apple Music iOS 26 Embedded Dynamic Cover Plinth (Separated 1:1 Frame + External Pill & Meta) -->
     <section class="cover-showcase glass-panel" id="coverShowcase" aria-label="嵌入式动态专辑封面">
+      <!-- Source & quality pill moved outside the cover frame so faces/subjects stay unobstructed -->
+      <div class="cover-top-pill" id="coverTopPill">
+        <span class="source-badge demo" id="trackPlatformBadge">原声</span>
+        <span class="cover-top-sep">·</span>
+        <span class="quality-micro" id="trackQualityBadge">无损</span>
+        <div class="live-eq" id="coverLiveEq" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
       <div class="cover-well" id="coverWell">
-        <!-- Edge-to-edge living animated artwork -->
+        <!-- Blurred matching artwork ambient fill for non-square portrait/landscape covers -->
+        <img id="stageCoverAmbient" class="cover-ambient-bg" alt="" aria-hidden="true" />
+        <!-- Complete unclipped artwork layer (object-fit: contain inside 1:1 frame) -->
         <div class="cover-motion-layer" id="coverMotionLayer">
           <img id="stageCoverImg" alt="专辑封面" />
         </div>
         <!-- Live Liquid Glass Caustics & Soft Beat Ripples -->
-        <canvas id="dynamicCoverCanvas" class="dynamic-cover-canvas" width="360" height="440" aria-hidden="true"></canvas>
+        <canvas id="dynamicCoverCanvas" class="dynamic-cover-canvas" width="360" height="360" aria-hidden="true"></canvas>
         <!-- Curved optical glass Fresnel lens -->
         <div class="cover-glass-lens"></div>
-
-        <!-- Minimal floating micro-status pill in top-left (leaves 95% artwork pure) -->
-        <div class="cover-top-pill">
-          <span class="source-badge demo" id="trackPlatformBadge">原声</span>
-          <span class="cover-top-sep">·</span>
-          <span class="quality-micro" id="trackQualityBadge">无损</span>
-          <div class="live-eq" id="coverLiveEq" aria-hidden="true">
-            <span></span><span></span><span></span><span></span>
-          </div>
-        </div>
-
-        <!-- Apple Music Progressive Frosted Melt Base: seamlessly dissolves bottom artwork into Liquid Glass -->
         <div class="cover-melt-backdrop" aria-hidden="true"></div>
-        <div class="cover-meta">
-          <div class="cover-meta-title" id="trackTitle">星海脉动 (Supernova Pulse)</div>
-          <div class="cover-meta-artist" id="trackArtist">Aether Pulse Studio</div>
-          <div class="cover-meta-album" id="trackAlbum" title="查看专辑">Nebula Resonance</div>
-          <div class="cover-meta-actions">
-            <button class="cover-ghost-btn" id="btnCrossMatch" title="跨平台智能匹配音源">⇄ 换源</button>
-            <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放整张专辑" hidden>💿 专辑</button>
-            <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="加入自定义歌单">＋ 收藏</button>
-            <button class="cover-ghost-btn" id="btnStageStudio" title="导出 9:16 歌词视频或生成分享卡片">🎬 分享</button>
-            <button class="cover-ghost-btn accent" id="btnBurstNow" title="触发律动脉冲">✦ 律动</button>
-          </div>
+      </div>
+
+      <!-- Track info & action buttons cleanly placed below the 1:1 cover frame -->
+      <div class="cover-meta" id="coverMeta">
+        <div class="cover-meta-title" id="trackTitle">星海脉动 (Supernova Pulse)</div>
+        <div class="cover-meta-artist" id="trackArtist">Aether Pulse Studio</div>
+        <div class="cover-meta-album" id="trackAlbum" title="查看专辑">Nebula Resonance</div>
+        <div class="cover-meta-actions">
+          <button class="cover-ghost-btn" id="btnCrossMatch" title="跨平台智能匹配音源">⇄ 换源</button>
+          <button class="cover-ghost-btn" id="btnOpenCurrentAlbum" title="查看并播放整张专辑" hidden>💿 专辑</button>
+          <button class="cover-ghost-btn" id="btnAddCurrentToCustom" title="加入自定义歌单">＋ 收藏</button>
+          <button class="cover-ghost-btn" id="btnStageStudio" title="导出 9:16 歌词视频或生成分享卡片">🎬 分享</button>
+          <button class="cover-ghost-btn accent" id="btnBurstNow" title="触发律动脉冲">✦ 律动</button>
         </div>
       </div>
     </section>

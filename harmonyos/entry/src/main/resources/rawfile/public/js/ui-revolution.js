@@ -27,6 +27,7 @@ import {
   pushRecentMorph,
   toggleFavoriteMorph,
 } from './morph-catalog.js';
+import { classifyCoverAspect } from './cover-layout.js';
 
 (function initAetherUIRevolution() {
   'use strict';
@@ -1143,6 +1144,83 @@ import {
   }
 
   /**
+   * Cover Showcase Sync (Batch 3):
+   * Keeps ambient blurred background synced with #stageCoverImg and tags data-cover-aspect
+   * (square / portrait / landscape) so non-square artwork displays fully without face clipping.
+   */
+  function setupCoverShowcase() {
+    const showcase = document.getElementById('coverShowcase');
+    const well = document.getElementById('coverWell');
+    const img = document.getElementById('stageCoverImg');
+    const ambient = document.getElementById('stageCoverAmbient');
+    const topPill = document.getElementById('coverTopPill');
+    const meta = document.getElementById('coverMeta');
+    const fxRail = document.getElementById('fxRail');
+
+    if (!showcase || !well || !img || showcase.dataset.apCoverBound) return;
+    showcase.dataset.apCoverBound = '1';
+
+    function syncCoverDisplay() {
+      const src = img.currentSrc || img.getAttribute('src') || '';
+      if (ambient && src && ambient.getAttribute('src') !== src) {
+        ambient.setAttribute('src', src);
+      }
+      const mode = classifyCoverAspect(img.naturalWidth, img.naturalHeight);
+      well.dataset.coverAspect = mode;
+    }
+
+    img.addEventListener('load', syncCoverDisplay);
+    if (typeof MutationObserver === 'function') {
+      const mo = new MutationObserver(syncCoverDisplay);
+      mo.observe(img, { attributes: true, attributeFilter: ['src'] });
+    }
+    syncCoverDisplay();
+
+    window.__AETHER_COVER_STATE__ = () => {
+      const sRect = showcase.getBoundingClientRect();
+      const wRect = well.getBoundingClientRect();
+      const rRect = fxRail ? fxRail.getBoundingClientRect() : null;
+      const pRect = topPill ? topPill.getBoundingClientRect() : null;
+      const mRect = meta ? meta.getBoundingClientRect() : null;
+      const visibleActionButtons = [];
+      const clippedActionButtons = [];
+
+      showcase.querySelectorAll('.cover-meta-actions .cover-ghost-btn').forEach((btn) => {
+        if (btn.hidden || btn.offsetParent === null) return;
+        const bRect = btn.getBoundingClientRect();
+        const truncated = btn.scrollWidth > btn.clientWidth + 1 || bRect.right > sRect.right + 1;
+        visibleActionButtons.push({
+          id: btn.id || '',
+          text: (btn.textContent || '').trim(),
+          width: Math.round(bRect.width),
+          height: Math.round(bRect.height),
+          truncated,
+        });
+        if (truncated) clippedActionButtons.push(btn.id || (btn.textContent || '').trim());
+      });
+
+      const fxRailGapPx = rRect ? Math.round(sRect.left - rRect.right) : null;
+
+      return {
+        wellWidth: Math.round(wRect.width),
+        wellHeight: Math.round(wRect.height),
+        wellAspectRatio: wRect.height > 0 ? Number((wRect.width / wRect.height).toFixed(3)) : 0,
+        imgNaturalWidth: img.naturalWidth || 0,
+        imgNaturalHeight: img.naturalHeight || 0,
+        coverAspectMode: well.dataset.coverAspect || 'square',
+        fxRailRight: rRect ? Math.round(rRect.right) : null,
+        coverLeft: Math.round(sRect.left),
+        fxRailGapPx,
+        overlapsFxRail: fxRailGapPx !== null ? fxRailGapPx < 0 : false,
+        badgeOverlapsWell: pRect ? pRect.bottom > wRect.top + 1 : false,
+        metaOverlapsWell: mRect ? mRect.top < wRect.bottom - 1 : false,
+        visibleActionButtons,
+        clippedActionButtons,
+      };
+    };
+  }
+
+  /**
    * Mobile Bottom Navigation (preserved until Batch 4)
    */
   function setupMobileBottomNav() {
@@ -1234,6 +1312,9 @@ import {
 
     const fxRail = document.getElementById('fxRail');
     const morphDrawer = document.getElementById('morphDrawer');
+    const coverState = typeof window.__AETHER_COVER_STATE__ === 'function'
+      ? window.__AETHER_COVER_STATE__()
+      : null;
 
     return {
       viewport: `${window.innerWidth}x${window.innerHeight}`,
@@ -1246,6 +1327,9 @@ import {
       topbarClippedButtons,
       fxRailHeight: fxRail ? Math.round(fxRail.getBoundingClientRect().height) : 0,
       morphDrawerOpen: Boolean(morphDrawer && !morphDrawer.hidden),
+      coverWellAspectRatio: coverState?.wellAspectRatio ?? null,
+      coverFxRailGapPx: coverState?.fxRailGapPx ?? null,
+      coverClippedButtons: coverState?.clippedActionButtons?.length ?? 0,
       higFontTarget: HIG_SCALE,
       higRadiusTarget: HIG_RADII,
     };
@@ -1255,6 +1339,7 @@ import {
     document.body.classList.add('ap-ui-rev');
     setupTopbarConsolidation();
     setupMorphDrawer();
+    setupCoverShowcase();
     setupMobileBottomNav();
   }
 
