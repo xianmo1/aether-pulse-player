@@ -681,7 +681,7 @@ export class FloatingLyricsEngine {
       }
       .meta {
         font-size: 11px;
-        color: rgba(185, 210, 255, 0.72);
+        color: rgba(235, 240, 255, 0.84);
         letter-spacing: 0.08em;
         margin-bottom: 6px;
         white-space: nowrap;
@@ -694,7 +694,7 @@ export class FloatingLyricsEngine {
         font-weight: 700;
         text-align: center;
         line-height: 1.3;
-        background: linear-gradient(90deg, #5ce1ff var(--p, 0%), #e893ff var(--p, 0%), rgba(255,255,255,0.45) calc(var(--p, 0%) + 6%));
+        background: linear-gradient(90deg, #5ce1ff var(--p, 0%), #e893ff var(--p, 0%), rgba(255,255,255,0.62) calc(var(--p, 0%) + 6%));
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
@@ -702,7 +702,7 @@ export class FloatingLyricsEngine {
       }
       .sub {
         font-size: 13px;
-        color: rgba(220, 232, 255, 0.75);
+        color: rgba(235, 242, 255, 0.84);
         margin-top: 4px;
         text-align: center;
       }
@@ -715,14 +715,16 @@ export class FloatingLyricsEngine {
         opacity: 0.25;
         transition: opacity 0.2s;
       }
-      body:hover .ctrl { opacity: 1; }
+      body:hover .ctrl,
+      body:focus-within .ctrl,
+      body.ctrl-visible .ctrl { opacity: 1; }
       .ctrl button {
         background: rgba(255,255,255,0.12);
-        border: 1px solid rgba(255,255,255,0.18);
+        border: 1px solid rgba(255,255,255,0.22);
         color: #fff;
         border-radius: 999px;
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
         cursor: pointer;
         font-size: 11px;
       }

@@ -10,9 +10,8 @@
    Naming Alignment:
      Uses the --ap-* namespace to stay 100% compatible with existing
      public/ui-revolution.css without renaming or breaking overrides.
-   Mount Status:
-     NOT mounted in public/index.html or website/index.html yet.
-     Existing overlay files are untouched in this batch.
+     Mount Status:
+     Mounted in public/index.html ahead of styles.css & ui-revolution.css.
    ========================================================================== */
 
 :root {
@@ -70,9 +69,9 @@
         Body >= 4.5:1 | Large >= 3:1 | Dark small text target 7:1
         Secondary label anchored at rgba(235, 235, 245, 0.6) tier.
      ------------------------------------------------------------------------ */
-  --ap-text-primary: rgba(248, 248, 255, 0.96);   /* ~17.8:1 on #070811 (AAA) */
-  --ap-text-secondary: rgba(235, 235, 245, 0.60); /* ~7.0:1 on #070811 (AAA/AA) */
-  --ap-text-tertiary: rgba(235, 235, 245, 0.45);  /* Placeholders / disabled only */
+  --ap-text-primary: rgba(248, 248, 255, 0.96);   /* ~17.35:1 on #070811 (AAA) */
+  --ap-text-secondary: rgba(235, 235, 245, 0.72); /* ~8.9:1 on #070811 (AAA), >=5.5:1 bright peak */
+  --ap-text-tertiary: rgba(235, 235, 245, 0.62);  /* ~6.7:1 on #070811 (AA+) */
 
   --ap-surface-stage: #070811;
   --ap-surface-card: rgba(18, 20, 34, 0.88);
@@ -91,9 +90,9 @@
      4. Corner Radius — Strictly 4 Tiers
         Concentric rule: inner = max(0, outer - padding)
      ------------------------------------------------------------------------ */
-  --ap-radius-control: 12px;     /* Controls: buttons, inputs, cover frame */
-  --ap-radius-card: 16px;        /* Cards: cover card, morph tile, info card */
-  --ap-radius-panel: 24px;       /* Panels: drawers, popovers, bottom sheets */
+  --ap-radius-control: 10px;     /* Controls: buttons, inputs, cover inner */
+  --ap-radius-card: 14px;        /* Cards: cover well, morph tile, info card */
+  --ap-radius-panel: 22px;       /* Panels: drawers, popovers, bottom sheets */
   --ap-radius-pill: 999px;       /* Capsules: badges, chips, primary CTA */
 
   /* ------------------------------------------------------------------------
@@ -114,8 +113,8 @@
   --ap-glass-drawer-border: 1px solid rgba(255, 255, 255, 0.16);
   --ap-glass-drawer-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
 
-  /* 35% Dark Scrim for text/badges over bright covers or dense particles */
-  --ap-scrim-bright: rgba(8, 10, 18, 0.35);
+  /* 62% Dark Scrim for text/badges over bright covers or dense particles (>= 5.7:1 with #fff) */
+  --ap-scrim-bright: rgba(8, 10, 18, 0.62);
 
   /* ------------------------------------------------------------------------
      6. Spacing Scale (4pt Grid: 4 / 8 / 12 / 16 / 24 / 32)
@@ -135,7 +134,7 @@
   --ap-accent-purple: #7c6cff;
   --ap-accent-pink: #ff5c8a;
   --ap-accent-orange: #ffb35c;
-  --ap-accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
+  --ap-accent-gradient: linear-gradient(135deg, #5840e8 0%, #bf2257 52%, #ad4600 100%);
   --ap-accent-glow: 0 8px 28px rgba(124, 108, 255, 0.36), 0 2px 12px rgba(255, 92, 138, 0.24);
 
   /* ------------------------------------------------------------------------
@@ -150,5 +149,30 @@
   :root {
     --ap-motion-fast: 0.01ms;
     --ap-motion-base: 0.01ms;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --ap-glass-bar-bg: #141726;
+    --ap-glass-bar-blur: none;
+    --ap-glass-bar-border: 1px solid rgba(255, 255, 255, 0.24);
+    --ap-glass-drawer-bg: #181b2c;
+    --ap-glass-drawer-blur: none;
+    --ap-glass-drawer-border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ap-text-primary: #ffffff;
+    --ap-text-secondary: rgba(248, 248, 255, 0.90);
+    --ap-text-tertiary: rgba(240, 244, 255, 0.82);
+    --ap-border-subtle: rgba(255, 255, 255, 0.36);
+    --ap-border-strong: rgba(255, 255, 255, 0.56);
+    --ap-glass-bar-bg: #101322;
+    --ap-glass-bar-blur: none;
+    --ap-glass-drawer-bg: #14182a;
+    --ap-glass-drawer-blur: none;
   }
 }

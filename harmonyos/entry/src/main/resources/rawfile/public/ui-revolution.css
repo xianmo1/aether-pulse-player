@@ -13,10 +13,10 @@
   --ap-space-5: 24px;
   --ap-space-6: 32px;
 
-  /* 2. Radius Scale (4 tiers: 12 / 16 / 24 / 999) */
-  --ap-radius-control: 12px;
-  --ap-radius-card: 16px;
-  --ap-radius-panel: 24px;
+  /* 2. Radius Scale (4 tiers: 10 / 14 / 22 / 999 — apple-design-skill) */
+  --ap-radius-control: 10px;
+  --ap-radius-card: 14px;
+  --ap-radius-panel: 22px;
   --ap-radius-pill: 999px;
 
   /* 3. Apple HIG Typography Scale (34/28/22/20/17/16/15/13/12/11, floor 10) */
@@ -34,12 +34,12 @@
 
   /* 4. Contrast-Safe Colors (Body >= 4.5:1, Dark small text target 7:1) */
   --ap-text-primary: rgba(248, 248, 255, 0.96);
-  --ap-text-secondary: rgba(235, 235, 245, 0.68);
-  --ap-text-tertiary: rgba(235, 235, 245, 0.60);
+  --ap-text-secondary: rgba(235, 235, 245, 0.72);
+  --ap-text-tertiary: rgba(235, 235, 245, 0.62);
   --ap-surface-stage: #070811;
   --ap-surface-card: rgba(18, 20, 34, 0.88);
   --ap-surface-elevated: rgba(24, 27, 44, 0.92);
-  --ap-scrim-bright: rgba(8, 10, 18, 0.35); /* 35% darken scrim on bright content */
+  --ap-scrim-bright: rgba(8, 10, 18, 0.62); /* >=5.7:1 darken scrim on bright content */
   --ap-border-subtle: rgba(255, 255, 255, 0.11);
   --ap-border-strong: rgba(255, 255, 255, 0.18);
 
@@ -47,7 +47,7 @@
   --ap-accent-purple: #7c6cff;
   --ap-accent-pink: #ff5c8a;
   --ap-accent-orange: #ffb35c;
-  --ap-accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
+  --ap-accent-gradient: linear-gradient(135deg, #5840e8 0%, #bf2257 52%, #ad4600 100%);
   --ap-accent-glow: 0 8px 28px rgba(124, 108, 255, 0.36), 0 2px 12px rgba(255, 92, 138, 0.24);
 
   /* 6. Liquid Glass (2 Tiers — Functional Chrome ONLY: Topbar / Dock / Drawer) */
@@ -88,9 +88,30 @@ body.ap-ui-rev .caption,
 body.ap-ui-rev .hint,
 body.ap-ui-rev [class*="badge"],
 body.ap-ui-rev [class*="meta"],
-body.ap-ui-rev [class*="label"] {
+body.ap-ui-rev [class*="label"],
+body.ap-ui-rev .quality-micro,
+body.ap-ui-rev .source-badge,
+body.ap-ui-rev .brand-sub,
+body.ap-ui-rev .fx-pill,
+body.ap-ui-rev .q-desc,
+body.ap-ui-rev .q-menu-title,
+body.ap-ui-rev .upd-banner-badge,
+body.ap-ui-rev .upd-ver-lbl,
+body.ap-ui-rev .gateway-status-badge,
+body.ap-ui-rev .cover-top-sep,
+body.ap-ui-rev .cover-meta-album,
+body.ap-ui-rev .rail-label,
+body.ap-ui-rev .rail-label span,
+body.ap-ui-rev .ap-morph-hotkey,
+body.ap-ui-rev .ap-morph-clear-btn,
+body.ap-ui-rev .free-tag,
+body.ap-ui-rev .vip-tag,
+body.ap-ui-rev .cached-tag,
+body.ap-ui-rev .fm-reason-tag,
+body.ap-ui-rev .sleep-badge,
+body.ap-ui-rev .mood-live-badge,
+body.ap-ui-rev .secret-storage-badge {
   font-size: max(var(--ap-font-caption-2), 11px);
-  color: var(--ap-text-secondary);
 }
 
 /* Desktop minimum interactive hit target >= 28px (preserve existing pill/circle radii) */
@@ -133,7 +154,12 @@ body.ap-ui-rev .playlist-item,
 body.ap-ui-rev .queue-item,
 body.ap-ui-rev .ap-content-layer,
 body.ap-ui-rev .ap-glass-bar .ap-glass-bar,
-body.ap-ui-rev .ap-glass-drawer .ap-glass-drawer {
+body.ap-ui-rev .ap-glass-drawer .ap-glass-drawer,
+body.ap-ui-rev #coverShowcase,
+body.ap-ui-rev .modal-backdrop,
+body.ap-ui-rev .platform-card,
+body.ap-ui-rev .ap-insight-card,
+body.ap-ui-rev .ap-heatmap-card {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -335,7 +361,7 @@ body.ap-ui-rev #topBar {
   width: 100%;
   min-height: 40px;
   padding: 6px 12px;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: linear-gradient(135deg, rgba(124, 108, 255, 0.18), rgba(82, 219, 255, 0.12));
   color: var(--ap-text-primary);
@@ -390,7 +416,7 @@ body.ap-ui-rev #topBar {
   width: 100%;
   min-height: 36px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ap-text-primary);
@@ -453,7 +479,7 @@ body.ap-ui-rev #topBar {
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--ap-text-secondary);
@@ -657,7 +683,7 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.04);
   color: rgba(235, 245, 255, 0.86);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
   display: flex;
@@ -714,7 +740,7 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
   width: min(880px, calc(100vw - 32px));
   min-height: 240px;
   max-height: min(35vh, 340px);
-  border-radius: 26px;
+  border-radius: 22px;
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -810,16 +836,16 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
 
 .ap-morph-clear-btn {
   position: absolute;
-  right: 4px;
-  width: 20px;
-  height: 20px;
-  min-width: 20px !important;
-  min-height: 20px !important;
+  right: 2px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px !important;
+  min-height: 28px !important;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -895,7 +921,7 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
   min-height: 30px;
   padding: 0 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ap-text-primary);
   font-size: 12px;
@@ -946,7 +972,7 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
 
 .ap-morph-drawer-body::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.22);
-  border-radius: 99px;
+  border-radius: 999px;
 }
 
 .ap-morph-group {
@@ -960,10 +986,10 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
   min-height: 28px;
   padding: 2px 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ap-text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1078,7 +1104,7 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
 }
 
 .ap-morph-tile-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ap-text-primary);
   white-space: nowrap;
@@ -1087,10 +1113,10 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
 }
 
 .ap-morph-hotkey {
-  font-size: 10px;
+  font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   padding: 0 5px;
-  border-radius: 5px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.09);
   color: var(--ap-text-secondary);
   flex-shrink: 0;
@@ -1159,8 +1185,9 @@ body.ap-ui-rev #morphDrawer input:focus-visible {
 
 body.ap-ui-rev #coverShowcase {
   width: clamp(260px, 22.5vw, 316px);
-  padding: 10px;
-  border-radius: 24px;
+  padding: 8px;
+  border-radius: var(--ap-radius-panel);
+  background: var(--ap-surface-card);
   gap: 9px;
   overflow: visible;
   box-shadow:
@@ -1194,7 +1221,7 @@ body.ap-ui-rev #coverShowcase #coverWell {
   aspect-ratio: 1 / 1 !important;
   height: auto !important;
   max-height: none !important;
-  border-radius: 16px;
+  border-radius: var(--ap-radius-card);
   overflow: hidden;
   background: radial-gradient(circle at 35% 30%, rgba(124, 108, 255, 0.18), rgba(7, 10, 24, 0.96));
   box-shadow:
@@ -1291,7 +1318,7 @@ body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn {
   min-width: 0;
   min-height: 28px;
   padding: 4px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.25;
   white-space: nowrap;
   overflow: visible;
@@ -1443,7 +1470,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     height: auto;
     min-height: 54px;
     padding: 4px 6px 4px 10px;
-    border-radius: 24px;
+    border-radius: 22px;
     flex-wrap: nowrap;
     align-items: center;
     gap: 4px;
@@ -1467,7 +1494,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
   }
 
   body.ap-ui-rev #topBar .brand-title {
-    font-size: 11.5px;
+    font-size: 12px;
     letter-spacing: 0.05em;
   }
 
@@ -1484,7 +1511,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     min-height: 44px;
     min-width: 44px;
     padding: 0 9px;
-    font-size: 11.5px;
+    font-size: 12px;
     flex-shrink: 0;
     white-space: nowrap;
   }
@@ -1555,7 +1582,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     min-height: 38px;
     height: 38px;
     padding: 0 9px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   body.ap-ui-rev #topBar.ap-search-expanded #btnTopbarSearchClose {
@@ -1650,17 +1677,17 @@ body.ap-ui-rev .lyrics-stage-overlay {
   }
 
   body.ap-ui-rev .float-lyric-main {
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.28;
   }
 
   body.ap-ui-rev .float-lyric-line.is-active .float-lyric-main {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   body.ap-ui-rev .float-lyric-trans {
     margin-top: 3px;
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.3;
   }
 
@@ -1703,7 +1730,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     height: 44px;
     min-width: 44px;
     min-height: 44px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   body.ap-ui-rev #playerDock .ctrl-btn.play-main {
@@ -1734,7 +1761,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     bottom: calc(68px + var(--safe-bottom));
     max-height: 66vh;
     z-index: 56;
-    border-radius: 24px;
+    border-radius: 22px;
   }
 
   body.ap-ui-rev #libraryDrawer {
@@ -1760,7 +1787,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     bottom: calc(68px + var(--safe-bottom));
     min-height: 210px;
     max-height: min(35vh, 300px);
-    border-radius: 24px;
+    border-radius: 22px;
     padding: 10px 12px;
     z-index: 62;
   }
@@ -1857,7 +1884,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     width: min(268px, 76vw);
     padding: 7px;
     gap: 5px;
-    border-radius: 20px;
+    border-radius: 14px;
   }
 
   body.ap-ui-rev #coverShowcase #coverWell {
@@ -1867,7 +1894,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
 
   body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn {
     padding: 0 5px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   body.ap-ui-rev #lyricsStage {
@@ -1974,7 +2001,7 @@ body.ap-ui-rev .float-lyric-line.is-active[data-lyric-len="long"] .float-lyric-m
   }
 
   body.ap-ui-rev .float-lyric-line.is-active[data-lyric-len="long"] .float-lyric-main {
-    font-size: 30px;
+    font-size: 28px;
     line-height: 1.36;
   }
 }
@@ -1991,14 +2018,14 @@ body.ap-ui-rev:fullscreen .float-lyric-line.is-active[data-lyric-len="normal"] .
 
 body.ap-ui-rev.zen-mode .float-lyric-line.is-active[data-lyric-len="long"] .float-lyric-main,
 body.ap-ui-rev:fullscreen .float-lyric-line.is-active[data-lyric-len="long"] .float-lyric-main {
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.36;
 }
 
 @media (max-width: 768px) {
   body.ap-ui-rev .float-lyric-line.is-active[data-lyric-len="short"] .float-lyric-main,
   body.ap-ui-rev .float-lyric-line.is-active[data-lyric-len="normal"] .float-lyric-main {
-    font-size: 18px;
+    font-size: 20px;
     line-height: 1.28;
   }
 
@@ -2020,5 +2047,560 @@ body.ap-ui-rev:fullscreen .float-lyric-line.is-active[data-lyric-len="long"] .fl
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Batch 12: Apple Design Skill P0/P1 Hardening & Extracted JS Component Classes
+   ========================================================================== */
+
+body.ap-ui-rev .mini-btn,
+body.ap-ui-rev .fx-pill,
+body.ap-ui-rev a.mini-btn,
+body.ap-ui-rev .upd-banner-actions button,
+body.ap-ui-rev #btnUpdBannerOpen,
+body.ap-ui-rev #btnUpdBannerLater,
+body.ap-ui-rev #btnUpdBannerSkip {
+  min-height: 28px !important;
+  min-width: 28px !important;
+}
+
+body.ap-ui-rev input#volumeSlider,
+body.ap-ui-rev input[type="range"].cyber-range {
+  height: 28px !important;
+  min-height: 28px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+body.ap-ui-rev button,
+body.ap-ui-rev input,
+body.ap-ui-rev select,
+body.ap-ui-rev textarea {
+  font-family: inherit;
+  font-size: var(--ap-font-body);
+}
+
+body.ap-ui-rev #searchInput {
+  min-height: 32px;
+  height: 32px;
+  font-size: var(--ap-font-body);
+}
+
+body.ap-ui-rev .ap-morph-search-input {
+  min-height: 34px;
+  padding-right: 34px;
+}
+
+body.ap-ui-rev input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+body.ap-ui-rev input[type="checkbox"]::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: var(--ap-radius-pill);
+  border: 1.5px solid rgba(235, 235, 245, 0.52);
+  background: rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+body.ap-ui-rev input[type="checkbox"]:checked::before {
+  border-color: #ffffff;
+  background: var(--ap-accent-gradient);
+  box-shadow: inset 0 0 0 3px #101322;
+}
+
+body.ap-ui-rev input[type="range"].cyber-range {
+  height: 28px;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+body.ap-ui-rev input[type="range"].cyber-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--ap-radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+body.ap-ui-rev input[type="range"].cyber-range::-webkit-slider-thumb {
+  margin-top: -5px;
+}
+
+body.ap-ui-rev .mini-btn,
+body.ap-ui-rev .fx-pill,
+body.ap-ui-rev a.mini-btn,
+body.ap-ui-rev .upd-banner-actions button {
+  min-height: 28px;
+  min-width: 28px;
+}
+
+body.ap-ui-rev .ap-color-swatch {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border: 1px solid var(--ap-border-subtle);
+  border-radius: var(--ap-radius-control);
+  background: transparent;
+  padding: 2px;
+  cursor: pointer;
+}
+
+body.ap-ui-rev .modal-backdrop,
+body.ap-ui-rev .quality-popover {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.ap-ui-rev .quality-popover {
+  background: rgba(14, 18, 34, 0.94);
+}
+
+/* Extracted semantic classes from app.js / listening-heatmap.js / index.html */
+.ap-insight-card {
+  padding: 12px 14px;
+  border-radius: var(--ap-radius-card);
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--ap-surface-card);
+  border: 1px solid var(--ap-border-subtle);
+}
+
+.ap-insight-title {
+  font-size: var(--ap-font-subhead);
+  font-weight: 700;
+  color: var(--ap-text-primary);
+}
+
+.ap-insight-badge {
+  font-size: var(--ap-font-caption-2);
+  color: var(--ap-text-secondary);
+  letter-spacing: 0.06em;
+  margin-left: 6px;
+}
+
+.ap-insight-tagline {
+  font-size: var(--ap-font-caption-1);
+  color: var(--ap-text-secondary);
+  margin-top: 3px;
+}
+
+.ap-insight-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.ap-insight-stat {
+  padding: 10px 6px;
+  border-radius: var(--ap-radius-control);
+  background: var(--ap-surface-card);
+  border: 1px solid var(--ap-border-subtle);
+}
+
+.ap-insight-stat-val {
+  font-size: var(--ap-font-headline);
+  display: block;
+  color: var(--ap-text-primary);
+}
+
+.ap-insight-stat-lbl {
+  font-size: var(--ap-font-caption-2);
+  color: var(--ap-text-secondary);
+}
+
+.ap-insight-section-lbl {
+  font-size: var(--ap-font-caption-1);
+  color: var(--ap-text-secondary);
+  margin-bottom: 6px;
+}
+
+.ap-insight-artists {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.ap-insight-empty {
+  color: var(--ap-text-secondary);
+  font-size: var(--ap-font-caption-1);
+}
+
+.ap-shortcut-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: var(--ap-radius-control);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: var(--ap-font-caption-1);
+}
+
+.ap-shortcut-kbd {
+  padding: 2px 8px;
+  border-radius: var(--ap-radius-control);
+  background: rgba(120, 210, 255, 0.16);
+  border: 1px solid rgba(120, 210, 255, 0.35);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--ap-font-caption-2);
+}
+
+.ap-shortcut-label {
+  color: var(--ap-text-primary);
+}
+
+.ap-eq-chip-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ap-eq-chip-btn {
+  padding: 4px 8px;
+  font-size: var(--ap-font-caption-2);
+}
+
+.ap-eq-chip-del {
+  padding: 2px 8px;
+}
+
+.ap-orbit-shell {
+  width: min(500px, 94vw);
+  padding: 20px;
+  gap: 12px;
+  border-radius: var(--ap-radius-panel);
+  background: var(--ap-surface-elevated);
+  border: 1px solid var(--ap-border-strong);
+}
+
+.ap-orbit-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ap-orbit-textarea {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--ap-radius-card);
+  padding: 10px 12px;
+  color: var(--ap-text-primary);
+  font-family: inherit;
+  font-size: var(--ap-font-body);
+  line-height: 1.55;
+  outline: none;
+}
+
+.ap-orbit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ap-inline-meta-label {
+  font-size: var(--ap-font-caption-2);
+  color: var(--ap-text-secondary);
+}
+
+.ap-inline-rename-input {
+  flex: 1;
+  min-width: 120px;
+  min-height: 28px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--ap-radius-control);
+  color: var(--ap-text-primary);
+  padding: 4px 8px;
+  font-size: var(--ap-font-caption-1);
+  outline: none;
+}
+
+.ap-sync-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--ap-radius-card);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--ap-border-subtle);
+}
+
+.ap-sync-empty {
+  font-size: var(--ap-font-caption-1);
+  color: var(--ap-text-secondary);
+  padding: 12px;
+  text-align: center;
+}
+
+.ap-sync-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: var(--ap-radius-control);
+  font-size: var(--ap-font-caption-1);
+  border: 1px solid transparent;
+}
+
+.ap-sync-row.is-active {
+  background: rgba(82, 219, 255, 0.18);
+  border-color: rgba(82, 219, 255, 0.55);
+}
+
+.ap-sync-row.is-stamped {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ap-sync-code {
+  font-size: var(--ap-font-caption-2);
+  color: var(--ap-text-tertiary);
+  flex-shrink: 0;
+}
+
+.ap-sync-code.is-stamped {
+  color: #7ce8ff;
+}
+
+.ap-sync-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-cmd-input {
+  flex: 1;
+  font-size: var(--ap-font-subhead);
+  padding: 10px 14px;
+  min-height: 44px;
+}
+
+.ap-cmd-empty {
+  padding: 18px;
+  text-align: center;
+  font-size: var(--ap-font-caption-1);
+  color: var(--ap-text-secondary);
+}
+
+.ap-cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: var(--ap-radius-control);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ap-text-primary);
+  cursor: pointer;
+}
+
+.ap-cmd-item.is-active {
+  background: rgba(82, 219, 255, 0.20);
+  border-color: rgba(82, 219, 255, 0.55);
+}
+
+.ap-cmd-icon {
+  font-size: var(--ap-font-callout);
+  flex-shrink: 0;
+}
+
+.ap-cmd-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.ap-cmd-title {
+  display: block;
+  font-size: var(--ap-font-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-cmd-sub {
+  display: block;
+  font-size: var(--ap-font-caption-2);
+  color: var(--ap-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-cmd-cat {
+  font-size: var(--ap-font-caption-2);
+  color: var(--ap-text-secondary);
+  padding: 2px 8px;
+  border-radius: var(--ap-radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.ap-heatmap-card {
+  padding: 10px 12px;
+  border-radius: var(--ap-radius-card);
+  margin-bottom: 12px;
+  background: var(--ap-surface-card);
+  border: 1px solid var(--ap-border-subtle);
+}
+
+.ap-heatmap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--ap-font-caption-1);
+  margin-bottom: 8px;
+  color: var(--ap-text-primary);
+}
+
+.ap-heatmap-grid {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+}
+
+.ap-heatmap-bar-col {
+  flex: 1;
+  height: 42px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ap-heatmap-bar {
+  display: block;
+  width: 100%;
+  border-radius: var(--ap-radius-pill);
+}
+
+.ap-heatmap-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ap-font-caption-2);
+  color: var(--ap-text-secondary);
+  margin-top: 4px;
+}
+
+@media (max-width: 768px) {
+  body.ap-ui-rev .fx-pill,
+  body.ap-ui-rev #scenePresetPills .fx-pill,
+  body.ap-ui-rev input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  body.ap-ui-rev textarea,
+  body.ap-ui-rev select,
+  body.ap-ui-rev a.mini-btn,
+  body.ap-ui-rev .mini-btn,
+  body.ap-ui-rev .upd-banner-actions button,
+  body.ap-ui-rev #btnUpdBannerOpen,
+  body.ap-ui-rev #btnUpdBannerLater,
+  body.ap-ui-rev #btnUpdBannerSkip,
+  body.ap-ui-rev #lnkUpdRelease,
+  body.ap-ui-rev .ap-morph-clear-btn,
+  body.ap-ui-rev .ap-color-swatch,
+  body.ap-ui-rev .ap-inline-rename-input,
+  body.ap-ui-rev .ap-cmd-input {
+    min-height: var(--ap-hit-mobile) !important;
+  }
+
+  body.ap-ui-rev a.mini-btn,
+  body.ap-ui-rev .mini-btn,
+  body.ap-ui-rev #btnUpdBannerOpen,
+  body.ap-ui-rev #btnUpdBannerLater,
+  body.ap-ui-rev #btnUpdBannerSkip,
+  body.ap-ui-rev #lnkUpdRelease,
+  body.ap-ui-rev .ap-morph-clear-btn,
+  body.ap-ui-rev .ap-color-swatch {
+    min-width: var(--ap-hit-mobile) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.ap-ui-rev input[type="checkbox"] {
+    width: var(--ap-hit-mobile);
+    height: var(--ap-hit-mobile);
+    min-width: var(--ap-hit-mobile);
+    min-height: var(--ap-hit-mobile);
+  }
+
+  body.ap-ui-rev input[type="checkbox"]::before {
+    width: 20px;
+    height: 20px;
+  }
+
+  body.ap-ui-rev input[type="range"].cyber-range {
+    height: var(--ap-hit-mobile);
+  }
+
+  body.ap-ui-rev .ap-morph-search-input {
+    min-height: var(--ap-hit-mobile);
+    padding-right: 48px;
+  }
+}
+
+/* Reduced Transparency & Increased Contrast Compliance */
+@media (prefers-reduced-transparency: reduce) {
+  body.ap-ui-rev .glass-panel,
+  body.ap-ui-rev .ap-glass-bar,
+  body.ap-ui-rev .ap-glass-drawer,
+  body.ap-ui-rev .ap-mobile-bottom-nav,
+  body.ap-ui-rev #topBar,
+  body.ap-ui-rev #fxRail,
+  body.ap-ui-rev #playerDock,
+  body.ap-ui-rev #libraryDrawer,
+  body.ap-ui-rev #morphDrawer,
+  body.ap-ui-rev #topbarMorePopover {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #141726 !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  body.ap-ui-rev .glass-panel,
+  body.ap-ui-rev .ap-glass-bar,
+  body.ap-ui-rev .ap-glass-drawer,
+  body.ap-ui-rev .ap-mobile-bottom-nav,
+  body.ap-ui-rev #topBar,
+  body.ap-ui-rev #fxRail,
+  body.ap-ui-rev #playerDock,
+  body.ap-ui-rev #libraryDrawer,
+  body.ap-ui-rev #morphDrawer,
+  body.ap-ui-rev #topbarMorePopover {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #101322 !important;
+    border-color: rgba(255, 255, 255, 0.48) !important;
   }
 }
