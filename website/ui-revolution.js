@@ -1,7 +1,7 @@
 /* ==========================================================================
    Aether Pulse Website — UI Revolution Runtime (website/ui-revolution.js)
    1. Giant translucent italic serif "Aether" hero watermark + safe-zone scrim
-   2. Device-aware single glowing primary download CTA
+   2. Device-aware glowing primary download CTA (preserves #heroBringHomeLabel)
    3. Scroll storytelling reveal & cool-to-warm section tagging
    4. Mobile 430/390/360 overflow & HIG self-audit hook
    ========================================================================== */
@@ -28,7 +28,7 @@
     if (!hero || hero.dataset.apHeroEnhanced) return;
     hero.dataset.apHeroEnhanced = '1';
 
-    // Inject giant italic serif "Aether" watermark behind hero content
+    // Inject subtle giant italic serif "Aether" watermark behind hero content
     if (!hero.querySelector('.ap-hero-serif-watermark')) {
       const watermark = document.createElement('div');
       watermark.className = 'ap-hero-serif-watermark';
@@ -37,13 +37,18 @@
       hero.prepend(watermark);
     }
 
-    // Upgrade primary download CTA with device detection
+    // Upgrade primary download CTA with device detection while preserving child icon & #heroBringHomeLabel
     const platform = detectPlatform();
-    const primaryCta = hero.querySelector('a[href*="download"], a[href*="release"], .cta-primary, .btn-primary');
+    const primaryCta = hero.querySelector('#heroBringHomeBtn, a[href*="download"], a[href*="release"], .cta-primary, .btn-primary');
     if (primaryCta) {
       primaryCta.classList.add('ap-hero-primary-cta');
       primaryCta.dataset.apDetectedPlatform = platform.id;
-      if (!primaryCta.dataset.apKeepLabel) {
+      const labelEl = primaryCta.querySelector('#heroBringHomeLabel');
+      if (labelEl) {
+        if (!labelEl.textContent?.trim()) {
+          labelEl.textContent = platform.label;
+        }
+      } else if (!primaryCta.dataset.apKeepLabel) {
         primaryCta.textContent = platform.label;
       }
     }
@@ -94,12 +99,37 @@
       }
     });
 
+    const navBar = document.querySelector('.nav-bar');
+    const heroTitle = document.getElementById('heroMainTitle');
+    const heroCta = document.getElementById('heroBringHomeBtn');
+    const heroLyrics = document.querySelector('.stage-lyrics');
+    const heroDock = document.getElementById('heroPlayerDock');
+
+    const toBox = (el) => {
+      if (!el || el.offsetParent === null) return null;
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) };
+    };
+
+    const navBox = toBox(navBar);
+    const titleBox = toBox(heroTitle);
+    const ctaBox = toBox(heroCta);
+    const lyricsBox = toBox(heroLyrics);
+    const dockBox = toBox(heroDock);
+
     return {
       viewport: `${window.innerWidth}x${window.innerHeight}`,
       detectedPlatform: detectPlatform(),
       horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
       undersizedTouchTargets: undersizedHits,
       hasHeroWatermark: Boolean(document.querySelector('.ap-hero-serif-watermark')),
+      navBottom: navBox?.b ?? null,
+      heroTitleBox: titleBox,
+      heroCtaBox: ctaBox,
+      heroCtaAboveFold: Boolean(ctaBox && ctaBox.b <= window.innerHeight + 1),
+      navOverlapsHero: Boolean(navBox && titleBox && navBox.b > titleBox.y + 1),
+      heroOverlapsDock: Boolean(lyricsBox && dockBox && lyricsBox.b > dockBox.y + 2),
+      particleMetrics: window.__AETHER_WEB_PARTICLES__ || null,
     };
   };
 

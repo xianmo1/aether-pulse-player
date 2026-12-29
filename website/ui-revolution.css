@@ -1,15 +1,13 @@
 /* ==========================================================================
    Aether Pulse Website — UI Revolution Overlay (website/ui-revolution.css)
-   Implements:
-   1. Apple HIG Design Tokens (Spacing, 4-tier Radii, Typography, >=4.5:1 Contrast)
-   2. High-Craft Editorial Hero (Fullscreen Particle Backdrop + Giant Italic Serif
-      "Aether" Watermark + Centered CN Headline + Single Glowing Smart CTA + Minimal Pill Nav)
-   3. Scroll Storytelling & Cool-to-Warm Section Temperature Progression
-   4. Complete Mobile Breakpoints (430px / 390px / 360px, single column, zero x-scroll)
+   Batch 5:
+   1. Eliminates double-glass header (single glass pill on .nav-bar only)
+   2. Visible Hero product identity, tagline, dimmed particle stage & readable CTA
+   3. Coordinated mobile first-screen hierarchy for 430×932 / 390×844 / 360×800
+   4. Zero nested @media blocks, >=44×44px mobile touch targets, zero x-overflow
    ========================================================================== */
 
 :root {
-  /* Spacing Scale (4 / 8 / 12 / 16 / 24 / 32) */
   --web-space-1: 4px;
   --web-space-2: 8px;
   --web-space-3: 12px;
@@ -17,14 +15,12 @@
   --web-space-5: 24px;
   --web-space-6: 32px;
 
-  /* 4-Tier Radius System */
   --web-radius-control: 12px;
   --web-radius-card: 16px;
   --web-radius-panel: 24px;
   --web-radius-pill: 999px;
 
-  /* Apple HIG Typography Scale */
-  --web-font-display: clamp(34px, 5.2vw, 64px);
+  --web-font-display: clamp(28px, 3.2vw, 42px);
   --web-font-large-title: 34px;
   --web-font-title-1: 28px;
   --web-font-title-2: 22px;
@@ -36,22 +32,18 @@
   --web-font-caption-1: 12px;
   --web-font-caption-2: 11px;
 
-  /* Contrast-Safe Text & Cool/Warm Storytelling Palettes */
   --web-text-primary: rgba(248, 248, 255, 0.96);
-  --web-text-secondary: rgba(235, 235, 245, 0.68);
-  --web-scrim-text-safe: radial-gradient(ellipse at center, rgba(7, 8, 18, 0.62) 0%, rgba(7, 8, 18, 0.35) 52%, rgba(7, 8, 18, 0) 80%);
+  --web-text-secondary: rgba(235, 235, 245, 0.78);
+  --web-scrim-hero: radial-gradient(ellipse 92% 88% at 50% 50%, rgba(5, 8, 20, 0.70) 0%, rgba(5, 8, 20, 0.34) 64%, rgba(5, 8, 20, 0) 100%);
 
-  /* Cool -> Transitional -> Warm Section Backgrounds */
-  --web-bg-cool: #070914;
+  --web-bg-cool: #060914;
   --web-bg-transition: #0d0a18;
   --web-bg-warm: #150d12;
 
-  /* Accent Gradient (Purple -> Pink -> Orange) */
   --web-accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
-  --web-cta-glow: 0 10px 36px rgba(124, 108, 255, 0.44), 0 4px 18px rgba(255, 92, 138, 0.32);
+  --web-cta-glow: 0 10px 34px rgba(124, 108, 255, 0.44), 0 4px 18px rgba(255, 92, 138, 0.30);
 
-  /* Liquid Glass — Functional Nav Chrome Only */
-  --web-glass-nav-bg: rgba(10, 12, 24, 0.58);
+  --web-glass-nav-bg: rgba(10, 12, 24, 0.62);
   --web-glass-nav-blur: saturate(180%) blur(20px);
 }
 
@@ -64,154 +56,168 @@ body.ap-web-rev {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Soften ambient nebula glow behind typography while preserving rich atmosphere */
+body.ap-web-rev .ambient-aurora {
+  opacity: 0.72;
+}
+
 /* ==========================================================================
-   Minimal Floating Pill Navigation
+   1. Single-Glass Floating Pill Navigation (.nav-shell is transparent wrapper)
    ========================================================================== */
 
 body.ap-web-rev header,
-body.ap-web-rev .site-nav,
-body.ap-web-rev nav.navbar {
+body.ap-web-rev .nav-shell {
   position: fixed;
-  top: var(--web-space-4);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 900;
-  width: min(1080px, calc(100vw - 32px));
+  top: 14px;
+  left: 0;
+  right: 0;
+  transform: none;
+  z-index: 60;
+  width: 100%;
+  padding: 0 18px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none;
+}
+
+body.ap-web-rev .nav-bar {
+  pointer-events: auto;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 12px 8px 16px;
+  border-radius: var(--web-radius-pill);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--web-space-3);
-  padding: var(--web-space-2) var(--web-space-4);
-  border-radius: var(--web-radius-pill);
+  gap: 12px;
   background: var(--web-glass-nav-bg);
   -webkit-backdrop-filter: var(--web-glass-nav-blur);
   backdrop-filter: var(--web-glass-nav-blur);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-body.ap-web-rev header a,
-body.ap-web-rev .site-nav a {
-  font-size: var(--web-font-body);
-  color: var(--web-text-secondary);
+body.ap-web-rev .nav-bar a {
   text-decoration: none;
-  min-height: 28px;
-  display: inline-flex;
-  align-items: center;
-  transition: color 160ms ease;
-}
-
-body.ap-web-rev header a:hover,
-body.ap-web-rev .site-nav a:hover {
-  color: var(--web-text-primary);
-}
-
-.ap-nav-pill-btn {
-  padding: 6px var(--web-space-4);
-  border-radius: var(--web-radius-pill);
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: var(--web-text-primary) !important;
-  font-size: var(--web-font-caption-1);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* ==========================================================================
-   Immersive Editorial Hero (Fullscreen Particles + Giant Serif "Aether")
+   2. Editorial Hero First-Screen Hierarchy & Readability Scrims
    ========================================================================== */
 
-body.ap-web-rev .hero,
-body.ap-web-rev #hero,
-body.ap-web-rev section.hero-section {
+body.ap-web-rev #heroStage {
   position: relative;
   min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: calc(var(--web-space-6) * 3) var(--web-space-5) var(--web-space-6);
+  padding: 78px 18px 20px;
   overflow: hidden;
   isolation: isolate;
 }
 
-/* Fullscreen particle canvas backdrop */
-body.ap-web-rev .hero canvas,
-body.ap-web-rev #hero canvas,
-body.ap-web-rev #webgl-stage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
+body.ap-web-rev .hero-stage-inner {
+  gap: 14px;
 }
 
-/* Giant translucent italic serif English wordmark spanning viewport */
 .ap-hero-serif-watermark {
   position: absolute;
-  top: 50%;
+  top: 46%;
   left: 50%;
-  transform: translate(-50%, -54%);
-  z-index: 1;
+  transform: translate(-50%, -50%);
+  z-index: -1;
   font-family: "Playfair Display", "Cormorant Garamond", "Georgia", "Times New Roman", serif;
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(84px, 21vw, 260px);
+  font-size: clamp(86px, 19vw, 240px);
   letter-spacing: -0.03em;
   line-height: 0.9;
-  color: rgba(245, 245, 255, 0.085);
+  color: rgba(245, 245, 255, 0.055);
   white-space: nowrap;
   user-select: none;
   pointer-events: none;
 }
 
-/* Safe zone scrim over particle text area for >=4.5:1 legibility */
-.ap-hero-safe-zone {
-  position: relative;
-  z-index: 2;
-  max-width: 720px;
-  padding: var(--web-space-6) var(--web-space-5);
+body.ap-web-rev .stage-center {
+  gap: 16px;
+  padding: 4px 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.hero-brand-head {
+  max-width: 780px;
+  padding: 10px 20px 12px;
   border-radius: var(--web-radius-panel);
-  background: var(--web-scrim-text-safe);
+  background: var(--web-scrim-hero);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--web-space-4);
+  gap: 5px;
+  text-align: center;
 }
 
-body.ap-web-rev .hero h1,
-body.ap-web-rev #hero h1 {
+.hero-brand-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-a);
+}
+
+.hero-main-title {
+  margin: 0;
   font-size: var(--web-font-display);
-  line-height: 1.15;
+  font-weight: 800;
+  line-height: 1.16;
   letter-spacing: -0.02em;
   color: var(--web-text-primary);
-  margin: 0;
+  text-wrap: balance;
+  text-shadow: 0 4px 22px rgba(4, 7, 18, 0.85);
 }
 
-body.ap-web-rev .hero p,
-body.ap-web-rev #hero p {
-  font-size: var(--web-font-callout);
-  line-height: 1.6;
+.hero-tagline {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.48;
   color: var(--web-text-secondary);
-  max-width: 52ch;
-  margin: 0;
+  text-wrap: balance;
+  text-shadow: 0 2px 14px rgba(4, 7, 18, 0.9);
 }
 
-/* Single Glowing Primary Download CTA (device-aware) */
+body.ap-web-rev .stage-lyrics {
+  padding: 8px 18px;
+  border-radius: var(--web-radius-panel);
+  background: radial-gradient(ellipse 90% 85% at 50% 50%, rgba(5, 8, 20, 0.56) 0%, rgba(5, 8, 20, 0.22) 65%, transparent 100%);
+}
+
+body.ap-web-rev .lyric-active {
+  font-size: clamp(22px, 3.0vw, 38px);
+  margin: 6px 0 4px;
+}
+
+body.ap-web-rev .lyric-sub {
+  margin: 0 0 6px;
+}
+
+body.ap-web-rev .cover-tile img {
+  width: 64px;
+  height: 64px;
+}
+
+/* Primary Glowing Smart CTA (preserves child icon & #heroBringHomeLabel) */
 .ap-hero-primary-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--web-space-2);
-  min-height: 48px;
-  padding: 0 var(--web-space-6);
-  border: 0;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-radius: var(--web-radius-pill);
   background: var(--web-accent-gradient);
   color: #ffffff !important;
-  font-size: var(--web-font-subhead);
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
   text-decoration: none;
   box-shadow: var(--web-cta-glow);
   cursor: pointer;
@@ -220,29 +226,29 @@ body.ap-web-rev #hero p {
 
 .ap-hero-primary-cta:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 44px rgba(124, 108, 255, 0.56), 0 6px 24px rgba(255, 179, 92, 0.34);
+  box-shadow: 0 14px 42px rgba(124, 108, 255, 0.54), 0 6px 22px rgba(255, 179, 92, 0.34);
 }
 
 /* ==========================================================================
-   Scroll Storytelling & Cool-to-Warm Post-Hero Structured Grid
+   3. Post-Hero Scroll Storytelling & Solid Content Cards
    ========================================================================== */
 
 body.ap-web-rev section[data-ap-temp="cool"] {
-  background: linear-gradient(180deg, var(--web-bg-cool) 0%, var(--web-bg-transition) 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(13, 10, 24, 0.36) 100%);
 }
 
 body.ap-web-rev section[data-ap-temp="transition"] {
-  background: linear-gradient(180deg, var(--web-bg-transition) 0%, #110b16 100%);
+  background: linear-gradient(180deg, rgba(13, 10, 24, 0.36) 0%, rgba(17, 11, 22, 0.42) 100%);
 }
 
 body.ap-web-rev section[data-ap-temp="warm"] {
-  background: linear-gradient(180deg, #110b16 0%, var(--web-bg-warm) 100%);
+  background: linear-gradient(180deg, rgba(17, 11, 22, 0.42) 0%, rgba(21, 13, 18, 0.46) 100%);
 }
 
 .ap-reveal {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(18px);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ap-reveal.is-visible {
@@ -250,7 +256,6 @@ body.ap-web-rev section[data-ap-temp="warm"] {
   transform: translateY(0);
 }
 
-/* Content cards below hero: crisp solid surface, no stacked glass */
 body.ap-web-rev .feature-card,
 body.ap-web-rev .download-card,
 body.ap-web-rev .changelog-card {
@@ -262,92 +267,237 @@ body.ap-web-rev .changelog-card {
 }
 
 /* ==========================================================================
-   Mobile Breakpoints: 430px / 390px / 360px (Single Column, Zero X-Overflow)
+   4. Mobile First-Screen Coordination (<= 768px + 430 / 390 / 360 flat media)
    ========================================================================== */
 
 @media (max-width: 768px) {
+  body.ap-web-rev .ambient-aurora {
+    opacity: 0.44;
+  }
+
+  /* Guarantee >=44×44px touch targets across all interactive controls */
   body.ap-web-rev button,
-  body.ap-web-rev a.btn,
+  body.ap-web-rev a.btn-primary,
+  body.ap-web-rev a.btn-glass,
   body.ap-web-rev .ap-hero-primary-cta,
-  body.ap-web-rev .ap-nav-pill-btn {
+  body.ap-web-rev .mini-chip,
+  body.ap-web-rev .scroll-down-cue {
     min-height: 44px;
     min-width: 44px;
   }
 
-  body.ap-web-rev .grid,
-  body.ap-web-rev .features-grid,
-  body.ap-web-rev .download-grid,
-  body.ap-web-rev .cards-grid {
-    display: grid !important;
-    grid-template-columns: 1fr !important;
-    gap: var(--web-space-4) !important;
+  /* Single-row crisp mobile floating pill navbar */
+  body.ap-web-rev .nav-shell {
+    top: max(8px, env(safe-area-inset-top));
+    padding: 0 10px;
+  }
+
+  body.ap-web-rev .nav-bar {
+    min-height: 54px;
+    padding: 4px 6px 4px 10px;
+    gap: 6px;
+    border-radius: 999px;
+    flex-wrap: nowrap;
+  }
+
+  body.ap-web-rev .nav-brand {
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  body.ap-web-rev .nav-title,
+  body.ap-web-rev .nav-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.ap-web-rev #navBringHomeBtn {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Reorder Hero bands so Product Name + Tagline + Lyrics + Main CTA fit ABOVE the fold */
+  body.ap-web-rev #heroStage {
+    min-height: 100svh;
+    padding: calc(max(8px, env(safe-area-inset-top)) + 68px) 12px 24px;
+  }
+
+  body.ap-web-rev .hero-stage-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  body.ap-web-rev .stage-center {
+    display: contents;
+  }
+
+  body.ap-web-rev .hero-top-bar {
+    order: 0;
+  }
+
+  body.ap-web-rev .stage-live-pill {
+    padding: 6px 12px;
+    font-size: 11.5px;
+    line-height: 1.35;
+    border-radius: 18px;
+  }
+
+  body.ap-web-rev #heroBrandHead {
+    order: 1;
+    width: 100%;
+    padding: 10px 10px;
+    gap: 5px;
+  }
+
+  body.ap-web-rev #heroMainTitle {
+    font-size: clamp(22px, 6.2vw, 28px);
+    line-height: 1.2;
+  }
+
+  body.ap-web-rev #heroTagline {
+    font-size: 13px;
+    line-height: 1.42;
+  }
+
+  body.ap-web-rev .stage-lyrics {
+    order: 2;
+    width: 100%;
+    padding: 10px 10px;
+    border-radius: 20px;
+    background: radial-gradient(ellipse 96% 92% at 50% 50%, rgba(5, 8, 20, 0.72) 0%, rgba(5, 8, 20, 0.36) 68%, transparent 100%);
+  }
+
+  body.ap-web-rev .lyric-prev,
+  body.ap-web-rev .lyric-next {
+    display: none;
+  }
+
+  body.ap-web-rev .lyric-active {
+    font-size: clamp(18px, 5.2vw, 22px);
+    line-height: 1.28;
+    margin: 2px 0 4px;
+  }
+
+  body.ap-web-rev .lyric-sub {
+    font-size: 11.5px;
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  body.ap-web-rev #heroPlayerDock {
+    order: 3;
+    width: 100%;
+    padding: 12px 12px;
+    border-radius: 22px;
+    gap: 10px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-left {
+    gap: 10px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-cover {
+    width: 40px;
+    height: 40px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-controls {
+    gap: 10px;
+  }
+
+  body.ap-web-rev #heroBringHomeBtn {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  body.ap-web-rev .cover-world-wrap {
+    order: 4;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  body.ap-web-rev .scroll-down-cue {
+    order: 5;
+    align-self: center;
+    padding: 8px 16px;
+  }
+
+  .ap-hero-serif-watermark {
+    top: 28%;
+    font-size: clamp(68px, 24vw, 112px);
   }
 }
 
 /* iPhone 15/16 Pro Max (430px) */
 @media (max-width: 430px) {
-  body.ap-web-rev header,
-  body.ap-web-rev .site-nav,
-  body.ap-web-rev nav.navbar {
-    top: var(--web-space-3);
-    width: calc(100vw - 24px);
-    padding: var(--web-space-2) var(--web-space-3);
+  body.ap-web-rev #heroMainTitle {
+    font-size: 26px;
   }
 
-  .ap-hero-safe-zone {
-    padding: var(--web-space-5) var(--web-space-4);
-  }
-
-  body.ap-web-rev .hero h1,
-  body.ap-web-rev #hero h1 {
-    font-size: 34px;
-  }
-
-  .ap-hero-serif-watermark {
-    font-size: clamp(72px, 24vw, 112px);
+  body.ap-web-rev #heroTagline {
+    font-size: 13.5px;
   }
 }
 
 /* iPhone 14/15/16 Standard (390px) */
 @media (max-width: 390px) {
-  body.ap-web-rev .hero,
-  body.ap-web-rev #hero {
-    padding: 96px var(--web-space-4) var(--web-space-5);
+  body.ap-web-rev #heroStage {
+    padding: calc(max(8px, env(safe-area-inset-top)) + 66px) 10px 22px;
   }
 
-  body.ap-web-rev .hero h1,
-  body.ap-web-rev #hero h1 {
-    font-size: 28px;
+  body.ap-web-rev #heroMainTitle {
+    font-size: 24px;
   }
 
-  body.ap-web-rev .hero p,
-  body.ap-web-rev #hero p {
-    font-size: 15px;
+  body.ap-web-rev #heroTagline {
+    font-size: 12.5px;
   }
 
-  .ap-hero-primary-cta {
-    width: 100%;
-    padding: 0 var(--web-space-4);
+  body.ap-web-rev .lyric-active {
+    font-size: 19px;
   }
 }
 
 /* Compact Android / Small Viewport (360px) */
 @media (max-width: 360px) {
-  body.ap-web-rev header,
-  body.ap-web-rev .site-nav,
-  body.ap-web-rev nav.navbar {
-    width: calc(100vw - 16px);
-    padding: var(--web-space-1) var(--web-space-3);
-    gap: var(--web-space-2);
+  body.ap-web-rev .nav-shell {
+    padding: 0 8px;
   }
 
-  .ap-hero-safe-zone {
-    padding: var(--web-space-4) var(--web-space-3);
+  body.ap-web-rev #navBringHomeBtn {
+    padding: 0 10px;
+    font-size: 11.5px;
   }
 
-  body.ap-web-rev .hero h1,
-  body.ap-web-rev #hero h1 {
-    font-size: 26px;
+  body.ap-web-rev #heroStage {
+    padding: calc(max(8px, env(safe-area-inset-top)) + 64px) 10px 20px;
+  }
+
+  body.ap-web-rev #heroBrandHead {
+    padding: 8px 8px;
+  }
+
+  body.ap-web-rev #heroMainTitle {
+    font-size: 22px;
+  }
+
+  body.ap-web-rev #heroTagline {
+    font-size: 12px;
+  }
+
+  body.ap-web-rev .lyric-active {
+    font-size: 18px;
   }
 
   .ap-hero-serif-watermark {

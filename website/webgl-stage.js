@@ -10,7 +10,11 @@
 // 5. Day/Night & Four-Seasons / Holiday Atmosphere (Dawn Mist Blue, Afternoon Gold, Dusk Rose,
 //    Deep Space Violet, Christmas/Winter Snow, Spring Festival Red-Gold, Sakura Spring, Summer Aurora, Autumn Amber)
 
-import { resolveParticleBudget, MobileFpsGovernor } from './mobile-stage-utils.js?v=2.9.48';
+import {
+  resolveParticleBudget,
+  resolveHeroParticleProfile,
+  MobileFpsGovernor,
+} from './mobile-stage-utils.js?v=2.9.48';
 
 const NEBULA_VERT = `#version 300 es
 precision highp float;
@@ -42,6 +46,7 @@ uniform vec3 uColorB;
 uniform vec3 uColorC;
 uniform vec3 uSkyTint;
 uniform float uMobile;
+uniform float uDimScale;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -105,7 +110,7 @@ void main() {
   col += uColorA * orbitRing;
 
   float vig = smoothstep(1.48, 0.22, distC);
-  col *= (0.44 + 0.56 * vig);
+  col *= (0.44 + 0.56 * vig) * uDimScale;
   fragColor = vec4(col, 1.0);
 }
 `;
@@ -143,6 +148,8 @@ uniform float uGravityRecoil;
 uniform sampler2D uTerrainTex;
 uniform vec4 uBursts[6];  // ndcX, ndcY, age, strength
 uniform float uSpectrum[32];
+uniform float uDensityAlpha;
+uniform float uPointScale;
 
 out float vColorMix;
 out float vAlpha;
@@ -863,14 +870,14 @@ void main() {
   float baseSize = mix(1.35, 3.8, pow(aExtra.x, 2.6)) + bokeh * 6.5;
   float pSize = baseSize * (0.72 + persp * 0.55) * (1.0 + uBeat * 0.35 + burstFlash * 1.1);
   if (isSeasonal > 0.5) pSize *= 1.45;
-  gl_PointSize = clamp(pSize * (uRes.y / 900.0 + 0.35), 1.1, 22.0);
+  gl_PointSize = clamp(pSize * uPointScale * (uRes.y / 900.0 + 0.35), 1.1, 20.0);
 
   vColorMix = mix(clamp(aSeed.w * 0.85 + specVal * 0.35 + burstFlash * 0.5, 0.0, 1.0), clamp(terrainElev * 1.25, 0.0, 1.0), terrainBlend);
   vDepth = clamp((pos.z + 2.2) / 4.4, 0.15, 1.0);
   vBokeh = bokeh;
   vCloudColor = aCloudColor.rgb;
   vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
-  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45 + isSculpted * 0.42 + cloudBlend * 0.35 + contourLine * 0.38) * (0.75 + 0.25 * aExtra.x) * (1.0 - bokeh * 0.42) * (1.0 - farDust * 0.32);
+  vAlpha = (0.28 + 0.55 * vDepth + uBeat * 0.16 + burstFlash * 0.45 + isSculpted * 0.42 + cloudBlend * 0.35 + contourLine * 0.38) * (0.75 + 0.25 * aExtra.x) * (1.0 - bokeh * 0.42) * (1.0 - farDust * 0.32) * uDensityAlpha;
   vSpark = step(0.93, aExtra.x) + burstFlash * 0.7 + isSculpted * 0.35 + contourLine * 0.5;
 }
 `;
@@ -1049,12 +1056,31 @@ export class WebGLStageEngine {
       coarsePointer,
     });
     this.particleCount = this.perfBudget.particleCount;
-    this.activeDrawCount = this.particleCount;
+    this.heroProfile = resolveHeroParticleProfile(this.perfBudget);
+    this.activeDrawCount = this.heroProfile.activeDrawCount;
     this.perfTierLabel = this.perfBudget.label;
     this.dprCap = this.perfBudget.dprCap;
     this.fpsGovernor = this.isMobile
-      ? new MobileFpsGovernor({ initialCount: this.particleCount, minCount: 8000 })
+      ? new MobileFpsGovernor({
+          initialCount: this.activeDrawCount,
+          minCount: Math.max(4000, Math.round(this.activeDrawCount * 0.55)),
+        })
       : null;
+    try {
+      window.__AETHER_WEB_PARTICLES__ = {
+        tier: this.heroProfile.tier,
+        rawParticleCount: this.heroProfile.rawParticleCount,
+        activeDrawCount: this.activeDrawCount,
+        densityScale: this.heroProfile.densityScale,
+        brightnessScale: this.heroProfile.brightnessScale,
+        nebulaDimScale: this.heroProfile.nebulaDimScale,
+        pointSizeScale: this.heroProfile.pointSizeScale,
+        reductionPct: this.heroProfile.reductionPct,
+        isMobile: this.isMobile,
+      };
+    } catch {
+      // ignore non-browser test envs
+    }
     this.onPerformanceTierChange = null;
     this.gyro = { x: 0, y: 0, tx: 0, ty: 0, active: false };
 
@@ -1245,6 +1271,7 @@ export class WebGLStageEngine {
         colC: gl.getUniformLocation(this.nebulaProg, 'uColorC'),
         sky: gl.getUniformLocation(this.nebulaProg, 'uSkyTint'),
         mobile: gl.getUniformLocation(this.nebulaProg, 'uMobile'),
+        dimScale: gl.getUniformLocation(this.nebulaProg, 'uDimScale'),
       };
 
       this.uPart = {
@@ -1275,6 +1302,8 @@ export class WebGLStageEngine {
         colA: gl.getUniformLocation(this.partProg, 'uColorA'),
         colB: gl.getUniformLocation(this.partProg, 'uColorB'),
         colC: gl.getUniformLocation(this.partProg, 'uColorC'),
+        densityAlpha: gl.getUniformLocation(this.partProg, 'uDensityAlpha'),
+        pointScale: gl.getUniformLocation(this.partProg, 'uPointScale'),
       };
 
       if (!this._contextListenersBound) {
@@ -1796,6 +1825,8 @@ export class WebGLStageEngine {
     gl.uniform3fv(this.uPart.colA, this.palette.a);
     gl.uniform3fv(this.uPart.colB, this.palette.b);
     gl.uniform3fv(this.uPart.colC, this.palette.c);
+    if (this.uPart.densityAlpha) gl.uniform1f(this.uPart.densityAlpha, this.heroProfile.brightnessScale);
+    if (this.uPart.pointScale) gl.uniform1f(this.uPart.pointScale, this.heroProfile.pointSizeScale);
     gl.drawArrays(gl.POINTS, 0, Math.min(this.particleCount, this.activeDrawCount));
     gl.bindVertexArray(null);
   }
@@ -1818,6 +1849,7 @@ export class WebGLStageEngine {
     gl.uniform3fv(this.uNeb.colC, this.palette.c);
     gl.uniform3fv(this.uNeb.sky, this.skyTint);
     gl.uniform1f(this.uNeb.mobile, this.isMobile ? 1.0 : 0.0);
+    if (this.uNeb.dimScale) gl.uniform1f(this.uNeb.dimScale, this.heroProfile.nebulaDimScale);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -1831,8 +1863,10 @@ export class WebGLStageEngine {
     const cx = w / 2;
     const cy = h / 2;
     const [r, g, b] = this.palette.a.map((v) => Math.round(v * 255));
-    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.75)`;
-    for (const p of pts) {
+    const drawN = Math.max(24, Math.round(pts.length * this.heroProfile.densityScale));
+    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(0.75 * this.heroProfile.brightnessScale).toFixed(3)})`;
+    for (let i = 0; i < drawN; i++) {
+      const p = pts[i];
       const a = p.a + this.time * p.sp * 0.4;
       const rad = p.r * (1 + (audio.beatPulse || 0) * 0.12);
       ctx.fillRect(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.6, p.sz, p.sz);
