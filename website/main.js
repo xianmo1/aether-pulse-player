@@ -13,24 +13,24 @@
 // 11. Full SEO / OG / JSON-LD (in index.html)
 // 12. Synced Changelog Timeline & Interactive FAQ Accordion
 
-import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.9.48';
-import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.9.48';
-import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.9.48';
-import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.9.48';
+import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.9.46';
+import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.9.46';
+import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.9.46';
+import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.9.46';
 import {
   classifyDroppedFiles,
   parseTrackFilenameMeta,
   parseSimpleLrcForWeb,
-} from './local-audio-helper.js?v=2.9.48';
+} from './local-audio-helper.js?v=2.9.46';
 import {
   BreathingParticleStat,
   DownloadCeremony,
   initVideoWall,
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
-} from './widgets.js?v=2.9.48';
+} from './widgets.js?v=2.9.46';
 
-const FALLBACK_VERSION = 'v2.9.48';
+const FALLBACK_VERSION = 'v2.9.46';
 const $ = (id) => document.getElementById(id);
 let moodAutoEnabled = false;
 const WEB_MOOD_MAP = {
@@ -114,7 +114,7 @@ $('btnAtmosphere')?.addEventListener('click', () => {
   applyAtmosphere(next, { announce: true, overridePalette: next !== 'auto' });
 });
 
-// Bilingual EN / ZH live switcher on Website 2.0 (v2.9.48)
+// Bilingual EN / ZH live switcher on Website 2.0 (v2.9.46)
 const WEB_LOCALE_KEY = 'aether_ui_locale';
 let webLocale = (() => {
   try {
@@ -197,7 +197,7 @@ if (coverDock) {
 // ==================== 8. BREATHING PARTICLE STATS ====================
 const statEngines = [
   new BreathingParticleStat($('statParticles'), { text: '89K+', accent: '#52dbff', accent2: '#9473ff' }),
-  new BreathingParticleStat($('statTests'), { text: '400', accent: '#9473ff', accent2: '#f580db' }),
+  new BreathingParticleStat($('statTests'), { text: '467', accent: '#9473ff', accent2: '#f580db' }),
   new BreathingParticleStat($('statPlatforms'), { text: '6', accent: '#52dbff', accent2: '#38f5cc' }),
 ];
 
@@ -215,7 +215,7 @@ statEngines.forEach((s) => statIo.observe(s.canvas));
 
 applyWorldPalette(0);
 
-// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.9.48)
+// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.9.46)
 try {
   const shared = parseIncomingStageDeepLink(window.location.search);
   if (shared) {
@@ -678,7 +678,7 @@ document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
   showToast('已将官方样片「星云漂移」加载到首屏舞台');
 });
 
-// v2.9.48 Live One-Click Share Card PNG Exporter right inside Website 2.0!
+// v2.9.46 Live One-Click Share Card PNG Exporter right inside Website 2.0!
 $('btnWebExportCard')?.addEventListener('click', () => {
   const world = synth.currentTrack || DEMO_WORLDS[0];
   const ly = synth.getLyricsState();
@@ -749,7 +749,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-  ctx.fillText('AETHER PULSE · 星云律动 v2.9.48', 132, 1295);
+  ctx.fillText('AETHER PULSE · 星云律动 v2.9.46', 132, 1295);
   ctx.fillStyle = 'rgba(205,220,252,0.68)';
   ctx.font = '400 22px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
   ctx.fillText('https://xianmo1.github.io/aether-pulse-player/', 132, 1344);
@@ -763,7 +763,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   showToast('已生成并下载 1080×1520 液态玻璃分享卡片 PNG');
 });
 
-// v2.9.48 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
+// v2.9.46 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
 function ingestCustomPhotoForPointCloud(file) {
   if (!file || !file.type.startsWith('image/')) {
     showToast('请选择 PNG / JPG / WebP 图片文件');
@@ -1080,58 +1080,64 @@ let manifestData = {
   tag: FALLBACK_VERSION,
   assets: {
     'win-setup': {
-      name: 'Aether-Pulse-Setup-2.9.48.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-Setup-2.9.48.exe',
-      size: 128803343,
-      sha256: '44f4e9381d92119f59c056ebbc5f49fe10996779e928679fd349f661f2ab0a7b',
+      name: 'Aether-Pulse-Setup-2.9.46.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Setup-2.9.46.exe',
+      size: 128946485,
+      sha256: '119b4f873d92a3ea6668b4de106042dbd3095992914ff84ad14487f5bd3f5e43',
     },
     'win-portable': {
-      name: 'Aether-Pulse-Portable-2.9.48.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-Portable-2.9.48.exe',
-      size: 116754698,
-      sha256: '051327336fe9b6793ea07bd3a969ea1820f016e3cec77c438884acdf4fe91f51',
+      name: 'Aether-Pulse-Portable-2.9.46.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Portable-2.9.46.exe',
+      size: 116883424,
+      sha256: '053d5d10843ecc08961d7a2db02efa9e06093494d0af6b2ca979a3f197c2c2aa',
     },
     'android-apk': {
-      name: 'Aether-Pulse-Android-HarmonyOS-2.9.48.apk',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-Android-HarmonyOS-2.9.48.apk',
-      size: 5431271,
-      sha256: '19260afd8ae62b581019ccfcab752702ed185766a6b39cd6092cd3f0602d7d5b',
+      name: 'Aether-Pulse-Android-HarmonyOS-2.9.46.apk',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Android-HarmonyOS-2.9.46.apk',
+      size: 5618792,
+      sha256: 'd00a92b0d10bb41a242c87db0752c5e136178217ae9e5405f920d6d0f93f4320',
     },
     'linux-appimage': {
-      name: 'Aether-Pulse-2.9.48-linux-x86_64.AppImage',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-2.9.48-linux-x86_64.AppImage',
-      size: 134457023,
-      sha256: 'baf4c2659cc25b6e57b37b4207edf6773fcb050aca8fdaf98caf0db11b8c3959',
+      name: 'Aether-Pulse-2.9.46-linux-x86_64.AppImage',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-linux-x86_64.AppImage',
+      size: 134633044,
+      sha256: '2c333f03107c4f7a36b20e6e1df72a332528aa4504713624c39e9d44a18c478a',
     },
     'mac-arm64-dmg': {
-      name: 'Aether-Pulse-2.9.48-mac-arm64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-2.9.48-mac-arm64.dmg',
-      size: 132619798,
-      sha256: 'fd3bf60b23b3d22156102f03775a0d870b67835b5a5703fe90dc5ee40200f62f',
+      name: 'Aether-Pulse-2.9.46-mac-arm64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-arm64.dmg',
+      size: 132772624,
+      sha256: '4df80a279cee5eb081cc328c93f70b74f458a6e3ba1fe98780f4df949645bb47',
     },
     'mac-x64-dmg': {
-      name: 'Aether-Pulse-2.9.48-mac-x64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-2.9.48-mac-x64.dmg',
-      size: 136730094,
-      sha256: '4afe315f076f16ba64a789fb22d33f53c1bbc1ecccc90b3662efb33b07145b3d',
+      name: 'Aether-Pulse-2.9.46-mac-x64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-x64.dmg',
+      size: 136918176,
+      sha256: 'c66c349c42f83717c79f86b1dfda220de499ee1bf5d676b9de8c7ac2ba5a9890',
+    },
+    'mac-x64-zip': {
+      name: 'Aether-Pulse-2.9.46-mac-x64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-x64.zip',
+      size: 131338843,
+      sha256: '0dddf37dd0c2de0172d07a39b7958192d232515e7ba85393ed484bf9f07485f7',
     },
     'mac-arm64-zip': {
-      name: 'Aether-Pulse-2.9.48-mac-arm64.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-2.9.48-mac-arm64.zip',
-      size: 127027803,
-      sha256: '38ea0f4fdd8fe154c5f031b5a9c897c343b5e6ec68dc8d7a41a8de265b1c30be',
+      name: 'Aether-Pulse-2.9.46-mac-arm64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-arm64.zip',
+      size: 127194497,
+      sha256: '86b46b1f0aa739310cb89e1a74032f80a9edbd8793a66822c18870d92ff5989f',
     },
     'ios-ipa': {
-      name: 'Aether-Pulse-iOS-2.9.48-unsigned.ipa',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-iOS-2.9.48-unsigned.ipa',
-      size: 3833847,
-      sha256: '14a74330fd80d27fc64db01c9ead4240bc1bc0fa1fc517884420e77ad2c3f02c',
+      name: 'Aether-Pulse-iOS-2.9.46-unsigned.ipa',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-iOS-2.9.46-unsigned.ipa',
+      size: 4031525,
+      sha256: 'd6399fc3e65cf14c2f8c1520a22069207f4d113b291162b16e4b9c3c69161ab2',
     },
     'harmony-zip': {
-      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.9.48.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.48/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.48.zip',
-      size: 4084830,
-      sha256: 'd50221b440be0e020cb9a1ad45729a402c00ba759ecce9e7caa980bb21631658',
+      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.9.46.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.46.zip',
+      size: 4278927,
+      sha256: 'e5108781deaad47aecf5f899e6c3f13776a5f1f63cb698af6cff368b221018ad',
     },
   },
 };
@@ -1237,6 +1243,7 @@ function renderPrimaryDownloadCard() {
   const asset = manifestData.assets?.[osProfile.assetKey];
   if ($('navVersion')) $('navVersion').textContent = ver;
   if ($('dlVersionTag')) $('dlVersionTag').textContent = ver;
+  if ($('footerVersion')) $('footerVersion').textContent = ver;
   if ($('heroBringHomeLabel')) $('heroBringHomeLabel').textContent = `把这个带回家 (${osProfile.shortName})`;
   if ($('primaryOsBadge')) $('primaryOsBadge').textContent = osProfile.badge;
   if ($('primaryOsTitle')) $('primaryOsTitle').textContent = `Aether Pulse ${ver} — ${osProfile.title}`;

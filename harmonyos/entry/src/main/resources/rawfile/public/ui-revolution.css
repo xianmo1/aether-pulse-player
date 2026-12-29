@@ -1532,7 +1532,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
   }
 
   body.ap-ui-rev #coverShowcase {
-    width: min(252px, 66vw);
+    width: min(276px, 74vw);
     padding: 8px;
     gap: 6px;
     border-radius: 22px;
@@ -1545,6 +1545,8 @@ body.ap-ui-rev .lyrics-stage-overlay {
   }
 
   body.ap-ui-rev #coverShowcase #coverWell {
+    width: min(100%, 208px);
+    margin-inline: auto;
     border-radius: 14px;
   }
 
@@ -1566,11 +1568,12 @@ body.ap-ui-rev .lyrics-stage-overlay {
     display: none;
   }
 
-  /* Scoped Batch 3/4 fix: keep 44px touch targets without squeezing cover actions */
+  /* Scoped Batch 3/4/8 fix: keep 44px touch targets decoupled from 1:1 coverWell width */
   body.ap-ui-rev #coverShowcase .cover-meta-actions {
     margin-top: 6px;
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: 5px;
     width: 100%;
@@ -1578,11 +1581,11 @@ body.ap-ui-rev .lyrics-stage-overlay {
   }
 
   body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn {
-    flex: 0 1 auto;
+    flex: 1 1 56px;
     width: auto;
     min-width: var(--ap-hit-mobile);
     min-height: var(--ap-hit-mobile);
-    padding: 0 10px;
+    padding: 0 6px;
     font-size: 11px;
     line-height: 1.15;
     white-space: nowrap;
@@ -1807,15 +1810,20 @@ body.ap-ui-rev .lyrics-stage-overlay {
   }
 
   body.ap-ui-rev #coverShowcase {
-    width: min(218px, 62vw);
+    width: min(268px, 76vw);
     padding: 7px;
     gap: 5px;
     border-radius: 20px;
   }
 
+  body.ap-ui-rev #coverShowcase #coverWell {
+    width: min(100%, 196px);
+    margin-inline: auto;
+  }
+
   body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn {
-    padding: 0 8px;
-    font-size: 11px;
+    padding: 0 5px;
+    font-size: 10.5px;
   }
 
   body.ap-ui-rev #lyricsStage {

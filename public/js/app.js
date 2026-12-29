@@ -6040,10 +6040,15 @@ function frame(now) {
     const showcase = $('coverShowcase');
     const motionImg = $('stageCoverImg');
     if (showcase && document.body.classList.contains('show-cover-stage')) {
-      const rotY = (state.pointerNorm.x - 0.5) * 6;
-      const rotX = (state.pointerNorm.y - 0.5) * -5;
-      const smoothSwell = 1 + metrics.beatPulse * 0.020 + metrics.bass * 0.015;
-      showcase.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${smoothSwell.toFixed(4)})`;
+      if (window.innerWidth <= 768) {
+        // Skip 3D hover tilt on mobile so #coverShowcase never lifts into #topBar
+        showcase.style.transform = '';
+      } else {
+        const rotY = (state.pointerNorm.x - 0.5) * 6;
+        const rotX = (state.pointerNorm.y - 0.5) * -5;
+        const smoothSwell = 1 + metrics.beatPulse * 0.020 + metrics.bass * 0.015;
+        showcase.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${smoothSwell.toFixed(4)})`;
+      }
       if (motionImg) {
         const innerPulse = 1 + metrics.beatPulse * 0.055 + metrics.bass * 0.03;
         motionImg.style.transform = `scale(${innerPulse.toFixed(4)})`;
