@@ -34,6 +34,7 @@ import {
 } from './morph-catalog.js';
 import { classifyCoverAspect } from './cover-layout.js';
 import { MOBILE_NAV_TABS } from './mobile-layout.js';
+import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js';
 
 (function initAetherUIRevolution() {
   'use strict';
@@ -1398,36 +1399,16 @@ import { MOBILE_NAV_TABS } from './mobile-layout.js';
   window.__AETHER_UI_AUDIT__ = function runAppleHigAudit() {
     const isMobile = window.innerWidth <= 768;
     const minHit = isMobile ? 44 : 28;
-    const fontSizes = new Set();
-    let sub11Count = 0;
-    let undersizedHitCount = 0;
-    let nestedGlassCount = 0;
-
-    document.querySelectorAll('body *').forEach((el) => {
-      if (el.offsetParent === null) return;
-      const cs = window.getComputedStyle(el);
-      const fs = Math.round(parseFloat(cs.fontSize) * 10) / 10;
-      if (Number.isFinite(fs) && fs > 0) {
-        fontSizes.add(fs);
-        if (fs < 11) sub11Count += 1;
-      }
-      if (el.matches('button, [role="button"], a.btn')) {
-        const rect = el.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0 && (rect.width < minHit || rect.height < minHit)) {
-          undersizedHitCount += 1;
-        }
-      }
-      if (cs.backdropFilter && cs.backdropFilter !== 'none') {
-        let parent = el.parentElement;
-        while (parent && parent !== document.body) {
-          const pcs = window.getComputedStyle(parent);
-          if (pcs.backdropFilter && pcs.backdropFilter !== 'none') {
-            nestedGlassCount += 1;
-            break;
-          }
-          parent = parent.parentElement;
-        }
-      }
+    const getStyle = (node) => window.getComputedStyle(node);
+    const {
+      fontSizes,
+      sub11Count,
+      undersizedHitCount,
+      nestedGlassCount,
+    } = auditVisibleDomElements(document.querySelectorAll('body *'), {
+      minHit,
+      getStyle,
+      documentBody: document.body,
     });
 
     const topBar = document.getElementById('topBar');
@@ -1435,7 +1416,7 @@ import { MOBILE_NAV_TABS } from './mobile-layout.js';
     let topbarClippedButtons = 0;
     if (topBar && barRect) {
       topBar.querySelectorAll('button').forEach((btn) => {
-        if (btn.offsetParent === null) return;
+        if (!isElementVisibleForAudit(btn, getStyle)) return;
         const r = btn.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) {
           if (r.right > barRect.right + 1 || r.left < barRect.left - 1 || btn.scrollWidth > btn.clientWidth + 1) {

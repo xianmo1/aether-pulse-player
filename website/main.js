@@ -197,7 +197,7 @@ if (coverDock) {
 // ==================== 8. BREATHING PARTICLE STATS ====================
 const statEngines = [
   new BreathingParticleStat($('statParticles'), { text: '89K+', accent: '#52dbff', accent2: '#9473ff' }),
-  new BreathingParticleStat($('statTests'), { text: '470', accent: '#9473ff', accent2: '#f580db' }),
+  new BreathingParticleStat($('statTests'), { text: '472', accent: '#9473ff', accent2: '#f580db' }),
   new BreathingParticleStat($('statPlatforms'), { text: '6', accent: '#52dbff', accent2: '#38f5cc' }),
 ];
 
