@@ -49,14 +49,18 @@ describe('cover-showcase (ui-revolution Batch 3) full 1:1 cover, aspect safety &
     assert.equal(ls.needsAmbientFill, true);
   });
 
-  it('guarantees zero overlap between 214px #fxRail and .lyrics-viewport at 1440px and 1024px', () => {
+  it('guarantees generous clearance between narrowed #fxRail and .lyrics-viewport at 1440px and 1024px', () => {
     const d1440 = computeDesktopStageClearance(1440);
     assert.equal(d1440.overlapping, false);
-    assert.ok(d1440.gapPx >= 18, `expected gapPx >= 18 at 1440px, got ${d1440.gapPx}`);
+    assert.equal(d1440.fxRailRight, 212);
+    assert.equal(d1440.effectiveStageLeft, 264);
+    assert.ok(d1440.gapPx >= 40, `expected gapPx >= 40 at 1440px, got ${d1440.gapPx}`);
 
     const d1024 = computeDesktopStageClearance(1024);
     assert.equal(d1024.overlapping, false);
-    assert.ok(d1024.gapPx >= 18, `expected gapPx >= 18 at 1024px, got ${d1024.gapPx}`);
+    assert.equal(d1024.fxRailRight, 200);
+    assert.equal(d1024.effectiveStageLeft, 260);
+    assert.ok(d1024.gapPx >= 44, `expected gapPx >= 44 at 1024px, got ${d1024.gapPx}`);
   });
 
   it('separates #coverTopPill and #coverMeta outside #coverWell and enforces contain/1:1/wrap CSS rules', () => {
@@ -84,7 +88,10 @@ describe('cover-showcase (ui-revolution Batch 3) full 1:1 cover, aspect safety &
       assert.match(html, new RegExp(`id="${id}"`), `missing cover action button #${id}`);
     }
 
-    assert.match(css, /\.lyrics-viewport\s*\{[^}]*left:\s*248px/s);
+    assert.match(css, /#fxRail\s*\{[^}]*width:\s*196px/s);
+    assert.match(css, /#fxRail\s*\{[^}]*width:\s*184px/s);
+    assert.match(css, /\.lyrics-viewport\s*\{[^}]*left:\s*248px;[^}]*padding-left:\s*16px/s);
+    assert.match(css, /\.lyrics-viewport\s*\{[^}]*left:\s*248px;[^}]*padding-left:\s*12px/s);
     assert.match(css, /#coverWell\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1\s*!important/s);
     assert.match(css, /#stageCoverImg\s*\{[^}]*object-fit:\s*contain\s*!important/s);
     assert.match(css, /\.cover-top-pill\s*\{[^}]*backdrop-filter:\s*none\s*!important/s);

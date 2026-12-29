@@ -495,9 +495,9 @@ body.ap-ui-rev.ap-morph-ready #presetPills {
 
 @media (min-width: 769px) {
   body.ap-ui-rev #fxRail {
-    width: 214px;
+    width: 196px;
     max-height: calc(100vh - 216px);
-    padding: 12px;
+    padding: 11px;
     gap: 8px;
   }
 
@@ -1151,8 +1151,9 @@ body.ap-ui-rev #morphDrawer input:focus-visible {
 @media (min-width: 769px) {
   body.ap-ui-rev:not(.zen-mode):not(.landscape-immersive) .lyrics-viewport {
     left: 248px;
+    padding-left: 16px;
     right: 24px;
-    gap: clamp(20px, 3.6vw, 58px);
+    gap: clamp(20px, 3.2vw, 52px);
   }
 }
 
@@ -1317,6 +1318,19 @@ body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn:hover {
    ========================================================================== */
 
 @media (min-width: 769px) and (max-width: 1180px) {
+  body.ap-ui-rev #fxRail {
+    width: 184px;
+    padding: 10px;
+  }
+  body.ap-ui-rev:not(.zen-mode):not(.landscape-immersive) .lyrics-viewport {
+    left: 248px;
+    padding-left: 12px;
+    right: 20px;
+    gap: clamp(18px, 2.6vw, 32px);
+  }
+  body.ap-ui-rev #coverShowcase {
+    width: clamp(232px, 23vw, 264px);
+  }
   body.ap-ui-rev .float-lyric-line {
     padding: 4px 10px;
   }

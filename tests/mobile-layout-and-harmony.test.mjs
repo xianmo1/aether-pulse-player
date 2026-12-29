@@ -58,6 +58,9 @@ describe('mobile-layout & HarmonyOS window timing (ui-revolution Batch 4)', () =
 
     assert.match(entrySrc, /win\.setWindowLayoutFullScreen\(true\)/);
     assert.match(entrySrc, /win\.setWindowBackgroundColor\('#060914'\)/);
+    assert.match(entrySrc, /try\s*\{\s*win\.setWindowDecorVisible\(false\);\s*\}\s*catch/);
+    assert.match(entrySrc, /this\.hideWindowDecor\(win,\s*'pre-load'\)/);
+    assert.match(entrySrc, /this\.hideWindowDecor\(win,\s*'post-load'\)/);
     assert.match(entrySrc, /win\.on\('avoidAreaChange'/);
 
     const getMainIdx = entrySrc.indexOf('windowStage.getMainWindow(');

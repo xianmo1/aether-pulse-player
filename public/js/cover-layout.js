@@ -3,8 +3,11 @@
 
 export const COVER_SQUARE_TOLERANCE = 0.06;
 export const DESKTOP_FX_RAIL_LEFT = 16;
-export const DESKTOP_FX_RAIL_WIDTH = 214;
+export const DESKTOP_FX_RAIL_WIDTH = 196;
+export const COMPACT_DESKTOP_FX_RAIL_WIDTH = 184;
 export const DESKTOP_STAGE_LEFT = 248;
+export const DESKTOP_STAGE_PADDING_LEFT = 16;
+export const COMPACT_DESKTOP_STAGE_PADDING_LEFT = 12;
 
 export function classifyCoverAspect(naturalWidth, naturalHeight) {
   const w = Number(naturalWidth);
@@ -59,17 +62,23 @@ export function computeDesktopStageClearance(
   viewportWidth,
   {
     fxRailLeft = DESKTOP_FX_RAIL_LEFT,
-    fxRailWidth = DESKTOP_FX_RAIL_WIDTH,
+    fxRailWidth,
     stageLeft = DESKTOP_STAGE_LEFT,
+    stagePaddingLeft,
   } = {}
 ) {
   const vw = Number(viewportWidth) || 0;
-  const fxRailRight = fxRailLeft + fxRailWidth;
-  const gapPx = stageLeft - fxRailRight;
+  const isCompact = vw > 0 && vw <= 1180;
+  const resolvedRailWidth = fxRailWidth ?? (isCompact ? COMPACT_DESKTOP_FX_RAIL_WIDTH : DESKTOP_FX_RAIL_WIDTH);
+  const resolvedPadLeft = stagePaddingLeft ?? (isCompact ? COMPACT_DESKTOP_STAGE_PADDING_LEFT : DESKTOP_STAGE_PADDING_LEFT);
+  const fxRailRight = fxRailLeft + resolvedRailWidth;
+  const effectiveStageLeft = stageLeft + resolvedPadLeft;
+  const gapPx = effectiveStageLeft - fxRailRight;
   return {
     viewportWidth: vw,
     fxRailRight,
     stageLeft,
+    effectiveStageLeft,
     gapPx,
     overlapping: gapPx < 0,
   };

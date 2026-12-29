@@ -9,7 +9,16 @@ export default class EntryAbility extends UIAbility {
     hilog.info(0x0000, TAG, 'Aether Pulse HarmonyOS NEXT Ability onCreate');
   }
 
+  private hideWindowDecor(win: window.Window, stage: string): void {
+    try {
+      win.setWindowDecorVisible(false);
+    } catch (e) {
+      hilog.warn(0x0000, TAG, 'Window decor hide warning (%{public}s): %{public}s', stage, JSON.stringify(e));
+    }
+  }
+
   private applyDarkEdgeToEdge(win: window.Window): void {
+    this.hideWindowDecor(win, 'pre-load');
     try {
       win.setWindowLayoutFullScreen(true);
       win.setWindowBackgroundColor('#060914');
@@ -45,11 +54,14 @@ export default class EntryAbility extends UIAbility {
           hilog.error(0x0000, TAG, 'Failed to load Index page: %{public}s', JSON.stringify(loadErr));
           return;
         }
-        // Re-apply dark window background after root content attaches to avoid white flash on API 12+
+        // Re-apply dark window background and hide decor after root content attaches (API 12+ / tablet / freeform)
         try {
           win?.setWindowBackgroundColor('#060914');
         } catch (e) {
           hilog.warn(0x0000, TAG, 'Post-load background set warning: %{public}s', JSON.stringify(e));
+        }
+        if (win) {
+          this.hideWindowDecor(win, 'post-load');
         }
       });
     };
