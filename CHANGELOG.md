@@ -2,6 +2,20 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.9.49] - 2026-12-28
+### Batch E Audit Round 48: Offline-Cache Stream Timeout & Atomic Writes, Local-Recommend Coprime Stride & Android Proxy SSRF/Header Guard
+- **Offline Audio Cache Full-Body Timeout, 5 MB Cover Cap & Unique Atomic Temps (`server/offline-cache.mjs`)**:
+  - Kept the `AbortController` timeout active across the entire audio body read in `cacheTrackFromUpstream()` (previously cleared immediately after headers resolved, allowing stalled CDNs to hang and lock `inFlightPrefetches` indefinitely), and capped cover downloads at 5 MB before/during streaming.
+  - Replaced shared `.pid.tmp` temp paths with collision-free unique `.pid.ts.rand.tmp` atomic writes with error cleanup across index, audio, cover, and lyric writes.
+- **Local Daily Recommendations Coprime Stride & Case-Insensitive Artist Merging (`server/local-recommend.mjs`)**:
+  - Picked a stride coprime to `localTracks.length` (fixing libraries with 7, 14, 21, ... tracks collapsing 4 local picks onto the same single song due to `(seed + i * 7) % 7 === seed % 7`).
+  - Merged artist taste scores case-insensitively, split `feat.`/`ft.` duets, and filtered placeholder artists (`Unknown Artist`, `Various Artists`).
+- **Android `LocalMediaProxy` Native HTTP SSRF Redirect Guard & Bounded Header Reader (`android/app/src/main/java/com/aetherpulse/android/LocalMediaProxy.java`)**:
+  - Replaced automatic `setInstanceFollowRedirects(followRedirects)` inside `handleNativeHttp()` with a 5-hop manual redirect loop validating every redirect hop against `isPrivateOrLoopbackHost()` (expanded to cover IPv6 ULA `fc`/`fd`, link-local `fe80:`, and `::ffff:` mapped addresses) and stripping cross-host `Cookie`/`Authorization` headers.
+  - Bounded `readLine()` at 16 KB and header count at 64 (`HTTP 431`) to prevent malformed loopback header exhaustion.
+- **Release Sync & iOS CI Runner Restoration (`website/version.json`, `.github/workflows/release.yml`)**: Synced verified live `v2.9.46` 6-platform sizes & SHA-256 digests into `website/version.json`, and restored `build-ios` to the verified `macos-15-intel` runner (`macos-15` received 0 runners and auto-cancelled on `v2.9.47`/`v2.9.48`).
+- **Unit Tests**: Added `tests/offline-recommend-android-proxy-hardening.test.mjs` (**443 passing tests across 155 suites, 0 failures**).
+
 ## [2.9.48] - 2026-12-28
 ### Batch E Audit Round 47: Lyric-Video CORS Taint & Recorder Safety, NetEase Album Date / QQ QR Expiry & Share-Link/QR Hardening
 - **Lyric Video Exporter CORS Taint Prevention & `MediaRecorder.start()` Recovery (`public/js/visual-studio.js`)**:

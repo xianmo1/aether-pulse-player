@@ -89,12 +89,27 @@ function loadIndex() {
   return { version: 1, entries: {} };
 }
 
+function atomicWriteFile(filePath, data, options) {
+  const unique = `${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}`;
+  const tmp = `${filePath}.${unique}.tmp`;
+  try {
+    if (options !== undefined) fs.writeFileSync(tmp, data, options);
+    else fs.writeFileSync(tmp, data);
+    fs.renameSync(tmp, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    } catch {
+      // ignore cleanup error
+    }
+    throw err;
+  }
+}
+
 function saveIndex(idx) {
   ensureCacheDirs();
   const p = getIndexPath();
-  const tmp = `${p}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(idx, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmp, p);
+  atomicWriteFile(p, JSON.stringify(idx, null, 2), { encoding: 'utf8', mode: 0o600 });
 }
 
 function removeEntryFiles(entry) {
@@ -330,9 +345,7 @@ export function saveTrackToOfflineCache({
   const ext = (audioExt || safeExtFromMime(audioMime, 'mp3')).replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp3';
   const audioFile = `${key}.${ext}`;
   const audioPath = path.join(getAudioDir(), audioFile);
-  const tmpAudio = `${audioPath}.${process.pid}.tmp`;
-  fs.writeFileSync(tmpAudio, audioBuffer);
-  fs.renameSync(tmpAudio, audioPath);
+  atomicWriteFile(audioPath, audioBuffer);
 
   let coverFile = '';
   let coverSize = 0;
@@ -340,9 +353,7 @@ export function saveTrackToOfflineCache({
     const cExt = safeExtFromMime(coverMime, 'jpg');
     coverFile = `${key}.${cExt}`;
     const coverPath = path.join(getCoversDir(), coverFile);
-    const tmpCover = `${coverPath}.${process.pid}.tmp`;
-    fs.writeFileSync(tmpCover, coverBuffer);
-    fs.renameSync(tmpCover, coverPath);
+    atomicWriteFile(coverPath, coverBuffer);
     coverSize = coverBuffer.length;
   }
 
@@ -359,9 +370,7 @@ export function saveTrackToOfflineCache({
       qrc: String(lyric.qrc || ''),
       krc: String(lyric.krc || ''),
     });
-    const tmpLyric = `${lyricPath}.${process.pid}.tmp`;
-    fs.writeFileSync(tmpLyric, lrcJson, 'utf8');
-    fs.renameSync(tmpLyric, lyricPath);
+    atomicWriteFile(lyricPath, lrcJson, 'utf8');
     lyricSize = Buffer.byteLength(lrcJson, 'utf8');
   }
 
@@ -413,6 +422,7 @@ export async function cacheTrackFromUpstream({
   br = 0,
   maxMb = DEFAULT_LIMIT_MB,
   fetchFn = fetch,
+  audioTimeoutMs = 90000,
 } = {}) {
   const key = makeCacheKey(track?.platform, track?.id);
   if (!key || !audioUrl) return { ok: false, skipped: true };
@@ -430,59 +440,126 @@ export async function cacheTrackFromUpstream({
     else if (pf === 'kuwo') headers.Referer = 'https://www.kuwo.cn/';
     else if (pf === 'netease') headers.Referer = 'https://music.163.com/';
 
+    const MAX_COVER_BYTES = 5 * 1024 * 1024;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 35000);
-    let audioRes;
-    try {
-      audioRes = await fetchFn(audioUrl, { headers, redirect: 'follow', signal: ctrl.signal });
-    } finally {
-      clearTimeout(timer);
-    }
-    if (!audioRes?.ok) return { ok: false, error: `HTTP ${audioRes?.status || 0}` };
-    const ct = String(audioRes.headers?.get?.('content-type') || 'audio/mpeg').toLowerCase();
-    if (ct.includes('text/html')) return { ok: false, error: 'Upstream returned HTML' };
-    const cl = Number(audioRes.headers?.get?.('content-length') || 0);
-    if (cl > MAX_SINGLE_TRACK_BYTES) return { ok: false, error: 'Track exceeds max single-track cache size' };
+    const safeTimeout = Math.max(50, Number(audioTimeoutMs) || 90000);
+    let activeReader = null;
+    let abortReject = null;
+    const abortPromise = new Promise((_, reject) => {
+      abortReject = reject;
+    });
+    abortPromise.catch(() => {});
+    const timer = setTimeout(() => {
+      const err = new Error('Offline cache audio download timed out');
+      try { ctrl.abort(err); } catch {}
+      try { activeReader?.cancel?.(err)?.catch?.(() => {}); } catch {}
+      abortReject?.(err);
+    }, safeTimeout);
+    if (typeof timer.unref === 'function') timer.unref();
 
+    let ct = 'audio/mpeg';
     let audioBuffer;
-    if (audioRes.body && typeof audioRes.body.getReader === 'function') {
-      const reader = audioRes.body.getReader();
-      const chunks = [];
-      let total = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > MAX_SINGLE_TRACK_BYTES) {
-          try { await reader.cancel(); } catch {}
+    try {
+      const audioRes = await fetchFn(audioUrl, { headers, redirect: 'follow', signal: ctrl.signal });
+      if (!audioRes?.ok) return { ok: false, error: `HTTP ${audioRes?.status || 0}` };
+      ct = String(audioRes.headers?.get?.('content-type') || 'audio/mpeg').toLowerCase();
+      if (ct.includes('text/html')) return { ok: false, error: 'Upstream returned HTML' };
+      const cl = Number(audioRes.headers?.get?.('content-length') || 0);
+      if (cl > MAX_SINGLE_TRACK_BYTES) return { ok: false, error: 'Track exceeds max single-track cache size' };
+
+      if (audioRes.body && typeof audioRes.body.getReader === 'function') {
+        const reader = audioRes.body.getReader();
+        activeReader = reader;
+        const chunks = [];
+        let total = 0;
+        while (true) {
+          if (ctrl.signal.aborted) {
+            throw ctrl.signal.reason || new Error('Offline cache audio download timed out');
+          }
+          const readPromise = reader.read();
+          readPromise.catch(() => {});
+          const { done, value } = await Promise.race([readPromise, abortPromise]);
+          if (done) break;
+          total += value.byteLength;
+          if (total > MAX_SINGLE_TRACK_BYTES) {
+            try { await reader.cancel(); } catch {}
+            return { ok: false, error: 'Track exceeds max single-track cache size' };
+          }
+          chunks.push(Buffer.from(value));
+        }
+        audioBuffer = Buffer.concat(chunks, total);
+      } else {
+        const abPromise = audioRes.arrayBuffer();
+        abPromise.catch(() => {});
+        audioBuffer = Buffer.from(await Promise.race([abPromise, abortPromise]));
+        if (audioBuffer.length > MAX_SINGLE_TRACK_BYTES) {
           return { ok: false, error: 'Track exceeds max single-track cache size' };
         }
-        chunks.push(Buffer.from(value));
       }
-      audioBuffer = Buffer.concat(chunks, total);
-    } else {
-      audioBuffer = Buffer.from(await audioRes.arrayBuffer());
-      if (audioBuffer.length > MAX_SINGLE_TRACK_BYTES) {
-        return { ok: false, error: 'Track exceeds max single-track cache size' };
-      }
+    } finally {
+      activeReader = null;
+      clearTimeout(timer);
     }
+
     let coverBuffer = null;
     let coverMime = 'image/jpeg';
     const rawCover = String(coverUrl || track.cover || '').trim();
     if (rawCover.startsWith('http://') || rawCover.startsWith('https://')) {
       const cCtrl = new AbortController();
-      const cTimer = setTimeout(() => cCtrl.abort(), 12000);
+      let activeCoverReader = null;
+      let cAbortReject = null;
+      const cAbortPromise = new Promise((_, reject) => {
+        cAbortReject = reject;
+      });
+      cAbortPromise.catch(() => {});
+      const cTimer = setTimeout(() => {
+        const err = new Error('Offline cache cover download timed out');
+        try { cCtrl.abort(err); } catch {}
+        try { activeCoverReader?.cancel?.(err)?.catch?.(() => {}); } catch {}
+        cAbortReject?.(err);
+      }, 12000);
+      if (typeof cTimer.unref === 'function') cTimer.unref();
       try {
         const cRes = await fetchFn(rawCover, { headers, redirect: 'follow', signal: cCtrl.signal });
         if (cRes?.ok) {
-          coverMime = String(cRes.headers?.get?.('content-type') || 'image/jpeg');
-          if (coverMime.startsWith('image/')) {
-            coverBuffer = Buffer.from(await cRes.arrayBuffer());
+          coverMime = String(cRes.headers?.get?.('content-type') || 'image/jpeg').toLowerCase();
+          const cLen = Number(cRes.headers?.get?.('content-length') || 0);
+          if (coverMime.startsWith('image/') && cLen <= MAX_COVER_BYTES) {
+            if (cRes.body && typeof cRes.body.getReader === 'function') {
+              const cReader = cRes.body.getReader();
+              activeCoverReader = cReader;
+              const cChunks = [];
+              let cTotal = 0;
+              let oversized = false;
+              while (true) {
+                if (cCtrl.signal.aborted) {
+                  throw cCtrl.signal.reason || new Error('Offline cache cover download timed out');
+                }
+                const cReadPromise = cReader.read();
+                cReadPromise.catch(() => {});
+                const { done, value } = await Promise.race([cReadPromise, cAbortPromise]);
+                if (done) break;
+                cTotal += value.byteLength;
+                if (cTotal > MAX_COVER_BYTES) {
+                  oversized = true;
+                  try { await cReader.cancel(); } catch {}
+                  break;
+                }
+                cChunks.push(Buffer.from(value));
+              }
+              if (!oversized) coverBuffer = Buffer.concat(cChunks, cTotal);
+            } else {
+              const cAbPromise = cRes.arrayBuffer();
+              cAbPromise.catch(() => {});
+              const buf = Buffer.from(await Promise.race([cAbPromise, cAbortPromise]));
+              if (buf.length <= MAX_COVER_BYTES) coverBuffer = buf;
+            }
           }
         }
       } catch {
         // non-fatal; cache audio even if cover fetch fails or times out
       } finally {
+        activeCoverReader = null;
         clearTimeout(cTimer);
       }
     }

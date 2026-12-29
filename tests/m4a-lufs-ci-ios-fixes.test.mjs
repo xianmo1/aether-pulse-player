@@ -90,10 +90,10 @@ describe('v2.9.47 M4A ©nam/©ART/©alb latin1 fix, LUFS Infinity/NaN guard & Ap
     assert.equal(Number.isFinite(out.crestDb), true);
   });
 
-  it('runs build-ios on native Apple Silicon macos-15 runner in release.yml to avoid macos-15-intel queue starvation', () => {
+  it('runs build-ios on verified macos-15-intel runner in release.yml (macos-15 received 0 runners and auto-cancelled)', () => {
     const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/release.yml'), 'utf8');
     const iosBlock = yml.slice(yml.indexOf('build-ios:'), yml.indexOf('build-android-harmony:'));
-    assert.match(iosBlock, /runs-on:\s*macos-15\b/);
-    assert.doesNotMatch(iosBlock, /runs-on:\s*macos-15-intel\b/);
+    assert.match(iosBlock, /runs-on:\s*macos-15-intel\b/);
+    assert.doesNotMatch(iosBlock, /runs-on:\s*macos-15\s*$/m);
   });
 });

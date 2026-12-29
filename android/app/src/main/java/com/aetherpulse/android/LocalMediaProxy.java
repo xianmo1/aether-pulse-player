@@ -191,11 +191,17 @@ public final class LocalMediaProxy {
     private static boolean isPrivateOrLoopbackHost(String host) {
         if (host == null || host.isEmpty()) return true;
         String lower = host.toLowerCase(Locale.ROOT);
-        if ("localhost".equals(lower) || "::1".equals(lower) || "0.0.0.0".equals(lower)
-            || lower.endsWith(".local") || lower.endsWith(".internal")) return true;
+        if (lower.startsWith("[") && lower.endsWith("]")) {
+            lower = lower.substring(1, lower.length() - 1);
+        }
+        if ("localhost".equals(lower) || "::1".equals(lower) || "0:0:0:0:0:0:0:1".equals(lower)
+            || "0.0.0.0".equals(lower) || lower.endsWith(".local") || lower.endsWith(".internal")) return true;
         if (lower.startsWith("127.") || lower.startsWith("10.")
-            || lower.startsWith("192.168.") || lower.startsWith("169.254.")) return true;
+            || lower.startsWith("192.168.") || lower.startsWith("169.254.")
+            || lower.startsWith("0.")) return true;
         if (lower.matches("^172\\.(1[6-9]|2\\d|3[0-1])\\..*")) return true;
+        if (lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe80:")
+            || lower.startsWith("::ffff:")) return true;
         return false;
     }
 
@@ -247,12 +253,20 @@ public final class LocalMediaProxy {
         return out;
     }
 
+    private static final int MAX_HTTP_LINE_BYTES = 16384;
+    private static final int MAX_HTTP_HEADERS = 64;
+
     private static String readLine(InputStream in) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
         int b;
         while ((b = in.read()) != -1) {
             if (b == '\n') break;
-            if (b != '\r') buf.write(b);
+            if (b != '\r') {
+                if (buf.size() >= MAX_HTTP_LINE_BYTES) {
+                    throw new IOException("HTTP header line exceeds limit");
+                }
+                buf.write(b);
+            }
         }
         if (b == -1 && buf.size() == 0) return null;
         return buf.toString("UTF-8");
@@ -287,7 +301,12 @@ public final class LocalMediaProxy {
 
             Map<String, String> headers = new HashMap<>();
             String line;
+            int headerCount = 0;
             while ((line = readLine(in)) != null && !line.isEmpty()) {
+                if (++headerCount > MAX_HTTP_HEADERS) {
+                    sendJson(out, 431, "{\"error\":\"Too many headers\"}");
+                    return;
+                }
                 int colon = line.indexOf(':');
                 if (colon > 0) {
                     headers.put(
@@ -308,7 +327,7 @@ public final class LocalMediaProxy {
             Map<String, String> query = parseQuery(qIdx >= 0 ? fullTarget.substring(qIdx + 1) : "");
 
             if ("/api/health".equals(path)) {
-                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"2.9.48\"}");
+                sendJson(out, 200, "{\"ok\":true,\"mode\":\"android-local-proxy\",\"version\":\"2.9.49\"}");
                 return;
             }
 
@@ -354,37 +373,71 @@ public final class LocalMediaProxy {
             boolean followRedirects = req.optBoolean("followRedirects", true);
             int timeoutMs = Math.max(3000, Math.min(70000, req.optInt("timeoutMs", 12000)));
 
-            conn = (HttpURLConnection) new URL(targetUrl).openConnection();
-            conn.setRequestMethod(method);
-            conn.setConnectTimeout(Math.min(15000, timeoutMs));
-            conn.setReadTimeout(timeoutMs);
-            conn.setInstanceFollowRedirects(followRedirects);
-            conn.setUseCaches(false);
-            conn.setRequestProperty("Accept-Encoding", "identity");
+            String currentUrl = targetUrl;
+            String currentMethod = method;
+            boolean sendBody = !req.isNull("body");
+            byte[] bodyPayload = sendBody ? req.optString("body", "").getBytes(StandardCharsets.UTF_8) : null;
+            boolean crossHostRedirected = false;
+            int status = 0;
 
-            JSONObject hdrs = req.optJSONObject("headers");
-            if (hdrs != null) {
-                Iterator<String> keys = hdrs.keys();
-                while (keys.hasNext()) {
-                    String k = keys.next();
-                    String v = hdrs.optString(k, "");
-                    if (!k.isEmpty() && !v.isEmpty()) {
+            // Manually handle redirects with strict SSRF validation on every hop (never auto-follow to private/loopback hosts)
+            for (int hop = 0; hop <= 5; hop++) {
+                if (conn != null) conn.disconnect();
+                URL parsedUrl = new URL(currentUrl);
+                conn = (HttpURLConnection) parsedUrl.openConnection();
+                conn.setRequestMethod(currentMethod);
+                conn.setConnectTimeout(Math.min(15000, timeoutMs));
+                conn.setReadTimeout(timeoutMs);
+                conn.setInstanceFollowRedirects(false);
+                conn.setUseCaches(false);
+                conn.setRequestProperty("Accept-Encoding", "identity");
+
+                JSONObject hdrs = req.optJSONObject("headers");
+                if (hdrs != null) {
+                    Iterator<String> keys = hdrs.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        String v = hdrs.optString(k, "");
+                        if (k.isEmpty() || v.isEmpty()) continue;
+                        if (crossHostRedirected) {
+                            String lk = k.toLowerCase(Locale.ROOT);
+                            if ("cookie".equals(lk) || "authorization".equals(lk)) continue;
+                        }
                         conn.setRequestProperty(k, v);
                     }
                 }
-            }
 
-            if (!req.isNull("body")) {
-                String body = req.optString("body", "");
-                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-                conn.setDoOutput(true);
-                conn.setFixedLengthStreamingMode(bytes.length);
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(bytes);
+                if (sendBody && bodyPayload != null) {
+                    conn.setDoOutput(true);
+                    conn.setFixedLengthStreamingMode(bodyPayload.length);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(bodyPayload);
+                    }
                 }
-            }
 
-            int status = conn.getResponseCode();
+                status = conn.getResponseCode();
+                if (followRedirects && status >= 300 && status < 400 && hop < 5) {
+                    String loc = conn.getHeaderField("Location");
+                    if (loc == null || loc.isEmpty()) break;
+                    URL resolved = new URL(parsedUrl, sanitizeUrlForJava(loc));
+                    String nextScheme = resolved.getProtocol();
+                    if ((!"http".equalsIgnoreCase(nextScheme) && !"https".equalsIgnoreCase(nextScheme))
+                        || isPrivateOrLoopbackHost(resolved.getHost())) {
+                        sendJson(out, 403, "{\"error\":\"Blocked unsafe redirect host\"}");
+                        return;
+                    }
+                    if (!resolved.getHost().equalsIgnoreCase(parsedUrl.getHost())) {
+                        crossHostRedirected = true;
+                    }
+                    if (status == 301 || status == 302 || status == 303) {
+                        currentMethod = "GET";
+                        sendBody = false;
+                    }
+                    currentUrl = resolved.toString();
+                    continue;
+                }
+                break;
+            }
             InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             if (stream != null) {
