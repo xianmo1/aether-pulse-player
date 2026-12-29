@@ -174,6 +174,16 @@
           <span>智能导播</span>
         </label>
       </div>
+      <div class="ap-morph-compact-bar" id="morphCompactBar">
+        <div class="ap-morph-active-row">
+          <button type="button" class="ap-morph-current-pill" id="morphCurrentPill" title="点击展开全部形态库">
+            <span class="ap-morph-current-dot" aria-hidden="true"></span>
+            <span id="morphCurrentName">液态环</span>
+          </button>
+          <button type="button" class="ap-morph-all-btn" id="btnOpenMorphDrawer" aria-haspopup="dialog" aria-expanded="false" aria-controls="morphDrawer" title="浏览全部 25 种星云形态 (Alt+M)">全部 25 ▾</button>
+        </div>
+        <div class="ap-morph-recent-strip" id="morphRecentStrip" aria-label="最近常用形态"></div>
+      </div>
       <div class="preset-grid" id="presetPills">
         <button class="fx-pill active" data-preset="supernova">液态环</button>
         <button class="fx-pill" data-preset="galaxy">丝绸系</button>
@@ -498,6 +508,36 @@
         <button type="button" class="mini-btn" id="btnOpenCrashIssue">生成反馈 ↗</button>
       </div>
     </div>
+  </aside>
+  <div class="ap-morph-drawer-backdrop" id="morphDrawerBackdrop" hidden></div>
+  <aside class="ap-morph-drawer glass-panel" id="morphDrawer" role="dialog" aria-modal="false" aria-label="全部粒子形态" hidden>
+    <div class="ap-morph-drawer-head">
+      <div class="ap-morph-drawer-title">
+        <span class="ap-morph-drawer-dot" aria-hidden="true"></span>
+        <strong>星云形态库</strong>
+        <span class="ap-morph-drawer-count" id="morphDrawerCount">25 种</span>
+      </div>
+      <div class="ap-morph-drawer-tools">
+        <div class="ap-morph-search-wrap">
+          <span class="ap-morph-search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="morphSearchInput" class="ap-morph-search-input" placeholder="搜索形态 / 拼音 (/)" autocomplete="off" aria-label="搜索粒子形态" />
+          <button type="button" id="btnClearMorphSearch" class="ap-morph-clear-btn" aria-label="清空搜索" hidden>✕</button>
+        </div>
+        <button type="button" id="btnMorphFavFilter" class="ap-morph-tool-btn" aria-pressed="false" title="仅看收藏形态">★ 收藏</button>
+        <div class="ap-morph-more-wrap">
+          <button type="button" id="btnMorphDrawerMenu" class="ap-morph-tool-btn" aria-haspopup="menu" aria-expanded="false" title="场景码与重置">···</button>
+          <div class="ap-morph-sub-menu" id="morphDrawerSubMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="btnMorphCopyCode">复制场景码</button>
+            <button type="button" role="menuitem" id="btnMorphImportCode">导入场景码</button>
+            <button type="button" role="menuitem" id="btnMorphResetDefault">重置为默认形态</button>
+          </div>
+        </div>
+        <button type="button" id="btnCloseMorphDrawer" class="ap-morph-tool-btn ap-morph-close-btn" aria-label="收起形态抽屉" title="收起 (Esc)">✕</button>
+      </div>
+    </div>
+    <div class="ap-morph-scene-bar" id="morphDrawerScenes" aria-label="一键场景预设"></div>
+    <div class="ap-morph-drawer-body" id="morphDrawerBody"></div>
+    <div class="sr-only" id="morphLiveRegion" aria-live="polite"></div>
   </aside>
   <div id="telemetryHud" class="glass-panel" hidden style="position:fixed;left:16px;bottom:106px;z-index:45;padding:6px 13px;border-radius:999px;font-size:11px;font-family:ui-monospace,Consolas,monospace;letter-spacing:0.02em;color:rgba(226,245,255,0.92);pointer-events:none;white-space:nowrap;"></div>
 

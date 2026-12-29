@@ -31,15 +31,34 @@ describe('topbar-overflow (ui-revolution Batch 1) responsive collapse planner & 
       }
     }
 
+    const w1920 = computeTopbarLayoutPlan(1920);
+    assert.deepEqual(w1920.collapsedIds, ['btnUpdateCenter']);
+    assert.equal(w1920.collapseSearch, false);
+
     const w1440 = computeTopbarLayoutPlan(1440);
-    assert.deepEqual(w1440.collapsedIds, ['btnUpdateCenter']);
+    assert.deepEqual(w1440.collapsedIds, [
+      'btnUpdateCenter',
+      'btnLocaleToggle',
+      'btnPipLyrics',
+      'btnOpenStageWindow',
+      'btnInsightsModal',
+    ]);
+    assert.ok(w1440.visibleIds.includes('btnWallpaperMode'));
+    assert.ok(w1440.visibleIds.includes('btnZenMode'));
+    assert.ok(w1440.visibleIds.includes('btnOpenStudio'));
+    assert.ok(w1440.visibleIds.includes('btnCommandPalette'));
+    assert.ok(w1440.visibleIds.includes('btnAccounts'));
     assert.equal(w1440.collapseSearch, false);
 
     const w1280 = computeTopbarLayoutPlan(1280);
     assert.ok(w1280.collapsedIds.includes('btnLocaleToggle'));
     assert.ok(w1280.collapsedIds.includes('btnPipLyrics'));
     assert.ok(w1280.collapsedIds.includes('btnOpenStageWindow'));
-    assert.ok(w1280.visibleIds.includes('btnWallpaperMode'));
+    assert.ok(w1280.collapsedIds.includes('btnInsightsModal'));
+    assert.ok(w1280.collapsedIds.includes('btnWallpaperMode'));
+    assert.ok(w1280.visibleIds.includes('btnZenMode'));
+    assert.ok(w1280.visibleIds.includes('btnOpenStudio'));
+    assert.ok(w1280.visibleIds.includes('btnCommandPalette'));
     assert.ok(w1280.visibleIds.includes('btnAccounts'));
     assert.equal(w1280.collapseSearch, false);
 
@@ -63,9 +82,10 @@ describe('topbar-overflow (ui-revolution Batch 1) responsive collapse planner & 
     assert.equal(web.effectiveWidth, 1280);
     assert.equal(win.effectiveWidth, 1216);
     assert.equal(mac.effectiveWidth, 1208);
-    // At 1280px Windows desktop (effective 1216), InsightsModal (min 1260) should collapse cleanly
-    assert.ok(win.collapsedIds.includes('btnInsightsModal'));
-    assert.ok(mac.collapsedIds.includes('btnInsightsModal'));
+    // At 1280px web btnZenMode (min 1220) is visible; on Windows/macOS desktop (effective 1216/1208) it collapses cleanly
+    assert.ok(web.visibleIds.includes('btnZenMode'));
+    assert.ok(win.collapsedIds.includes('btnZenMode'));
+    assert.ok(mac.collapsedIds.includes('btnZenMode'));
   });
 
   it('pickNextOverflowCandidate returns the lowest-priority visible control for ResizeObserver fallback', () => {

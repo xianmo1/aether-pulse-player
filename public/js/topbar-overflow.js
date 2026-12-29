@@ -8,14 +8,14 @@ export const TOPBAR_ALWAYS_IN_MORE = Object.freeze(['btnUpdateCenter']);
  * Items listed first collapse into the "···" More popover earliest as the window narrows.
  */
 export const TOPBAR_OVERFLOW_PRIORITY = Object.freeze([
-  Object.freeze({ id: 'btnLocaleToggle', minWidth: 1420, icon: '🌐', shortcut: '', fallbackLabel: '语言切换' }),
-  Object.freeze({ id: 'btnPipLyrics', minWidth: 1380, icon: '🗗', shortcut: '', fallbackLabel: '桌面悬浮词' }),
-  Object.freeze({ id: 'btnOpenStageWindow', minWidth: 1320, icon: '🖥', shortcut: '', fallbackLabel: '副屏舞台' }),
-  Object.freeze({ id: 'btnInsightsModal', minWidth: 1260, icon: '📊', shortcut: '?', fallbackLabel: '听歌统计' }),
-  Object.freeze({ id: 'btnWallpaperMode', minWidth: 1180, icon: '🌌', shortcut: 'W', fallbackLabel: '壁纸模式' }),
-  Object.freeze({ id: 'btnZenMode', minWidth: 1120, icon: '🫧', shortcut: 'Z', fallbackLabel: '沉浸模式' }),
-  Object.freeze({ id: 'btnOpenStudio', minWidth: 1040, icon: '✦', shortcut: '', fallbackLabel: '创作分享' }),
-  Object.freeze({ id: 'btnCommandPalette', minWidth: 980, icon: '⌘', shortcut: '⌘K', fallbackLabel: '命令面板' }),
+  Object.freeze({ id: 'btnLocaleToggle', minWidth: 1680, icon: '🌐', shortcut: '', fallbackLabel: '语言切换' }),
+  Object.freeze({ id: 'btnPipLyrics', minWidth: 1620, icon: '🗗', shortcut: '', fallbackLabel: '桌面悬浮词' }),
+  Object.freeze({ id: 'btnOpenStageWindow', minWidth: 1540, icon: '🖥', shortcut: '', fallbackLabel: '副屏舞台' }),
+  Object.freeze({ id: 'btnInsightsModal', minWidth: 1480, icon: '📊', shortcut: '?', fallbackLabel: '听歌统计' }),
+  Object.freeze({ id: 'btnWallpaperMode', minWidth: 1340, icon: '🌌', shortcut: 'W', fallbackLabel: '壁纸模式' }),
+  Object.freeze({ id: 'btnZenMode', minWidth: 1220, icon: '🫧', shortcut: 'Z', fallbackLabel: '沉浸模式' }),
+  Object.freeze({ id: 'btnOpenStudio', minWidth: 1120, icon: '✦', shortcut: '', fallbackLabel: '创作分享' }),
+  Object.freeze({ id: 'btnCommandPalette', minWidth: 1000, icon: '⌘', shortcut: '⌘K', fallbackLabel: '命令面板' }),
   Object.freeze({ id: 'btnAccounts', minWidth: 900, icon: '👤', shortcut: '', fallbackLabel: '三平台账号' }),
 ]);
 
