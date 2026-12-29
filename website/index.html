@@ -112,7 +112,7 @@
           </div>
         </div>
 
-        <!-- Center Stage: Visible Hero Brand Identity + Floating 3D Karaoke Lyrics + Cover World Dock -->
+        <!-- Center Stage: Visible Hero Brand Identity + 2-Column Live Stage & Real-Capture Demo Showcase -->
         <div class="stage-center">
           <div class="hero-brand-head" id="heroBrandHead">
             <div class="hero-brand-eyebrow">Aether Pulse · 星云律动</div>
@@ -120,32 +120,55 @@
             <p class="hero-tagline" id="heroTagline">免费开源 · 3D 逐字浮动歌词 · 网易云 / QQ / 酷狗与本地曲库 · 全 6 端直连</p>
           </div>
 
-          <!-- 3D Spatial Floating Lyrics -->
-          <div class="stage-lyrics" aria-live="polite">
-            <p class="lyric-prev" id="lyricPrev">星尘在暗夜中缓缓舒展</p>
-            <p class="lyric-active" id="lyricActive">
-              <span class="lyric-active-base" id="lyricActiveBase">打开星门的那一秒，光在指尖聚成海</span>
-              <span class="lyric-active-lit" id="lyricActiveLit">打开星门的那一秒，光在指尖聚成海</span>
-            </p>
-            <p class="lyric-sub" id="lyricSub">The moment the portal opens, starlight gathers at your fingertips</p>
-            <p class="lyric-next" id="lyricNext">八万九千颗星芒，随每一次底鼓轻轻呼吸</p>
-          </div>
-
-          <!-- 4. 封面即世界: Click ANY cover to repaint the entire website's particles, halo & lyrics! -->
-          <div class="cover-world-wrap">
-            <div class="cover-world-head">
-              <span class="world-kicker">封面即世界 · 点击封面或导入本地歌曲 / 歌词 / 图片，零上传直驱实时粒子舞台</span>
-              <div class="cover-world-actions">
-                <button type="button" class="mini-chip" id="btnUploadLocalAudio">导入本地歌曲试玩</button>
-                <button type="button" class="mini-chip" id="btnUploadCoverPhoto">上传图片变 3D 点云</button>
-                <input type="text" id="webCustomSculptInput" maxlength="14" class="mini-chip sculpt-input" placeholder="输入文字化作星芒..." aria-label="输入任意文字让粒子聚成轮廓" />
+          <div class="hero-stage-grid" id="heroStageGrid">
+            <div class="hero-stage-interactive">
+              <!-- 3D Spatial Floating Lyrics -->
+              <div class="stage-lyrics" aria-live="polite">
+                <p class="lyric-prev" id="lyricPrev">星尘在暗夜中缓缓舒展</p>
+                <p class="lyric-active" id="lyricActive">
+                  <span class="lyric-active-base" id="lyricActiveBase">打开星门的那一秒，光在指尖聚成海</span>
+                  <span class="lyric-active-lit" id="lyricActiveLit">打开星门的那一秒，光在指尖聚成海</span>
+                </p>
+                <p class="lyric-sub" id="lyricSub">The moment the portal opens, starlight gathers at your fingertips</p>
+                <p class="lyric-next" id="lyricNext">八万九千颗星芒，随每一次底鼓轻轻呼吸</p>
               </div>
-              <input type="file" id="uploadCoverInput" accept="image/*" hidden />
-              <input type="file" id="uploadAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.lrc" multiple hidden />
+
+              <!-- 4. 封面即世界: Click ANY cover to repaint the entire website's particles, halo & lyrics! -->
+              <div class="cover-world-wrap">
+                <div class="cover-world-head">
+                  <span class="world-kicker">封面即世界 · 点击封面或导入本地歌曲 / 歌词 / 图片，零上传直驱实时粒子舞台</span>
+                  <div class="cover-world-actions">
+                    <button type="button" class="mini-chip" id="btnUploadLocalAudio">导入本地歌曲试玩</button>
+                    <button type="button" class="mini-chip" id="btnUploadCoverPhoto">上传图片变 3D 点云</button>
+                    <input type="text" id="webCustomSculptInput" maxlength="14" class="mini-chip sculpt-input" placeholder="输入文字化作星芒..." aria-label="输入任意文字让粒子聚成轮廓" />
+                  </div>
+                  <input type="file" id="uploadCoverInput" accept="image/*" hidden />
+                  <input type="file" id="uploadAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.lrc" multiple hidden />
+                </div>
+                <div class="cover-dock" id="coverDock" role="listbox" aria-label="专辑封面世界切换">
+                  <!-- Populated dynamically by main.js with 5 procedural high-res album covers -->
+                </div>
+              </div>
             </div>
-            <div class="cover-dock" id="coverDock" role="listbox" aria-label="专辑封面世界切换">
-              <!-- Populated dynamically by main.js with 5 procedural high-res album covers -->
-            </div>
+
+            <!-- Real-Capture Player Demo Preview (Particle Lyrics × Cover World Switching) -->
+            <figure class="hero-demo-showcase" id="heroDemoShowcase">
+              <div class="hero-demo-frame">
+                <span class="hero-demo-badge">实机实录 · 粒子歌词 × 封面世界</span>
+                <img
+                  src="./assets/demo-stage-worlds.gif"
+                  alt="Aether Pulse 实机演示：粒子歌词实时成形与封面世界切换"
+                  class="hero-demo-media"
+                  width="640"
+                  height="360"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
+              <figcaption class="hero-demo-caption" id="heroDemoCaption">
+                一镜实录：星芒粒子聚成逐字歌词，切换封面瞬间重绘整座液态玻璃声场
+              </figcaption>
+            </figure>
           </div>
         </div>
 

@@ -19,8 +19,10 @@
 
 <table>
   <tr>
-    <td width="72%" valign="top">
-      <img src="docs/preview.png" alt="Aether Pulse Desktop Liquid Glass Preview" width="100%" />
+    <td width="72%" valign="top" align="center">
+      <img src="docs/demo-stage-worlds.gif" alt="Aether Pulse 实机演示：粒子歌词实时成形 × 封面世界一键换色" width="100%" />
+      <br />
+      <sub><b>一镜实录：星芒粒子聚成逐字歌词，切换封面瞬间重绘整座液态玻璃声场</b></sub>
     </td>
     <td width="28%" valign="top" align="center">
       <img src="docs/preview-lyric-video.gif" alt="Aether Pulse 9:16 Lyric Video Export Preview" width="100%" />

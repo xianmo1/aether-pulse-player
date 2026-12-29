@@ -138,10 +138,78 @@ body.ap-web-rev .hero-stage-inner {
 }
 
 body.ap-web-rev .stage-center {
-  gap: 16px;
+  gap: 12px;
   padding: 4px 0;
   width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
   min-width: 0;
+}
+
+body.ap-web-rev .hero-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.88fr);
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+body.ap-web-rev .hero-stage-interactive {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+body.ap-web-rev .hero-demo-showcase {
+  margin: 0;
+  padding: 10px;
+  border-radius: 20px;
+  background: rgba(10, 14, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.50);
+  min-width: 0;
+}
+
+.hero-demo-frame {
+  position: relative;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #070b18;
+  aspect-ratio: 16 / 9;
+}
+
+.hero-demo-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-demo-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(248, 250, 255, 0.94);
+  background: rgba(6, 10, 22, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.hero-demo-caption {
+  margin-top: 9px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--web-text-secondary);
+  text-align: center;
 }
 
 .hero-brand-head {
@@ -200,7 +268,7 @@ body.ap-web-rev .stage-lyrics {
 }
 
 body.ap-web-rev .lyric-active {
-  font-size: clamp(22px, 3.0vw, 38px);
+  font-size: clamp(20px, 2.35vw, 32px);
   margin: 6px 0 4px;
 }
 
@@ -209,8 +277,8 @@ body.ap-web-rev .lyric-sub {
 }
 
 body.ap-web-rev .cover-tile img {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
 }
 
 /* Primary Glowing Smart CTA (preserves child icon & #heroBringHomeLabel) */
@@ -276,8 +344,21 @@ body.ap-web-rev .changelog-card {
 }
 
 /* ==========================================================================
-   4. Mobile First-Screen Coordination (<= 768px + 430 / 390 / 360 flat media)
+   4. Tablet & Mobile First-Screen Coordination (<= 1023px / 768px / 430 / 390 / 360 flat media)
    ========================================================================== */
+
+@media (max-width: 1023px) {
+  body.ap-web-rev .hero-stage-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  body.ap-web-rev .hero-demo-showcase {
+    max-width: 540px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
 
 @media (max-width: 768px) {
   body.ap-web-rev .ambient-aurora {
@@ -346,6 +427,11 @@ body.ap-web-rev .changelog-card {
   }
 
   body.ap-web-rev .stage-center {
+    display: contents;
+  }
+
+  body.ap-web-rev .hero-stage-grid,
+  body.ap-web-rev .hero-stage-interactive {
     display: contents;
   }
 
@@ -436,8 +522,16 @@ body.ap-web-rev .changelog-card {
     margin-top: 6px;
   }
 
-  body.ap-web-rev .scroll-down-cue {
+  body.ap-web-rev #heroDemoShowcase {
     order: 5;
+    width: 100%;
+    max-width: none;
+    padding: 8px;
+    border-radius: 18px;
+  }
+
+  body.ap-web-rev .scroll-down-cue {
+    order: 6;
     align-self: center;
     padding: 8px 16px;
   }

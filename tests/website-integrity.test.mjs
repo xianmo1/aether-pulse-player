@@ -27,6 +27,10 @@ describe('website-integrity (v1.8.1) DOM hooks, local assets, SEO & manifest gua
     assert.ok(html.includes('property="og:image"'));
     assert.ok(html.includes('assets/og-card.png'));
     assert.ok(html.includes('application/ld+json'));
+    assert.ok(html.includes('id="heroDemoShowcase"'), 'missing Hero demo showcase container');
+    assert.ok(html.includes('./assets/demo-stage-worlds.gif'), 'missing Hero demo GIF asset reference');
+    const heroDemoBuf = fs.readFileSync(path.join(WEB_DIR, 'assets/demo-stage-worlds.gif'));
+    assert.equal(heroDemoBuf.subarray(0, 6).toString('ascii'), 'GIF89a');
 
     const ver = JSON.parse(fs.readFileSync(path.join(WEB_DIR, 'version.json'), 'utf8'));
     assert.match(ver.version, /^\d+\.\d+\.\d+$/);

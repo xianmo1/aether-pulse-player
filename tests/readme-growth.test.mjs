@@ -24,8 +24,17 @@ describe('readme-growth (v2.4.0) animated hero banner, badges & bilingual onboar
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     assert.match(readme, /docs\/hero-banner\.svg/);
     assert.match(readme, /docs\/preview-lyric-video\.gif/);
+    assert.match(readme, /docs\/demo-stage-worlds\.gif/);
     assert.match(readme, /img\.shields\.io/);
     assert.match(readme, /English Overview/);
     assert.match(readme, /share\.html/);
+
+    const demoPath = path.join(ROOT, 'docs/demo-stage-worlds.gif');
+    assert.ok(fs.existsSync(demoPath), 'docs/demo-stage-worlds.gif must exist');
+    const demoBuf = fs.readFileSync(demoPath);
+    assert.equal(demoBuf.subarray(0, 6).toString('ascii'), 'GIF89a');
+    assert.ok(demoBuf.readUInt16LE(6) >= 480, 'demo GIF width must be >= 480');
+    assert.ok(demoBuf.readUInt16LE(8) >= 270, 'demo GIF height must be >= 270');
+    assert.ok(demoBuf.length <= 2.5 * 1024 * 1024, 'demo GIF must stay <= 2.5 MB');
   });
 });
