@@ -558,7 +558,7 @@ body.ap-web-rev .footer-inner {
     width: 100%;
     max-width: none;
     padding: 8px;
-    border-radius: 14px;
+    border-radius: var(--web-radius-panel);
   }
 
   body.ap-web-rev .scroll-down-cue {
