@@ -42,7 +42,7 @@ import { MOBILE_NAV_TABS } from './mobile-layout.js';
   window.__AETHER_UI_REVOLUTION_INIT__ = true;
 
   const HIG_SCALE = [34, 28, 22, 20, 17, 16, 15, 13, 12, 11];
-  const HIG_RADII = [0, 12, 16, 24, 999];
+  const HIG_RADII = [0, 10, 14, 22, 999];
 
   /**
    * Particle Lyrics Readability Tuning Preset (backed by particle-morph-sampler.js)
@@ -1243,7 +1243,9 @@ import { MOBILE_NAV_TABS } from './mobile-layout.js';
         if (truncated) clippedActionButtons.push(btn.id || (btn.textContent || '').trim());
       });
 
-      const fxRailGapPx = rRect ? Math.round(sRect.left - rRect.right) : null;
+      const fxRailVisible =
+        fxRail && !(window.innerWidth <= 768 && !fxRail.classList.contains('sheet-open'));
+      const fxRailGapPx = fxRailVisible ? Math.round(sRect.left - rRect.right) : null;
 
       return {
         wellWidth: Math.round(wRect.width),
@@ -1252,7 +1254,7 @@ import { MOBILE_NAV_TABS } from './mobile-layout.js';
         imgNaturalWidth: img.naturalWidth || 0,
         imgNaturalHeight: img.naturalHeight || 0,
         coverAspectMode: well.dataset.coverAspect || 'square',
-        fxRailRight: rRect ? Math.round(rRect.right) : null,
+        fxRailRight: fxRailVisible ? Math.round(rRect.right) : null,
         coverLeft: Math.round(sRect.left),
         fxRailGapPx,
         overlapsFxRail: fxRailGapPx !== null ? fxRailGapPx < 0 : false,
@@ -1468,11 +1470,25 @@ import { MOBILE_NAV_TABS } from './mobile-layout.js';
     };
   };
 
+  function setupZenTouchControls() {
+    let zenTimer = null;
+    document.addEventListener('pointerdown', (e) => {
+      if (!document.body.classList.contains('zen-mode')) return;
+      if (e.target.closest?.('#playerDock, #zenExitBtn')) return;
+      document.body.classList.add('zen-controls-visible');
+      clearTimeout(zenTimer);
+      zenTimer = setTimeout(() => {
+        document.body.classList.remove('zen-controls-visible');
+      }, 4000);
+    });
+  }
+
   function boot() {
     document.body.classList.add('ap-ui-rev');
     setupTopbarConsolidation();
     setupMorphDrawer();
     setupCoverShowcase();
+    setupZenTouchControls();
     setupMobileBottomNav();
   }
 

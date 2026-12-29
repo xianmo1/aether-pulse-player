@@ -15,9 +15,9 @@
   --web-space-5: 24px;
   --web-space-6: 32px;
 
-  --web-radius-control: 12px;
-  --web-radius-card: 16px;
-  --web-radius-panel: 24px;
+  --web-radius-control: 10px;
+  --web-radius-card: 14px;
+  --web-radius-panel: 22px;
   --web-radius-pill: 999px;
 
   --web-font-display: clamp(28px, 3.2vw, 42px);
@@ -33,14 +33,14 @@
   --web-font-caption-2: 11px;
 
   --web-text-primary: rgba(248, 248, 255, 0.96);
-  --web-text-secondary: rgba(235, 235, 245, 0.78);
+  --web-text-secondary: rgba(235, 235, 245, 0.84);
   --web-scrim-hero: radial-gradient(ellipse 92% 88% at 50% 50%, rgba(5, 8, 20, 0.70) 0%, rgba(5, 8, 20, 0.34) 64%, rgba(5, 8, 20, 0) 100%);
 
   --web-bg-cool: #060914;
   --web-bg-transition: #0d0a18;
   --web-bg-warm: #150d12;
 
-  --web-accent-gradient: linear-gradient(135deg, #7c6cff 0%, #ff5c8a 52%, #ffb35c 100%);
+  --web-accent-gradient: linear-gradient(135deg, #5840e8 0%, #bf2257 52%, #ad4600 100%);
   --web-cta-glow: 0 10px 34px rgba(124, 108, 255, 0.44), 0 4px 18px rgba(255, 92, 138, 0.30);
 
   --web-glass-nav-bg: rgba(10, 12, 24, 0.62);
@@ -164,8 +164,8 @@ body.ap-web-rev .hero-stage-interactive {
 
 body.ap-web-rev .hero-demo-showcase {
   margin: 0;
-  padding: 10px;
-  border-radius: 20px;
+  padding: 8px;
+  border-radius: var(--web-radius-panel);
   background: rgba(10, 14, 28, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.50);
@@ -174,7 +174,7 @@ body.ap-web-rev .hero-demo-showcase {
 
 .hero-demo-frame {
   position: relative;
-  border-radius: 13px;
+  border-radius: var(--web-radius-card);
   overflow: hidden;
   background: #070b18;
   aspect-ratio: 16 / 9;
@@ -205,7 +205,7 @@ body.ap-web-rev .hero-demo-showcase {
 .hero-demo-caption {
   margin-top: 9px;
   padding: 0 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
   font-weight: 600;
   color: var(--web-text-secondary);
@@ -254,7 +254,7 @@ body.ap-web-rev .hero-demo-showcase {
 
 .hero-tagline {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.48;
   color: var(--web-text-secondary);
   text-wrap: balance;
@@ -293,7 +293,7 @@ body.ap-web-rev .cover-tile img {
   border-radius: var(--web-radius-pill);
   background: var(--web-accent-gradient);
   color: #ffffff !important;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
   box-shadow: var(--web-cta-glow);
@@ -335,12 +335,43 @@ body.ap-web-rev section[data-ap-temp="warm"] {
 
 body.ap-web-rev .feature-card,
 body.ap-web-rev .download-card,
-body.ap-web-rev .changelog-card {
-  border-radius: var(--web-radius-card);
-  background: rgba(20, 22, 36, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+body.ap-web-rev .changelog-card,
+body.ap-web-rev .cl-card,
+body.ap-web-rev .faq-item,
+body.ap-web-rev .wall-card,
+body.ap-web-rev .stat-card,
+body.ap-web-rev .cruise-copy,
+body.ap-web-rev .cruise-visual,
+body.ap-web-rev .cover-tile,
+body.ap-web-rev .primary-dl-card,
+body.ap-web-rev .other-platforms-drawer,
+body.ap-web-rev .cli-helpers,
+body.ap-web-rev .route-bar,
+body.ap-web-rev .footer-inner,
+body.ap-web-rev .stage-live-pill,
+body.ap-web-rev .cover-world-actions .mini-chip,
+body.ap-web-rev .ceremony-overlay {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+body.ap-web-rev .feature-card,
+body.ap-web-rev .download-card,
+body.ap-web-rev .changelog-card,
+body.ap-web-rev .cl-card,
+body.ap-web-rev .faq-item,
+body.ap-web-rev .wall-card,
+body.ap-web-rev .stat-card,
+body.ap-web-rev .cruise-copy,
+body.ap-web-rev .cruise-visual,
+body.ap-web-rev .primary-dl-card,
+body.ap-web-rev .other-platforms-drawer,
+body.ap-web-rev .cli-helpers,
+body.ap-web-rev .route-bar,
+body.ap-web-rev .footer-inner {
+  border-radius: var(--web-radius-card);
+  background: rgba(14, 18, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 /* ==========================================================================
@@ -441,9 +472,9 @@ body.ap-web-rev .changelog-card {
 
   body.ap-web-rev .stage-live-pill {
     padding: 6px 12px;
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.35;
-    border-radius: 18px;
+    border-radius: 14px;
   }
 
   body.ap-web-rev #heroBrandHead {
@@ -467,7 +498,7 @@ body.ap-web-rev .changelog-card {
     order: 2;
     width: 100%;
     padding: 10px 10px;
-    border-radius: 20px;
+    border-radius: 14px;
     background: radial-gradient(ellipse 96% 92% at 50% 50%, rgba(5, 8, 20, 0.72) 0%, rgba(5, 8, 20, 0.36) 68%, transparent 100%);
   }
 
@@ -483,7 +514,7 @@ body.ap-web-rev .changelog-card {
   }
 
   body.ap-web-rev .lyric-sub {
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.35;
     margin: 0;
   }
@@ -513,7 +544,7 @@ body.ap-web-rev .changelog-card {
     width: 100%;
     min-height: 48px;
     padding: 0 16px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   body.ap-web-rev .cover-world-wrap {
@@ -527,7 +558,7 @@ body.ap-web-rev .changelog-card {
     width: 100%;
     max-width: none;
     padding: 8px;
-    border-radius: 18px;
+    border-radius: 14px;
   }
 
   body.ap-web-rev .scroll-down-cue {
@@ -563,11 +594,11 @@ body.ap-web-rev .changelog-card {
 
 @media (max-width: 430px) {
   body.ap-web-rev #heroMainTitle {
-    font-size: 26px;
+    font-size: 28px;
   }
 
   body.ap-web-rev #heroTagline {
-    font-size: 13.5px;
+    font-size: 13px;
   }
 }
 
@@ -578,15 +609,15 @@ body.ap-web-rev .changelog-card {
   }
 
   body.ap-web-rev #heroMainTitle {
-    font-size: 24px;
+    font-size: 28px;
   }
 
   body.ap-web-rev #heroTagline {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   body.ap-web-rev .lyric-active {
-    font-size: 19px;
+    font-size: 20px;
   }
 }
 
@@ -598,7 +629,7 @@ body.ap-web-rev .changelog-card {
 
   body.ap-web-rev #navBringHomeBtn {
     padding: 0 10px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   body.ap-web-rev #heroStage {
@@ -618,7 +649,7 @@ body.ap-web-rev .changelog-card {
   }
 
   body.ap-web-rev .lyric-active {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .ap-hero-serif-watermark {
@@ -640,5 +671,117 @@ body.ap-web-rev .changelog-card {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Batch 12: Website Apple Design Skill P0/P1 Hardening (Zero Nested @media)
+   ========================================================================== */
+
+body.ap-web-rev button,
+body.ap-web-rev input,
+body.ap-web-rev select {
+  font-family: inherit;
+}
+
+body.ap-web-rev .wall-try-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+body.ap-web-rev .nav-links a,
+body.ap-web-rev .footer-links a,
+body.ap-web-rev #shaSumsLink,
+body.ap-web-rev .scroll-down-cue {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+body.ap-web-rev .nav-brand,
+body.ap-web-rev .atmo-pill,
+body.ap-web-rev #navBringHomeBtn,
+body.ap-web-rev .nav-ghost {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.ap-web-rev #rangeBlur,
+body.ap-web-rev #rangeAlpha,
+body.ap-web-rev input[type="range"] {
+  height: 28px;
+  background: transparent;
+  padding: 0;
+}
+
+body.ap-web-rev .stage-live-pill {
+  background: rgba(10, 14, 28, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+body.ap-web-rev .wall-pill,
+body.ap-web-rev .wall-live-tag {
+  font-size: 11px !important;
+}
+
+body.ap-web-rev .wall-live-tag {
+  background: #52dbff !important;
+  color: #04101e !important;
+}
+
+body.ap-web-rev .nav-ghost {
+  background: transparent;
+  border: 0;
+  color: var(--web-text-secondary);
+}
+
+body.ap-web-rev .nav-ghost:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev .wall-try-btn,
+  body.ap-web-rev .scroll-down-cue,
+  body.ap-web-rev .footer-links a,
+  body.ap-web-rev #shaSumsLink {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Reduced Transparency & Increased Contrast Compliance */
+@media (prefers-reduced-transparency: reduce) {
+  body.ap-web-rev .nav-bar,
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev #cruiseRail,
+  body.ap-web-rev .cinema-exit-pill,
+  body.ap-web-rev .ceremony-card {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #121628 !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --web-text-primary: #ffffff;
+    --web-text-secondary: rgba(248, 248, 255, 0.92);
+    --text-dim: rgba(248, 248, 255, 0.92);
+    --text-muted: rgba(235, 240, 255, 0.84);
+  }
+  body.ap-web-rev .nav-bar,
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev #cruiseRail,
+  body.ap-web-rev .cinema-exit-pill,
+  body.ap-web-rev .ceremony-card {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #0d1020 !important;
+    border-color: rgba(255, 255, 255, 0.48) !important;
   }
 }

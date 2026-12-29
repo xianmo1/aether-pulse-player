@@ -376,26 +376,26 @@ function openInsightsModal() {
       peakPeriod: stats.peakPeriod,
     });
     const topHtml = stats.topArtists.length
-      ? stats.topArtists.map((a, i) => `<span class="fx-pill" style="cursor:default;">#${i + 1} ${escapeHtml(a.name)} (${a.score})</span>`).join(' ')
-      : '<span style="opacity:0.65;">播放几首歌曲后，这里将生成你的本机专属歌手排行</span>';
+      ? stats.topArtists.map((a, i) => `<span class="fx-pill">#${i + 1} ${escapeHtml(a.name)} (${a.score})</span>`).join(' ')
+      : '<span class="ap-insight-empty">播放几首歌曲后，这里将生成你的本机专属歌手排行</span>';
     const heatmapHtml = renderListeningHeatmapHtml(computeListeningHeatmap(state.history));
     statsEl.innerHTML = `
-      <div class="glass-panel" style="padding:12px 14px;border-radius:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="ap-insight-card">
         <div>
-          <div style="font-size:15px;font-weight:700;">${escapeHtml(persona.archetype.title)} <span style="font-size:10px;opacity:0.68;letter-spacing:0.06em;">${escapeHtml(persona.archetype.badge)}</span></div>
-          <div style="font-size:11.5px;opacity:0.78;margin-top:3px;">${escapeHtml(persona.archetype.tagline)} · 多元度 ${persona.diversityScore}/100</div>
+          <div class="ap-insight-title">${escapeHtml(persona.archetype.title)}<span class="ap-insight-badge">${escapeHtml(persona.archetype.badge)}</span></div>
+          <div class="ap-insight-tagline">${escapeHtml(persona.archetype.tagline)} · 多元度 ${persona.diversityScore}/100</div>
         </div>
         <button type="button" class="mini-btn accent" id="btnCopyPersonaCard">📋 复制人格档案</button>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;text-align:center;">
-        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.totalPlays}</strong><span style="font-size:11px;opacity:0.72;">累计聆听次</span></div>
-        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.estimatedMinutes}m</strong><span style="font-size:11px;opacity:0.72;">估算时长</span></div>
-        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:18px;display:block;">${stats.favoriteCount}</strong><span style="font-size:11px;opacity:0.72;">红心收藏</span></div>
-        <div class="glass-panel" style="padding:10px 6px;border-radius:12px;"><strong style="font-size:15px;display:block;">${escapeHtml(stats.peakPeriod)}</strong><span style="font-size:11px;opacity:0.72;">活跃时段</span></div>
+      <div class="ap-insight-stats-grid">
+        <div class="ap-insight-stat"><strong class="ap-insight-stat-val">${stats.totalPlays}</strong><span class="ap-insight-stat-lbl">累计聆听次</span></div>
+        <div class="ap-insight-stat"><strong class="ap-insight-stat-val">${stats.estimatedMinutes}m</strong><span class="ap-insight-stat-lbl">估算时长</span></div>
+        <div class="ap-insight-stat"><strong class="ap-insight-stat-val">${stats.favoriteCount}</strong><span class="ap-insight-stat-lbl">红心收藏</span></div>
+        <div class="ap-insight-stat"><strong class="ap-insight-stat-val">${escapeHtml(stats.peakPeriod)}</strong><span class="ap-insight-stat-lbl">活跃时段</span></div>
       </div>
       ${heatmapHtml}
-      <div style="font-size:12px;opacity:0.8;margin-bottom:6px;">本机最常聆听歌手（纯本地计算 · 零云端上报）：</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">${topHtml}</div>
+      <div class="ap-insight-section-lbl">本机最常聆听歌手（纯本地计算 · 零云端上报）：</div>
+      <div class="ap-insight-artists">${topHtml}</div>
     `;
     $('btnCopyPersonaCard')?.addEventListener('click', async () => {
       const txt = formatPersonaShareText(persona, { topArtist: stats.topArtists[0]?.name || '' });
@@ -410,7 +410,7 @@ function openInsightsModal() {
   const keysEl = $('insightsShortcutsBody');
   if (keysEl) {
     keysEl.innerHTML = KEYBOARD_SHORTCUTS.map(
-      (s) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,0.05);font-size:12px;"><kbd style="padding:2px 7px;border-radius:6px;background:rgba(120,210,255,0.16);border:1px solid rgba(120,210,255,0.35);font-family:ui-monospace,Consolas,monospace;">${escapeHtml(s.key)}</kbd><span style="opacity:0.88;">${escapeHtml(s.label)}</span></div>`
+      (s) => `<div class="ap-shortcut-row"><kbd class="ap-shortcut-kbd">${escapeHtml(s.key)}</kbd><span class="ap-shortcut-label">${escapeHtml(s.label)}</span></div>`
     ).join('');
   }
   modal.classList.add('open');
@@ -460,7 +460,7 @@ function renderCustomEqProfiles() {
   row.innerHTML = list
     .map(
       (p) =>
-        `<span style="display:inline-flex;align-items:center;gap:2px;"><button type="button" class="fx-pill" data-custom-eq-id="${p.id}" style="padding:3px 7px;font-size:11px;">${escapeHtml(p.name)}</button><button type="button" class="mini-btn" data-del-eq-id="${p.id}" title="删除" style="padding:2px 5px;">×</button></span>`
+        `<span class="ap-eq-chip-group"><button type="button" class="fx-pill ap-eq-chip-btn" data-custom-eq-id="${p.id}">${escapeHtml(p.name)}</button><button type="button" class="mini-btn ap-eq-chip-del" data-del-eq-id="${p.id}" title="删除">×</button></span>`
     )
     .join('');
 }
@@ -703,7 +703,7 @@ function openWallpaperOrbitTextDialog() {
     modal.id = 'wpRemoteOrbitModal';
     modal.className = 'modal-backdrop';
     modal.innerHTML = `
-      <div class="account-shell glass-panel" style="width:min(500px,94vw);padding:20px;gap:12px;">
+      <div class="account-shell ap-orbit-shell">
         <div class="account-header">
           <div>
             <h2>编辑桌面壁纸 3D 环绕文字</h2>
@@ -711,14 +711,14 @@ function openWallpaperOrbitTextDialog() {
           </div>
           <button type="button" class="close-btn" id="btnCloseRemoteOrbit">✕</button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <div class="ap-orbit-presets">
           <button type="button" class="fx-pill" data-ro="focus">专注格言</button>
           <button type="button" class="fx-pill" data-ro="zen">极简禅意</button>
           <button type="button" class="fx-pill" data-ro="cyber">星海指令</button>
           <button type="button" class="fx-pill" data-ro="default">清空恢复默认</button>
         </div>
-        <textarea id="remoteOrbitTextarea" rows="5" placeholder="每行一句（可选 :: 英文/副行），例如：&#10;保持热爱 · 奔赴山海::Stay Passionate · Keep Moving&#10;此刻专注 · 静待花开" style="width:100%;background:rgba(0,0,0,0.36);border:1px solid rgba(255,255,255,0.22);border-radius:14px;padding:10px 12px;color:#fff;font-family:inherit;font-size:13px;line-height:1.55;outline:none;"></textarea>
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <textarea id="remoteOrbitTextarea" class="ap-orbit-textarea" rows="5" placeholder="每行一句（可选 :: 英文/副行），例如：&#10;保持热爱 · 奔赴山海::Stay Passionate · Keep Moving&#10;此刻专注 · 静待花开"></textarea>
+        <div class="ap-orbit-actions">
           <button type="button" class="mini-btn" id="btnResetRemoteOrbit">恢复默认</button>
           <button type="button" class="mini-btn accent" id="btnSaveRemoteOrbit">同步到桌面壁纸</button>
         </div>
@@ -1526,7 +1526,7 @@ function renderSearchHistoryRow() {
   const isStarter = recent.length === 0;
   const items = isStarter ? STARTER_SEARCH_CHIPS : recent;
   const label = isStarter ? '推荐热搜：' : '最近搜索：';
-  row.innerHTML = `<span style="font-size:11px;opacity:0.68;">${label}</span>${items
+  row.innerHTML = `<span class="ap-inline-meta-label">${label}</span>${items
     .map(
       (kw) =>
         `<button type="button" class="mini-btn" data-search-chip="${escapeHtml(kw)}" title="${isStarter ? '点击一键试搜' : '点击重新检索 · 右键移除'}">${escapeHtml(kw)}</button>`
@@ -1977,7 +1977,7 @@ function renderCustomPlaylistsView() {
       const actions = $('customBannerActions');
       if (!actions) return;
       actions.innerHTML = `
-        <input id="inlineRenameInput" type="text" maxlength="60" value="${escapeHtml(active.name)}" style="flex:1;min-width:120px;background:rgba(0,0,0,0.34);border:1px solid rgba(255,255,255,0.28);border-radius:10px;color:#fff;padding:4px 8px;font-size:11.5px;outline:none;" />
+        <input id="inlineRenameInput" class="ap-inline-rename-input" type="text" maxlength="60" value="${escapeHtml(active.name)}" />
         <button type="button" class="mini-btn accent" id="btnConfirmRename">保存</button>
         <button type="button" class="mini-btn" id="btnCancelRename">取消</button>
       `;
@@ -5085,7 +5085,7 @@ function bindEvents() {
     const progEl = $('lyricSyncProgress');
     if (!listEl) return;
     if (!lyricSyncSession || !lyricSyncSession.lines.length) {
-      listEl.innerHTML = '<div style="font-size:12px;opacity:0.65;padding:12px;text-align:center;">粘贴歌词文本后点击「载入文本」，然后播放歌曲按空格逐行打轴</div>';
+      listEl.innerHTML = '<div class="ap-sync-empty">粘贴歌词文本后点击「载入文本」，然后播放歌曲按空格逐行打轴</div>';
       if (progEl) progEl.textContent = '0 / 0 行';
       return;
     }
@@ -5094,12 +5094,12 @@ function bindEvents() {
     listEl.innerHTML = lyricSyncSession.lines
       .map((line, idx) => {
         const active = idx === prog.cursor;
-        const badge = typeof line.time === 'number' ? formatLrcTimestamp(line.time) : '[--:--.--]';
-        const bg = active ? 'rgba(82,219,255,0.18)' : typeof line.time === 'number' ? 'rgba(255,255,255,0.05)' : 'transparent';
-        const border = active ? '1px solid rgba(82,219,255,0.55)' : '1px solid transparent';
-        return `<div data-sync-row="${idx}" style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:8px;font-size:12px;background:${bg};border:${border};">
-          <code style="font-size:11px;color:${typeof line.time === 'number' ? '#7ce8ff' : 'rgba(255,255,255,0.45)'};flex-shrink:0;">${badge}</code>
-          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(line.text)}</span>
+        const stamped = typeof line.time === 'number';
+        const badge = stamped ? formatLrcTimestamp(line.time) : '[--:--.--]';
+        const rowCls = `ap-sync-row${active ? ' is-active' : stamped ? ' is-stamped' : ''}`;
+        return `<div data-sync-row="${idx}" class="${rowCls}">
+          <code class="ap-sync-code${stamped ? ' is-stamped' : ''}">${badge}</code>
+          <span class="ap-sync-text">${escapeHtml(line.text)}</span>
         </div>`;
       })
       .join('');
@@ -5716,21 +5716,19 @@ function bindEvents() {
     cmdResults = searchCommands(commandCatalog, q, 12);
     cmdSelectedIdx = Math.max(0, Math.min(cmdSelectedIdx, Math.max(0, cmdResults.length - 1)));
     if (!cmdResults.length) {
-      listEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;opacity:0.65;">未找到匹配命令，请尝试输入「珊瑚」「混响」「打轴」或「LUFS」</div>';
+      listEl.innerHTML = '<div class="ap-cmd-empty">未找到匹配命令，请尝试输入「珊瑚」「混响」「打轴」或「LUFS」</div>';
       return;
     }
     listEl.innerHTML = cmdResults
       .map((cmd, idx) => {
         const active = idx === cmdSelectedIdx;
-        const bg = active ? 'rgba(82,219,255,0.20)' : 'rgba(255,255,255,0.04)';
-        const border = active ? '1px solid rgba(82,219,255,0.55)' : '1px solid rgba(255,255,255,0.06)';
-        return `<button type="button" data-cmd-idx="${idx}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border-radius:12px;background:${bg};border:${border};color:inherit;cursor:pointer;">
-          <span style="font-size:16px;flex-shrink:0;">${cmd.icon || '✦'}</span>
-          <span style="flex:1;min-width:0;">
-            <strong style="display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cmd.title)}</strong>
-            <span style="display:block;font-size:11px;opacity:0.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cmd.subtitle)}</span>
+        return `<button type="button" data-cmd-idx="${idx}" class="ap-cmd-item${active ? ' is-active' : ''}">
+          <span class="ap-cmd-icon">${cmd.icon || '✦'}</span>
+          <span class="ap-cmd-meta">
+            <strong class="ap-cmd-title">${escapeHtml(cmd.title)}</strong>
+            <span class="ap-cmd-sub">${escapeHtml(cmd.subtitle)}</span>
           </span>
-          <span style="font-size:10px;opacity:0.65;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.08);flex-shrink:0;">${escapeHtml(cmd.category)}</span>
+          <span class="ap-cmd-cat">${escapeHtml(cmd.category)}</span>
         </button>`;
       })
       .join('');

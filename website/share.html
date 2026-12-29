@@ -60,9 +60,9 @@
       color: #fff;
       min-height: 44px;
     }
-    .brand img { width: 32px; height: 32px; border-radius: 9px; }
-    .brand strong { font-size: 14px; letter-spacing: 0.08em; display: block; }
-    .brand small { font-size: 11px; color: rgba(208, 224, 255, 0.72); display: block; }
+    .brand img { width: 32px; height: 32px; border-radius: 10px; }
+    .brand strong { font-size: 15px; letter-spacing: 0.08em; display: block; }
+    .brand small { font-size: 11px; color: rgba(220, 232, 255, 0.80); display: block; }
     .lang-btn {
       min-height: 44px;
       min-width: 56px;
@@ -77,13 +77,11 @@
     }
     .card {
       width: min(460px, 100%);
-      border-radius: 30px;
+      border-radius: 22px;
       padding: 26px 22px 24px;
-      background: linear-gradient(155deg, rgba(20, 28, 56, 0.80), rgba(10, 14, 30, 0.88));
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      background: linear-gradient(155deg, rgba(18, 24, 46, 0.94), rgba(10, 14, 28, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.26);
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -110,7 +108,7 @@
     .orb-box {
       width: 100%;
       aspect-ratio: 16 / 9;
-      border-radius: 22px;
+      border-radius: 14px;
       background:
         radial-gradient(circle at 30% 35%, color-mix(in srgb, var(--accent-a) 55%, transparent), transparent 62%),
         radial-gradient(circle at 74% 68%, color-mix(in srgb, var(--accent-b) 55%, transparent), transparent 64%),
@@ -123,12 +121,12 @@
       position: relative;
       overflow: hidden;
     }
-    .track-title { font-size: 24px; font-weight: 800; line-height: 1.25; text-shadow: 0 2px 16px rgba(0,0,0,0.5); }
-    .track-artist { font-size: 14px; color: rgba(220, 234, 255, 0.82); margin-top: 4px; }
+    .track-title { font-size: 22px; font-weight: 800; line-height: 1.25; text-shadow: 0 2px 16px rgba(0,0,0,0.5); }
+    .track-artist { font-size: 15px; color: rgba(228, 238, 255, 0.86); margin-top: 4px; }
     .quote-block {
       border-left: 4px solid var(--accent-a);
       padding: 6px 0 6px 16px;
-      font-size: 18px;
+      font-size: 17px;
       line-height: 1.65;
       font-weight: 600;
       color: #f6faff;
@@ -148,7 +146,7 @@
       min-height: 48px;
       width: 100%;
       padding: 0 18px;
-      border-radius: 16px;
+      border-radius: 14px;
       font-size: 15px;
       font-weight: 700;
       text-decoration: none;
@@ -170,8 +168,15 @@
     .foot-note {
       text-align: center;
       font-size: 12px;
-      color: rgba(196, 214, 245, 0.72);
+      color: rgba(218, 230, 252, 0.80);
       line-height: 1.6;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .card { background: #12172b; }
+    }
+    @media (prefers-contrast: more) {
+      .card { background: #0d1122; border-color: rgba(255, 255, 255, 0.56); }
+      .brand small, .foot-note { color: #eef4ff; }
     }
   </style>
 </head>
