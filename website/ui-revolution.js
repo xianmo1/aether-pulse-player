@@ -86,6 +86,34 @@
     sections.slice(1).forEach((sec) => io.observe(sec));
   }
 
+  function setupMobilePillsScrollFade() {
+    const pills = document.getElementById('heroGlassPills');
+    if (!pills || pills.dataset.apScrollFadeBound) return;
+    pills.dataset.apScrollFadeBound = '1';
+
+    const dockRight = pills.closest('.dock-right');
+    const sync = () => {
+      const maxScroll = Math.max(0, pills.scrollWidth - pills.clientWidth);
+      let state = 'none';
+      if (maxScroll > 2) {
+        if (pills.scrollLeft <= 2) state = 'start';
+        else if (pills.scrollLeft >= maxScroll - 2) state = 'end';
+        else state = 'middle';
+      }
+      pills.dataset.scrollState = state;
+      if (dockRight) {
+        dockRight.classList.toggle('ap-pills-scroll-end', state === 'end' || state === 'none');
+      }
+    };
+
+    pills.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync, { passive: true });
+    sync();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(sync);
+    }
+  }
+
   window.__AETHER_WEB_AUDIT__ = function runWebsiteAudit() {
     const isMobile = window.innerWidth <= 768;
     const minHit = isMobile ? 44 : 28;
@@ -137,6 +165,7 @@
     document.body.classList.add('ap-web-rev');
     enhanceHero();
     setupScrollStorytelling();
+    setupMobilePillsScrollFade();
   }
 
   if (document.readyState === 'loading') {

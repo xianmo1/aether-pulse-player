@@ -753,6 +753,219 @@ body.ap-web-rev .nav-ghost:hover {
   }
 }
 
+/* ==========================================================================
+   Step 15: Mid-Screen Dock Fit & Mobile Glass Pills Scroll Fade (Flat @media)
+   ========================================================================== */
+
+@media (min-width: 769px) and (max-width: 1120px) {
+  body.ap-web-rev #heroPlayerDock {
+    grid-template-columns: minmax(210px, 0.88fr) minmax(280px, 1.12fr);
+    row-gap: 8px;
+    column-gap: 14px;
+    padding: 10px 14px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-cover {
+    width: 44px;
+    height: 44px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-center {
+    gap: 4px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-right {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .glass-quick-pills {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-download-btn {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1180px) {
+  body.ap-web-rev #heroStage {
+    padding: 74px 18px 14px;
+  }
+
+  body.ap-web-rev .hero-stage-inner {
+    gap: 10px;
+  }
+
+  body.ap-web-rev .stage-center {
+    gap: 8px;
+    padding: 0;
+  }
+
+  body.ap-web-rev #heroBrandHead {
+    padding: 6px 16px 8px;
+    gap: 4px;
+  }
+
+  body.ap-web-rev #heroMainTitle {
+    font-size: clamp(28px, 3vw, 34px);
+    line-height: 1.15;
+  }
+
+  body.ap-web-rev .hero-stage-grid {
+    grid-template-columns: minmax(0, 1.16fr) minmax(320px, 0.84fr);
+    gap: 16px;
+  }
+
+  body.ap-web-rev .hero-stage-interactive {
+    gap: 8px;
+  }
+
+  body.ap-web-rev .stage-lyrics {
+    padding: 4px 12px;
+  }
+
+  body.ap-web-rev .lyric-active {
+    margin: 4px 0 3px;
+  }
+
+  body.ap-web-rev .lyric-sub {
+    margin: 0 0 4px;
+  }
+
+  body.ap-web-rev .cover-world-wrap {
+    gap: 8px;
+  }
+
+  body.ap-web-rev .cover-world-head {
+    gap: 6px;
+  }
+
+  body.ap-web-rev .cover-dock {
+    gap: 10px;
+  }
+
+  body.ap-web-rev .cover-tile {
+    padding: 6px;
+    gap: 4px;
+  }
+
+  body.ap-web-rev .cover-tile img {
+    width: 50px;
+    height: 50px;
+  }
+
+  body.ap-web-rev .hero-demo-caption {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev #heroPlayerDock .dock-right {
+    position: relative;
+  }
+
+  body.ap-web-rev #heroGlassPills {
+    padding: 2px 44px 4px 0;
+    scroll-padding-right: 48px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+  }
+
+  body.ap-web-rev #heroGlassPills[data-scroll-state="middle"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+  }
+
+  body.ap-web-rev #heroGlassPills[data-scroll-state="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 100%
+    );
+  }
+
+  body.ap-web-rev #heroGlassPills[data-scroll-state="none"] {
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-right::after {
+    content: "›";
+    position: absolute;
+    top: 2px;
+    right: 0;
+    width: 28px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 2px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    color: rgba(242, 248, 255, 0.92);
+    text-shadow: 0 1px 10px rgba(4, 8, 22, 0.95), 0 0 12px rgba(82, 219, 255, 0.55);
+    pointer-events: none;
+    transition: opacity 180ms ease;
+    opacity: 1;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-right.ap-pills-scroll-end::after {
+    opacity: 0;
+  }
+}
+
 /* Reduced Transparency & Increased Contrast Compliance */
 @media (prefers-reduced-transparency: reduce) {
   body.ap-web-rev .nav-bar,
