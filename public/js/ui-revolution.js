@@ -678,6 +678,7 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     const btnImportCode = document.getElementById('btnMorphImportCode');
     const btnResetDefault = document.getElementById('btnMorphResetDefault');
     const btnCloseDrawer = document.getElementById('btnCloseMorphDrawer');
+    const drawerScenesWrap = document.getElementById('morphDrawerScenesWrap');
     const drawerScenes = document.getElementById('morphDrawerScenes');
     const drawerBody = document.getElementById('morphDrawerBody');
     const liveRegion = document.getElementById('morphLiveRegion');
@@ -808,6 +809,27 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
       });
     }
 
+    function syncSceneBarScrollFade() {
+      if (!drawerScenes || drawer.hidden) return;
+      const maxScroll = Math.max(0, drawerScenes.scrollWidth - drawerScenes.clientWidth);
+      const state =
+        maxScroll <= 2
+          ? 'none'
+          : drawerScenes.scrollLeft <= 2
+            ? 'start'
+            : drawerScenes.scrollLeft >= maxScroll - 2
+              ? 'end'
+              : 'middle';
+      drawerScenes.dataset.scrollState = state;
+      drawerScenesWrap?.classList.toggle('ap-scenes-scroll-end', state === 'end' || state === 'none');
+    }
+
+    if (drawerScenes && !drawerScenes.dataset.apScrollFadeBound) {
+      drawerScenes.dataset.apScrollFadeBound = '1';
+      drawerScenes.addEventListener('scroll', syncSceneBarScrollFade, { passive: true });
+      window.addEventListener('resize', syncSceneBarScrollFade, { passive: true });
+    }
+
     function renderDrawerScenes() {
       if (!drawerScenes || !scenePresetPills) return;
       drawerScenes.innerHTML = '';
@@ -829,6 +851,7 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
         });
         drawerScenes.appendChild(chip);
       });
+      syncSceneBarScrollFade();
     }
 
     function createTileNode(item, activeId) {
@@ -977,9 +1000,11 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
       renderDrawerBody();
       backdrop.hidden = false;
       drawer.hidden = false;
+      syncSceneBarScrollFade();
       btnOpenDrawer.setAttribute('aria-expanded', 'true');
       btnOpenDrawer.textContent = `全部 ${MORPH_ITEMS.length} ▴`;
       requestAnimationFrame(() => {
+        syncSceneBarScrollFade();
         const activeTile = drawerBody.querySelector('.ap-morph-tile.is-active');
         (activeTile || searchInput)?.focus?.();
       });

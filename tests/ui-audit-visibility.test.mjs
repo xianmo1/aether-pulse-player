@@ -156,5 +156,28 @@ describe('ui-audit visibility filtering (Step 19)', () => {
     assert.match(css, /#morphDrawer\s+\.ap-morph-search-input\s*\{[^}]*min-height:\s*44px;[^}]*height:\s*44px;/);
     assert.match(css, /#morphDrawer\s+\.ap-morph-tool-btn\s*\{[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;[^}]*height:\s*44px;/);
     assert.match(css, /#morphDrawer\s+\.ap-morph-close-btn\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/);
+
+    // Step 23: expanded mobile #topBar opacity/frosting & #morphDrawer scene bar right-edge scroll fade
+    assert.match(
+      css,
+      /#topBar\.ap-search-expanded\s*\{[^}]*background:\s*rgba\(10,\s*13,\s*24,\s*0\.96\);[^}]*backdrop-filter:\s*saturate\(180%\)\s*blur\(28px\);/
+    );
+    assert.match(css, /\.ap-morph-scene-wrap::after\s*\{[^}]*pointer-events:\s*none;[^}]*opacity:\s*1;/);
+    assert.match(css, /\.ap-morph-scene-wrap\.ap-scenes-scroll-end::after\s*\{[^}]*opacity:\s*0;/);
+    assert.match(css, /\.ap-morph-scene-bar\[data-scroll-state="start"\]\s*\{[^}]*mask-image:\s*linear-gradient\(/);
+    assert.match(css, /\.ap-morph-scene-bar\[data-scroll-state="middle"\]\s*\{[^}]*mask-image:\s*linear-gradient\(/);
+    assert.match(css, /\.ap-morph-scene-bar\[data-scroll-state="end"\]\s*\{[^}]*mask-image:\s*linear-gradient\(/);
+    assert.match(css, /\.ap-morph-scene-bar\[data-scroll-state="none"\]\s*\{[^}]*mask-image:\s*none;/);
+
+    const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+    assert.match(
+      html,
+      /<div class="ap-morph-scene-wrap" id="morphDrawerScenesWrap">\s*<div class="ap-morph-scene-bar" id="morphDrawerScenes"/
+    );
+
+    const revSrc = fs.readFileSync(path.join(ROOT, 'public/js/ui-revolution.js'), 'utf8');
+    assert.match(revSrc, /function syncSceneBarScrollFade\(\)/);
+    assert.match(revSrc, /drawerScenes\.dataset\.scrollState\s*=\s*state;/);
+    assert.match(revSrc, /ap-scenes-scroll-end/);
   });
 });

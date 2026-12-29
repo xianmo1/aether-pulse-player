@@ -933,15 +933,115 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
   background: rgba(255, 255, 255, 0.12);
 }
 
+.ap-morph-scene-wrap {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.ap-morph-scene-wrap::after {
+  content: "›";
+  position: absolute;
+  top: 0;
+  bottom: 6px;
+  right: 0;
+  width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 2px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(242, 248, 255, 0.90);
+  text-shadow: 0 1px 10px rgba(4, 8, 22, 0.95), 0 0 10px rgba(124, 108, 255, 0.55);
+  pointer-events: none;
+  transition: opacity 180ms ease;
+  opacity: 1;
+}
+
+.ap-morph-scene-wrap.ap-scenes-scroll-end::after {
+  opacity: 0;
+}
+
 .ap-morph-scene-bar {
   display: flex;
   align-items: center;
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  min-width: 0;
+}
+
+.ap-morph-scene-bar .ap-morph-chip {
+  flex: 0 0 auto;
   flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ap-morph-scene-bar[data-scroll-state="start"] {
+  padding-right: 28px;
+  scroll-padding-right: 34px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 56px),
+    rgba(0, 0, 0, 0.24) calc(100% - 22px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 56px),
+    rgba(0, 0, 0, 0.24) calc(100% - 22px),
+    transparent 100%
+  );
+}
+
+.ap-morph-scene-bar[data-scroll-state="middle"] {
+  padding-right: 28px;
+  scroll-padding-right: 34px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 22px,
+    #000 calc(100% - 56px),
+    rgba(0, 0, 0, 0.24) calc(100% - 22px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 22px,
+    #000 calc(100% - 56px),
+    rgba(0, 0, 0, 0.24) calc(100% - 22px),
+    transparent 100%
+  );
+}
+
+.ap-morph-scene-bar[data-scroll-state="end"] {
+  padding-right: 28px;
+  scroll-padding-right: 34px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 22px,
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 22px,
+    #000 100%
+  );
+}
+
+.ap-morph-scene-bar[data-scroll-state="none"] {
+  padding-right: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .ap-morph-scene-bar::-webkit-scrollbar {
@@ -1549,6 +1649,11 @@ body.ap-ui-rev .lyrics-stage-overlay {
     padding: 6px 8px;
     border-radius: var(--ap-radius-panel);
     align-items: stretch;
+    background: rgba(10, 13, 24, 0.96);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
+    border-color: rgba(255, 255, 255, 0.20);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 
   body.ap-ui-rev #topBar.ap-search-expanded #searchForm {
@@ -1577,8 +1682,8 @@ body.ap-ui-rev .lyrics-stage-overlay {
     font-size: 13px;
     padding: 0 12px;
     border-radius: var(--ap-radius-pill);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.18);
   }
 
   body.ap-ui-rev #topBar.ap-search-expanded .icon-btn {
@@ -1876,6 +1981,25 @@ body.ap-ui-rev .lyrics-stage-overlay {
 
   body.ap-ui-rev #morphDrawer .ap-morph-tile {
     min-height: 44px;
+  }
+
+  body.ap-ui-rev .ap-morph-scene-bar:not([data-scroll-state]) {
+    padding-right: 28px;
+    scroll-padding-right: 34px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 56px),
+      rgba(0, 0, 0, 0.24) calc(100% - 22px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 56px),
+      rgba(0, 0, 0, 0.24) calc(100% - 22px),
+      transparent 100%
+    );
   }
 
   /* Fixed Bottom Navigation (Home / Library / Search / Me) */
