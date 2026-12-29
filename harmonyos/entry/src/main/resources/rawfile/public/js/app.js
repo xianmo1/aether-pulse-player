@@ -1499,15 +1499,55 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+let libraryReturnFocusEl = null;
+
 function openDrawer(tabName = null) {
-  $('libraryDrawer').classList.add('open');
+  const drawer = $('libraryDrawer');
+  const wasOpen = drawer.classList.contains('open');
+  if (
+    !wasOpen &&
+    document.activeElement instanceof HTMLElement &&
+    document.activeElement !== document.body &&
+    !drawer.contains(document.activeElement)
+  ) {
+    libraryReturnFocusEl = document.activeElement;
+  }
+  drawer.classList.add('open');
   $('btnDrawerToggle').classList.add('active');
   if (tabName) switchDrawerTab(tabName);
+  if (!wasOpen) {
+    void drawer.offsetHeight;
+    const focusTarget = drawer.querySelector('.d-tab.active') || $('btnCloseDrawer');
+    if (
+      drawer.classList.contains('open') &&
+      !$('topBar')?.classList.contains('ap-search-expanded') &&
+      document.activeElement !== $('searchInput')
+    ) {
+      focusTarget?.focus?.();
+      if (document.activeElement !== focusTarget) {
+        setTimeout(() => {
+          if (drawer.classList.contains('open') && !$('topBar')?.classList.contains('ap-search-expanded')) {
+            focusTarget?.focus?.();
+          }
+        }, 20);
+      }
+    }
+  }
 }
 
-function closeDrawer() {
-  $('libraryDrawer').classList.remove('open');
+function closeDrawer(restoreFocus = false) {
+  const drawer = $('libraryDrawer');
+  if (!drawer.classList.contains('open')) return;
+  drawer.classList.remove('open');
   $('btnDrawerToggle').classList.remove('active');
+  const target =
+    libraryReturnFocusEl &&
+    libraryReturnFocusEl.isConnected &&
+    libraryReturnFocusEl.offsetParent !== null
+      ? libraryReturnFocusEl
+      : $('btnDrawerToggle');
+  libraryReturnFocusEl = null;
+  if (restoreFocus) target?.focus?.();
 }
 
 function switchDrawerTab(tabName) {
@@ -3771,10 +3811,10 @@ function bindEvents() {
 
   // Drawer & Tabs
   $('btnDrawerToggle').addEventListener('click', () => {
-    if ($('libraryDrawer').classList.contains('open')) closeDrawer();
+    if ($('libraryDrawer').classList.contains('open')) closeDrawer(true);
     else openDrawer();
   });
-  $('btnCloseDrawer').addEventListener('click', closeDrawer);
+  $('btnCloseDrawer').addEventListener('click', () => closeDrawer(true));
   $('drawerTabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.d-tab');
     if (btn) switchDrawerTab(btn.dataset.tab);
@@ -4197,12 +4237,23 @@ function bindEvents() {
   state._applyGlassSettings = applyGlassSettings;
 
   // Playback Bar Quality Selector Popover
+  const closeQualityMenu = (restoreFocus = false) => {
+    const menu = $('qualityMenu');
+    if (!menu?.classList.contains('open')) return;
+    menu.classList.remove('open');
+    menu.setAttribute('aria-hidden', 'true');
+    if (restoreFocus) $('btnQuality')?.focus?.();
+  };
   $('btnQuality').addEventListener('click', (e) => {
     e.stopPropagation();
     const menu = $('qualityMenu');
     const willOpen = !menu.classList.contains('open');
     menu.classList.toggle('open', willOpen);
     menu.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+    if (willOpen) {
+      void menu.offsetHeight;
+      (menu.querySelector('.q-option.active') || menu.querySelector('.q-option'))?.focus?.();
+    }
   });
   $('qualityMenu').addEventListener('click', (e) => {
     const opt = e.target.closest('.q-option');
@@ -4210,8 +4261,7 @@ function bindEvents() {
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#qualityWrap')) {
-      $('qualityMenu').classList.remove('open');
-      $('qualityMenu').setAttribute('aria-hidden', 'true');
+      closeQualityMenu(false);
     }
   });
 
@@ -4316,20 +4366,35 @@ function bindEvents() {
   });
 
   // Account Modal
+  let accountModalReturnFocusEl = null;
   const openModal = () => {
-    $('accountModal').classList.add('open');
-    $('accountModal').setAttribute('aria-hidden', 'false');
+    const modal = $('accountModal');
+    if (!modal.classList.contains('open') && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      accountModalReturnFocusEl = document.activeElement;
+    }
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    void modal.offsetHeight;
+    $('btnCloseModal')?.focus?.();
   };
-  const closeModal = () => {
-    $('accountModal').classList.remove('open');
-    $('accountModal').setAttribute('aria-hidden', 'true');
+  const closeModal = (restoreFocus = true) => {
+    const modal = $('accountModal');
+    if (!modal.classList.contains('open')) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
     clearInterval(state.ncmQrTimer);
     clearInterval(state.qqQrTimer);
     clearInterval(state.kgQrTimer);
+    const target =
+      accountModalReturnFocusEl && accountModalReturnFocusEl.isConnected && accountModalReturnFocusEl.offsetParent !== null
+        ? accountModalReturnFocusEl
+        : $('btnAccounts');
+    accountModalReturnFocusEl = null;
+    if (restoreFocus) target?.focus?.();
   };
   $('btnAccounts').addEventListener('click', openModal);
-  $('btnCloseModal').addEventListener('click', closeModal);
-  $('accountModal').addEventListener('click', (e) => { if (e.target === $('accountModal')) closeModal(); });
+  $('btnCloseModal').addEventListener('click', () => closeModal(true));
+  $('accountModal').addEventListener('click', (e) => { if (e.target === $('accountModal')) closeModal(true); });
 
   $('btnNcmQr').addEventListener('click', startNeteaseQr);
   $('btnQqQr').addEventListener('click', startQQQr);
@@ -4471,14 +4536,39 @@ function bindEvents() {
 
   // iOS Mobile Bottom Sheet FX Controls & Cover Swipe Track Navigation
   const fxRail = $('fxRail');
-  $('btnMobileFx')?.addEventListener('click', () => {
-    fxRail?.classList.toggle('sheet-open');
-    $('btnMobileFx')?.classList.toggle('active', fxRail?.classList.contains('sheet-open'));
-  });
-  $('btnCloseFxSheet')?.addEventListener('click', () => {
-    fxRail?.classList.remove('sheet-open');
+  let fxSheetReturnFocusEl = null;
+  const openFxSheet = () => {
+    if (!fxRail) return;
+    if (!fxRail.classList.contains('sheet-open') && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      fxSheetReturnFocusEl = document.activeElement;
+    }
+    fxRail.classList.add('sheet-open');
+    $('btnMobileFx')?.classList.add('active');
+    void fxRail.offsetHeight;
+    const focusTarget = $('btnCloseFxSheet') || fxRail.querySelector('button:not([disabled])');
+    focusTarget?.focus?.();
+    if (document.activeElement !== focusTarget) {
+      setTimeout(() => {
+        if (fxRail.classList.contains('sheet-open')) focusTarget?.focus?.();
+      }, 20);
+    }
+  };
+  const closeFxSheet = (restoreFocus = false) => {
+    if (!fxRail?.classList.contains('sheet-open')) return;
+    fxRail.classList.remove('sheet-open');
     $('btnMobileFx')?.classList.remove('active');
+    const target =
+      fxSheetReturnFocusEl && fxSheetReturnFocusEl.isConnected && fxSheetReturnFocusEl.offsetParent !== null
+        ? fxSheetReturnFocusEl
+        : $('btnMobileFx');
+    fxSheetReturnFocusEl = null;
+    if (restoreFocus) target?.focus?.();
+  };
+  $('btnMobileFx')?.addEventListener('click', () => {
+    if (fxRail?.classList.contains('sheet-open')) closeFxSheet(true);
+    else openFxSheet();
   });
+  $('btnCloseFxSheet')?.addEventListener('click', () => closeFxSheet(true));
 
   // Android / Mobile Landscape Immersive Cinema Mode (One-Tap Toggle + Auto-Hide HUD + Native Rotation)
   const scheduleLandscapeHudHide = () => {
@@ -5798,6 +5888,28 @@ function bindEvents() {
     if ($('commandPaletteModal')?.classList.contains('open')) {
       if (e.key === 'Escape') closeCommandPalette();
       return;
+    }
+    if (e.key === 'Escape') {
+      if ($('accountModal')?.classList.contains('open')) {
+        e.preventDefault();
+        closeModal(true);
+        return;
+      }
+      if ($('qualityMenu')?.classList.contains('open')) {
+        e.preventDefault();
+        closeQualityMenu(true);
+        return;
+      }
+      if (fxRail?.classList.contains('sheet-open')) {
+        e.preventDefault();
+        closeFxSheet(true);
+        return;
+      }
+      if ($('libraryDrawer')?.classList.contains('open')) {
+        e.preventDefault();
+        closeDrawer(true);
+        return;
+      }
     }
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     if ($('lyricSyncerModal')?.classList.contains('open')) {

@@ -487,9 +487,9 @@ body.ap-ui-rev #topBar {
 
 body.ap-ui-rev #topBar button:focus-visible,
 body.ap-ui-rev #topbarMorePopover button:focus-visible {
-  outline: 2px solid #7c6cff;
+  outline: 2px solid #7be8ff;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(124, 108, 255, 0.28);
+  box-shadow: 0 0 0 4px rgba(123, 232, 255, 0.28), 0 0 12px rgba(124, 108, 255, 0.36);
 }
 
 @media (max-width: 768px) {
@@ -822,7 +822,6 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
   background: rgba(6, 9, 18, 0.56);
   color: var(--ap-text-primary);
   font-size: 12px;
-  outline: none;
   transition: border-color 150ms ease;
 }
 
@@ -1265,9 +1264,9 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
 body.ap-ui-rev #fxRail button:focus-visible,
 body.ap-ui-rev #morphDrawer button:focus-visible,
 body.ap-ui-rev #morphDrawer input:focus-visible {
-  outline: 2px solid #7c6cff;
+  outline: 2px solid #7be8ff;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(124, 108, 255, 0.28);
+  box-shadow: 0 0 0 4px rgba(123, 232, 255, 0.28), 0 0 12px rgba(124, 108, 255, 0.36);
 }
 
 /* ==========================================================================
@@ -2220,7 +2219,7 @@ body.ap-ui-rev:fullscreen .float-lyric-line.is-active[data-lyric-len="long"] .fl
   body.ap-ui-rev *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -2485,7 +2484,6 @@ body.ap-ui-rev .quality-popover {
   font-family: inherit;
   font-size: var(--ap-font-body);
   line-height: 1.55;
-  outline: none;
 }
 
 .ap-orbit-actions {
@@ -2509,7 +2507,6 @@ body.ap-ui-rev .quality-popover {
   color: var(--ap-text-primary);
   padding: 4px 8px;
   font-size: var(--ap-font-caption-1);
-  outline: none;
 }
 
 .ap-sync-list {
@@ -2816,6 +2813,39 @@ body.ap-ui-rev #btnUpdBannerSkip:hover {
   body.ap-ui-rev #btnUpdBannerOpen {
     flex: 1 1 auto;
   }
+}
+
+/* ==========================================================================
+   Step 26: Universal Keyboard :focus-visible Liquid Glass Ring
+   ========================================================================== */
+body.ap-ui-rev :is(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="slider"]):focus-visible {
+  outline: 2px solid #7be8ff !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(123, 232, 255, 0.28), 0 0 12px rgba(124, 108, 255, 0.36) !important;
+}
+
+body.ap-ui-rev #searchInput:focus-visible,
+body.ap-ui-rev .ap-morph-search-input:focus-visible {
+  outline-offset: -2px !important;
+  border-radius: 999px;
+}
+
+body.ap-ui-rev .search-box:has(#searchInput:focus-visible) {
+  border-color: rgba(123, 232, 255, 0.82);
+  box-shadow: 0 0 0 3px rgba(123, 232, 255, 0.24), 0 0 16px rgba(124, 108, 255, 0.32);
+}
+
+body.ap-ui-rev input[type="range"].cyber-range:focus-visible {
+  outline-offset: 3px !important;
+  border-radius: 999px;
+}
+
+body.ap-ui-rev :is(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="slider"]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+body.ap-ui-rev :is(.library-drawer.open, .fx-rail.sheet-open, .update-banner.show, .modal-backdrop.open, .quality-popover.open) * {
+  transition-property: transform, opacity, background-color, border-color, color, box-shadow;
 }
 
 /* Reduced Transparency & Increased Contrast Compliance */

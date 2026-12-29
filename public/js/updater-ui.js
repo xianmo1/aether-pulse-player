@@ -264,6 +264,23 @@ export function initInAppUpdater({ showToast } = {}) {
     }
   }
 
+  let bannerReturnFocusEl = null;
+  let modalReturnFocusEl = null;
+
+  function resolveUpdateFocusFallback() {
+    const topBtn = $('btnUpdateCenter');
+    if (topBtn && topBtn.offsetParent !== null && topBtn.getClientRects().length > 0) return topBtn;
+    return $('btnTopbarMore') || null;
+  }
+
+  function restoreUpdateFocus(el) {
+    const target =
+      el && el.isConnected && el.getClientRects().length > 0 && el.offsetParent !== null
+        ? el
+        : resolveUpdateFocusFallback();
+    target?.focus?.();
+  }
+
   function showUpdateBanner() {
     if (!banner || !uState.hasUpdate) return;
     let skipped = '';
@@ -273,31 +290,71 @@ export function initInAppUpdater({ showToast } = {}) {
       // ignore
     }
     if (skipped === uState.latestVersion && !testCurrentOverride) return;
+    if (
+      !banner.classList.contains('show') &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body &&
+      !banner.contains(document.activeElement)
+    ) {
+      bannerReturnFocusEl = document.activeElement;
+    }
     if ($('updBannerTitle')) $('updBannerTitle').textContent = `发现新版本 v${uState.latestVersion}`;
     if ($('updBannerDesc')) {
       $('updBannerDesc').textContent =
         uState.releaseInfo?.notes?.[0] || '支持免登录免费无损音频库与性能优化，点击立即更新';
     }
     banner.classList.add('show');
+    void banner.offsetHeight;
+    const focusTarget = $('btnUpdBannerOpen');
+    focusTarget?.focus?.();
+    if (document.activeElement !== focusTarget) {
+      setTimeout(() => {
+        if (banner.classList.contains('show')) focusTarget?.focus?.();
+      }, 20);
+    }
   }
 
-  function hideUpdateBanner() {
-    banner?.classList.remove('show');
+  function hideUpdateBanner(restoreFocus = false) {
+    if (!banner?.classList.contains('show')) return;
+    banner.classList.remove('show');
+    const target = bannerReturnFocusEl;
+    bannerReturnFocusEl = null;
+    if (restoreFocus) restoreUpdateFocus(target);
   }
 
   function openModal({ autoCheck = false } = {}) {
-    hideUpdateBanner();
+    if (!modal.classList.contains('open')) {
+      modalReturnFocusEl =
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== document.body &&
+        !banner?.contains(document.activeElement)
+          ? document.activeElement
+          : bannerReturnFocusEl;
+    }
+    hideUpdateBanner(false);
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     renderUI();
+    void modal.offsetHeight;
+    const focusTarget = $('btnCloseUpdateModal');
+    focusTarget?.focus?.();
+    if (document.activeElement !== focusTarget) {
+      setTimeout(() => {
+        if (modal.classList.contains('open')) focusTarget?.focus?.();
+      }, 20);
+    }
     if (autoCheck && (uState.status === 'idle' || uState.status === 'error')) {
       checkForUpdates({ silent: false });
     }
   }
 
-  function closeModal() {
+  function closeModal(restoreFocus = true) {
+    if (!modal.classList.contains('open')) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
+    const target = modalReturnFocusEl;
+    modalReturnFocusEl = null;
+    if (restoreFocus) restoreUpdateFocus(target);
   }
 
   function applyDesktopState(st) {
@@ -548,13 +605,17 @@ export function initInAppUpdater({ showToast } = {}) {
     openModal({ autoCheck: false });
     checkForUpdates({ silent: false });
   });
-  $('btnCloseUpdateModal')?.addEventListener('click', closeModal);
+  $('btnCloseUpdateModal')?.addEventListener('click', () => closeModal(true));
   modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
+    if (e.target === modal) closeModal(true);
   });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && modal.classList.contains('open')) {
-      closeModal();
+      e.preventDefault();
+      closeModal(true);
+    } else if (e.key === 'Escape' && banner?.classList.contains('show')) {
+      e.preventDefault();
+      hideUpdateBanner(true);
     }
   });
   $('btnUpdRecheck')?.addEventListener('click', () => checkForUpdates({ silent: false }));
@@ -582,7 +643,7 @@ export function initInAppUpdater({ showToast } = {}) {
 
   // Floating banner controls
   $('btnUpdBannerOpen')?.addEventListener('click', () => openModal({ autoCheck: false }));
-  $('btnUpdBannerLater')?.addEventListener('click', hideUpdateBanner);
+  $('btnUpdBannerLater')?.addEventListener('click', () => hideUpdateBanner(true));
   $('btnUpdBannerSkip')?.addEventListener('click', () => {
     if (uState.latestVersion) {
       try {
@@ -591,7 +652,7 @@ export function initInAppUpdater({ showToast } = {}) {
         // ignore
       }
     }
-    hideUpdateBanner();
+    hideUpdateBanner(true);
     showToast?.(`已忽略 v${uState.latestVersion} 弹窗提醒，随时可点击顶栏版本胶囊更新`);
   });
 

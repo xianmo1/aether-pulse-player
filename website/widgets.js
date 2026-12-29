@@ -313,6 +313,11 @@ export class DownloadCeremony {
       return;
     }
 
+    this._returnFocusEl =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null;
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rectW = Math.min(680, Math.max(300, window.innerWidth - 56));
     const rectH = Math.min(340, Math.max(220, Math.round(rectW * 0.5)));
@@ -353,6 +358,13 @@ export class DownloadCeremony {
     this.overlay.classList.add('open');
     this.overlay.setAttribute('aria-hidden', 'false');
     this.active = true;
+    void this.overlay.offsetHeight;
+    this.closeBtn?.focus?.();
+    if (document.activeElement !== this.closeBtn) {
+      setTimeout(() => {
+        if (this.active) this.closeBtn?.focus?.();
+      }, 20);
+    }
     this.elapsed = 0;
     this.downloadTriggered = false;
     this._welcomeAnnounced = false;
@@ -457,12 +469,17 @@ export class DownloadCeremony {
     ctx.fill();
   }
 
-  close() {
+  close(restoreFocus = true) {
     this.active = false;
     this._welcomeAnnounced = false;
     cancelAnimationFrame(this.raf);
     this.overlay?.classList.remove('open');
     this.overlay?.setAttribute('aria-hidden', 'true');
+    const target = this._returnFocusEl;
+    this._returnFocusEl = null;
+    if (restoreFocus && target?.isConnected) {
+      target.focus?.();
+    }
   }
 }
 

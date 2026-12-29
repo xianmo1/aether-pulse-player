@@ -300,6 +300,23 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
       }
     }
 
+    function rebuildPopoverPreservingFocus() {
+      const prevActive = popover.contains(document.activeElement) ? document.activeElement : null;
+      const prevItems = prevActive ? getFocusablePopoverItems(popover) : [];
+      const prevIdx = prevActive ? prevItems.indexOf(prevActive) : -1;
+      const prevLabel = prevActive ? (prevActive.textContent || '').trim() : '';
+      buildMorePopover();
+      positionPopover();
+      if (prevActive) {
+        const nextItems = getFocusablePopoverItems(popover);
+        const match =
+          nextItems.find((el) => (el.textContent || '').trim() === prevLabel) ||
+          nextItems[Math.min(prevIdx, nextItems.length - 1)] ||
+          nextItems[0];
+        match?.focus?.();
+      }
+    }
+
     function openPopover(focusFirst = false) {
       buildMorePopover();
       positionPopover();
@@ -369,6 +386,7 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
         TOPBAR_OVERFLOW_PRIORITY.forEach((spec) => {
           setCollapsedState(document.getElementById(spec.id), false);
         });
+        const prevKey = Array.from(collapsedIdSet).sort().join('|');
         collapsedIdSet = new Set(TOPBAR_ALWAYS_IN_MORE);
         // Include mobile-hidden controls inside More popover when user taps "···"
         if (window.innerWidth <= 768) {
@@ -376,9 +394,9 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
             if (spec.id !== 'btnAccounts') collapsedIdSet.add(spec.id);
           });
         }
-        if (!popover.hidden) {
-          buildMorePopover();
-          positionPopover();
+        const nextKey = Array.from(collapsedIdSet).sort().join('|');
+        if (!popover.hidden && prevKey !== nextKey) {
+          rebuildPopoverPreservingFocus();
         }
         return;
       }
@@ -422,10 +440,11 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
         }
       }
 
+      const prevCollapsedKey = Array.from(collapsedIdSet).sort().join('|');
+      const nextCollapsedKey = Array.from(nextCollapsed).sort().join('|');
       collapsedIdSet = nextCollapsed;
-      if (!popover.hidden) {
-        buildMorePopover();
-        positionPopover();
+      if (!popover.hidden && prevCollapsedKey !== nextCollapsedKey) {
+        rebuildPopoverPreservingFocus();
       }
     }
 
@@ -437,8 +456,8 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     // Event wiring
     btnMore.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (popover.hidden) openPopover(false);
-      else closePopover(false);
+      if (popover.hidden) openPopover(true);
+      else closePopover(true);
     });
 
     btnMore.addEventListener('keydown', (e) => {
@@ -496,8 +515,12 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!popover.hidden) {
+          e.preventDefault();
+          e.stopPropagation();
           closePopover(true);
         } else if (searchExpanded) {
+          e.preventDefault();
+          e.stopPropagation();
           collapseExpandedSearch(true);
         }
         return;
@@ -729,6 +752,7 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     let searchTimer = 0;
     let favoritesOnly = false;
     let drawerOpen = false;
+    let morphReturnFocusEl = null;
 
     function announce(msg) {
       if (liveRegion) liveRegion.textContent = msg;
@@ -990,6 +1014,10 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
 
     function openDrawer() {
       if (drawerOpen) return;
+      morphReturnFocusEl =
+        document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+          ? document.activeElement
+          : btnOpenDrawer;
       // On mobile, close #fxRail sheet so sheets never stack over each other
       if (window.innerWidth <= 768 && fxRail.classList.contains('sheet-open')) {
         fxRail.classList.remove('sheet-open');
@@ -1018,7 +1046,12 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
       drawer.hidden = true;
       btnOpenDrawer.setAttribute('aria-expanded', 'false');
       btnOpenDrawer.textContent = `全部 ${MORPH_ITEMS.length} ▾`;
-      if (restoreFocus) btnOpenDrawer.focus();
+      const target =
+        morphReturnFocusEl && morphReturnFocusEl.isConnected && morphReturnFocusEl.offsetParent !== null
+          ? morphReturnFocusEl
+          : btnOpenDrawer;
+      morphReturnFocusEl = null;
+      if (restoreFocus) target?.focus?.();
     }
 
     function toggleDrawer() {

@@ -1549,6 +1549,11 @@ $('btnExitWebCinema')?.addEventListener('click', () => toggleWebCinemaMode(false
 
 // Website 2.0 Interactive Keyboard Shortcuts (Space / 1-6 / M / R / F / Esc) & PWA Offline Registration
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && ceremony?.active) {
+    e.preventDefault();
+    ceremony.close(true);
+    return;
+  }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (e.code === 'Space') {
     e.preventDefault();
@@ -1564,8 +1569,6 @@ window.addEventListener('keydown', (e) => {
     $('btnWebSpatial')?.click();
   } else if (e.key.toLowerCase() === 'f') {
     toggleWebCinemaMode();
-  } else if (e.key === 'Escape' && ceremony?.active) {
-    ceremony.close();
   } else if (e.key === 'Escape' && webCinemaActive) {
     toggleWebCinemaMode(false);
   }
