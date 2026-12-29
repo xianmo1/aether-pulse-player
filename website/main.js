@@ -7,7 +7,7 @@
 // 5. Local Time-of-Day & Four-Seasons / Holiday Atmosphere
 // 6. Audible Website (3 Royalty-Free WebAudio Synth Tracks + Corner Glass Mini-Player)
 // 7. Download Ceremony (Platform Icon Particle Morph -> Star-Trail -> "欢迎来到星云")
-// 8. Breathing Interactive Particle Typography Stats (89K+ / 38 / 6)
+// 8. Breathing Interactive Particle Typography Stats (89K+ / 473 / 6)
 // 9. v1.7 9:16 Lyric Video Wall
 // 10. Smart OS Primary Download + Collapsible All-Platform Drawer + China Acceleration
 // 11. Full SEO / OG / JSON-LD (in index.html)
@@ -1223,7 +1223,7 @@ function startAssetDownload(assetKey, platform) {
   const asset = manifestData.assets?.[assetKey];
   if (!asset?.url) {
     showToast('未找到对应安装包信息，正在跳转 GitHub Releases');
-    window.open('https://github.com/xianmo1/aether-pulse-player/releases/latest', '_blank', 'noopener');
+    window.open(manifestData.releaseUrl || 'https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.46', '_blank', 'noopener');
     return;
   }
   const route = DOWNLOAD_ROUTES[activeRoute] || DOWNLOAD_ROUTES.direct;
