@@ -28,6 +28,7 @@ import {
   toggleFavoriteMorph,
 } from './morph-catalog.js';
 import { classifyCoverAspect } from './cover-layout.js';
+import { MOBILE_NAV_TABS } from './mobile-layout.js';
 
 (function initAetherUIRevolution() {
   'use strict';
@@ -316,14 +317,11 @@ import { classifyCoverAspect } from './cover-layout.js';
         topBar.classList.remove(
           'ap-hide-brand-sub',
           'ap-hide-brand-title',
-          'ap-compact-platforms',
-          'ap-search-collapsed',
-          'ap-search-expanded'
+          'ap-compact-platforms'
         );
-        searchForm?.classList.remove('is-expanded');
-        if (btnSearchToggle) btnSearchToggle.hidden = true;
-        if (btnSearchClose) btnSearchClose.hidden = true;
-        searchExpanded = false;
+        topBar.classList.toggle('ap-search-collapsed', !searchExpanded);
+        if (btnSearchToggle) btnSearchToggle.hidden = false;
+        if (btnSearchClose) btnSearchClose.hidden = !searchExpanded;
 
         // Defer mobile button visibility to existing mobile CSS rules
         TOPBAR_OVERFLOW_PRIORITY.forEach((spec) => {
@@ -927,6 +925,11 @@ import { classifyCoverAspect } from './cover-layout.js';
 
     function openDrawer() {
       if (drawerOpen) return;
+      // On mobile, close #fxRail sheet so sheets never stack over each other
+      if (window.innerWidth <= 768 && fxRail.classList.contains('sheet-open')) {
+        fxRail.classList.remove('sheet-open');
+        document.getElementById('btnMobileFx')?.classList.remove('active');
+      }
       drawerOpen = true;
       renderDrawerScenes();
       renderDrawerBody();
@@ -1221,7 +1224,8 @@ import { classifyCoverAspect } from './cover-layout.js';
   }
 
   /**
-   * Mobile Bottom Navigation (preserved until Batch 4)
+   * Mobile Bottom Navigation (Batch 4):
+   * Connects the 4 fixed bottom tabs (首页/曲库/搜索/我的) to existing drawers & mobile search.
    */
   function setupMobileBottomNav() {
     if (document.querySelector('.ap-mobile-bottom-nav')) return;
@@ -1230,31 +1234,119 @@ import { classifyCoverAspect } from './cover-layout.js';
     nav.className = 'ap-mobile-bottom-nav';
     nav.setAttribute('aria-label', '移动端主导航');
 
-    const tabs = [
-      { id: 'home', label: '首页', icon: '◎' },
-      { id: 'library', label: '曲库', icon: '♫' },
-      { id: 'search', label: '搜索', icon: '⌕' },
-      { id: 'me', label: '我的', icon: '◉' },
-    ];
-
     document.body.dataset.apMobileTab = 'home';
 
-    tabs.forEach((tab, index) => {
+    function setActiveTab(tabId) {
+      nav.querySelectorAll('.ap-mobile-nav-btn').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.tab === tabId);
+      });
+      document.body.dataset.apMobileTab = tabId;
+    }
+
+    function closeFloatingSheets() {
+      const fxRail = document.getElementById('fxRail');
+      fxRail?.classList.remove('sheet-open');
+      document.getElementById('btnMobileFx')?.classList.remove('active');
+      window.__AETHER_CLOSE_MORPH_DRAWER__?.();
+    }
+
+    function openLibraryTab(drawerTab) {
+      const drawer = document.getElementById('libraryDrawer');
+      if (drawer && !drawer.classList.contains('open')) {
+        document.getElementById('btnDrawerToggle')?.click();
+      }
+      const tabBtn = document.querySelector(`#drawerTabs [data-tab="${drawerTab}"]`);
+      tabBtn?.click();
+    }
+
+    MOBILE_NAV_TABS.forEach((tab, index) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `ap-mobile-nav-btn${index === 0 ? ' is-active' : ''}`;
       btn.dataset.tab = tab.id;
       btn.innerHTML = `<span aria-hidden="true">${tab.icon}</span><span>${tab.label}</span>`;
       btn.addEventListener('click', () => {
-        nav.querySelectorAll('.ap-mobile-nav-btn').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        document.body.dataset.apMobileTab = tab.id;
+        setActiveTab(tab.id);
+        closeFloatingSheets();
+
+        if (tab.id === 'home') {
+          const drawer = document.getElementById('libraryDrawer');
+          if (drawer?.classList.contains('open')) {
+            document.getElementById('btnCloseDrawer')?.click();
+          }
+          const searchClose = document.getElementById('btnTopbarSearchClose');
+          if (document.getElementById('topBar')?.classList.contains('ap-search-expanded')) {
+            searchClose?.click();
+          }
+        } else if (tab.id === 'library') {
+          openLibraryTab('playlists');
+        } else if (tab.id === 'search') {
+          openLibraryTab('search');
+          if (window.innerWidth <= 768) {
+            const topBar = document.getElementById('topBar');
+            if (topBar && !topBar.classList.contains('ap-search-expanded')) {
+              document.getElementById('btnTopbarSearchToggle')?.click();
+            }
+          }
+        } else if (tab.id === 'me') {
+          openLibraryTab('custom');
+        }
+
         window.dispatchEvent(new CustomEvent('aether:mobile-tab', { detail: { tab: tab.id } }));
       });
       nav.appendChild(btn);
     });
 
+    document.getElementById('btnCloseDrawer')?.addEventListener('click', () => {
+      if (window.innerWidth <= 768) setActiveTab('home');
+    });
+
     document.body.appendChild(nav);
+
+    window.__AETHER_MOBILE_STATE__ = () => {
+      const box = (idOrSel) => {
+        const el = idOrSel.startsWith('.')
+          ? document.querySelector(idOrSel)
+          : document.getElementById(idOrSel);
+        if (!el || el.offsetParent === null) return null;
+        const r = el.getBoundingClientRect();
+        return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) };
+      };
+      const topBar = box('topBar');
+      const cover = box('coverShowcase');
+      const well = box('coverWell');
+      const lyrics = box('lyricsStage');
+      const dock = box('playerDock');
+      const bnav = box('.ap-mobile-bottom-nav');
+      const undersizedButtons = [];
+      ['#topBar button', '#coverShowcase .cover-ghost-btn', '#playerDock button', '.ap-mobile-bottom-nav button'].forEach((sel) => {
+        document.querySelectorAll(sel).forEach((b) => {
+          if (b.hidden || b.offsetParent === null) return;
+          const br = b.getBoundingClientRect();
+          if (br.width > 0 && br.height > 0 && (br.width < 43.5 || br.height < 43.5)) {
+            undersizedButtons.push({ id: b.id || b.textContent?.trim(), w: Math.round(br.width), h: Math.round(br.height) });
+          }
+        });
+      });
+      return {
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        activeTab: document.body.dataset.apMobileTab || 'home',
+        docOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+        topBar,
+        cover,
+        well,
+        lyrics,
+        dock,
+        bottomNav: bnav,
+        overlaps: {
+          topBarCover: Boolean(topBar && cover && topBar.b > cover.y + 1),
+          coverLyrics: Boolean(cover && lyrics && cover.b > lyrics.y + 2),
+          lyricsDock: Boolean(lyrics && dock && lyrics.b > dock.y + 2),
+          dockNav: Boolean(dock && bnav && dock.b > bnav.y + 1),
+        },
+        undersizedButtons,
+      };
+    };
   }
 
   /**

@@ -132,8 +132,12 @@ struct Index {
       return null;
     }
   });
-  @StorageLink('topSafeInsetPx') topSafeInsetPx: number = 0;
-  @StorageLink('bottomSafeInsetPx') bottomSafeInsetPx: number = 0;
+  @StorageLink('topSafeInsetPx') @Watch('onSafeInsetChange') topSafeInsetPx: number = 0;
+  @StorageLink('bottomSafeInsetPx') @Watch('onSafeInsetChange') bottomSafeInsetPx: number = 0;
+
+  onSafeInsetChange(): void {
+    this.injectSafeInsets();
+  }
 
   onBackPress(): boolean {
     try {
@@ -190,5 +194,6 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor('#060914')
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

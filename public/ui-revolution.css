@@ -299,22 +299,10 @@ body.ap-ui-rev #topBar {
   }
 }
 
-/* Mobile keeps legacy wrapped topbar layout until Batch 4; hide desktop-only triggers */
+/* Mobile topbar overrides live in Section 6 (Batch 4) */
 @media (max-width: 768px) {
   body.ap-ui-rev #topBar {
-    flex-wrap: wrap;
-  }
-
-  body.ap-ui-rev #btnTopbarSearchToggle,
-  body.ap-ui-rev #btnTopbarSearchClose {
-    display: none !important;
-  }
-
-  body.ap-ui-rev #btnTopbarMore {
-    min-width: 32px;
-    width: 32px;
-    height: 28px;
-    padding: 0;
+    flex-wrap: nowrap;
   }
 }
 
@@ -1325,8 +1313,23 @@ body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn:hover {
 }
 
 /* ==========================================================================
-   5. Particle Lyrics Readability Layer
+   5. Particle Lyrics Readability Layer & 1024×768 Compact Spacing
    ========================================================================== */
+
+@media (min-width: 769px) and (max-width: 1180px) {
+  body.ap-ui-rev .float-lyric-line {
+    padding: 4px 10px;
+  }
+  body.ap-ui-rev .float-lyric-line.is-active .float-lyric-main {
+    font-size: clamp(22px, 2.4vw, 30px);
+    line-height: 1.28;
+  }
+  body.ap-ui-rev .float-lyric-trans {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+}
 
 body.ap-ui-rev .particle-lyrics-layer,
 body.ap-ui-rev #lyricsOverlay,
@@ -1353,9 +1356,14 @@ body.ap-ui-rev .lyrics-stage-overlay {
 }
 
 @media (max-width: 768px) {
+  html,
   body.ap-ui-rev {
-    padding-bottom: calc(var(--ap-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    max-width: 100%;
     overflow-x: clip;
+  }
+
+  body.ap-ui-rev {
+    padding-bottom: calc(60px + var(--safe-bottom));
   }
 
   /* Touch targets >= 44px on mobile */
@@ -1369,12 +1377,188 @@ body.ap-ui-rev .lyrics-stage-overlay {
     min-width: var(--ap-hit-mobile);
   }
 
-  /* Scoped Batch 3 fix: prevent mobile 44px button floor from squeezing cover action grid */
+  /* ---- 6.1 Mobile Single-Row TopBar (Zero Wrap Clipping, 44px Targets) ---- */
+  body.ap-ui-rev #topBar {
+    top: calc(8px + var(--safe-top));
+    left: 8px;
+    right: 8px;
+    height: auto;
+    min-height: 54px;
+    padding: 4px 6px 4px 10px;
+    border-radius: 24px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    z-index: 40;
+  }
+
+  body.ap-ui-rev #topBar .brand-group {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  body.ap-ui-rev #topBar .brand-orb {
+    width: 24px;
+    height: 24px;
+  }
+
+  body.ap-ui-rev #topBar .brand-sub,
+  body.ap-ui-rev #topBar #btnDrawerToggle,
+  body.ap-ui-rev #topBar #btnLandscapeMode {
+    display: none !important;
+  }
+
+  body.ap-ui-rev #topBar .brand-title {
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+  }
+
+  body.ap-ui-rev #topBar .header-actions {
+    gap: 4px;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    align-items: center;
+    min-width: 0;
+  }
+
+  body.ap-ui-rev #topBar .header-actions .pill-btn {
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  body.ap-ui-rev #topBar #accountBtnLabel {
+    max-width: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.ap-ui-rev #topBar #btnTopbarSearchToggle,
+  body.ap-ui-rev #topBar #btnTopbarMore {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.ap-ui-rev #topBar:not(.ap-search-expanded) #searchForm {
+    display: none !important;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded .brand-group,
+  body.ap-ui-rev #topBar.ap-search-expanded .header-actions {
+    display: none !important;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded #searchForm {
+    display: flex !important;
+    order: 0;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    height: 44px;
+    gap: 4px;
+    padding: 2px 4px;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded .platform-switch {
+    max-width: 36%;
+    gap: 2px;
+    padding: 2px;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded .pf-chip {
+    min-width: auto;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded #searchInput {
+    flex: 1 1 0;
+    min-width: 72px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded .icon-btn {
+    min-width: 44px;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  body.ap-ui-rev #topBar.ap-search-expanded #btnTopbarSearchClose {
+    display: inline-flex !important;
+    min-width: 38px;
+    min-height: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  /* ---- 6.2 Mobile Stage: Cover + Lyrics Band Strictly Between TopBar & Dock ---- */
+  body.ap-ui-rev .lyrics-viewport {
+    inset: calc(70px + var(--safe-top)) 12px calc(170px + var(--safe-bottom)) 12px !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  body.ap-ui-rev #coverShowcase {
+    width: min(252px, 66vw);
+    padding: 8px;
+    gap: 6px;
+    border-radius: 22px;
+    flex-shrink: 0;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-top-pill {
+    padding: 3px 8px 3px 5px;
+    gap: 5px;
+  }
+
+  body.ap-ui-rev #coverShowcase #coverWell {
+    border-radius: 14px;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta {
+    padding: 0 2px;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta-title {
+    font-size: 15px;
+    line-height: 1.22;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta-artist {
+    font-size: 12px;
+    margin-top: 1px;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta-album {
+    display: none;
+  }
+
+  /* Scoped Batch 3/4 fix: keep 44px touch targets without squeezing cover actions */
   body.ap-ui-rev #coverShowcase .cover-meta-actions {
+    margin-top: 6px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     width: 100%;
     overflow: visible;
   }
@@ -1384,42 +1568,175 @@ body.ap-ui-rev .lyrics-stage-overlay {
     width: auto;
     min-width: var(--ap-hit-mobile);
     min-height: var(--ap-hit-mobile);
-    padding: 0 12px;
-    font-size: 12px;
-    line-height: 1.2;
+    padding: 0 10px;
+    font-size: 11px;
+    line-height: 1.15;
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
   }
 
-  /* Fullscreen Mobile Player Stage */
-  body.ap-ui-rev[data-ap-mobile-tab="home"] .ap-mobile-player-stage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    min-height: calc(100svh - var(--ap-mobile-nav-height) - env(safe-area-inset-bottom, 0px));
-    padding: var(--ap-space-4);
-    gap: var(--ap-space-4);
-  }
-
-  /* Morph drawer becomes a Bottom Sheet on mobile */
-  .ap-morph-drawer-backdrop {
-    align-items: flex-end;
-    justify-content: center;
-    padding: 0;
-  }
-
-  .ap-morph-drawer {
+  body.ap-ui-rev #lyricsStage {
     width: 100%;
-    max-width: 100%;
-    max-height: 76svh;
-    border-radius: var(--ap-radius-panel) var(--ap-radius-panel) 0 0;
-    padding-bottom: calc(var(--ap-space-5) + env(safe-area-inset-bottom, 0px));
+    flex: 1 1 0;
+    min-height: 108px;
+    max-height: none;
+    overflow: hidden;
   }
 
-  .ap-morph-grid {
+  body.ap-ui-rev .float-lyric-line {
+    padding: 4px 8px;
+  }
+
+  body.ap-ui-rev .float-lyric-main {
+    font-size: 14px;
+    line-height: 1.28;
+  }
+
+  body.ap-ui-rev .float-lyric-line.is-active .float-lyric-main {
+    font-size: 18px;
+  }
+
+  body.ap-ui-rev .float-lyric-trans {
+    margin-top: 3px;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  /* ---- 6.3 Mobile Playback Dock (Cleanly Above Bottom Nav, All Controls >= 44px) ---- */
+  body.ap-ui-rev #playerDock {
+    bottom: calc(68px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100vw - 16px);
+    padding: 8px 8px 8px;
+    border-radius: 22px;
+    gap: 4px;
+    z-index: 24;
+  }
+
+  body.ap-ui-rev #playerDock .dock-left {
+    display: none;
+  }
+
+  body.ap-ui-rev #playerDock .dock-controls-row {
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  body.ap-ui-rev #playerDock .dock-center {
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  body.ap-ui-rev #playerDock .dock-right {
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  body.ap-ui-rev #playerDock .ctrl-icon,
+  body.ap-ui-rev #playerDock .ctrl-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  body.ap-ui-rev #playerDock .ctrl-btn.play-main {
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    min-height: 50px;
+    font-size: 17px;
+  }
+
+  body.ap-ui-rev #playerDock #btnQuality {
+    height: 44px;
+    min-height: 44px;
+    min-width: 54px;
+    max-width: 78px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  body.ap-ui-rev .toast {
+    bottom: calc(176px + var(--safe-bottom));
+  }
+
+  /* ---- 6.4 Mobile Sheets & Drawers (Strictly Above Bottom Nav) ---- */
+  body.ap-ui-rev #fxRail {
+    left: 8px;
+    right: 8px;
+    bottom: calc(68px + var(--safe-bottom));
+    max-height: 66vh;
+    z-index: 56;
+    border-radius: 24px;
+  }
+
+  body.ap-ui-rev #libraryDrawer {
+    top: calc(68px + var(--safe-top));
+    left: 8px;
+    right: 8px;
+    bottom: calc(68px + var(--safe-bottom));
+    width: auto;
+    z-index: 55;
+  }
+
+  /* Morph drawer becomes a 35vh Bottom Sheet strictly above Bottom Nav */
+  .ap-morph-drawer-backdrop {
+    z-index: 61;
+  }
+
+  body.ap-ui-rev #morphDrawer {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+    transform: none;
+    bottom: calc(68px + var(--safe-bottom));
+    min-height: 210px;
+    max-height: min(35vh, 300px);
+    border-radius: 24px;
+    padding: 10px 12px;
+    z-index: 62;
+  }
+
+  body.ap-ui-rev #morphDrawer .ap-morph-drawer-head {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  body.ap-ui-rev #morphDrawer .ap-morph-drawer-tools {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  body.ap-ui-rev #morphDrawer .ap-morph-search-wrap {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  body.ap-ui-rev #morphDrawer .ap-morph-search-input {
+    height: 36px;
+  }
+
+  body.ap-ui-rev #morphDrawer .ap-morph-tool-btn {
+    min-width: 44px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 8px;
+  }
+
+  body.ap-ui-rev #morphDrawer .ap-morph-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body.ap-ui-rev #morphDrawer .ap-morph-tile {
+    min-height: 44px;
   }
 
   /* Fixed Bottom Navigation (Home / Library / Search / Me) */
@@ -1428,12 +1745,12 @@ body.ap-ui-rev .lyrics-stage-overlay {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 940;
+    z-index: 50;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
-    height: calc(var(--ap-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
-    padding: var(--ap-space-1) var(--ap-space-2) env(safe-area-inset-bottom, 0px);
+    height: calc(60px + var(--safe-bottom));
+    padding: 4px 8px var(--safe-bottom);
     background: var(--ap-glass-bar-bg);
     -webkit-backdrop-filter: var(--ap-glass-bar-blur);
     backdrop-filter: var(--ap-glass-bar-blur);
@@ -1447,6 +1764,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
     justify-content: center;
     gap: 2px;
     min-height: var(--ap-hit-mobile);
+    min-width: var(--ap-hit-mobile);
     border: 0;
     border-radius: var(--ap-radius-control);
     background: transparent;
@@ -1458,6 +1776,55 @@ body.ap-ui-rev .lyrics-stage-overlay {
   .ap-mobile-nav-btn.is-active {
     color: var(--ap-text-primary);
     background: rgba(124, 108, 255, 0.16);
+  }
+}
+
+/* Top-level compact phone rules (avoids nested @media for older Android/HarmonyOS WebViews) */
+@media (max-width: 380px) {
+  body.ap-ui-rev #topBar .brand-title {
+    display: none !important;
+  }
+}
+
+@media (max-width: 375px) {
+  body.ap-ui-rev .lyrics-viewport {
+    inset: calc(68px + var(--safe-top)) 10px calc(166px + var(--safe-bottom)) 10px !important;
+    gap: 6px !important;
+  }
+
+  body.ap-ui-rev #coverShowcase {
+    width: min(218px, 62vw);
+    padding: 7px;
+    gap: 5px;
+    border-radius: 20px;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  body.ap-ui-rev #lyricsStage {
+    min-height: 100px;
+  }
+
+  body.ap-ui-rev .float-lyric-line.is-active .float-lyric-main {
+    font-size: 17px;
+  }
+
+  body.ap-ui-rev #playerDock {
+    bottom: calc(66px + var(--safe-bottom));
+  }
+
+  body.ap-ui-rev #playerDock .ctrl-btn.play-main {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .ap-mobile-bottom-nav {
+    height: calc(58px + var(--safe-bottom));
   }
 }
 

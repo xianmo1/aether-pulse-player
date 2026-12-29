@@ -23,6 +23,8 @@ function parseTimestamp(min, sec, frac = '0') {
   return m * 60 + s + f;
 }
 
+import { computeSpatialLyricOffset } from './mobile-layout.js';
+
 export function parseLrc(text = '') {
   const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
   // Standard LRC [offset:+/-ms] tag: positive offset makes lyrics appear earlier (-offsetMs/1000)
@@ -242,6 +244,12 @@ export class FloatingLyricsEngine {
     this.lastDesktopPushAt = 0;
     this.activeColors = ['#2ed9ff', '#ad47ff', '#ff61b8'];
     this.isPlayingFlag = false;
+
+    // Cached layout metrics to prevent per-frame thrashing while avoiding lyric overlaps
+    this._cachedActiveHeight = 56;
+    this._cachedStageHeight = 0;
+    this._cachedStageWidth = 0;
+    this._measuredForIdx = -1;
   }
 
   setDesktopVisualState({ colors, playing } = {}) {
@@ -423,6 +431,24 @@ export class FloatingLyricsEngine {
     }
 
     const activeIdx = Math.max(0, this.activeIndex);
+    const curStageW = this.stageEl?.clientWidth || 0;
+    const activeNode = this.nodes[activeIdx];
+    if (
+      activeNode &&
+      (this._measuredForIdx !== activeIdx || Math.abs(curStageW - this._cachedStageWidth) > 2)
+    ) {
+      this._measuredForIdx = activeIdx;
+      this._cachedStageWidth = curStageW;
+      this._cachedStageHeight = this.stageEl?.clientHeight || 0;
+      const measuredH = activeNode.offsetHeight || 56;
+      if (measuredH > 20) this._cachedActiveHeight = measuredH;
+    }
+
+    const baseStep =
+      this._cachedStageHeight > 0 && this._cachedStageHeight < 260
+        ? Math.max(64, Math.round(this._cachedStageHeight * 0.42))
+        : 100;
+
     const sp = stepLyricSpring(this.springActiveIndex, this.springVel, activeIdx, safeDt);
     this.springActiveIndex = sp.value;
     this.springVel = sp.velocity;
@@ -463,7 +489,12 @@ export class FloatingLyricsEngine {
       const floatRot = Math.sin(this.time * 0.7 + seed) * (isActive ? 0.45 : 1.4);
 
       let tx = floatX;
-      let ty = offset * 100 + floatY;
+      let ty =
+        computeSpatialLyricOffset(offset, {
+          baseStep,
+          activeHeight: this._cachedActiveHeight,
+          baseLineHeight: 56,
+        }) + floatY;
       let tz = isActive ? 46 + beat * 22 : -absOff * 78;
       let scale = isActive ? 1.0 + beat * 0.046 + mid * 0.025 : Math.max(0.68, 1.0 - absOff * 0.13);
       let blur = isActive ? 0 : Math.min(5.5, absOff * 1.45);
@@ -482,7 +513,13 @@ export class FloatingLyricsEngine {
       } else if (isFloatBox) {
         // Minimal floating focus (only current + next gentle preview)
         tx = floatX * 0.5;
-        ty = offset * 56 + floatY * 0.5;
+        ty =
+          computeSpatialLyricOffset(offset, {
+            baseStep: 56,
+            activeHeight: this._cachedActiveHeight,
+            baseLineHeight: 56,
+          }) +
+          floatY * 0.5;
         tz = isActive ? 20 + beat * 14 : -30;
         blur = isActive ? 0 : 1.5;
         scale = isActive ? 1.04 + beat * 0.03 : 0.78;
