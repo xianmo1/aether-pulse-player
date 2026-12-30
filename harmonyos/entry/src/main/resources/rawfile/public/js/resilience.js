@@ -538,3 +538,130 @@ export function installImeFormGuard(win = typeof window !== 'undefined' ? window
   }
   return api;
 }
+
+const NON_TEXT_INPUT_TYPES = new Set([
+  'checkbox',
+  'radio',
+  'range',
+  'color',
+  'file',
+  'button',
+  'submit',
+  'reset',
+  'image',
+  'hidden',
+]);
+
+function isEditableTextControl(el) {
+  if (!el) return false;
+  const tag = String(el.tagName || '').toUpperCase();
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (tag === 'INPUT') {
+    const t = String(el.type || el.getAttribute?.('type') || 'text').toLowerCase();
+    return !NON_TEXT_INPUT_TYPES.has(t);
+  }
+  return Boolean(el.isContentEditable);
+}
+
+export function installViewportKeyboardGuard(
+  win = typeof window !== 'undefined' ? window : null,
+  { prefix = 'ap', keyboardThresholdPx = 120 } = {}
+) {
+  if (!win || typeof win.addEventListener !== 'function') {
+    return {
+      update: () => {},
+      getState: () => ({ vvh: 0, vvTop: 0, kbOffset: 0, kbOpen: false, prefix }),
+      dispose: () => {},
+    };
+  }
+  if (win.__AETHER_VIEWPORT_GUARD__) return win.__AETHER_VIEWPORT_GUARD__;
+
+  const doc = win.document || (typeof document !== 'undefined' ? document : null);
+  const vv = win.visualViewport || null;
+  let state = { vvh: 0, vvTop: 0, kbOffset: 0, kbOpen: false, prefix };
+
+  const ensureFocusedInputVisible = () => {
+    const active = doc?.activeElement;
+    if (!isEditableTextControl(active)) return;
+    if (typeof active.getBoundingClientRect !== 'function') return;
+    const rect = active.getBoundingClientRect();
+    const vvTop = state.vvTop;
+    const vvBot = vvTop + state.vvh;
+    if (state.vvh > 0 && (rect.bottom > vvBot - 8 || rect.top < vvTop + 8)) {
+      active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+  };
+
+  const update = () => {
+    const docEl = doc?.documentElement;
+    const layoutHeight = Math.max(Number(win.innerHeight) || 0, Number(docEl?.clientHeight) || 0);
+    const vvHeight = Math.max(120, Math.round(Number(vv?.height) || layoutHeight || 0));
+    const vvOffsetTop = Math.max(0, Math.round(Number(vv?.offsetTop) || 0));
+    const scale = Number(vv?.scale || 1);
+    const rawDiff = Math.max(0, Math.round(layoutHeight - vvHeight - vvOffsetTop));
+    const kbOpen = scale <= 1.05 && rawDiff >= keyboardThresholdPx;
+    const kbOffset = kbOpen ? rawDiff : 0;
+
+    state = { vvh: vvHeight, vvTop: vvOffsetTop, kbOffset, kbOpen, prefix };
+
+    if (docEl?.style?.setProperty) {
+      docEl.style.setProperty(`--${prefix}-vvh`, `${vvHeight}px`);
+      docEl.style.setProperty(`--${prefix}-vv-top`, `${vvOffsetTop}px`);
+      docEl.style.setProperty(`--${prefix}-kb-offset`, `${kbOffset}px`);
+    }
+    if (docEl?.dataset) {
+      docEl.dataset.kbOpen = kbOpen ? 'true' : 'false';
+    }
+    doc?.body?.classList?.toggle?.('ap-kb-open', kbOpen);
+
+    if (kbOpen) {
+      ensureFocusedInputVisible();
+    }
+  };
+
+  const onFocusIn = (ev) => {
+    if (!isEditableTextControl(ev?.target)) return;
+    update();
+    ensureFocusedInputVisible();
+  };
+
+  const onFocusOut = () => {
+    update();
+  };
+
+  vv?.addEventListener?.('resize', update);
+  vv?.addEventListener?.('scroll', update);
+  win.addEventListener('resize', update);
+  win.addEventListener('orientationchange', update);
+  doc?.addEventListener?.('focusin', onFocusIn, true);
+  doc?.addEventListener?.('focusout', onFocusOut, true);
+
+  update();
+
+  const api = {
+    update,
+    getState: () => ({ ...state }),
+    dispose() {
+      vv?.removeEventListener?.('resize', update);
+      vv?.removeEventListener?.('scroll', update);
+      if (typeof win.removeEventListener === 'function') {
+        win.removeEventListener('resize', update);
+        win.removeEventListener('orientationchange', update);
+      }
+      doc?.removeEventListener?.('focusin', onFocusIn, true);
+      doc?.removeEventListener?.('focusout', onFocusOut, true);
+      doc?.body?.classList?.remove?.('ap-kb-open');
+      if (doc?.documentElement?.dataset) {
+        doc.documentElement.dataset.kbOpen = 'false';
+      }
+      if (win.__AETHER_VIEWPORT_GUARD__ === api) delete win.__AETHER_VIEWPORT_GUARD__;
+    },
+  };
+
+  try {
+    win.__AETHER_VIEWPORT_GUARD__ = api;
+  } catch {
+    // ignore readonly window
+  }
+  return api;
+}

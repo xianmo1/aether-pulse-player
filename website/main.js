@@ -38,9 +38,11 @@ import {
   setTextWithTooltip,
   isImeComposingEvent,
   installImeFormGuard,
+  installViewportKeyboardGuard,
 } from './resilience.js?v=2.9.49';
 
 installImeFormGuard(window);
+installViewportKeyboardGuard(window, { prefix: 'web' });
 
 const FALLBACK_VERSION = 'v2.9.46';
 const webResilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });

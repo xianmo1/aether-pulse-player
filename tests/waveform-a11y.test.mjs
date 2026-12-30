@@ -712,5 +712,103 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(playerRevJs, /e\.isComposing \|\| e\.keyCode === 229/);
     assert.match(webMainJs, /installImeFormGuard\(window\)/);
     assert.match(shareHtml, /installImeFormGuard\(window\)/);
+
+    // Step 36: landscape short viewports, safe-area tokenization, dynamic viewport & soft keyboard guard
+    for (const [label, mod] of [['public/js/resilience.js', playerResilience], ['website/resilience.js', webResilience]]) {
+      const styleMap = new Map();
+      const bodyClasses = new Set();
+      const winListeners = new Map();
+      const vvListeners = new Map();
+      const docListeners = new Map();
+      let scrolledIntoView = 0;
+      const activeInput = {
+        tagName: 'INPUT',
+        type: 'search',
+        getBoundingClientRect: () => ({ top: 620, bottom: 664 }),
+        scrollIntoView: () => { scrolledIntoView += 1; },
+      };
+      const add = (m, t, fn) => { const a = m.get(t) || []; a.push(fn); m.set(t, a); };
+      const rem = (m, t, fn) => { m.set(t, (m.get(t) || []).filter((f) => f !== fn)); };
+      const fire = (m, t, ev = {}) => { for (const fn of m.get(t) || []) fn(ev); };
+      const vv = {
+        height: 844,
+        offsetTop: 0,
+        scale: 1,
+        addEventListener: (t, fn) => add(vvListeners, t, fn),
+        removeEventListener: (t, fn) => rem(vvListeners, t, fn),
+      };
+      const fakeDoc = {
+        activeElement: activeInput,
+        documentElement: {
+          clientHeight: 844,
+          dataset: {},
+          style: { setProperty: (k, v) => styleMap.set(k, v) },
+        },
+        body: {
+          classList: {
+            toggle: (cls, force) => { if (force) bodyClasses.add(cls); else bodyClasses.delete(cls); },
+            remove: (cls) => bodyClasses.delete(cls),
+            contains: (cls) => bodyClasses.has(cls),
+          },
+        },
+        addEventListener: (t, fn) => add(docListeners, t, fn),
+        removeEventListener: (t, fn) => rem(docListeners, t, fn),
+      };
+      const fakeWin = {
+        innerHeight: 844,
+        visualViewport: vv,
+        document: fakeDoc,
+        addEventListener: (t, fn) => add(winListeners, t, fn),
+        removeEventListener: (t, fn) => rem(winListeners, t, fn),
+      };
+      const vpApi = mod.installViewportKeyboardGuard(fakeWin, { prefix: 't' });
+      assert.equal(styleMap.get('--t-vvh'), '844px', `${label} initial --t-vvh`);
+      assert.equal(styleMap.get('--t-kb-offset'), '0px', `${label} initial --t-kb-offset`);
+      assert.equal(vpApi.getState().kbOpen, false);
+
+      vv.height = 480;
+      fire(vvListeners, 'resize');
+      assert.equal(styleMap.get('--t-vvh'), '480px', `${label} kb open --t-vvh`);
+      assert.equal(styleMap.get('--t-kb-offset'), '364px', `${label} kb open --t-kb-offset`);
+      assert.equal(vpApi.getState().kbOpen, true);
+      assert.equal(bodyClasses.has('ap-kb-open'), true);
+      assert.ok(scrolledIntoView >= 1, `${label} must scroll obscured active input into view`);
+
+      vv.scale = 1.8;
+      vv.height = 460;
+      fire(vvListeners, 'resize');
+      assert.equal(vpApi.getState().kbOpen, false, `${label} must not classify pinch-zoom as soft keyboard`);
+      assert.equal(styleMap.get('--t-kb-offset'), '0px');
+
+      vv.scale = 1;
+      vv.height = 844;
+      fire(vvListeners, 'resize');
+      assert.equal(vpApi.getState().kbOpen, false);
+      assert.equal(styleMap.get('--t-kb-offset'), '0px');
+      assert.equal(bodyClasses.has('ap-kb-open'), false);
+      vpApi.dispose();
+    }
+
+    for (const [label, src, prefix] of [
+      ['public/design-tokens.css', playerTokensCss, 'ap'],
+      ['website/ui-revolution.css', webRevCss, 'web'],
+      ['website/share.html', shareHtml, 'share'],
+    ]) {
+      for (const edge of ['top', 'right', 'bottom', 'left']) {
+        assert.match(src, new RegExp(`--${prefix}-safe-${edge}:[\\s\\S]*?env\\(safe-area-inset-${edge}`), `${label} missing --${prefix}-safe-${edge}`);
+      }
+      assert.match(src, new RegExp(`--${prefix}-vvh:\\s*100dvh`), `${label} missing --${prefix}-vvh: 100dvh`);
+      assert.match(src, new RegExp(`--${prefix}-kb-offset:\\s*0px`), `${label} missing --${prefix}-kb-offset`);
+    }
+    assert.doesNotMatch(playerRevCss, /\b100vh\b/, 'public/ui-revolution.css must not use raw 100vh');
+    assert.match(playerRevCss, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*500px\)/);
+    assert.match(webRevCss, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*500px\)/);
+    assert.match(shareHtml, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*520px\)/);
+    assert.match(webRevCss, /body\.ap-web-rev\s+\.ceremony-card\s*\{[^}]*max-height:[^}]*overflow-y:\s*auto/s);
+    assert.match(playerRevCss, /font-size:\s*max\(16px,/);
+    assert.match(webRevCss, /font-size:\s*max\(16px,/);
+    assert.match(playerAppJs, /installViewportKeyboardGuard\(window,\s*\{\s*prefix:\s*'ap'\s*\}\)/);
+    assert.match(webMainJs, /installViewportKeyboardGuard\(window,\s*\{\s*prefix:\s*'web'\s*\}\)/);
+    assert.match(shareHtml, /installViewportKeyboardGuard\(window,\s*\{\s*prefix:\s*'share'\s*\}\)/);
   });
 });

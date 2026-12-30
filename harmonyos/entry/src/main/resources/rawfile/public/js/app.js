@@ -107,9 +107,11 @@ import {
   setTextWithTooltip,
   isImeComposingEvent,
   installImeFormGuard,
+  installViewportKeyboardGuard,
 } from './resilience.js';
 
 installImeFormGuard(window);
+installViewportKeyboardGuard(window, { prefix: 'ap' });
 import { sortQueueByDjFlow } from './dj-flow.js';
 import {
   BOOKMARKS_STORAGE_KEY,

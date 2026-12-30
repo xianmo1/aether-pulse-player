@@ -86,6 +86,7 @@ html, body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: block;
 }
 #glCanvas { z-index: 0; }
@@ -571,6 +572,7 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
   left: 16px; top: 86px;
   width: 184px;
   max-height: calc(100vh - 212px);
+  max-height: calc(var(--ap-vvh, 100dvh) - 212px);
   overflow-y: auto;
   z-index: 15;
   border-radius: 22px;

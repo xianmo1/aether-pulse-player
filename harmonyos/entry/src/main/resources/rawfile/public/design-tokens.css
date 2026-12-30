@@ -101,6 +101,22 @@
   --ap-truncate-max-lines: 2;
 
   /* ------------------------------------------------------------------------
+     3c. Safe-Area Insets, Dynamic Viewport & Soft-Keyboard Tokens (Step 36)
+     ------------------------------------------------------------------------ */
+  --ap-safe-top: max(env(safe-area-inset-top, 0px), var(--android-inset-top, 0px), var(--harmony-inset-top, 0px));
+  --ap-safe-right: max(env(safe-area-inset-right, 0px), var(--android-inset-right, 0px));
+  --ap-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px), var(--harmony-inset-bottom, 0px));
+  --ap-safe-left: max(env(safe-area-inset-left, 0px), var(--android-inset-left, 0px));
+  --safe-top: var(--ap-safe-top);
+  --safe-right: var(--ap-safe-right);
+  --safe-bottom: var(--ap-safe-bottom);
+  --safe-left: var(--ap-safe-left);
+  --ap-vvh: 100dvh;
+  --ap-vv-top: 0px;
+  --ap-kb-offset: 0px;
+  --ap-input-touch-font: 16px;
+
+  /* ------------------------------------------------------------------------
      4. Corner Radius — Strictly 4 Tiers
         Concentric rule: inner = max(0, outer - padding)
      ------------------------------------------------------------------------ */
