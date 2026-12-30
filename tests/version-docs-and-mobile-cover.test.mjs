@@ -73,7 +73,7 @@ describe('Step 8: version/docs consistency & mobile 44px cover button layout', (
     assert.doesNotMatch(mainJs, /v2\.9\.36|v2\.9\.48/);
 
     const heroCopy = readText('website/hero-copy.md');
-    const heroVerHits = heroCopy.match(/v2\.9\.\d+/g) || [];
+    const heroVerHits = heroCopy.match(/v\d+\.\d+\.\d+/g) || [];
     assert.ok(heroVerHits.length >= 3, 'website/hero-copy.md should carry versioned CTA sub-captions');
     for (const h of heroVerHits) {
       assert.equal(h, ver.tag, `website/hero-copy.md version ${h} must match website/version.json ${ver.tag}`);

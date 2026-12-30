@@ -43,7 +43,7 @@ describe('website-share-loop (v2.5.6) live v2.5.3 SHA-256 sync & interactive sha
 
   it('verifies website/version.json carries verified >=2.5.3 SHA-256 digests across all 10 platform assets', () => {
     const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'website/version.json'), 'utf8'));
-    assert.match(ver.version, /^2\.[5-9]\.\d+/);
+    assert.match(ver.version, /^(?:2\.(?:[5-9]|[1-9]\d+)|[3-9]\.\d+)\.\d+/);
     const keys = [
       'win-setup',
       'win-portable',

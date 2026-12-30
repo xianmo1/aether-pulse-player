@@ -39,7 +39,7 @@ describe('sleep-fader (v2.7.4) perceptual logarithmic sleep timer fade-out & v2.
 
   it('verifies website/version.json is synced to >=2.7.0 across all 10 official platform artifacts', () => {
     const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'website/version.json'), 'utf8'));
-    assert.match(ver.version, /^2\.[7-9]\.\d+/);
+    assert.match(ver.version, /^(?:2\.(?:[7-9]|[1-9]\d+)|[3-9]\.\d+)\.\d+/);
     assert.equal(Object.keys(ver.assets).length, 10);
     for (const [k, a] of Object.entries(ver.assets)) {
       assert.match(a.sha256, /^[0-9a-f]{64}$/, `invalid sha256 on ${k}`);

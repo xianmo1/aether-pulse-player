@@ -223,15 +223,15 @@ jobs:
       - name: Publish Unified Full-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Aether Pulse ${{ github.ref_name }} — 离线缓存超时原子化 · 每日推荐互质步长 · 安卓代理 SSRF 加固（473 测试）
+          name: Aether Pulse ${{ github.ref_name }} — Apple 液态玻璃 UI 全面革新 · 全栈无障碍 · 弱网与横屏加固（473 测试）
           make_latest: true
           body: |
-            ### Aether Pulse ${{ github.ref_name }} — 离线缓存全链路超时/原子写入、每日推荐互质步长修复与安卓原生代理防 SSRF 纵深加固（163 套件 / 473 项测试全绿）
+            ### Aether Pulse ${{ github.ref_name }} — Apple 液态玻璃 UI 全面革新、全栈无障碍、离线韧性、中文输入法与横屏安全区加固（163 套件 / 473 项测试全绿）
 
-            #### 零、本版核心修复
-            - **离线音频缓存全链路超时、5 MB 封面限制与并发安全原子写入（`server/offline-cache.mjs`）**：杜绝流式下载卡死永久锁死预取队列与同进程 `.tmp` 竞态。
-            - **本地每日推荐互质步长与歌手归并（`server/local-recommend.mjs`）**：修复 7/14/21 首本地曲库漫游重复抽中同一首歌，大小写归并歌手并拆分 `feat.`。
-            - **安卓 `LocalMediaProxy` 手动防 SSRF 重定向与请求头上限（`LocalMediaProxy.java`）**：校验每一跳重定向目标（含 IPv6 ULA/link-local），跨站剥离敏感头并限制 16KB/64 头；全量 `node:test` 升至 **473 项测试（163 套件，0 失败）**。
+            #### 零、本版核心里程碑（Steps 1–36）
+            - **Apple 液态玻璃 UI 全面革新（`public/design-tokens.css` / `ui-revolution.css`）**：统一 `10/14/22/999px` 四档圆角、2 层功能性液态玻璃（零嵌套玻璃）、1:1 不裁脸封面、收纳顶栏与形态抽屉、移动端 4 栏底栏与零抖动首屏（CLS `0.5046 → 0.0362`）。
+            - **全栈无障碍与 44pt 触控合规**：完整键盘 `:focus-visible` 焦点环与浮层 `Esc`/焦点归还、全量 ARIA 语义与读屏播报、WCAG AA 对比度令牌、`prefers-reduced-motion` / `prefers-reduced-transparency` / `forced-colors: active` 全覆盖、200% 缩放重排与移动端 `≥44×44pt` 触控热区。
+            - **离线韧性、极端内容、中文输入法与横屏安全区/软键盘适配**：共享 `resilience.js` 提供安全存储/限次退避重试/单次封面兜底/离线横幅/统一空状态与长文本提示、捕获级中文 IME 组词防护与 27 个输入字段语义属性、四边安全区令牌、`100dvh`、`visualViewport` 软键盘守卫、超矮横屏（`844×390` / `932×430` / `1024×600`）零重叠排版与 iOS `≥16px` 输入防放大；全量 `node:test` 达 **473 项测试（163 套件，0 失败）**。
 
             #### 一、25 大 GPU 粒子宇宙与全栈发烧声场进化
             1. **25 种 WebGL2 粒子宇宙**：集齐 8 大经典星云 + **封面 3D 真彩点阵（`9`）**、**64×32 3D 声波地形（`0`）**、**4D 超立方体量子魔方（`Q`）**、**发光深海星母（`J`）**、**三层绽放星海莲台（`L`）**、**洛伦兹混沌蝶影（`X`）**、**(3,5) 莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）**、**四重嵌套星象浑天仪（`O`）**、**琉璃生命树（`Y`）**、**琉璃珊瑚海（`R`）**、**量子磁通环（`V`）**、**琉璃光瀑（`F`）** 与 **九曜星曼陀罗（`M`）**。

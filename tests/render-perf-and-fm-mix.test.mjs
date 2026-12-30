@@ -43,7 +43,7 @@ describe('GPU render zero-closure / conditional terrain upload & FM artist inter
 
   it('syncs website/version.json to verified >=2.9.11 digests across all 10 platform assets', () => {
     const ver = JSON.parse(fs.readFileSync(path.resolve('website/version.json'), 'utf8'));
-    assert.ok(ver.version.startsWith('2.9.'));
+    assert.match(ver.version, /^(?:2\.(?:9|[1-9]\d+)|[3-9]\.\d+)\.\d+/);
     const keys = Object.keys(ver.assets || {});
     assert.equal(keys.length, 10);
     for (const k of keys) {
