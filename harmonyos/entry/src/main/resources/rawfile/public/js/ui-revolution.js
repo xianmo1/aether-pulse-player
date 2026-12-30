@@ -154,7 +154,12 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
 
     function setCollapsedState(el, collapsed) {
       if (!el) return;
-      if (collapsed) {
+      const want = Boolean(collapsed);
+      if (want === el.classList.contains('ap-topbar-collapsed')) {
+        if (want && el.getAttribute('aria-hidden') === 'true' && el.getAttribute('tabindex') === '-1') return;
+        if (!want && !el.hasAttribute('aria-hidden') && !el.hasAttribute('tabindex')) return;
+      }
+      if (want) {
         el.classList.add('ap-topbar-collapsed');
         el.setAttribute('aria-hidden', 'true');
         el.setAttribute('tabindex', '-1');
@@ -545,7 +550,12 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     window.addEventListener('resize', scheduleReflow, { passive: true });
 
     if (typeof MutationObserver === 'function') {
-      const mo = new MutationObserver(() => {
+      let lastHasUpdate = Boolean(btnUpdate?.classList.contains('has-update'));
+      const mo = new MutationObserver((records) => {
+        const hasUpdateNow = Boolean(btnUpdate?.classList.contains('has-update'));
+        const contentChanged = records.some((r) => r.type !== 'attributes');
+        if (!contentChanged && hasUpdateNow === lastHasUpdate) return;
+        lastHasUpdate = hasUpdateNow;
         syncVersionDot();
         scheduleReflow();
       });

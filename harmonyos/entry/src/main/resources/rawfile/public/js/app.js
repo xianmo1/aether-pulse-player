@@ -6203,19 +6203,68 @@ function bindEvents() {
 let lastTime = performance.now();
 let pageVisible = typeof document === 'undefined' ? true : !document.hidden;
 let rafId = 0;
+const reducedMotionQuery =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+let prefersReducedMotion = Boolean(reducedMotionQuery?.matches);
+let reducedMotionTimer = 0;
 
 function scheduleNextFrame() {
-  if (!pageVisible) {
+  if (!pageVisible || state.powerPaused) {
     rafId = 0;
     return;
   }
-  rafId = requestAnimationFrame(frame);
+  if (!rafId) rafId = requestAnimationFrame(frame);
+}
+
+function requestStaticRender() {
+  if (reducedMotionTimer) {
+    clearTimeout(reducedMotionTimer);
+    reducedMotionTimer = 0;
+  }
+  if (!pageVisible || state.powerPaused || rafId) return;
+  scheduleNextFrame();
+}
+
+if (reducedMotionQuery) {
+  const onReducedMotionChange = (ev) => {
+    prefersReducedMotion = Boolean(ev.matches);
+    applyPerformanceTier(state.performanceTier, { persist: false });
+    requestStaticRender();
+  };
+  if (typeof reducedMotionQuery.addEventListener === 'function') {
+    reducedMotionQuery.addEventListener('change', onReducedMotionChange);
+  } else if (typeof reducedMotionQuery.addListener === 'function') {
+    reducedMotionQuery.addListener(onReducedMotionChange);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  for (const evtName of ['resize', 'click', 'input', 'change', 'keydown']) {
+    window.addEventListener(
+      evtName,
+      () => {
+        if (prefersReducedMotion) requestStaticRender();
+      },
+      { passive: true }
+    );
+  }
 }
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     pageVisible = !document.hidden;
-    if (pageVisible && !rafId) {
+    if (!pageVisible) {
+      if (reducedMotionTimer) {
+        clearTimeout(reducedMotionTimer);
+        reducedMotionTimer = 0;
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else if (!rafId) {
       lastTime = performance.now();
       scheduleNextFrame();
     }
@@ -6313,14 +6362,16 @@ function frame(now) {
     }
 
     // Smooth Fluid Drum-Beat Feedback (Zero Harsh Flicker!)
-    if (metrics.beat) {
-      const strength = metrics.beatStrength || 1.0;
-      particles.triggerBurst(0, 0, Math.min(1.55, 0.85 + strength * 0.45));
-      vfx.onBeat(Math.min(1.45, 0.65 + strength * 0.55));
-      spawnCoverRipple(strength);
-    }
-    if (metrics.snare) {
-      vfx.onSnare(metrics.snarePulse);
+    if (!prefersReducedMotion) {
+      if (metrics.beat) {
+        const strength = metrics.beatStrength || 1.0;
+        particles.triggerBurst(0, 0, Math.min(1.55, 0.85 + strength * 0.45));
+        vfx.onBeat(Math.min(1.45, 0.65 + strength * 0.55));
+        spawnCoverRipple(strength);
+      }
+      if (metrics.snare) {
+        vfx.onSnare(metrics.snarePulse);
+      }
     }
 
     // v1.8.8 Real-Time Musical Section Auto-Choreographer (Verse / Buildup / Chorus Drop)
@@ -6352,7 +6403,9 @@ function frame(now) {
     const showcase = $('coverShowcase');
     const motionImg = $('stageCoverImg');
     if (showcase && document.body.classList.contains('show-cover-stage')) {
-      if (window.innerWidth <= 768) {
+      if (prefersReducedMotion) {
+        showcase.style.transform = '';
+      } else if (window.innerWidth <= 768) {
         // Skip 3D hover tilt on mobile so #coverShowcase never lifts into #topBar
         showcase.style.transform = '';
       } else {
@@ -6362,14 +6415,19 @@ function frame(now) {
         showcase.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${smoothSwell.toFixed(4)})`;
       }
       if (motionImg) {
-        const innerPulse = 1 + metrics.beatPulse * 0.055 + metrics.bass * 0.03;
-        motionImg.style.transform = `scale(${innerPulse.toFixed(4)})`;
+        if (prefersReducedMotion) {
+          motionImg.style.transform = '';
+        } else {
+          const innerPulse = 1 + metrics.beatPulse * 0.055 + metrics.bass * 0.03;
+          motionImg.style.transform = `scale(${innerPulse.toFixed(4)})`;
+        }
       }
     }
-    renderDynamicCoverFx(dt, now * 0.001, metrics);
+    const renderDt = prefersReducedMotion ? 0.001 : dt;
+    renderDynamicCoverFx(renderDt, now * 0.001, metrics);
 
     const playBtn = $('btnPlay');
-    if (playBtn && audio.isPlaying()) {
+    if (playBtn && audio.isPlaying() && !prefersReducedMotion) {
       const pScale = 1 + metrics.beatPulse * 0.075;
       playBtn.style.transform = `scale(${pScale.toFixed(3)})`;
     } else if (playBtn) {
@@ -6389,9 +6447,9 @@ function frame(now) {
       }
     }
 
-    particles.render(dt, metrics);
+    particles.render(renderDt, metrics);
     vfx.stereoFrames = vfx.showGoniometer ? audio.getStereoScopeFrames() : null;
-    vfx.render(dt, metrics);
+    vfx.render(renderDt, metrics);
     if (visualStudio.isRecording()) {
       visualStudio.drawVideoFrame(metrics);
     }
@@ -6482,6 +6540,21 @@ function frame(now) {
     }
   } catch (err) {
     console.warn('[Aether Pulse] frame guard caught error:', err?.message || err);
+  }
+
+  if (prefersReducedMotion) {
+    const needsCalmTick =
+      audio.isPlaying() ||
+      audio.isMicActive() ||
+      visualStudio.isRecording() ||
+      breathingCoach.active;
+    if (needsCalmTick && !reducedMotionTimer) {
+      reducedMotionTimer = setTimeout(() => {
+        reducedMotionTimer = 0;
+        scheduleNextFrame();
+      }, 250);
+    }
+    return;
   }
 
   scheduleNextFrame();

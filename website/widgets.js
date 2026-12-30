@@ -371,6 +371,20 @@ export class DownloadCeremony {
     this.downloadUrl = url;
 
     cancelAnimationFrame(this.raf);
+    const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    if (reducedMotion) {
+      for (let i = 0; i < this.particles.length; i++) {
+        const p = this.particles[i];
+        const [tx, ty] = this.welcomeTargets[i];
+        p.x = tx;
+        p.y = ty;
+        p.vx = 0;
+        p.vy = 0;
+      }
+      this.elapsed = 1.65;
+      this._render(0);
+      return;
+    }
     let last = performance.now();
     const step = (now) => {
       if (!this.active) return;

@@ -32,6 +32,12 @@ import {
 
 const FALLBACK_VERSION = 'v2.9.46';
 const $ = (id) => document.getElementById(id);
+const webReducedMotionQuery =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+let prefersReducedMotion = Boolean(webReducedMotionQuery?.matches);
+const webScrollBehavior = () => (prefersReducedMotion ? 'auto' : 'smooth');
 let moodAutoEnabled = false;
 const WEB_MOOD_MAP = {
   euphoric: { label: '燃情高能 · 大调', rgb: [[1.0, 0.34, 0.68], [0.28, 0.88, 1.0], [1.0, 0.78, 0.34]], hex: ['#ff57ad', '#47e0ff', '#ffc757'] },
@@ -753,7 +759,7 @@ updateScrollChoreography();
 const videoWall = initVideoWall($('videoWallGrid'), (worldIdx, demo) => {
   synth.selectTrack(worldIdx);
   applyWorldPalette(worldIdx);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: webScrollBehavior() });
   showToast(`已将「${demo.title}」配色加载到首屏舞台`);
 });
 
@@ -761,7 +767,7 @@ const videoWall = initVideoWall($('videoWallGrid'), (worldIdx, demo) => {
 document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
   synth.selectTrack(0);
   applyWorldPalette(0);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: webScrollBehavior() });
   showToast('已将官方样片「星云漂移」加载到首屏舞台');
 });
 
@@ -903,7 +909,7 @@ function ingestCustomPhotoForPointCloud(file) {
     autoScrollCruise = false;
     stage.setManualFormation(5);
     $('btnToggleCoverCloud')?.classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: webScrollBehavior() });
     showToast('已将你的图片重构为 89K+ 3D 真彩星芒点云并同步重绘全站色板');
   };
   reader.readAsDataURL(file);
@@ -1466,7 +1472,7 @@ $('btnSecondaryDownload')?.addEventListener('click', () => {
 });
 $('heroBringHomeBtn')?.addEventListener('click', () => startAssetDownload(osProfile.assetKey, osProfile.platform));
 $('navBringHomeBtn')?.addEventListener('click', () => {
-  $('download')?.scrollIntoView({ behavior: 'smooth' });
+  $('download')?.scrollIntoView({ behavior: webScrollBehavior() });
 });
 
 document.querySelectorAll('.dl-trigger').forEach((btn) => {
@@ -1555,14 +1561,16 @@ $('webCustomSculptInput')?.addEventListener('input', (e) => {
 });
 
 let rafId = 0;
+let reducedMotionTimer = 0;
 
 function loop(now) {
   rafId = 0;
   if (document.hidden) return;
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+  const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+  const dt = prefersReducedMotion ? 0.001 : rawDt;
   lastTs = now;
 
-  const metrics = synth.sampleMetrics(dt);
+  const metrics = synth.sampleMetrics(rawDt);
   stage.render(dt, metrics);
 
   // Sync Hero Floating 3D Karaoke Lyrics + Progress Bar + Particle Lyric/Custom Contour Sculpting
@@ -1591,8 +1599,18 @@ function loop(now) {
   }
 
   // Tick Breathing Particle Stats & Live 9:16 Video Wall (only visible cards render!)
-  for (const s of statEngines) s.render(dt, metrics.beatPulse);
-  videoWall.tick(dt, metrics.beatPulse);
+  for (const s of statEngines) s.render(dt, prefersReducedMotion ? 0 : metrics.beatPulse);
+  videoWall.tick(dt, prefersReducedMotion ? 0 : metrics.beatPulse);
+
+  if (prefersReducedMotion) {
+    if ((synth.isPlaying || synth.micActive) && !reducedMotionTimer) {
+      reducedMotionTimer = setTimeout(() => {
+        reducedMotionTimer = 0;
+        scheduleSiteLoop();
+      }, 250);
+    }
+    return;
+  }
 
   rafId = requestAnimationFrame(loop);
 }
@@ -1604,8 +1622,44 @@ function scheduleSiteLoop() {
   }
 }
 
+function requestWebStaticFrame() {
+  if (reducedMotionTimer) {
+    clearTimeout(reducedMotionTimer);
+    reducedMotionTimer = 0;
+  }
+  if (!document.hidden && !rafId) {
+    scheduleSiteLoop();
+  }
+}
+
+if (webReducedMotionQuery) {
+  const onWebReducedChange = (ev) => {
+    prefersReducedMotion = Boolean(ev.matches);
+    requestWebStaticFrame();
+  };
+  if (typeof webReducedMotionQuery.addEventListener === 'function') {
+    webReducedMotionQuery.addEventListener('change', onWebReducedChange);
+  } else if (typeof webReducedMotionQuery.addListener === 'function') {
+    webReducedMotionQuery.addListener(onWebReducedChange);
+  }
+}
+
+for (const evtName of ['resize', 'click', 'input', 'change', 'keydown', 'scroll']) {
+  window.addEventListener(
+    evtName,
+    () => {
+      if (prefersReducedMotion) requestWebStaticFrame();
+    },
+    { passive: true }
+  );
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    if (reducedMotionTimer) {
+      clearTimeout(reducedMotionTimer);
+      reducedMotionTimer = 0;
+    }
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -1616,6 +1670,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('pagehide', () => {
+  if (reducedMotionTimer) {
+    clearTimeout(reducedMotionTimer);
+    reducedMotionTimer = 0;
+  }
   if (rafId) {
     cancelAnimationFrame(rafId);
     rafId = 0;
@@ -1633,7 +1691,7 @@ function toggleWebCinemaMode(force = null) {
   if ($('btnExitWebCinema')) $('btnExitWebCinema').hidden = !webCinemaActive;
   if ($('btnWebCinema')) $('btnWebCinema').classList.toggle('active', webCinemaActive);
   if (webCinemaActive) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: webScrollBehavior() });
     showToast('已进入纯净全屏粒子剧场（按 F 或 Esc 退出）');
   }
 }

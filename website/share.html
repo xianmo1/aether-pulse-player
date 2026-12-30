@@ -193,8 +193,31 @@
       white-space: nowrap;
       border: 0;
     }
+    @media (prefers-reduced-motion: reduce) {
+      html,
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0s !important;
+        scroll-behavior: auto !important;
+      }
+    }
     @media (prefers-reduced-transparency: reduce) {
-      .card { background: #12172b; }
+      .card {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        background: #12172b !important;
+        background-image: none !important;
+        border-color: rgba(255, 255, 255, 0.28) !important;
+      }
+      .pill, .btn-glass, .lang-btn {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        background: #1a213d !important;
+        border-color: rgba(255, 255, 255, 0.28) !important;
+      }
     }
     @media (prefers-contrast: more) {
       .card { background: #0d1122; border-color: rgba(255, 255, 255, 0.56); }
@@ -390,7 +413,8 @@
         ctx.fill();
       }
     }
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const reducedMotionMq = window.matchMedia?.('(prefers-reduced-motion: reduce)') || null;
+    let reducedMotion = Boolean(reducedMotionMq?.matches);
     let rafId = 0;
     function tick() {
       if (document.hidden || reducedMotion) {
@@ -403,6 +427,23 @@
     drawFrame(false);
     if (!reducedMotion && !document.hidden) {
       rafId = requestAnimationFrame(tick);
+    }
+    const onReducedMotionChange = (ev) => {
+      reducedMotion = Boolean(ev.matches);
+      if (reducedMotion) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        drawFrame(false);
+      } else if (!document.hidden && !rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    if (reducedMotionMq?.addEventListener) {
+      reducedMotionMq.addEventListener('change', onReducedMotionChange);
+    } else if (reducedMotionMq?.addListener) {
+      reducedMotionMq.addListener(onReducedMotionChange);
     }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && !reducedMotion && !rafId) {

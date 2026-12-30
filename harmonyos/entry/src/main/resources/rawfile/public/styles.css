@@ -1964,7 +1964,53 @@ body.landscape-immersive .float-lyric-line.is-active .float-lyric-main {
   color: #6ef7df;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cover-showcase, .ctrl-btn.play-main { transition: none !important; }
+  html,
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .cover-showcase,
+  .ctrl-btn.play-main {
+    transition: none !important;
+  }
+  .cover-motion-layer,
+  .brand-orb,
+  .upd-dot,
+  .live-eq span,
+  .cover-ripple,
+  .cover-halo-glow {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel,
+  #topBar,
+  #fxRail,
+  #playerDock,
+  #libraryDrawer,
+  #morphDrawer,
+  #topbarMorePopover,
+  #updateBanner,
+  #qualityMenu,
+  #coverShowcase,
+  .modal-shell,
+  .modal-card,
+  .picker-shell,
+  .lan-sync-shell,
+  .studio-shell,
+  .update-shell,
+  .toast {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #141726 !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+  }
 }
 
 /* ==================== v1.5.0: Local Music Library & Ephemeral LAN QR Sync ==================== */

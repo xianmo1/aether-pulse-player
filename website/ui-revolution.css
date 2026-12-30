@@ -661,6 +661,10 @@ body.ap-web-rev .footer-inner {
 
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   .ap-reveal {
     opacity: 1 !important;
     transform: none !important;
@@ -671,8 +675,13 @@ body.ap-web-rev .footer-inner {
   body.ap-web-rev *::before,
   body.ap-web-rev *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+
+  body.ap-web-rev .ambient-aurora {
+    transform: none !important;
   }
 }
 
@@ -996,14 +1005,20 @@ body.ap-web-rev :is(input, textarea)::placeholder {
 
 /* Reduced Transparency & Increased Contrast Compliance */
 @media (prefers-reduced-transparency: reduce) {
+  body.ap-web-rev .glass-surface,
   body.ap-web-rev .nav-bar,
   body.ap-web-rev #heroPlayerDock,
   body.ap-web-rev #cruiseRail,
   body.ap-web-rev .cinema-exit-pill,
-  body.ap-web-rev .ceremony-card {
+  body.ap-web-rev .ceremony-card,
+  body.ap-web-rev #miniPlayer,
+  body.ap-web-rev .stage-live-pill,
+  body.ap-web-rev .site-toast,
+  body.ap-web-rev .mobile-nav-drawer {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: #121628 !important;
+    background-image: none !important;
     border-color: rgba(255, 255, 255, 0.24) !important;
   }
 }
@@ -1015,14 +1030,20 @@ body.ap-web-rev :is(input, textarea)::placeholder {
     --text-dim: rgba(248, 248, 255, 0.92);
     --text-muted: rgba(235, 240, 255, 0.84);
   }
+  body.ap-web-rev .glass-surface,
   body.ap-web-rev .nav-bar,
   body.ap-web-rev #heroPlayerDock,
   body.ap-web-rev #cruiseRail,
   body.ap-web-rev .cinema-exit-pill,
-  body.ap-web-rev .ceremony-card {
+  body.ap-web-rev .ceremony-card,
+  body.ap-web-rev #miniPlayer,
+  body.ap-web-rev .stage-live-pill,
+  body.ap-web-rev .site-toast,
+  body.ap-web-rev .mobile-nav-drawer {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: #0d1020 !important;
+    background-image: none !important;
     border-color: rgba(255, 255, 255, 0.48) !important;
   }
 }

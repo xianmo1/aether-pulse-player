@@ -2222,6 +2222,7 @@ body.ap-ui-rev:fullscreen .float-lyric-line.is-active[data-lyric-len="long"] .fl
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
+  html,
   body.ap-ui-rev *,
   body.ap-ui-rev *::before,
   body.ap-ui-rev *::after {
@@ -2229,6 +2230,15 @@ body.ap-ui-rev:fullscreen .float-lyric-line.is-active[data-lyric-len="long"] .fl
     animation-iteration-count: 1 !important;
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+  body.ap-ui-rev .cover-motion-layer,
+  body.ap-ui-rev .brand-orb,
+  body.ap-ui-rev .upd-dot,
+  body.ap-ui-rev .live-eq span,
+  body.ap-ui-rev .cover-ripple,
+  body.ap-ui-rev .cover-halo-glow {
+    animation: none !important;
+    transform: none !important;
   }
 }
 
@@ -2872,10 +2882,21 @@ body.ap-ui-rev :is(input, textarea)::placeholder {
   body.ap-ui-rev #playerDock,
   body.ap-ui-rev #libraryDrawer,
   body.ap-ui-rev #morphDrawer,
-  body.ap-ui-rev #topbarMorePopover {
+  body.ap-ui-rev #topbarMorePopover,
+  body.ap-ui-rev #updateBanner,
+  body.ap-ui-rev #qualityMenu,
+  body.ap-ui-rev #coverShowcase,
+  body.ap-ui-rev .modal-shell,
+  body.ap-ui-rev .modal-card,
+  body.ap-ui-rev .picker-shell,
+  body.ap-ui-rev .lan-sync-shell,
+  body.ap-ui-rev .studio-shell,
+  body.ap-ui-rev .update-shell,
+  body.ap-ui-rev .toast {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: #141726 !important;
+    background-image: none !important;
     border-color: rgba(255, 255, 255, 0.24) !important;
   }
 }
@@ -2890,10 +2911,21 @@ body.ap-ui-rev :is(input, textarea)::placeholder {
   body.ap-ui-rev #playerDock,
   body.ap-ui-rev #libraryDrawer,
   body.ap-ui-rev #morphDrawer,
-  body.ap-ui-rev #topbarMorePopover {
+  body.ap-ui-rev #topbarMorePopover,
+  body.ap-ui-rev #updateBanner,
+  body.ap-ui-rev #qualityMenu,
+  body.ap-ui-rev #coverShowcase,
+  body.ap-ui-rev .modal-shell,
+  body.ap-ui-rev .modal-card,
+  body.ap-ui-rev .picker-shell,
+  body.ap-ui-rev .lan-sync-shell,
+  body.ap-ui-rev .studio-shell,
+  body.ap-ui-rev .update-shell,
+  body.ap-ui-rev .toast {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background: #101322 !important;
+    background-image: none !important;
     border-color: rgba(255, 255, 255, 0.48) !important;
   }
 }

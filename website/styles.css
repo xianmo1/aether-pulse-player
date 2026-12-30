@@ -1734,3 +1734,47 @@ body.cinema-mode {
     word-break: break-all;
   }
 }
+
+/* Reduced Motion & Reduced Transparency Compliance */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .ambient-aurora {
+    transform: none !important;
+    will-change: auto !important;
+  }
+  .pulse-dot,
+  .scroll-down-cue,
+  .mini-eq span,
+  .live-pill-dot {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface,
+  .nav-bar,
+  #heroPlayerDock,
+  #cruiseRail,
+  .cinema-exit-pill,
+  .ceremony-card,
+  #miniPlayer,
+  .stage-live-pill,
+  .site-toast,
+  .mobile-nav-drawer {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #121628 !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+  }
+}

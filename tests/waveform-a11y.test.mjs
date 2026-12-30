@@ -257,5 +257,41 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
       const col = readToken(shareHtml, tk);
       assert.ok(contrastRatio(col, sCard) >= 4.5, `share.html ${tk} must be >=4.5:1 on card`);
     }
+
+    // Step 29: prefers-reduced-motion & prefers-reduced-transparency across all 3 surfaces
+    const playerBaseCss = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
+    for (const [label, css] of [
+      ['public/styles.css', playerBaseCss],
+      ['public/ui-revolution.css', playerRevCss],
+      ['website/styles.css', webCss],
+      ['website/ui-revolution.css', webRevCss],
+      ['website/share.html', shareHtml],
+    ]) {
+      assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/, `${label} missing prefers-reduced-motion block`);
+      assert.match(css, /animation-duration:\s*0\.01ms\s*!important/, `${label} missing reduced-motion animation clamp`);
+      assert.match(css, /transition-duration:\s*0s\s*!important/, `${label} missing reduced-motion transition clamp`);
+      assert.match(css, /scroll-behavior:\s*auto\s*!important/, `${label} missing reduced-motion scroll-behavior clamp`);
+      assert.match(css, /@media\s*\(prefers-reduced-transparency:\s*reduce\)/, `${label} missing prefers-reduced-transparency block`);
+      assert.match(css, /backdrop-filter:\s*none\s*!important/, `${label} missing reduced-transparency backdrop-filter disable`);
+    }
+    assert.match(webCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*html\s*\{[^}]*scroll-behavior:\s*auto\s*!important/);
+    assert.match(webRevCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*html\s*\{[^}]*scroll-behavior:\s*auto\s*!important/);
+    for (const sel of ['#updateBanner', '#qualityMenu', '.modal-shell', '#coverShowcase']) {
+      assert.ok(playerBaseCss.includes(sel) && playerRevCss.includes(sel), `Player reduced-transparency must cover ${sel}`);
+    }
+    for (const sel of ['#miniPlayer', '.glass-surface', '.stage-live-pill']) {
+      assert.ok(webCss.includes(sel) && webRevCss.includes(sel), `Website reduced-transparency must cover ${sel}`);
+    }
+    assert.match(shareHtml, /\.pill,\s*\.btn-glass,\s*\.lang-btn\s*\{[^}]*backdrop-filter:\s*none\s*!important/);
+    assert.match(playerAppJs, /reducedMotionQuery/);
+    assert.match(playerAppJs, /let prefersReducedMotion = Boolean\(reducedMotionQuery\?\.matches\)/);
+    assert.match(playerAppJs, /function requestStaticRender\(\)/);
+    assert.match(webMainJs, /webReducedMotionQuery/);
+    assert.match(webMainJs, /const webScrollBehavior = \(\) => \(prefersReducedMotion \? 'auto' : 'smooth'\)/);
+    assert.match(webMainJs, /function requestWebStaticFrame\(\)/);
+    assert.doesNotMatch(webMainJs, /behavior:\s*['"]smooth['"]/);
+    assert.match(webWidgetsJs, /prefers-reduced-motion:\s*reduce/);
+    assert.match(shareHtml, /reducedMotionMq/);
+    assert.match(playerRevJs, /want === el\.classList\.contains\('ap-topbar-collapsed'\)/);
   });
 });
