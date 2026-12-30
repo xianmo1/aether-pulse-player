@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.10.0"><img src="https://img.shields.io/badge/Release-v2.10.0-52dbff?style=for-the-badge" alt="Release v2.10.0" /></a>
+  <a href="https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.10.1"><img src="https://img.shields.io/badge/Release-v2.10.1-52dbff?style=for-the-badge" alt="Release v2.10.1" /></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Dev-v2.10.1-38bdf8?style=for-the-badge" alt="Dev v2.10.1" /></a>
   <a href="https://xianmo1.github.io/aether-pulse-player/"><img src="https://img.shields.io/badge/Website_2.0-Live_Playable_Stage-9473ff?style=for-the-badge" alt="Live Website" /></a>
   <img src="https://img.shields.io/badge/Tests-473_Passing_(163_Suites)-42f5c5?style=for-the-badge" alt="473 Automated Tests across 163 Suites" />
@@ -42,7 +42,7 @@
 
 ---
 
-## 核心特性（最新公开版 v2.10.0 · 开发线 v2.10.1 · 163 套件 / 473 项测试全绿）
+## 核心特性（最新公开版 v2.10.1 · 开发线 v2.10.1 · 163 套件 / 473 项测试全绿）
 
 ### 1. 视觉产品化、25 宇宙 WebGL2/WebGPU 探测与极致工程质量（v1.7.0 – v2.10.1 核心亮点）
 - **25 种 GPU 粒子星云宇宙 + 自适应稳帧调度 + WebGPU 路径探测（v2.2.0 – v2.9.0）**：在 8 大经典星云基础上，完整集齐 **封面 3D RGB 点阵（`9`）**、**64×32 滚动频谱 3D 声波地形（`0`）**、**4D 量子魔方超立方体（`Q`）**、**发光深海星母（`J`）**、**三层底鼓绽放星海莲台（`L`）**、**GPU 洛伦兹混沌蝶影（`X`）**、**(3,5) 编织三维莫比乌斯环（`K`）**、**卡西尼环缝星环土星（`G`）**、**三重极光幕布（`A`）**、**双曲面星沙漏斗（`H`）**、**24 弦驻波星弦竖琴（`E`）**、**四重嵌套星象浑天仪（`O`）**、**六脉流光冠盖琉璃生命树（`Y`）**、**七扇荧光海扇琉璃珊瑚海（`R`）**、**托卡马克超导磁环量子磁通环（`V`）**、**八道抛物线液态琉璃光瀑（`F`）** 与全新 **九瓣圣莲九曜星曼陀罗（`M` / 官网 #21）**；配套 `Ctrl+K / ⌘K` Spotlight 液态玻璃快速命令面板、巴克桑德尔单旋钮音色倾斜 EQ（`温暖 ↔ 通透`）、录音室利萨如立体声相位示波器（`Goniometer`）、零削波余弦左右声道平衡与 USB DAC 输出切换、桌面悬浮歌词 4 套高对比配色、45 秒韦伯-费希纳对数助眠渐隐、零依赖服务端 TTL LRU 请求合并缓存与多音源三态熔断器、曲目时间轴热标书签与队列健康体检仪、零云端 DJ 能量曲线队列编排与多语法筛选、ITU-R BS.1770 K 加权 LUFS + 4× 真实峰值（`dBTP`）遥测、交互式 `⏱ 歌词打轴` 工坊、零云端听歌人格报告卡片、四档实时 FPS 自适应自动降档与迟滞回升（`perf-governor.js`）、异步 WebGPU 计算着色器探测与零报错 WebGL2 回退（`webgpu-probe.js`）以及 `<16ms` 首帧非阻塞极速启动（`boot-profiler.js`）。
@@ -80,25 +80,25 @@
 
 ## 全平台下载与支持分层
 
-前往 **[Releases](https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.10.0)** 或 **[产品官网（含国内加速测速）](https://xianmo1.github.io/aether-pulse-player/)** 下载最新公开正式版 `v2.10.0` 安装包（附 **[SHA256SUMS.txt](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/SHA256SUMS.txt)**）。
+前往 **[Releases](https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.10.1)** 或 **[产品官网（含国内加速测速）](https://xianmo1.github.io/aether-pulse-player/)** 下载最新公开正式版 `v2.10.1` 安装包（附 **[SHA256SUMS.txt](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/SHA256SUMS.txt)**）。
 
 > **关于代码签名的诚实说明**：本项目为个人维护的免费开源软件，现阶段未购入商业 Windows 代码签名证书或 Apple Developer Program 年费账号，因此 Windows 首次安装可能触发 SmartScreen 提醒、macOS 需解除隔离属性、iOS 需通过侧载安装。所有安装包均由 GitHub Actions 从本仓库公开源码直接构建并附带 `SHA256SUMS.txt` 供核验。
 
 ### 主力维护平台（每版完整回归验证）
 
-| 平台 | 安装包文件（v2.10.0） | 核心特性与安装说明 |
+| 平台 | 安装包文件（v2.10.1） | 核心特性与安装说明 |
 | --- | --- | --- |
-| **Windows x64** | [`Aether-Pulse-Setup-2.10.0.exe`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-Setup-2.10.0.exe)（安装版）<br>[`Aether-Pulse-Portable-2.10.0.exe`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-Portable-2.10.0.exe)（便携版） | 25 种星云宇宙（九曜星曼陀罗/琉璃光瀑/磁通环/珊瑚海/生命树/浑天仪/竖琴/沙漏/极光/土星/莫比乌斯环/混沌蝶影/莲台/水母/4D魔方等）、粒子歌词成形、双屏副舞台、Web MIDI 联控、BS2B 耳机串音、双耳脑波、正念呼吸、dBFS/LUFS 电平遥测、Slowed/K歌/低音激励、双语 SRT/LRC 导出、GPU 流体拖尾与棱镜辉光、3D/8D 空间混响、白噪音叠音、番茄专注、多比例歌词视频导出、壁纸锁屏时钟、离线缓存、本地曲库、DPAPI 加密与 SHA-256 更新。若弹出 SmartScreen 提示，点击「更多信息 → 仍要运行」。 |
-| **Android 8+ & 鸿蒙 2 / 3 / 4** | [`Aether-Pulse-Android-HarmonyOS-2.10.0.apk`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-Android-HarmonyOS-2.10.0.apk) | 零服务器直连、25 种星云宇宙、粒子词形、BS2B 串音/双耳脑波/正念呼吸、Slowed/K歌/低音激励、3D/8D 空间音频、白噪音叠音、弹簧 3D 歌词、分享卡片 PNG、本地每日推荐/FM、离线音频缓存、原生前台保活、4×2 桌面小组件、持久化固定签名密钥与 SHA-256 更新。 |
+| **Windows x64** | [`Aether-Pulse-Setup-2.10.1.exe`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-Setup-2.10.1.exe)（安装版）<br>[`Aether-Pulse-Portable-2.10.1.exe`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-Portable-2.10.1.exe)（便携版） | 25 种星云宇宙（九曜星曼陀罗/琉璃光瀑/磁通环/珊瑚海/生命树/浑天仪/竖琴/沙漏/极光/土星/莫比乌斯环/混沌蝶影/莲台/水母/4D魔方等）、粒子歌词成形、双屏副舞台、Web MIDI 联控、BS2B 耳机串音、双耳脑波、正念呼吸、dBFS/LUFS 电平遥测、Slowed/K歌/低音激励、双语 SRT/LRC 导出、GPU 流体拖尾与棱镜辉光、3D/8D 空间混响、白噪音叠音、番茄专注、多比例歌词视频导出、壁纸锁屏时钟、离线缓存、本地曲库、DPAPI 加密与 SHA-256 更新。若弹出 SmartScreen 提示，点击「更多信息 → 仍要运行」。 |
+| **Android 8+ & 鸿蒙 2 / 3 / 4** | [`Aether-Pulse-Android-HarmonyOS-2.10.1.apk`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-Android-HarmonyOS-2.10.1.apk) | 零服务器直连、25 种星云宇宙、粒子词形、BS2B 串音/双耳脑波/正念呼吸、Slowed/K歌/低音激励、3D/8D 空间音频、白噪音叠音、弹簧 3D 歌词、分享卡片 PNG、本地每日推荐/FM、离线音频缓存、原生前台保活、4×2 桌面小组件、持久化固定签名密钥与 SHA-256 更新。 |
 
 ### 社区实验档（CI 持续自动构建）
 
-| 平台 | 安装包文件（v2.10.0） | 说明 |
+| 平台 | 安装包文件（v2.10.1） | 说明 |
 | --- | --- | --- |
-| **Linux x64（AppImage）** | [`Aether-Pulse-2.10.0-linux-x86_64.AppImage`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-linux-x86_64.AppImage) | 原生 Linux x64 AppImage，执行 `chmod +x Aether-Pulse-2.10.0-linux-x86_64.AppImage` 后即可运行。 |
-| **iOS / iPadOS** | [`Aether-Pulse-iOS-2.10.0-unsigned.ipa`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-iOS-2.10.0-unsigned.ipa) | 零服务器直连、离线音频缓存、原生 `MPNowPlayingInfoCenter` 锁屏/灵动岛控制。通过 **SideStore / AltStore / Sideloadly / TrollStore** 侧载安装。 |
-| **macOS（Apple Silicon / Intel）** | [`Aether-Pulse-2.10.0-mac-arm64.dmg`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-arm64.dmg) / [`.zip`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-arm64.zip)<br>[`Aether-Pulse-2.10.0-mac-x64.dmg`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-x64.dmg) / [`.zip`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-x64.zip) | 原生交通灯融合顶栏、全套 25 宇宙粒子引擎、视觉工坊 v2 与钥匙串凭据加密。首次打开若提示无法验证开发者，执行：`xattr -cr "/Applications/Aether Pulse.app"`。 |
-| **纯血鸿蒙 HarmonyOS NEXT (5.0+)** | [`Aether-Pulse-HarmonyOS-NEXT-Project-2.10.0.zip`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-HarmonyOS-NEXT-Project-2.10.0.zip) | 完整 Stage Model ArkTS 原生工程（[`harmonyos/`](harmonyos/)），解压后使用 **DevEco Studio** 运行或打包 `.hap`。 |
+| **Linux x64（AppImage）** | [`Aether-Pulse-2.10.1-linux-x86_64.AppImage`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-2.10.1-linux-x86_64.AppImage) | 原生 Linux x64 AppImage，执行 `chmod +x Aether-Pulse-2.10.1-linux-x86_64.AppImage` 后即可运行。 |
+| **iOS / iPadOS** | [`Aether-Pulse-iOS-2.10.1-unsigned.ipa`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-iOS-2.10.1-unsigned.ipa) | 零服务器直连、离线音频缓存、原生 `MPNowPlayingInfoCenter` 锁屏/灵动岛控制。通过 **SideStore / AltStore / Sideloadly / TrollStore** 侧载安装。 |
+| **macOS（Apple Silicon / Intel）** | [`Aether-Pulse-2.10.1-mac-arm64.dmg`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-2.10.1-mac-arm64.dmg) / [`.zip`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-2.10.1-mac-arm64.zip)<br>[`Aether-Pulse-2.10.1-mac-x64.dmg`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-2.10.1-mac-x64.dmg) / [`.zip`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-2.10.1-mac-x64.zip) | 原生交通灯融合顶栏、全套 25 宇宙粒子引擎、视觉工坊 v2 与钥匙串凭据加密。首次打开若提示无法验证开发者，执行：`xattr -cr "/Applications/Aether Pulse.app"`。 |
+| **纯血鸿蒙 HarmonyOS NEXT (5.0+)** | [`Aether-Pulse-HarmonyOS-NEXT-Project-2.10.1.zip`](https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.1/Aether-Pulse-HarmonyOS-NEXT-Project-2.10.1.zip) | 完整 Stage Model ArkTS 原生工程（[`harmonyos/`](harmonyos/)），解压后使用 **DevEco Studio** 运行或打包 `.hap`。 |
 
 ---
 
@@ -150,7 +150,7 @@ npm run build:linux
 ## 更新日志与问题反馈
 - 完整版本变更见 [CHANGELOG.md](CHANGELOG.md)
 - **反馈请带版本号 + 平台 + 复现步骤**：提交 [GitHub Issue](../../issues/new/choose) 时请至少附上：
-  1. **软件版本号**（如 `v2.10.0`）与具体安装包类型（如 Windows 安装版 / Android APK / Linux AppImage）；
+  1. **软件版本号**（如 `v2.10.1`）与具体安装包类型（如 Windows 安装版 / Android APK / Linux AppImage）；
   2. **设备型号与系统版本**（如 Windows 11 24H2 / HarmonyOS 4.2 / Ubuntu 24.04）；
   3. **最小复现步骤与报错截图/日志**（也可在侧边面板主动开启「本地崩溃诊断」后一键生成脱敏 Issue 链接；无具体描述的空白 Issue 将直接关闭）。
 
