@@ -239,17 +239,66 @@ try {
 } catch {}
 
 // ==================== 6. AUDIBLE WEBSITE (HERO BAR + CORNER MINI-PLAYER) ====================
+const webLiveTimers = new Map();
+const webLastAnnounced = new Map();
+let webHasInteracted = false;
+let webLastTrackIdx = -1;
+let webLastProgressSec = -1;
+
+function announceWebStatus(message, { key = 'general', minIntervalMs = 0 } = {}) {
+  const el = $('webPlaybackLive');
+  const txt = String(message || '').trim();
+  if (!el || !txt) return;
+  const flush = () => {
+    if (webLastAnnounced.get(key) === txt) return;
+    webLastAnnounced.set(key, txt);
+    el.textContent = txt;
+  };
+  const prevTimer = webLiveTimers.get(key);
+  if (prevTimer) clearTimeout(prevTimer);
+  if (minIntervalMs > 0) {
+    webLiveTimers.set(key, setTimeout(() => {
+      webLiveTimers.delete(key);
+      flush();
+    }, minIntervalMs));
+  } else {
+    flush();
+  }
+}
+
+function syncDockProgressAria(curSec, durSec) {
+  const bar = $('dockProgressBar');
+  if (!bar) return;
+  const safeDur = Math.max(0, Number(durSec) || 0);
+  const safeCur = Math.max(0, Math.min(safeDur || 0, Number(curSec) || 0));
+  const pct = safeDur > 0 ? Math.round((safeCur / safeDur) * 100) : 0;
+  bar.setAttribute('aria-valuenow', String(pct));
+  bar.setAttribute('aria-valuetext', `${formatSec(safeCur)} / ${formatSec(safeDur)}`);
+}
+
 function syncPlayUi(playing) {
   const heroBtn = $('btnHeroPlay');
   const heroIcon = $('heroPlayIcon');
   const heroHint = $('heroPlayHint');
   const miniBtn = $('btnMiniPlay');
   const miniEl = $('miniPlayer');
-  if (heroBtn) heroBtn.classList.toggle('playing', playing);
+  if (heroBtn) {
+    heroBtn.classList.toggle('playing', playing);
+    heroBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  }
   if (heroIcon) heroIcon.textContent = playing ? '⏸' : '▶';
   if (heroHint) heroHint.textContent = playing ? '声浪律动中' : '唤醒声浪';
-  if (miniBtn) miniBtn.textContent = playing ? '⏸' : '▶';
+  if (miniBtn) {
+    miniBtn.textContent = playing ? '⏸' : '▶';
+    miniBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  }
   if (miniEl) miniEl.classList.toggle('playing', playing);
+  if (webHasInteracted) {
+    announceWebStatus(
+      `${playing ? '正在播放' : '已暂停'}：${synth.currentTrack?.title || ''}`,
+      { key: 'playState', minIntervalMs: 0 },
+    );
+  }
 }
 
 synth.onPlayStateChange = syncPlayUi;
@@ -260,9 +309,14 @@ synth.onTrackChange = (tr, idx) => {
     const btn = $('btnMoodPalette');
     if (btn) btn.textContent = `${m.bpm} BPM · ${m.label.split('·')[0].trim()}`;
   }
+  if (webHasInteracted && idx !== webLastTrackIdx && tr?.title) {
+    announceWebStatus(`切换示例曲：${tr.title}`, { key: 'track', minIntervalMs: 120 });
+  }
+  webLastTrackIdx = idx;
 };
 
 async function togglePlayWithBurst(e) {
+  webHasInteracted = true;
   const nowPlaying = await synth.toggle();
   if (e?.clientX) stage.triggerBurst(e.clientX, e.clientY, 1.4);
   showToast(nowPlaying ? `正在实时合成：${synth.currentTrack.title}` : '已暂停示例声场');
@@ -271,27 +325,54 @@ async function togglePlayWithBurst(e) {
 $('btnHeroPlay')?.addEventListener('click', togglePlayWithBurst);
 $('btnMiniPlay')?.addEventListener('click', togglePlayWithBurst);
 $('btnPrevTrack')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.selectTrack(synth.trackIndex - 1);
   applyWorldPalette(synth.trackIndex);
 });
 $('btnNextTrack')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.selectTrack(synth.trackIndex + 1);
   applyWorldPalette(synth.trackIndex);
 });
 $('btnMiniNext')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.selectTrack((synth.trackIndex + 1) % 3);
   applyWorldPalette(synth.trackIndex);
 });
 $('btnMiniMute')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.setMuted(!synth.muted);
-  $('btnMiniMute').textContent = synth.muted ? '🔇' : '🔊';
+  const muteBtn = $('btnMiniMute');
+  muteBtn.textContent = synth.muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-pressed', synth.muted ? 'true' : 'false');
+  announceWebStatus(synth.muted ? '已静音' : '已取消静音', { key: 'mute', minIntervalMs: 0 });
   showToast(synth.muted ? '已静音' : '已恢复声音');
 });
 
 $('dockProgressBar')?.addEventListener('click', (e) => {
+  webHasInteracted = true;
   const rect = e.currentTarget.getBoundingClientRect();
   const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
   synth.seek(ratio);
+  const dur = synth.currentTrack.duration || 48;
+  const cur = ratio * dur;
+  syncDockProgressAria(cur, dur);
+  announceWebStatus(`播放进度 ${formatSec(cur)} / ${formatSec(dur)}`, { key: 'seek', minIntervalMs: 500 });
+});
+$('dockProgressBar')?.addEventListener('keydown', (e) => {
+  const dur = synth.currentTrack.duration || 48;
+  let nextSec = synth.elapsed || 0;
+  if (e.key === 'ArrowRight') nextSec += 5;
+  else if (e.key === 'ArrowLeft') nextSec -= 5;
+  else if (e.key === 'Home') nextSec = 0;
+  else if (e.key === 'End') nextSec = dur;
+  else return;
+  e.preventDefault();
+  webHasInteracted = true;
+  nextSec = Math.max(0, Math.min(dur, nextSec));
+  synth.seek(dur > 0 ? nextSec / dur : 0);
+  syncDockProgressAria(nextSec, dur);
+  announceWebStatus(`播放进度 ${formatSec(nextSec)} / ${formatSec(dur)}`, { key: 'seek', minIntervalMs: 500 });
 });
 
 // ==================== LIQUID GLASS PRESETS & REAL-TIME SLIDERS ====================
@@ -306,8 +387,14 @@ function applyGlassParams(blurPx, alphaPct, activePreset = null) {
   document.documentElement.style.setProperty('--glass-bg', `rgba(14, 20, 42, ${(alphaPct / 100).toFixed(2)})`);
   if ($('valBlur')) $('valBlur').textContent = `${blurPx}px`;
   if ($('valAlpha')) $('valAlpha').textContent = `${alphaPct}%`;
-  if ($('rangeBlur')) $('rangeBlur').value = String(blurPx);
-  if ($('rangeAlpha')) $('rangeAlpha').value = String(alphaPct);
+  if ($('rangeBlur')) {
+    $('rangeBlur').value = String(blurPx);
+    $('rangeBlur').setAttribute('aria-valuetext', `${blurPx} 像素`);
+  }
+  if ($('rangeAlpha')) {
+    $('rangeAlpha').value = String(alphaPct);
+    $('rangeAlpha').setAttribute('aria-valuetext', `${alphaPct}%`);
+  }
   $('heroGlassPills')?.querySelectorAll('[data-glass]').forEach((b) => {
     b.classList.toggle('active', b.dataset.glass === activePreset);
   });
@@ -1497,6 +1584,11 @@ function loop(now) {
   if ($('dockProgressFill')) $('dockProgressFill').style.width = `${pct.toFixed(2)}%`;
   if ($('timeNow')) $('timeNow').textContent = formatSec(synth.elapsed);
   if ($('timeTotal')) $('timeTotal').textContent = formatSec(dur);
+  const secKey = Math.floor(synth.elapsed) * 10000 + Math.floor(dur);
+  if (secKey !== webLastProgressSec) {
+    webLastProgressSec = secKey;
+    syncDockProgressAria(synth.elapsed, dur);
+  }
 
   // Tick Breathing Particle Stats & Live 9:16 Video Wall (only visible cards render!)
   for (const s of statEngines) s.render(dt, metrics.beatPulse);

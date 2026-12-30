@@ -42,6 +42,7 @@
       <input
         id="searchInput"
         type="text"
+        aria-label="搜索歌曲、歌手或专辑"
         placeholder="搜索全网 / 开放无损源 / 网易云 / QQ / 酷狗..."
         autocomplete="off"
       />
@@ -86,9 +87,9 @@
       <button type="button" class="pill-btn topbar-search-toggle" id="btnTopbarSearchToggle" aria-label="展开搜索" aria-expanded="false" title="展开搜索 (/)" hidden>⌕</button>
       <button type="button" class="pill-btn topbar-more-btn" id="btnTopbarMore" aria-haspopup="menu" aria-expanded="false" aria-label="更多功能" title="更多功能与版本更新"><span class="topbar-more-dots" aria-hidden="true">···</span><span class="ap-version-dot" id="topbarVersionDot" hidden aria-hidden="true"></span></button>
       <div class="win-controls" id="winControls">
-        <button class="win-btn" id="btnWinMin" title="最小化">─</button>
-        <button class="win-btn" id="btnWinMax" title="最大化 / 还原">□</button>
-        <button class="win-btn win-close" id="btnWinClose" title="最小化到托盘">✕</button>
+        <button class="win-btn" id="btnWinMin" title="最小化" aria-label="最小化窗口">─</button>
+        <button class="win-btn" id="btnWinMax" title="最大化 / 还原" aria-label="最大化或还原窗口">□</button>
+        <button class="win-btn win-close" id="btnWinClose" title="最小化到托盘" aria-label="最小化到系统托盘">✕</button>
       </div>
     </div>
   </header>
@@ -142,12 +143,12 @@
   </main>
 
   <!-- Left Liquid Glass Visual Control Rail (slides up as iOS Sheet on mobile) -->
-  <aside class="fx-rail glass-panel" id="fxRail">
+  <aside class="fx-rail glass-panel" id="fxRail" role="region" aria-labelledby="fxRailTitle">
     <div class="mobile-sheet-head">
       <div class="sheet-grabber"></div>
       <div class="sheet-head-row">
-        <span>视觉与材质</span>
-        <button class="close-btn" id="btnCloseFxSheet" title="关闭">✕</button>
+        <span id="fxRailTitle">视觉与材质</span>
+        <button class="close-btn" id="btnCloseFxSheet" title="关闭" aria-label="关闭视觉与材质面板">✕</button>
       </div>
     </div>
     <div class="rail-section">
@@ -226,15 +227,15 @@
       <div class="theme-dots" id="themeSwatches">
         <button class="theme-dot active" data-theme="auto" title="跟随封面">封面</button>
         <button class="theme-dot" data-theme="mood" title="情绪配色：按实时 BPM 与调性明暗自动匹配色板">情绪</button>
-        <button class="theme-dot" data-theme="cyber" title="冰晶极光" style="--swatch:linear-gradient(135deg,#52dbff,#f28fe0)"></button>
-        <button class="theme-dot" data-theme="solaris" title="琥珀琉璃" style="--swatch:linear-gradient(135deg,#ffb866,#f56ba3)"></button>
-        <button class="theme-dot" data-theme="aurora" title="翡翠雾光" style="--swatch:linear-gradient(135deg,#3df0d1,#52a8ff)"></button>
-        <button class="theme-dot" data-theme="crimson" title="玫瑰星云" style="--swatch:linear-gradient(135deg,#ff7094,#f5a36b)"></button>
+        <button class="theme-dot" data-theme="cyber" title="冰晶极光" aria-label="冰晶极光主题" style="--swatch:linear-gradient(135deg,#52dbff,#f28fe0)"></button>
+        <button class="theme-dot" data-theme="solaris" title="琥珀琉璃" aria-label="琥珀琉璃主题" style="--swatch:linear-gradient(135deg,#ffb866,#f56ba3)"></button>
+        <button class="theme-dot" data-theme="aurora" title="翡翠雾光" aria-label="翡翠雾光主题" style="--swatch:linear-gradient(135deg,#3df0d1,#52a8ff)"></button>
+        <button class="theme-dot" data-theme="crimson" title="玫瑰星云" aria-label="玫瑰星云主题" style="--swatch:linear-gradient(135deg,#ff7094,#f5a36b)"></button>
       </div>
       <div style="display:flex;gap:5px;margin-top:7px;align-items:center;flex-wrap:wrap;">
-        <input type="color" id="customColA" class="ap-color-swatch" value="#52dbff" title="自定义星云主色 A" />
-        <input type="color" id="customColB" class="ap-color-swatch" value="#9473ff" title="自定义星云辅色 B" />
-        <input type="color" id="customColC" class="ap-color-swatch" value="#f28fe0" title="自定义星云高光 C" />
+        <input type="color" id="customColA" class="ap-color-swatch" value="#52dbff" title="自定义星云主色 A" aria-label="自定义星云主色 A" />
+        <input type="color" id="customColB" class="ap-color-swatch" value="#9473ff" title="自定义星云辅色 B" aria-label="自定义星云辅色 B" />
+        <input type="color" id="customColC" class="ap-color-swatch" value="#f28fe0" title="自定义星云高光 C" aria-label="自定义星云高光 C" />
         <button type="button" class="mini-btn" id="btnRandomPalette" title="按色彩学三角/邻近/极光和声自动生成高对比星云色板">随机星云色</button>
       </div>
     </div>
@@ -268,7 +269,7 @@
         <button type="button" class="fx-pill" data-cam-mode="beat_snap">切镜</button>
       </div>
       <div style="margin-top:7px;">
-        <input type="text" id="customSculptInput" maxlength="16" class="rail-select" style="width:100%;" placeholder="自定义粒子星云文字（留空随歌词）" />
+        <input type="text" id="customSculptInput" maxlength="16" class="rail-select" style="width:100%;" placeholder="自定义粒子星云文字（留空随歌词）" aria-label="自定义粒子星云文字" />
       </div>
     </div>
 
@@ -282,18 +283,18 @@
         <button class="fx-pill" data-glass-mode="tinted" title="雾面">雾面</button>
       </div>
       <div class="rail-label" style="margin-top:8px;"><span>磨砂</span><span id="glassStrengthVal">58%</span></div>
-      <input type="range" id="glassStrengthSlider" min="15" max="100" value="58" class="cyber-range" />
+      <input type="range" id="glassStrengthSlider" min="15" max="100" value="58" class="cyber-range" aria-label="玻璃磨砂强度" aria-valuetext="58%" />
       <div class="rail-label" style="margin-top:7px;"><span>透度</span><span id="glassOpacityVal">38%</span></div>
-      <input type="range" id="glassOpacitySlider" min="8" max="82" value="38" class="cyber-range" />
+      <input type="range" id="glassOpacitySlider" min="8" max="82" value="38" class="cyber-range" aria-label="玻璃通透度" aria-valuetext="38%" />
     </div>
 
     <div class="rail-divider"></div>
 
     <div class="rail-section">
       <div class="rail-label"><span>密度</span><span id="densityVal">68%</span></div>
-      <input type="range" id="densitySlider" min="30" max="100" value="68" class="cyber-range" />
+      <input type="range" id="densitySlider" min="30" max="100" value="68" class="cyber-range" aria-label="粒子密度" aria-valuetext="68%" />
       <div class="rail-label" style="margin-top:7px;"><span>律动</span><span id="beatGainVal">110%</span></div>
-      <input type="range" id="beatGainSlider" min="40" max="170" value="110" class="cyber-range" />
+      <input type="range" id="beatGainSlider" min="40" max="170" value="110" class="cyber-range" aria-label="律动响应强度" aria-valuetext="110%" />
       <div class="rail-label" style="margin-top:9px;"><span>性能档位</span><span id="perfTierLabel">自动</span></div>
       <div class="perf-tier-row" id="perfTierPills">
         <button type="button" class="fx-pill active" data-perf-tier="auto" title="按设备自动匹配最优流畅档位">自动</button>
@@ -354,18 +355,18 @@
         <span>左右声道平衡 (L/R)</span>
         <span id="balanceVal" title="点击复位至居中 C" style="cursor:pointer;">居中 C</span>
       </div>
-      <input type="range" id="balanceSlider" min="-100" max="100" value="0" class="cyber-range" aria-label="左右声道平衡" />
+      <input type="range" id="balanceSlider" min="-100" max="100" value="0" class="cyber-range" aria-label="左右声道平衡" aria-valuetext="居中 C" />
       <div class="rail-label" style="margin-top:7px;">
         <span>母带音色倾斜 (温暖 ↔ 通透)</span>
         <span id="tiltVal" title="点击复位至平直 0.0dB" style="cursor:pointer;">平直 0.0dB</span>
       </div>
-      <input type="range" id="tiltSlider" min="-60" max="60" value="0" class="cyber-range" aria-label="巴克桑德尔单旋钮音色倾斜均衡器" />
+      <input type="range" id="tiltSlider" min="-60" max="60" value="0" class="cyber-range" aria-label="巴克桑德尔单旋钮音色倾斜均衡器" aria-valuetext="平直 0.0dB" />
       <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
         <span style="font-size:11px;opacity:0.75;white-space:nowrap;">输出设备</span>
         <select id="audioOutputSelect" class="rail-select" style="flex:1;" aria-label="选择音频输出设备">
           <option value="">系统默认音频输出</option>
         </select>
-        <button type="button" class="mini-btn" id="btnRefreshAudioOutputs" title="刷新可用音频输出设备（耳机 / USB DAC / 蓝牙）">↻</button>
+        <button type="button" class="mini-btn" id="btnRefreshAudioOutputs" title="刷新可用音频输出设备（耳机 / USB DAC / 蓝牙）" aria-label="刷新音频输出设备">↻</button>
       </div>
       <div class="rail-label" style="margin-top:7px;"><span>氛围白噪音叠音（可多选）</span></div>
       <div class="perf-tier-row" id="ambientMixerPills">
@@ -418,11 +419,11 @@
       <details class="eq-bands-details">
         <summary>微调 5 段均衡器 (-12 ~ +12 dB)</summary>
         <div class="eq-bands-grid" id="eqBandsGrid">
-          <label class="eq-band-row"><span>60Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="0" min="-12" max="12" step="0.5" value="0" /><em data-band-val="0">0</em></label>
-          <label class="eq-band-row"><span>230Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="1" min="-12" max="12" step="0.5" value="0" /><em data-band-val="1">0</em></label>
-          <label class="eq-band-row"><span>910Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="2" min="-12" max="12" step="0.5" value="0" /><em data-band-val="2">0</em></label>
-          <label class="eq-band-row"><span>3.6kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="3" min="-12" max="12" step="0.5" value="0" /><em data-band-val="3">0</em></label>
-          <label class="eq-band-row"><span>14kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="4" min="-12" max="12" step="0.5" value="0" /><em data-band-val="4">0</em></label>
+          <label class="eq-band-row"><span>60Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="0" min="-12" max="12" step="0.5" value="0" aria-label="60Hz 均衡器增益" aria-valuetext="0 dB" /><em data-band-val="0">0</em></label>
+          <label class="eq-band-row"><span>230Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="1" min="-12" max="12" step="0.5" value="0" aria-label="230Hz 均衡器增益" aria-valuetext="0 dB" /><em data-band-val="1">0</em></label>
+          <label class="eq-band-row"><span>910Hz</span><input type="range" class="cyber-range eq-band-slider" data-band="2" min="-12" max="12" step="0.5" value="0" aria-label="910Hz 均衡器增益" aria-valuetext="0 dB" /><em data-band-val="2">0</em></label>
+          <label class="eq-band-row"><span>3.6kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="3" min="-12" max="12" step="0.5" value="0" aria-label="3.6kHz 均衡器增益" aria-valuetext="0 dB" /><em data-band-val="3">0</em></label>
+          <label class="eq-band-row"><span>14kHz</span><input type="range" class="cyber-range eq-band-slider" data-band="4" min="-12" max="12" step="0.5" value="0" aria-label="14kHz 均衡器增益" aria-valuetext="0 dB" /><em data-band-val="4">0</em></label>
         </div>
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="mini-btn" id="btnSaveEqProfile">保存当前曲线</button>
@@ -513,11 +514,11 @@
     </div>
   </aside>
   <div class="ap-morph-drawer-backdrop" id="morphDrawerBackdrop" hidden></div>
-  <aside class="ap-morph-drawer glass-panel" id="morphDrawer" role="dialog" aria-modal="false" aria-label="全部粒子形态" hidden>
+  <aside class="ap-morph-drawer glass-panel" id="morphDrawer" role="dialog" aria-modal="false" aria-labelledby="morphDrawerTitle" hidden>
     <div class="ap-morph-drawer-head">
       <div class="ap-morph-drawer-title">
         <span class="ap-morph-drawer-dot" aria-hidden="true"></span>
-        <strong>星云形态库</strong>
+        <strong id="morphDrawerTitle">星云形态库</strong>
         <span class="ap-morph-drawer-count" id="morphDrawerCount">25 种</span>
       </div>
       <div class="ap-morph-drawer-tools">
@@ -528,7 +529,7 @@
         </div>
         <button type="button" id="btnMorphFavFilter" class="ap-morph-tool-btn" aria-pressed="false" title="仅看收藏形态">★ 收藏</button>
         <div class="ap-morph-more-wrap">
-          <button type="button" id="btnMorphDrawerMenu" class="ap-morph-tool-btn" aria-haspopup="menu" aria-expanded="false" title="场景码与重置">···</button>
+          <button type="button" id="btnMorphDrawerMenu" class="ap-morph-tool-btn" aria-haspopup="menu" aria-expanded="false" title="场景码与重置" aria-label="场景码与形态重置菜单">···</button>
           <div class="ap-morph-sub-menu" id="morphDrawerSubMenu" role="menu" hidden>
             <button type="button" role="menuitem" id="btnMorphCopyCode">复制场景码</button>
             <button type="button" role="menuitem" id="btnMorphImportCode">导入场景码</button>
@@ -547,8 +548,9 @@
   <div id="telemetryHud" class="glass-panel" hidden style="position:fixed;left:16px;bottom:106px;z-index:45;padding:6px 13px;border-radius:999px;font-size:11px;font-family:ui-monospace,Consolas,monospace;letter-spacing:0.02em;color:rgba(226,245,255,0.92);pointer-events:none;white-space:nowrap;"></div>
 
   <!-- Slide-Over Tri-Platform Library, Albums, Playlists & Custom Lists Drawer -->
-  <aside class="library-drawer glass-panel" id="libraryDrawer">
+  <aside class="library-drawer glass-panel" id="libraryDrawer" role="dialog" aria-modal="false" aria-labelledby="libraryDrawerTitle" aria-hidden="true">
     <div class="drawer-header">
+      <h2 id="libraryDrawerTitle" class="sr-only">音乐库与歌单面板</h2>
       <div class="drawer-tabs" id="drawerTabs">
         <button class="d-tab active" data-tab="search">搜索</button>
         <button class="d-tab" data-tab="albums">专辑</button>
@@ -557,7 +559,7 @@
         <button class="d-tab" data-tab="charts">榜单</button>
         <button class="d-tab" data-tab="queue">队列</button>
       </div>
-      <button class="close-btn" id="btnCloseDrawer" title="收起面板">✕</button>
+      <button class="close-btn" id="btnCloseDrawer" title="收起面板" aria-label="收起音乐库面板">✕</button>
     </div>
 
     <div class="drawer-pane active" id="pane-search">
@@ -569,14 +571,14 @@
     <!-- Multi-Platform Album Browser & Full-Album Playback -->
     <div class="drawer-pane" id="pane-albums">
       <form class="import-pl-box" id="albumSearchForm">
-        <select id="albumPlatformSelect">
+        <select id="albumPlatformSelect" aria-label="选择专辑搜索平台">
           <option value="all">全平台</option>
           <option value="free">开放无损</option>
           <option value="netease">网易云</option>
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑一键播放..." />
+        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑一键播放..." aria-label="搜索专辑名或歌手" />
         <button type="submit" class="mini-btn accent">搜专辑</button>
       </form>
       <div class="collection-banner" id="albumDetailBanner" hidden></div>
@@ -600,14 +602,14 @@
         </div>
       </div>
       <form class="import-pl-box" id="plSearchOrImportForm">
-        <select id="importPlPlatform">
+        <select id="importPlPlatform" aria-label="选择歌单来源平台">
           <option value="auto">自动识别</option>
           <option value="free">开放曲库</option>
           <option value="netease">网易云</option>
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="importPlInput" type="text" placeholder="搜全平台歌单关键词，或粘贴歌单链接 / ID..." />
+        <input id="importPlInput" aria-label="输入歌单关键词、链接或 ID" type="text" placeholder="搜全平台歌单关键词，或粘贴歌单链接 / ID..." />
         <button type="submit" id="btnImportPl" class="mini-btn accent">搜索/导入</button>
       </form>
       <div class="collection-banner" id="playlistDetailBanner" hidden></div>
@@ -630,7 +632,7 @@
           <button type="button" class="mini-btn accent" id="btnOpenLanSync" title="同 Wi-Fi 扫码或输入局域网地址双向合并歌单、收藏、历史与设置（不含账号 Cookie）">局域网同步</button>
           <button type="button" class="mini-btn" id="btnExportBackup" title="导出歌单、收藏、历史与设置 JSON（不含账号 Cookie/Token）">导出备份</button>
           <button type="button" class="mini-btn" id="btnImportBackup" title="导入 JSON 备份文件并智能合并">导入备份</button>
-          <input id="backupFileInput" type="file" accept=".json,application/json" hidden />
+          <input id="backupFileInput" type="file" accept=".json,application/json" aria-label="选择歌单备份 JSON 文件" hidden />
         </div>
       </div>
 
@@ -643,11 +645,11 @@
           <button type="button" class="mini-btn" data-smart-mix="discovery">🎲 跨库漫游</button>
         </div>
         <form class="import-pl-box" id="createCustomPlForm">
-          <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." />
+          <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." aria-label="输入新建自定义播放列表名称" />
           <button type="submit" class="mini-btn accent">＋ 新建</button>
           <button type="button" class="mini-btn" id="btnSaveQueueAsCustom" title="把当前播放队列一键保存为自定义播放列表">存当前队列</button>
           <button type="button" class="mini-btn" id="btnImportPlaylistFile" title="导入标准 .m3u / .m3u8 或通用 JSON 歌单">导入 M3U/JSON</button>
-          <input id="playlistIoFileInput" type="file" accept=".m3u,.m3u8,.json,application/json,audio/x-mpegurl" hidden />
+          <input id="playlistIoFileInput" type="file" aria-label="选择要导入的歌单文件" accept=".m3u,.m3u8,.json,application/json,audio/x-mpegurl" hidden />
         </form>
         <div class="collection-banner" id="customDetailBanner" hidden></div>
         <div class="playlist-grid" id="customPlaylistsGrid"></div>
@@ -694,7 +696,7 @@
             <button type="button" class="seg-btn" data-local-group="albums">专辑</button>
             <button type="button" class="seg-btn" data-local-group="folders">文件夹</button>
           </div>
-          <input id="localSearchInput" type="text" class="local-search-input" placeholder="筛选本地歌曲、歌手或专辑..." />
+          <input id="localSearchInput" type="text" class="local-search-input" placeholder="筛选本地歌曲、歌手或专辑..." aria-label="筛选本地歌曲、歌手或专辑" />
         </div>
         <div class="local-group-crumb" id="localGroupCrumb" hidden>
           <button type="button" class="mini-btn" id="btnLocalBackToGroup">← 返回分组</button>
@@ -716,7 +718,7 @@
                 <input type="checkbox" id="chkOfflineCacheEnabled" checked />
                 <span>播放自动缓存</span>
               </label>
-              <select id="offlineCacheMaxSelect" class="rail-select cache-limit-select" title="离线缓存容量上限，超出后按最近最少播放自动淘汰">
+              <select id="offlineCacheMaxSelect" class="rail-select cache-limit-select" title="离线缓存容量上限，超出后按最近最少播放自动淘汰" aria-label="离线缓存容量上限">
                 <option value="128">上限 128 MB</option>
                 <option value="256">上限 256 MB</option>
                 <option value="512" selected>上限 512 MB</option>
@@ -732,7 +734,7 @@
           <div class="cache-toolbar">
             <button type="button" class="mini-btn accent" id="btnPlayAllCached">离线播放全部</button>
             <button type="button" class="mini-btn danger" id="btnClearOfflineCache">清空缓存</button>
-            <input id="cacheSearchInput" type="text" class="local-search-input" placeholder="筛选已缓存曲目 / 歌手..." />
+            <input id="cacheSearchInput" type="text" class="local-search-input" placeholder="筛选已缓存曲目 / 歌手..." aria-label="筛选已缓存曲目或歌手" />
           </div>
         </div>
         <div class="track-list" id="cachedTracksList"></div>
@@ -757,7 +759,7 @@
         <button type="button" class="mini-btn" id="btnQueueToCustom">存为我的歌单</button>
       </div>
       <div style="display:flex;gap:8px;align-items:center;margin:6px 0 8px;">
-        <input id="queueSearchInput" type="search" class="local-search-input" style="flex:1;" placeholder="筛选队列（支持歌名/歌手、pf:qq/ncm/local/free、<4m、-live）..." />
+        <input id="queueSearchInput" type="search" class="local-search-input" style="flex:1;" placeholder="筛选队列（支持歌名/歌手、pf:qq/ncm/local/free、<4m、-live）..." aria-label="筛选播放队列" />
         <span id="queueFilterMeta" style="font-size:11px;opacity:0.74;white-space:nowrap;"></span>
       </div>
       <div class="track-list" id="queueTracksList"></div>
@@ -768,7 +770,7 @@
   <footer class="player-dock glass-panel" id="playerDock">
     <div class="dock-progress-row">
       <span class="time-label" id="timeCurrent">00:00</span>
-      <div class="progress-track" id="progressTrack" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="progress-track" id="progressTrack" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="00:00 / 01:36">
         <canvas id="waveformCanvas" class="waveform-canvas" width="480" height="22" aria-hidden="true"></canvas>
         <div class="progress-fill" id="progressFill"></div>
         <div class="progress-thumb" id="progressThumb"></div>
@@ -779,7 +781,7 @@
     <div class="dock-controls-row">
       <!-- Dock Left: Recessed Mini Dynamic Album Cover + Track Info -->
       <div class="dock-left">
-        <button class="dock-cover-btn" id="btnToggleCoverStage" title="展开 / 收起专辑封面">
+        <button class="dock-cover-btn" id="btnToggleCoverStage" title="展开 / 收起专辑封面" aria-label="展开或收起专辑封面">
           <img id="dockCoverImg" alt="封面" />
           <span class="dock-cover-sheen"></span>
         </button>
@@ -796,7 +798,7 @@
       <div class="dock-center">
         <button class="ctrl-icon" id="btnLoopMode" title="列表循环" aria-label="切换循环模式">⟳</button>
         <button class="ctrl-btn" id="btnPrev" title="上一首" aria-label="上一首">⏮</button>
-        <button class="ctrl-btn play-main" id="btnPlay" title="播放 / 暂停 (Space)" aria-label="播放或暂停">▶</button>
+        <button class="ctrl-btn play-main" id="btnPlay" title="播放 / 暂停 (Space)" aria-label="播放" aria-pressed="false">▶</button>
         <button class="ctrl-btn" id="btnNext" title="下一首" aria-label="下一首">⏭</button>
         <button class="ctrl-icon fav-heart-btn" id="btnFavoriteTrack" title="收藏到「我喜欢的音乐」" aria-label="收藏当前歌曲">♡</button>
       </div>
@@ -804,50 +806,50 @@
       <!-- Dock Right: Audio Quality Selector + Volume -->
       <div class="dock-right">
         <div class="quality-wrap" id="qualityWrap">
-          <button class="quality-pill-btn" id="btnQuality" title="切换音质（网易云 / QQ音乐实时无缝切换）">
+          <button class="quality-pill-btn" id="btnQuality" title="切换音质（网易云 / QQ音乐实时无缝切换）" aria-haspopup="menu" aria-expanded="false" aria-controls="qualityMenu">
             <span class="q-dot"></span>
             <span id="qualityBtnLabel">极高 HQ</span>
           </button>
-          <div class="quality-popover glass-panel" id="qualityMenu" aria-hidden="true">
+          <div class="quality-popover glass-panel" id="qualityMenu" role="menu" aria-label="选择播放音质" aria-hidden="true">
             <div class="q-menu-title">选择播放音质（自动向下兼容）</div>
-            <button class="q-option" data-quality="jymaster">
+            <button class="q-option" role="menuitemradio" aria-checked="false" data-quality="jymaster">
               <span class="q-name">超清母带 / 环绕</span>
               <span class="q-desc">Master · 24bit/192k · VIP</span>
             </button>
-            <button class="q-option" data-quality="hires">
+            <button class="q-option" role="menuitemradio" aria-checked="false" data-quality="hires">
               <span class="q-name">Hi-Res 臻品解析</span>
               <span class="q-desc">FLAC · 24bit/96k · VIP</span>
             </button>
-            <button class="q-option" data-quality="lossless">
+            <button class="q-option" role="menuitemradio" aria-checked="false" data-quality="lossless">
               <span class="q-name">SQ 无损品质</span>
               <span class="q-desc">FLAC · ~960kbps</span>
             </button>
-            <button class="q-option active" data-quality="exhigh">
+            <button class="q-option active" role="menuitemradio" aria-checked="true" data-quality="exhigh">
               <span class="q-name">HQ 极高音质</span>
               <span class="q-desc">MP3 · 320kbps</span>
             </button>
-            <button class="q-option" data-quality="standard">
+            <button class="q-option" role="menuitemradio" aria-checked="false" data-quality="standard">
               <span class="q-name">标准流畅</span>
               <span class="q-desc">MP3/M4A · 128kbps</span>
             </button>
           </div>
         </div>
 
-        <span class="vol-icon">🔊</span>
-        <input type="range" id="volumeSlider" min="0" max="100" value="82" class="cyber-range vol-range" />
+        <span class="vol-icon" aria-hidden="true">🔊</span>
+        <input type="range" id="volumeSlider" min="0" max="100" value="82" class="cyber-range vol-range" aria-label="音量" aria-valuetext="音量 82%" />
       </div>
     </div>
   </footer>
 
   <!-- Dual-Platform Account Link Modal -->
-  <div class="modal-backdrop" id="accountModal" aria-hidden="true">
+  <div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle" aria-hidden="true">
     <div class="modal-shell glass-panel">
       <div class="modal-head">
         <div>
-          <h2>三平台账号关联中心</h2>
+          <h2 id="accountModalTitle">三平台账号关联中心</h2>
           <p>支持免登录使用公开曲库与本地音频；关联个人账号可进一步同步私藏歌单与高解析音质。<span id="secretStorageBadge" class="secret-storage-badge"></span></p>
         </div>
-        <button class="close-btn" id="btnCloseModal">✕</button>
+        <button class="close-btn" id="btnCloseModal" aria-label="关闭三平台账号关联中心">✕</button>
       </div>
 
       <div class="platform-cards">
@@ -863,7 +865,7 @@
             <button class="mini-btn danger" id="btnNcmLogout" hidden>断开关联</button>
           </div>
           <div class="pc-profile" id="ncmProfileBox" hidden>
-            <img id="ncmAvatar" alt="" />
+            <img id="ncmAvatar" alt="" aria-hidden="true" />
             <div>
               <div class="pf-name" id="ncmNickname"></div>
               <div class="pf-meta" id="ncmUid"></div>
@@ -872,7 +874,7 @@
           <div class="qr-zone">
             <div class="qr-frame" id="ncmQrFrame">
               <canvas id="ncmQrCanvas" width="160" height="160" hidden></canvas>
-              <img id="ncmQrImg" alt="" hidden />
+              <img id="ncmQrImg" alt="" aria-hidden="true" hidden />
               <div class="qr-placeholder" id="ncmQrPlaceholder">点击下方生成网易云登录二维码</div>
             </div>
             <div class="qr-actions">
@@ -882,9 +884,9 @@
           </div>
           <details class="advanced-auth">
             <summary>Cookie 快捷绑定 / 自定义接口（可选）</summary>
-            <label>Cookie（含 MUSIC_U）</label>
+            <label for="ncmCookieInput">Cookie（含 MUSIC_U）</label>
             <textarea id="ncmCookieInput" rows="2" placeholder="MUSIC_U=xxxx; __csrf=xxxx"></textarea>
-            <label>自定义接口地址（可选，留空自动直连）</label>
+            <label for="ncmApiBaseInput">自定义接口地址（可选，留空自动直连）</label>
             <input id="ncmApiBaseInput" type="text" placeholder="例如 http://localhost:3000" />
             <button class="mini-btn accent" id="btnNcmSaveConfig">保存网易云配置</button>
           </details>
@@ -902,7 +904,7 @@
             <button class="mini-btn danger" id="btnQqLogout" hidden>断开关联</button>
           </div>
           <div class="pc-profile" id="qqProfileBox" hidden>
-            <img id="qqAvatar" alt="" />
+            <img id="qqAvatar" alt="" aria-hidden="true" />
             <div>
               <div class="pf-name" id="qqNickname"></div>
               <div class="pf-meta" id="qqUid"></div>
@@ -910,7 +912,7 @@
           </div>
           <div class="qr-zone">
             <div class="qr-frame" id="qqQrFrame">
-              <img id="qqQrImg" alt="" hidden />
+              <img id="qqQrImg" alt="" aria-hidden="true" hidden />
               <div class="qr-placeholder" id="qqQrPlaceholder">点击下方生成 QQ 登录二维码</div>
             </div>
             <div class="qr-actions">
@@ -920,11 +922,11 @@
           </div>
           <details class="advanced-auth">
             <summary>QQ号 / Cookie 快捷绑定 / 外部 API</summary>
-            <label>QQ 号（UIN，可直接同步公开歌单）</label>
+            <label for="qqUinInput">QQ 号（UIN，可直接同步公开歌单）</label>
             <input id="qqUinInput" type="text" placeholder="例如 123456789" />
-            <label>QQ音乐 Cookie（含 qm_keyst / qqmusic_key 解锁无损/VIP）</label>
+            <label for="qqCookieInput">QQ音乐 Cookie（含 qm_keyst / qqmusic_key 解锁无损/VIP）</label>
             <textarea id="qqCookieInput" rows="2" placeholder="uin=o123456; qm_keyst=Q_H_L_..."></textarea>
-            <label>自定义接口地址（可选，留空自动直连）</label>
+            <label for="qqApiBaseInput">自定义接口地址（可选，留空自动直连）</label>
             <input id="qqApiBaseInput" type="text" placeholder="例如 http://localhost:3300" />
             <button class="mini-btn qq-accent" id="btnQqSaveConfig">保存 QQ 音乐配置</button>
           </details>
@@ -943,7 +945,7 @@
             <button class="mini-btn danger" id="btnKgLogout" hidden>断开关联</button>
           </div>
           <div class="pc-profile" id="kgProfileBox" hidden>
-            <img id="kgAvatar" alt="" />
+            <img id="kgAvatar" alt="" aria-hidden="true" />
             <div>
               <div class="pf-name" id="kgNickname"></div>
               <div class="pf-meta" id="kgUid"></div>
@@ -952,7 +954,7 @@
           <div class="qr-zone">
             <div class="qr-frame" id="kgQrFrame">
               <canvas id="kgQrCanvas" width="160" height="160" hidden></canvas>
-              <img id="kgQrImg" alt="" hidden />
+              <img id="kgQrImg" alt="" aria-hidden="true" hidden />
               <div class="qr-placeholder" id="kgQrPlaceholder">点击下方生成酷狗登录二维码</div>
             </div>
             <div class="qr-actions">
@@ -962,11 +964,11 @@
           </div>
           <details class="advanced-auth" open>
             <summary>UserID / Token / Cookie / 外部 API（推荐）</summary>
-            <label>酷狗 UserID（可选）</label>
+            <label for="kgUserIdInput">酷狗 UserID（可选）</label>
             <input id="kgUserIdInput" type="text" placeholder="例如 123456789" />
-            <label>酷狗 Token 或完整 Cookie</label>
+            <label for="kgCookieInput">酷狗 Token 或完整 Cookie</label>
             <textarea id="kgCookieInput" rows="2" placeholder="token=... 或 kg_mid=...; KugooID=...; t=..."></textarea>
-            <label>自定义接口地址（可选，留空自动直连）</label>
+            <label for="kgApiBaseInput">自定义接口地址（可选，留空自动直连）</label>
             <input id="kgApiBaseInput" type="text" placeholder="例如 http://localhost:3001" />
             <button class="mini-btn kg-accent" id="btnKgSaveConfig">保存酷狗音乐配置</button>
           </details>
@@ -1000,17 +1002,17 @@
   </div>
 
   <!-- Custom Playlist Picker Modal (Add Track / Batch to Any Custom Playlist) -->
-  <div class="modal-backdrop" id="playlistPickerModal" aria-hidden="true">
+  <div class="modal-backdrop" id="playlistPickerModal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" aria-hidden="true">
     <div class="picker-shell glass-panel">
       <div class="picker-head">
         <div>
           <h3 id="pickerTitle">添加到自定义播放列表</h3>
           <p id="pickerSubtitle">选择已有歌单或直接创建新播放列表</p>
         </div>
-        <button class="close-btn" id="btnClosePicker">✕</button>
+        <button class="close-btn" id="btnClosePicker" aria-label="关闭添加到自定义播放列表">✕</button>
       </div>
       <form class="import-pl-box" id="pickerQuickCreateForm">
-        <input id="pickerNewNameInput" type="text" maxlength="60" placeholder="输入新播放列表名称并立即加入..." />
+        <input id="pickerNewNameInput" type="text" maxlength="60" placeholder="输入新播放列表名称并立即加入..." aria-label="新建播放列表名称" />
         <button type="submit" class="mini-btn accent">新建并加入</button>
       </form>
       <div class="picker-list" id="pickerPlaylistsList"></div>
@@ -1018,14 +1020,14 @@
   </div>
 
   <!-- Ephemeral Cross-Device LAN QR Bidirectional Sync Modal (Zero Credentials) -->
-  <div class="modal-backdrop" id="lanSyncModal" aria-hidden="true">
+  <div class="modal-backdrop" id="lanSyncModal" role="dialog" aria-modal="true" aria-labelledby="lanSyncModalTitle" aria-hidden="true">
     <div class="lan-sync-shell glass-panel">
       <div class="modal-head">
         <div>
-          <h2>局域网扫码双向同步</h2>
+          <h2 id="lanSyncModalTitle">局域网扫码双向同步</h2>
           <p>同一 Wi-Fi 下无需账号与云端服务器，128 位随机令牌 5 分钟自动过期销毁；仅合并歌单、我喜欢、最近播放与偏好设置，绝不包含账号 Cookie / Token。</p>
         </div>
-        <button class="close-btn" id="btnCloseLanSync" title="关闭">✕</button>
+        <button class="close-btn" id="btnCloseLanSync" title="关闭" aria-label="关闭局域网扫码同步">✕</button>
       </div>
       <div class="lan-security-warn">仅在可信 Wi-Fi 使用，公共网络有嗅探风险。收到远端导入请求时，桌面端将强制弹窗核对来源 IP 与歌单数量。</div>
       <div class="lan-sync-grid">
@@ -1039,7 +1041,7 @@
             <div class="qr-placeholder" id="lanSyncQrPlaceholder">点击下方生成临时局域网同步二维码，手机扫码即可快速复制地址或双向同步</div>
           </div>
           <div class="lan-url-row" id="lanSyncUrlRow" hidden>
-            <input id="lanSyncUrlDisplay" type="text" readonly />
+            <input id="lanSyncUrlDisplay" type="text" readonly aria-label="临时局域网同步地址" />
             <button type="button" class="mini-btn" id="btnCopyLanUrl">复制</button>
           </div>
           <div class="lan-actions">
@@ -1054,7 +1056,7 @@
             <h3>连接对方设备（手机 / 电脑）</h3>
           </div>
           <p class="lan-card-hint">粘贴桌面端显示的局域网地址（或用系统相机扫码后一键复制地址）：</p>
-          <input id="lanSyncTargetInput" type="url" class="lan-target-input" placeholder="http://192.168.1.x:xxxxx/sync/xxxxxxxxxxxx" />
+          <input id="lanSyncTargetInput" type="url" class="lan-target-input" aria-label="对方设备临时局域网同步地址" placeholder="http://192.168.1.x:xxxxx/sync/xxxxxxxxxxxx" />
           <div class="lan-actions">
             <button type="button" class="mini-btn accent" id="btnLanPull">↓ 拉取合并到本机</button>
             <button type="button" class="mini-btn" id="btnLanPush">↑ 推送本机给对方</button>
@@ -1066,11 +1068,11 @@
   </div>
 
   <!-- Desktop Confirmation Modal for Incoming LAN Sync POST Import -->
-  <div class="modal-backdrop" id="lanConfirmModal" aria-hidden="true">
+  <div class="modal-backdrop" id="lanConfirmModal" role="dialog" aria-modal="true" aria-labelledby="lanConfirmModalTitle" aria-hidden="true">
     <div class="picker-shell glass-panel lan-confirm-shell">
       <div class="picker-head">
         <div>
-          <h3>确认接收局域网同步数据？</h3>
+          <h3 id="lanConfirmModalTitle">确认接收局域网同步数据？</h3>
           <p>检测到来自同一局域网设备的同步推送请求，请核对来源 IP 后再决定是否合并：</p>
         </div>
       </div>
@@ -1087,14 +1089,14 @@
   </div>
 
   <!-- Visual Creation & Sharing Studio Modal (9:16 Lyric Video Exporter + Liquid Glass Share Card PNG) -->
-  <div class="modal-backdrop" id="studioModal" aria-hidden="true">
+  <div class="modal-backdrop" id="studioModal" role="dialog" aria-modal="true" aria-labelledby="studioModalTitle" aria-hidden="true">
     <div class="studio-shell glass-panel">
       <div class="modal-head">
         <div>
-          <h2>视觉创作与分享工坊</h2>
+          <h2 id="studioModalTitle">视觉创作与分享工坊</h2>
           <p>一键将粒子舞台与 3D 浮动歌词导出为 9:16 竖屏短视频（适配抖音/B站直发），或生成带专辑封面与 Release 二维码的高清分享卡片。</p>
         </div>
-        <button class="close-btn" id="btnCloseStudio" title="关闭">✕</button>
+        <button class="close-btn" id="btnCloseStudio" title="关闭" aria-label="关闭视觉创作与分享工坊">✕</button>
       </div>
 
       <div class="pill-segment studio-tabs" id="studioTabSwitch">
@@ -1137,7 +1139,7 @@
                   <option value="1:1">1:1 方形（朋友圈）</option>
                   <option value="16:9">16:9 横屏（B站 / MV）</option>
                 </select>
-                <select id="videoTemplateSelect" class="upd-select">
+                <select id="videoTemplateSelect" class="upd-select" aria-label="选择歌词视频视觉模板">
                   <option value="liquid" selected>液态极光</option>
                   <option value="vinyl">旋转黑胶</option>
                   <option value="cinema">极简宽银幕</option>
@@ -1215,7 +1217,7 @@
   </div>
 
   <!-- Floating Liquid Glass New-Version Update Banner (Non-blocking) -->
-  <div class="update-banner glass-panel" id="updateBanner" role="status" aria-live="polite">
+  <div class="update-banner glass-panel" id="updateBanner" role="status" aria-live="polite" aria-labelledby="updBannerTitle">
     <div class="upd-banner-head">
       <span class="upd-banner-badge">✦ UPDATE</span>
       <strong id="updBannerTitle">发现新版本</strong>
@@ -1229,14 +1231,14 @@
   </div>
 
   <!-- Apple Liquid Glass In-App Update Center Modal -->
-  <div class="modal-backdrop" id="updateModal" aria-hidden="true">
+  <div class="modal-backdrop" id="updateModal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle" aria-hidden="true">
     <div class="update-shell glass-panel">
       <div class="modal-head">
         <div>
-          <h2>软件更新中心</h2>
+          <h2 id="updateModalTitle">软件更新中心</h2>
           <p id="updEnvBadge">检测运行环境与国内高速加速节点...</p>
         </div>
-        <button class="close-btn" id="btnCloseUpdateModal" title="关闭">✕</button>
+        <button class="close-btn" id="btnCloseUpdateModal" title="关闭" aria-label="关闭软件更新中心">✕</button>
       </div>
 
       <div class="upd-version-strip">
@@ -1283,11 +1285,11 @@
   </div>
 
   <!-- Local Listening Insights & Keyboard Shortcut Cheatsheet Modal (v2.9.49) -->
-  <div class="modal-backdrop" id="insightsModal">
+  <div class="modal-backdrop" id="insightsModal" role="dialog" aria-modal="true" aria-labelledby="insightsModalTitle" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:540px;width:92vw;">
       <div class="modal-head">
-        <h3>本机听歌洞察 & 快捷键速查</h3>
-        <button type="button" class="close-btn" id="btnCloseInsights">✕</button>
+        <h3 id="insightsModalTitle">本机听歌洞察 & 快捷键速查</h3>
+        <button type="button" class="close-btn" id="btnCloseInsights" aria-label="关闭本机听歌洞察与快捷键速查">✕</button>
       </div>
       <div class="modal-body" style="padding:14px 18px 18px;">
         <div id="insightsStatsBody"></div>
@@ -1298,17 +1300,17 @@
   </div>
 
   <!-- Interactive Lyric Tap-Sync Studio Modal (v2.9.49) -->
-  <div class="modal-backdrop" id="lyricSyncerModal" aria-hidden="true">
+  <div class="modal-backdrop" id="lyricSyncerModal" role="dialog" aria-modal="true" aria-labelledby="lyricSyncerModalTitle" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:600px;width:94vw;">
       <div class="modal-head">
         <div>
-          <h3>⏱ 交互式歌词打轴工坊</h3>
+          <h3 id="lyricSyncerModalTitle">⏱ 交互式歌词打轴工坊</h3>
           <p style="font-size:12px;opacity:0.75;margin:2px 0 0;">粘贴纯文本歌词，播放歌曲并按空格键逐句打轴，一键加载至 3D 浮动舞台或导出 .lrc</p>
         </div>
-        <button type="button" class="close-btn" id="btnCloseLyricSyncer" title="关闭">✕</button>
+        <button type="button" class="close-btn" id="btnCloseLyricSyncer" title="关闭" aria-label="关闭交互式歌词打轴工坊">✕</button>
       </div>
       <div class="modal-body" style="padding:12px 18px 18px;display:flex;flex-direction:column;gap:10px;">
-        <textarea id="lyricSyncInput" rows="4" class="studio-quote-input" placeholder="粘贴无时间轴的纯文本歌词（每行一句，支持自动剔除旧时间戳）..."></textarea>
+        <textarea id="lyricSyncInput" rows="4" class="studio-quote-input" aria-label="粘贴纯文本歌词用于打轴" placeholder="粘贴无时间轴的纯文本歌词（每行一句，支持自动剔除旧时间戳）..."></textarea>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="mini-btn" id="btnLyricSyncLoad">载入文本</button>
           <button type="button" class="mini-btn accent" id="btnLyricSyncStamp" title="为当前高亮行打上当前播放时间（快捷键 Space）">⏱ 打轴下一行 (Space)</button>
@@ -1327,11 +1329,12 @@
   </div>
 
   <!-- Apple Spotlight Liquid Glass Command Palette Modal (v2.9.49 · Ctrl/Cmd+K) -->
-  <div class="modal-backdrop" id="commandPaletteModal" aria-hidden="true">
+  <div class="modal-backdrop" id="commandPaletteModal" role="dialog" aria-modal="true" aria-labelledby="commandPaletteTitle" aria-hidden="true">
     <div class="modal-card glass-panel" style="max-width:560px;width:92vw;">
       <div class="modal-head" style="padding-bottom:10px;">
-        <input id="cmdPaletteInput" type="search" class="local-search-input ap-cmd-input" placeholder="搜索 25 种星云宇宙、场景、声场、EQ 或工具 (↑↓ 选择 · Enter 执行)..." autocomplete="off" />
-        <button type="button" class="close-btn" id="btnCloseCommandPalette" title="关闭 (Esc)">✕</button>
+        <h2 id="commandPaletteTitle" class="sr-only">快速命令面板</h2>
+        <input id="cmdPaletteInput" type="search" class="local-search-input ap-cmd-input" aria-label="搜索星云宇宙、场景、声场、均衡器或工具" placeholder="搜索 25 种星云宇宙、场景、声场、EQ 或工具 (↑↓ 选择 · Enter 执行)..." autocomplete="off" />
+        <button type="button" class="close-btn" id="btnCloseCommandPalette" title="关闭 (Esc)" aria-label="关闭快速命令面板">✕</button>
       </div>
       <div id="cmdPaletteList" role="listbox" style="max-height:340px;overflow-y:auto;padding:4px 12px 14px;display:flex;flex-direction:column;gap:4px;"></div>
     </div>
@@ -1339,6 +1342,7 @@
 
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="playbackLiveRegion" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Zen Exit Pill -->
   <button id="zenExitBtn" class="zen-exit-btn">退出沉浸模式 (Z)</button>

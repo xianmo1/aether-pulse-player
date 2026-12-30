@@ -179,6 +179,17 @@
       color: rgba(218, 230, 252, 0.80);
       line-height: 1.6;
     }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     @media (prefers-reduced-transparency: reduce) {
       .card { background: #12172b; }
     }
@@ -227,6 +238,7 @@
         开源免费 · Windows / macOS / Linux / Android / iOS / 鸿蒙 NEXT 全平台覆盖
       </p>
     </section>
+    <div id="shareLiveRegion" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   </main>
 
   <script type="module">
@@ -284,9 +296,16 @@
       document.getElementById('btnShareLocale').textContent = isEn ? '中文' : 'EN';
     }
     renderLocale();
+    const shareLiveEl = document.getElementById('shareLiveRegion');
+    const announceShare = (msg) => {
+      if (!shareLiveEl) return;
+      shareLiveEl.textContent = '';
+      requestAnimationFrame(() => { shareLiveEl.textContent = msg; });
+    };
     document.getElementById('btnShareLocale').addEventListener('click', () => {
       isEn = !isEn;
       renderLocale();
+      announceShare(isEn ? 'Switched language to English' : '已切换为中文');
     });
     async function copyTextWithFallback(text) {
       if (navigator.clipboard?.writeText) {
@@ -312,9 +331,13 @@
     document.getElementById('btnCopyShareUrl').addEventListener('click', async () => {
       const btn = document.getElementById('btnCopyShareUrl');
       const ok = await copyTextWithFallback(window.location.href);
+      const msg = ok
+        ? (isEn ? 'Link copied to clipboard' : '已复制互动卡片链接')
+        : (isEn ? 'Copy failed, please copy from address bar' : '复制失败，请从浏览器地址栏复制链接');
       btn.textContent = ok
         ? (isEn ? '✓ Link Copied!' : '✓ 已复制互动卡片链接')
         : (isEn ? 'Copy from address bar' : '请从浏览器地址栏复制链接');
+      announceShare(msg);
       setTimeout(renderLocale, 2000);
     });
 

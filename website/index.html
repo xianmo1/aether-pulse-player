@@ -142,8 +142,8 @@
                     <button type="button" class="mini-chip" id="btnUploadCoverPhoto">上传图片变 3D 点云</button>
                     <input type="text" id="webCustomSculptInput" maxlength="14" class="mini-chip sculpt-input" placeholder="输入文字化作星芒..." aria-label="输入任意文字让粒子聚成轮廓" />
                   </div>
-                  <input type="file" id="uploadCoverInput" accept="image/*" hidden />
-                  <input type="file" id="uploadAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.lrc" multiple hidden />
+                  <input type="file" id="uploadCoverInput" accept="image/*" aria-label="上传自定义专辑封面图片" hidden />
+                  <input type="file" id="uploadAudioInput" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.lrc" multiple aria-label="导入本地音频或歌词文件" hidden />
                 </div>
                 <div class="cover-dock" id="coverDock" role="listbox" aria-label="专辑封面世界切换">
                   <!-- Populated dynamically by main.js with 5 procedural high-res album covers -->
@@ -185,7 +185,7 @@
           <div class="dock-center">
             <div class="dock-controls">
               <button type="button" class="icon-btn" id="btnPrevTrack" title="上一首示例曲" aria-label="上一首">⏮</button>
-              <button type="button" class="play-orb-btn" id="btnHeroPlay" title="播放 / 暂停无版权示例曲，实时驱动 89K 粒子鼓点">
+              <button type="button" class="play-orb-btn" id="btnHeroPlay" title="播放 / 暂停无版权示例曲，实时驱动 89K 粒子鼓点" aria-pressed="false">
                 <span id="heroPlayIcon">▶</span>
                 <span class="play-cta-hint" id="heroPlayHint">唤醒声浪</span>
               </button>
@@ -193,7 +193,7 @@
             </div>
             <div class="dock-progress-row">
               <span id="timeNow">0:00</span>
-              <div class="dock-progress-bar" id="dockProgressBar" role="slider" aria-label="播放进度" tabindex="0">
+              <div class="dock-progress-bar" id="dockProgressBar" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0:00 / 0:48" tabindex="0">
                 <div class="dock-progress-fill" id="dockProgressFill"></div>
               </div>
               <span id="timeTotal">0:48</span>
@@ -275,11 +275,11 @@
           <div class="live-sliders">
             <label>
               <span>磨砂折射强度 <b id="valBlur">24px</b></span>
-              <input type="range" id="rangeBlur" min="8" max="42" value="24" />
+              <input type="range" id="rangeBlur" min="8" max="42" value="24" aria-label="磨砂折射强度" aria-valuetext="24 像素" />
             </label>
             <label>
               <span>玻璃通透度 <b id="valAlpha">40%</b></span>
-              <input type="range" id="rangeAlpha" min="16" max="78" value="40" />
+              <input type="range" id="rangeAlpha" min="16" max="78" value="40" aria-label="玻璃通透度" aria-valuetext="40%" />
             </label>
           </div>
           <div class="chip-row">
@@ -584,7 +584,7 @@
   <footer class="site-footer container">
     <div class="footer-inner glass-surface">
       <div class="footer-brand">
-        <img src="./assets/app-icon.png" alt="" />
+        <img src="./assets/app-icon.png" alt="" aria-hidden="true" />
         <div>
           <strong>Aether Pulse · 星云律动</strong>
           <span>Apple Liquid Glass × 89K+ GPU Particle Multi-Platform Music Player</span>
@@ -602,14 +602,14 @@
 
   <!-- 6. 听得见的官网: Persistent Bottom-Right Liquid Glass Mini-Player -->
   <aside class="mini-player glass-surface" id="miniPlayer" aria-label="右下角悬浮音乐播放器">
-    <img id="miniCover" class="mini-cover" alt="" />
+    <img id="miniCover" class="mini-cover" alt="" aria-hidden="true" />
     <div class="mini-info">
       <strong id="miniTitle">星云漂移</strong>
       <div class="mini-eq" id="miniEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
-    <button type="button" class="mini-icon-btn" id="btnMiniPlay" title="播放 / 暂停（默认静音，点一下唤醒整页粒子）" aria-label="播放暂停">▶</button>
+    <button type="button" class="mini-icon-btn" id="btnMiniPlay" title="播放 / 暂停（默认静音，点一下唤醒整页粒子）" aria-label="播放暂停" aria-pressed="false">▶</button>
     <button type="button" class="mini-icon-btn" id="btnMiniNext" title="切换下一首无版权示例曲" aria-label="下一首">⏭</button>
-    <button type="button" class="mini-icon-btn" id="btnMiniMute" title="静音 / 取消静音" aria-label="静音切换">🔊</button>
+    <button type="button" class="mini-icon-btn" id="btnMiniMute" title="静音 / 取消静音" aria-label="静音切换" aria-pressed="false">🔊</button>
   </aside>
 
   <!-- 7. 下载即仪式: Fullscreen Liquid Glass Download Ceremony Overlay -->
@@ -630,6 +630,7 @@
   </div>
 
   <div id="siteToast" class="site-toast" role="status" aria-live="polite"></div>
+  <div id="webPlaybackLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script type="module" src="./main.js?v=2.9.49"></script>
   <script src="./ui-revolution.js?v=2.9.49"></script>

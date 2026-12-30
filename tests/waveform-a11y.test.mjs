@@ -101,5 +101,86 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(webWidgetsJs, /this\.closeBtn\?\.focus\?\.\(\)/);
     assert.match(webWidgetsJs, /close\(restoreFocus = true\)/);
     assert.match(webMainJs, /e\.key === 'Escape'\s*&&\s*ceremony\?\.active[\s\S]*?ceremony\.close\(true\)/);
+
+    // Step 27: ARIA accessible names, image alt, dialog semantics, slider valuetext & rate-limited live regions
+    const webHtml = fs.readFileSync(path.join(ROOT, 'website/index.html'), 'utf8');
+    const lyricsJs = fs.readFileSync(path.join(ROOT, 'public/js/lyrics-engine.js'), 'utf8');
+
+    // 1. Zero icon-only <button> lacking aria-label across HTML & dynamic templates
+    const findUnnamedButtons = (src) =>
+      [...src.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)]
+        .filter((m) => {
+          const inner = m[2].replace(/<[^>]+>/g, ' ').replace(/\$\{[^}]+\}/g, '').replace(/\s+/g, ' ').trim();
+          return !/aria-label(ledby)?=/i.test(m[1]) && !/[A-Za-z0-9\u4e00-\u9fff]/.test(inner);
+        })
+        .map((m) => m[1].trim().slice(0, 60));
+    assert.deepEqual(findUnnamedButtons(playerHtml), [], 'public/index.html must have zero unnamed icon buttons');
+    assert.deepEqual(findUnnamedButtons(webHtml), [], 'website/index.html must have zero unnamed icon buttons');
+    assert.deepEqual(findUnnamedButtons(shareHtml), [], 'website/share.html must have zero unnamed icon buttons');
+    assert.match(lyricsJs, /id="pipPrev"[^>]*aria-label=/);
+    assert.match(lyricsJs, /id="pipPlay"[^>]*aria-label=/);
+    assert.match(lyricsJs, /id="pipNext"[^>]*aria-label=/);
+    for (const cls of ['act-album', 'act-play-next', 'act-q-up', 'act-q-down', 'act-cache-del', 'act-up', 'act-remove', 'act-add']) {
+      assert.match(playerAppJs, new RegExp(`track-act-btn[^"]*${cls}[^>]*aria-label=`));
+    }
+
+    // 2. Zero <img> missing alt attribute across all 3 surfaces
+    for (const [name, html] of [['public/index.html', playerHtml], ['website/index.html', webHtml], ['website/share.html', shareHtml]]) {
+      const imgsNoAlt = [...html.matchAll(/<img\b([^>]*)>/gi)].filter((m) => !/\balt=/i.test(m[1]));
+      assert.equal(imgsNoAlt.length, 0, `${name} must have alt attribute on every img`);
+    }
+
+    // 3. Zero unlabeled <input>/<select>/<textarea> in player & website HTML
+    const findUnlabeledFields = (html) => {
+      const labelFors = new Set([...html.matchAll(/<label[^>]*\bfor="([^"]+)"/gi)].map((m) => m[1]));
+      const wrappedHtml = html.replace(/<label\b[^>]*>[\s\S]*?<\/label>/gi, '');
+      return [...wrappedHtml.matchAll(/<(input|select|textarea)\b([^>]*)>/gi)]
+        .filter((m) => {
+          const attrs = m[2];
+          if (/type="hidden"/i.test(attrs)) return false;
+          const id = (attrs.match(/\bid="([^"]+)"/i) || [])[1] || '';
+          return !/aria-label(ledby)?=/i.test(attrs) && !(id && labelFors.has(id));
+        })
+        .map((m) => m[0].slice(0, 60));
+    };
+    assert.deepEqual(findUnlabeledFields(playerHtml), [], 'public/index.html must label every form field');
+    assert.deepEqual(findUnlabeledFields(webHtml), [], 'website/index.html must label every form field');
+
+    // 4. Full role="dialog" + aria-modal + valid aria-labelledby on modals/drawers; role="menu" on #qualityMenu
+    const checkDialog = (html, id) => {
+      const m = html.match(new RegExp(`<[^>]*id="${id}"[^>]*>`));
+      assert.ok(m, `Missing element #${id}`);
+      const tag = m[0];
+      assert.match(tag, /role="dialog"/i, `#${id} must have role="dialog"`);
+      assert.match(tag, /aria-modal="(true|false)"/i, `#${id} must have aria-modal`);
+      const lbl = tag.match(/aria-labelledby="([^"]+)"/i);
+      assert.ok(lbl && html.includes(`id="${lbl[1]}"`), `#${id} must have valid aria-labelledby`);
+    };
+    for (const id of [
+      'morphDrawer', 'libraryDrawer', 'accountModal', 'playlistPickerModal',
+      'lanSyncModal', 'lanConfirmModal', 'studioModal', 'updateModal',
+      'insightsModal', 'lyricSyncerModal', 'commandPaletteModal',
+    ]) checkDialog(playerHtml, id);
+    checkDialog(webHtml, 'ceremonyModal');
+    assert.match(playerHtml, /id="qualityMenu"[^>]*role="menu"/);
+
+    // 5. All sliders have accessible name + aria-valuetext + dynamic JS sync
+    for (const [name, html] of [['public/index.html', playerHtml], ['website/index.html', webHtml]]) {
+      const sliders = [...html.matchAll(/<[^>]*(type="range"|role="slider")[^>]*>/gi)].map((m) => m[0]);
+      assert.ok(sliders.length > 0, `${name} should contain sliders`);
+      for (const s of sliders) {
+        assert.match(s, /aria-valuetext=/i, `${name} slider missing aria-valuetext: ${s}`);
+      }
+    }
+    assert.match(playerAppJs, /function syncVolumeAria\(/);
+    assert.match(playerAppJs, /function syncProgressAria\(/);
+    assert.match(webMainJs, /function syncDockProgressAria\(/);
+
+    // 6. Rate-limited aria-live="polite" regions on all 3 surfaces
+    assert.match(playerHtml, /id="playbackLiveRegion"[^>]*role="status"[^>]*aria-live="polite"/);
+    assert.match(playerAppJs, /function announcePlayback\(/);
+    assert.match(webHtml, /id="webPlaybackLive"[^>]*role="status"[^>]*aria-live="polite"/);
+    assert.match(webMainJs, /function announceWebStatus\(/);
+    assert.match(shareHtml, /id="shareLiveRegion"[^>]*role="status"[^>]*aria-live="polite"/);
   });
 });

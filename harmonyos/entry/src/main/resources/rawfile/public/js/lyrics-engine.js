@@ -751,9 +751,9 @@ export class FloatingLyricsEngine {
       <div class="main" id="pipMain">♪ 等待播放 ♪</div>
       <div class="sub" id="pipSub"></div>
       <div class="ctrl">
-        <button id="pipPrev" title="上一首">⏮</button>
-        <button id="pipPlay" title="播放/暂停">⏯</button>
-        <button id="pipNext" title="下一首">⏭</button>
+        <button id="pipPrev" title="上一首" aria-label="上一首">⏮</button>
+        <button id="pipPlay" title="播放/暂停" aria-label="播放或暂停">⏯</button>
+        <button id="pipNext" title="下一首" aria-label="下一首">⏭</button>
       </div>
     `;
 

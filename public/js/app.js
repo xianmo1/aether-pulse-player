@@ -359,9 +359,80 @@ try {
   lyricOffsets.loadFromObject(JSON.parse(localStorage.getItem(LYRIC_OFFSET_KEY) || '{}'));
 } catch {}
 
+const _liveAnnounceTimers = new Map();
+const _liveLastAnnounced = new Map();
+let _hasPlaybackInteracted = false;
+let _lastAnnouncedTrackUid = '';
+let _lastProgressAriaKey = -1;
+const _modalReturnFocus = new Map();
+
+function announcePlayback(message, { key = 'general', minIntervalMs = 0 } = {}) {
+  const el = $('playbackLiveRegion');
+  const txt = String(message || '').trim();
+  if (!el || !txt) return;
+  const flush = () => {
+    if (_liveLastAnnounced.get(key) === txt) return;
+    _liveLastAnnounced.set(key, txt);
+    el.textContent = txt;
+  };
+  const prev = _liveAnnounceTimers.get(key);
+  if (prev) clearTimeout(prev);
+  if (minIntervalMs > 0) {
+    _liveAnnounceTimers.set(key, setTimeout(() => {
+      _liveAnnounceTimers.delete(key);
+      flush();
+    }, minIntervalMs));
+  } else {
+    flush();
+  }
+}
+
+function syncVolumeAria(pct) {
+  const el = $('volumeSlider');
+  if (!el) return;
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  el.setAttribute('aria-valuetext', `音量 ${clamped}%`);
+}
+
+function syncProgressAria(cur, dur) {
+  const trackEl = $('progressTrack');
+  if (!trackEl) return;
+  const safeDur = Math.max(0, Number(dur) || 0);
+  const safeCur = Math.max(0, Math.min(safeDur || 0, Number(cur) || 0));
+  const pct = safeDur > 0 ? Math.min(100, (safeCur / safeDur) * 100) : 0;
+  trackEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+  trackEl.setAttribute('aria-valuetext', `${formatTime(safeCur)} / ${formatTime(safeDur)}`);
+}
+
+function saveModalFocus(id) {
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+    _modalReturnFocus.set(id, document.activeElement);
+  }
+}
+
+function restoreModalFocus(id, fallbackEl = null) {
+  const prev = _modalReturnFocus.get(id);
+  _modalReturnFocus.delete(id);
+  const isVisible = (el) => Boolean(el && el.isConnected && el.offsetParent !== null && el.getClientRects().length > 0);
+  const target = isVisible(prev) ? prev : (isVisible(fallbackEl) ? fallbackEl : $('btnTopbarMore'));
+  target?.focus?.();
+}
+
+function focusInsideModal(modal, preferredEl) {
+  if (!modal) return;
+  void modal.offsetHeight;
+  preferredEl?.focus?.();
+  if (preferredEl && document.activeElement !== preferredEl) {
+    setTimeout(() => {
+      if (modal.classList.contains('open')) preferredEl.focus?.();
+    }, 20);
+  }
+}
+
 function openInsightsModal() {
   const modal = $('insightsModal');
   if (!modal) return;
+  if (!modal.classList.contains('open')) saveModalFocus('insightsModal');
   const stats = computeLocalListeningInsights({
     history: state.history,
     favorites: state.favorites,
@@ -414,10 +485,16 @@ function openInsightsModal() {
     ).join('');
   }
   modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  focusInsideModal(modal, $('btnCloseInsights'));
 }
 
-function closeInsightsModal() {
-  $('insightsModal')?.classList.remove('open');
+function closeInsightsModal(restoreFocus = true) {
+  const modal = $('insightsModal');
+  if (!modal?.classList.contains('open')) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  if (restoreFocus) restoreModalFocus('insightsModal', $('btnInsightsModal'));
 }
 
 function renderTrackBookmarks() {
@@ -460,7 +537,7 @@ function renderCustomEqProfiles() {
   row.innerHTML = list
     .map(
       (p) =>
-        `<span class="ap-eq-chip-group"><button type="button" class="fx-pill ap-eq-chip-btn" data-custom-eq-id="${p.id}">${escapeHtml(p.name)}</button><button type="button" class="mini-btn ap-eq-chip-del" data-del-eq-id="${p.id}" title="删除">×</button></span>`
+        `<span class="ap-eq-chip-group"><button type="button" class="fx-pill ap-eq-chip-btn" data-custom-eq-id="${p.id}">${escapeHtml(p.name)}</button><button type="button" class="mini-btn ap-eq-chip-del" data-del-eq-id="${p.id}" title="删除" aria-label="删除自定义均衡器 ${escapeHtml(p.name)}">×</button></span>`
     )
     .join('');
 }
@@ -681,7 +758,7 @@ function startWallpaperCommandSync() {
         } else if (cmd === 'volume' && typeof value === 'number') {
           const v = Math.max(0, Math.min(1, value));
           audio.setVolume(v);
-          if ($('volumeSlider')) $('volumeSlider').value = String(Math.round(v * 100));
+          if ($('volumeSlider')) { const _vp = Math.round(v * 100); $('volumeSlider').value = String(_vp); syncVolumeAria(_vp); }
         } else if (cmd === 'quality' && typeof value === 'string') {
           switchAudioQuality(value);
         } else if (cmd === 'cross-match') {
@@ -702,14 +779,18 @@ function openWallpaperOrbitTextDialog() {
     modal = document.createElement('div');
     modal.id = 'wpRemoteOrbitModal';
     modal.className = 'modal-backdrop';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'remoteOrbitModalTitle');
+    modal.setAttribute('aria-hidden', 'true');
     modal.innerHTML = `
       <div class="account-shell ap-orbit-shell">
         <div class="account-header">
           <div>
-            <h2>编辑桌面壁纸 3D 环绕文字</h2>
+            <h2 id="remoteOrbitModalTitle">编辑桌面壁纸 3D 环绕文字</h2>
             <p>保存后将实时同步到 Wallpaper Engine 桌面壁纸（未用播放器时环绕中心大时钟展示）</p>
           </div>
-          <button type="button" class="close-btn" id="btnCloseRemoteOrbit">✕</button>
+          <button type="button" class="close-btn" id="btnCloseRemoteOrbit" aria-label="关闭编辑环绕文字对话框">✕</button>
         </div>
         <div class="ap-orbit-presets">
           <button type="button" class="fx-pill" data-ro="focus">专注格言</button>
@@ -717,7 +798,7 @@ function openWallpaperOrbitTextDialog() {
           <button type="button" class="fx-pill" data-ro="cyber">星海指令</button>
           <button type="button" class="fx-pill" data-ro="default">清空恢复默认</button>
         </div>
-        <textarea id="remoteOrbitTextarea" class="ap-orbit-textarea" rows="5" placeholder="每行一句（可选 :: 英文/副行），例如：&#10;保持热爱 · 奔赴山海::Stay Passionate · Keep Moving&#10;此刻专注 · 静待花开"></textarea>
+        <textarea id="remoteOrbitTextarea" class="ap-orbit-textarea" aria-label="壁纸 3D 环绕文字内容" rows="5" placeholder="每行一句（可选 :: 英文/副行），例如：&#10;保持热爱 · 奔赴山海::Stay Passionate · Keep Moving&#10;此刻专注 · 静待花开"></textarea>
         <div class="ap-orbit-actions">
           <button type="button" class="mini-btn" id="btnResetRemoteOrbit">恢复默认</button>
           <button type="button" class="mini-btn accent" id="btnSaveRemoteOrbit">同步到桌面壁纸</button>
@@ -730,7 +811,17 @@ function openWallpaperOrbitTextDialog() {
       cyber: 'SYNCHRONIZING NEBULA::星云频率实时同步\n89K STARLIGHT ONLINE::八万九千星芒在线\nBEYOND THE HORIZON::越过视界边界\nWELCOME BACK, PILOT::欢迎回到星海桌面',
       default: '',
     };
-    const closeM = () => modal.classList.remove('open');
+    const closeM = () => {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      restoreModalFocus('wpRemoteOrbitModal', $('btnTopbarMore'));
+    };
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) {
+        e.preventDefault();
+        closeM();
+      }
+    });
     modal.querySelector('#btnCloseRemoteOrbit').addEventListener('click', closeM);
     modal.addEventListener('click', (e) => { if (e.target === modal) closeM(); });
     modal.querySelectorAll('[data-ro]').forEach((b) => b.addEventListener('click', () => {
@@ -769,11 +860,20 @@ const audio = new AudioEngine({
     }
   },
   onStateChange: (playing) => {
-    $('btnPlay').textContent = playing ? '⏸' : '▶';
+    const playBtn = $('btnPlay');
+    if (playBtn) {
+      playBtn.textContent = playing ? '⏸' : '▶';
+      playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      playBtn.setAttribute('aria-label', playing ? '暂停' : '播放');
+    }
     $('coverMotionLayer')?.classList.toggle('paused', !playing);
     lyrics.setDesktopVisualState({ playing });
     pushWallpaperNowPlaying(true);
     syncAndroidHomeWidget(true);
+    if (_hasPlaybackInteracted) {
+      const tr = state.queue[state.currentIndex];
+      announcePlayback(`${playing ? '正在播放' : '已暂停'}${tr?.title ? '：' + tr.title : ''}`, { key: 'playState', minIntervalMs: 0 });
+    }
   },
 });
 
@@ -852,7 +952,9 @@ function updateQualityUI(qualityKey, negotiatedLabel = '') {
   state.audioQuality = qualityKey || 'exhigh';
   $('qualityBtnLabel').textContent = negotiatedLabel || QUALITY_LABELS[state.audioQuality] || '极高 HQ';
   document.querySelectorAll('#qualityMenu .q-option').forEach((opt) => {
-    opt.classList.toggle('active', opt.dataset.quality === state.audioQuality);
+    const isAct = opt.dataset.quality === state.audioQuality;
+    opt.classList.toggle('active', isAct);
+    opt.setAttribute('aria-checked', isAct ? 'true' : 'false');
   });
 }
 
@@ -941,7 +1043,7 @@ function restorePlaybackSession() {
       $('btnLoopMode').title = names[state.loopMode] || '列表循环';
     }
     audio.setVolume(restored.volume);
-    if ($('volumeSlider')) $('volumeSlider').value = String(Math.round(restored.volume * 100));
+    if ($('volumeSlider')) { const _rv = Math.round(restored.volume * 100); $('volumeSlider').value = String(_rv); syncVolumeAria(_rv); }
     const active = state.queue[state.currentIndex];
     if (active) {
       state.pendingResumeTrackUid = active.uid;
@@ -1098,6 +1200,10 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
   }
 
   updateNowPlayingUI(track, '加载中...');
+  if (_hasPlaybackInteracted && track.uid && track.uid !== _lastAnnouncedTrackUid) {
+    _lastAnnouncedTrackUid = track.uid;
+    announcePlayback(`切换曲目：${track.title}${track.artist ? ' - ' + track.artist : ''}`, { key: 'track', minIntervalMs: 120 });
+  }
   savePlaybackSession({ force: true });
   if (autoPlay && track.platform !== 'demo') {
     recordPlayHistory(track);
@@ -1378,7 +1484,7 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
     row.className = `track-row${t.uid === activeUid ? ' playing' : ''}`;
 
     const thumbSrc = getCoverDisplaySrc(t.cover);
-    const thumbHtml = `<img class="track-thumb" src="${thumbSrc}" loading="lazy" alt="" />`;
+    const thumbHtml = `<img class="track-thumb" src="${thumbSrc}" loading="lazy" alt="" aria-hidden="true" />`;
     const pfName = platformLabel(t.platform, true);
     const hasAlbum = Boolean(t.albumId && ['netease', 'qq', 'kugou', 'kuwo'].includes(t.platform));
     const isFreeTag = t.platform === 'kuwo' || t.platform === 'audius' || t.freeSource;
@@ -1398,16 +1504,16 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
         <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}${sizeText ? ' · ' + sizeText : ''}</div>
       </div>
       <div class="track-actions">
-        ${hasAlbum && !cacheMode && !queueMode ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑">💿</button>' : ''}
-        ${!queueMode && !cacheMode ? '<button type="button" class="track-act-btn act-play-next" title="插队到下一首播放">⏭</button>' : ''}
+        ${hasAlbum && !cacheMode && !queueMode ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑" aria-label="查看并播放所属专辑">💿</button>' : ''}
+        ${!queueMode && !cacheMode ? '<button type="button" class="track-act-btn act-play-next" title="插队到下一首播放" aria-label="插队到下一首播放">⏭</button>' : ''}
         ${
           queueMode
-            ? `${idx > 0 ? '<button type="button" class="track-act-btn act-q-up" title="在队列中上移">↑</button>' : ''}${idx < tracks.length - 1 ? '<button type="button" class="track-act-btn act-q-down" title="在队列中下移">↓</button>' : ''}`
+            ? `${idx > 0 ? '<button type="button" class="track-act-btn act-q-up" title="在队列中上移" aria-label="在队列中上移">↑</button>' : ''}${idx < tracks.length - 1 ? '<button type="button" class="track-act-btn act-q-down" title="在队列中下移" aria-label="在队列中下移">↓</button>' : ''}`
             : cacheMode
-              ? '<button type="button" class="track-act-btn danger act-cache-del" title="删除该曲离线缓存">✕</button>'
+              ? '<button type="button" class="track-act-btn danger act-cache-del" title="删除该曲离线缓存" aria-label="删除该曲离线缓存">✕</button>'
               : customPlaylistId
-                ? `${idx > 0 ? '<button type="button" class="track-act-btn act-up" title="上移">↑</button>' : ''}<button type="button" class="track-act-btn danger act-remove" title="从歌单移出">✕</button>`
-                : '<button type="button" class="track-act-btn act-add" title="添加到我的自定义歌单">＋</button>'
+                ? `${idx > 0 ? '<button type="button" class="track-act-btn act-up" title="上移" aria-label="上移">↑</button>' : ''}<button type="button" class="track-act-btn danger act-remove" title="从歌单移出" aria-label="从歌单移出">✕</button>`
+                : '<button type="button" class="track-act-btn act-add" title="添加到我的自定义歌单" aria-label="添加到我的自定义歌单">＋</button>'
         }
       </div>
       <div class="track-dur">${formatTime(t.duration)}</div>
@@ -1513,6 +1619,7 @@ function openDrawer(tabName = null) {
     libraryReturnFocusEl = document.activeElement;
   }
   drawer.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
   $('btnDrawerToggle').classList.add('active');
   if (tabName) switchDrawerTab(tabName);
   if (!wasOpen) {
@@ -1539,6 +1646,7 @@ function closeDrawer(restoreFocus = false) {
   const drawer = $('libraryDrawer');
   if (!drawer.classList.contains('open')) return;
   drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
   $('btnDrawerToggle').classList.remove('active');
   const target =
     libraryReturnFocusEl &&
@@ -1742,7 +1850,7 @@ async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMe
     if (banner) {
       banner.hidden = false;
       banner.innerHTML = `
-        <img src="${coverSrc}" alt="" />
+        <img src="${coverSrc}" alt="" aria-hidden="true" />
         <div class="cb-body">
           <div class="cb-title">
             <span class="source-badge ${platform}">${pfName}</span>
@@ -2155,14 +2263,20 @@ function openPlaylistPicker(tracks, subtitle = '', suggestedName = '') {
       listEl.appendChild(btn);
     }
   }
-  $('playlistPickerModal').classList.add('open');
-  $('playlistPickerModal').setAttribute('aria-hidden', 'false');
+  const pickerModal = $('playlistPickerModal');
+  if (!pickerModal.classList.contains('open')) saveModalFocus('playlistPickerModal');
+  pickerModal.classList.add('open');
+  pickerModal.setAttribute('aria-hidden', 'false');
+  focusInsideModal(pickerModal, $('btnClosePicker'));
 }
 
-function closePlaylistPicker() {
-  $('playlistPickerModal')?.classList.remove('open');
-  $('playlistPickerModal')?.setAttribute('aria-hidden', 'true');
+function closePlaylistPicker(restoreFocus = true) {
+  const pickerModal = $('playlistPickerModal');
+  if (!pickerModal?.classList.contains('open')) return;
+  pickerModal.classList.remove('open');
+  pickerModal.setAttribute('aria-hidden', 'true');
   state.pickerTracks = [];
+  if (restoreFocus) restoreModalFocus('playlistPickerModal');
 }
 
 function savePreferencesPatch(patch) {
@@ -2181,6 +2295,7 @@ function syncEqUI(presetId = 'flat', gains = [0, 0, 0, 0, 0]) {
     const idx = Number(slider.dataset.band);
     const val = Number(gains[idx] ?? 0);
     slider.value = String(val);
+    slider.setAttribute('aria-valuetext', `${val > 0 ? '+' : ''}${val} dB`);
     const label = document.querySelector(`[data-band-val="${idx}"]`);
     if (label) label.textContent = val > 0 ? `+${val}` : String(val);
   });
@@ -2541,19 +2656,22 @@ function openStudioModal(initialTab = 'video') {
   const modal = $('studioModal');
   if (!modal) return;
   populateDefaultShareQuote();
+  if (!modal.classList.contains('open')) saveModalFocus('studioModal');
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   switchStudioTab(initialTab);
+  focusInsideModal(modal, $('btnCloseStudio'));
 }
 
-function closeStudioModal() {
+function closeStudioModal(restoreFocus = true) {
   if (visualStudio.isRecording()) {
     visualStudio.stopVideoRecording();
   }
   const modal = $('studioModal');
-  if (!modal) return;
+  if (!modal?.classList.contains('open')) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
+  if (restoreFocus) restoreModalFocus('studioModal', $('btnOpenStudio'));
 }
 
 function resetWallpaperIdleTimer() {
@@ -2874,7 +2992,7 @@ function renderLocalLibraryView() {
       chip.className = 'local-folder-chip';
       const label = folder.split(/[\\/]/).filter(Boolean).pop() || folder;
       chip.title = folder;
-      chip.innerHTML = `<span>${escapeHtml(label)}</span><button type="button" title="移除目录">×</button>`;
+      chip.innerHTML = `<span>${escapeHtml(label)}</span><button type="button" title="移除目录" aria-label="移除目录 ${escapeHtml(label)}">×</button>`;
       chip.querySelector('button')?.addEventListener('click', () => removeLocalFolder(folder));
       chipsEl.appendChild(chip);
     }
@@ -2991,16 +3109,19 @@ function showLanConfirmDialog(pending) {
   if ($('lanConfirmCounts')) {
     $('lanConfirmCounts').textContent = `${pending.playlistsCount || 0} 个歌单 · ${pending.favoritesCount || 0} 首收藏 · ${pending.historyCount || 0} 条历史`;
   }
+  if (!modal.classList.contains('open')) saveModalFocus('lanConfirmModal');
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
+  focusInsideModal(modal, $('btnLanConfirmReject'));
 }
 
-function hideLanConfirmDialog() {
+function hideLanConfirmDialog(restoreFocus = true) {
   state.pendingLanConfirmId = '';
   const modal = $('lanConfirmModal');
-  if (!modal) return;
+  if (!modal?.classList.contains('open')) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
+  if (restoreFocus) restoreModalFocus('lanConfirmModal');
 }
 
 function startLanSyncPoller() {
@@ -3134,8 +3255,10 @@ function updateLanSyncHostUI(info) {
 async function openLanSyncModal() {
   const modal = $('lanSyncModal');
   if (!modal) return;
+  if (!modal.classList.contains('open')) saveModalFocus('lanSyncModal');
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
+  focusInsideModal(modal, $('btnCloseLanSync'));
   try {
     const st = await fetch('/api/sync/lan/status').then((r) => r.json());
     updateLanSyncHostUI(st);
@@ -3144,12 +3267,13 @@ async function openLanSyncModal() {
   }
 }
 
-function closeLanSyncModal() {
+function closeLanSyncModal(restoreFocus = true) {
   const modal = $('lanSyncModal');
-  if (!modal) return;
+  if (!modal?.classList.contains('open')) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
   stopLanCountdownTicker();
+  if (restoreFocus) restoreModalFocus('lanSyncModal');
 }
 
 async function startLanSyncSessionUI() {
@@ -3712,6 +3836,7 @@ function setPresetUI(presetId, silent = false) {
 }
 
 function togglePlay() {
+  _hasPlaybackInteracted = true;
   triggerNativeHaptic('light');
   if (audio.isPlaying()) {
     audio.pause();
@@ -4165,11 +4290,13 @@ function bindEvents() {
   $('densitySlider').addEventListener('input', (e) => {
     const pct = Number(e.target.value);
     $('densityVal').textContent = `${pct}%`;
+    $('densitySlider')?.setAttribute('aria-valuetext', `${pct}%`);
     particles.setDensity(pct / 100);
   });
   $('beatGainSlider').addEventListener('input', (e) => {
     const pct = Number(e.target.value);
     $('beatGainVal').textContent = `${pct}%`;
+    $('beatGainSlider')?.setAttribute('aria-valuetext', `${pct}%`);
     audio.setBeatGain(pct / 100);
   });
 
@@ -4197,8 +4324,10 @@ function bindEvents() {
     root.setProperty('--glass-strong-alpha', strongAlpha);
 
     $('glassStrengthSlider').value = String(s);
+    $('glassStrengthSlider').setAttribute('aria-valuetext', `${s}%`);
     $('glassStrengthVal').textContent = `${s}%`;
     $('glassOpacitySlider').value = String(o);
+    $('glassOpacitySlider').setAttribute('aria-valuetext', `${o}%`);
     $('glassOpacityVal').textContent = `${o}%`;
 
     if (mode) {
@@ -4242,6 +4371,7 @@ function bindEvents() {
     if (!menu?.classList.contains('open')) return;
     menu.classList.remove('open');
     menu.setAttribute('aria-hidden', 'true');
+    $('btnQuality')?.setAttribute('aria-expanded', 'false');
     if (restoreFocus) $('btnQuality')?.focus?.();
   };
   $('btnQuality').addEventListener('click', (e) => {
@@ -4250,6 +4380,7 @@ function bindEvents() {
     const willOpen = !menu.classList.contains('open');
     menu.classList.toggle('open', willOpen);
     menu.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+    $('btnQuality')?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     if (willOpen) {
       void menu.offsetHeight;
       (menu.querySelector('.q-option.active') || menu.querySelector('.q-option'))?.focus?.();
@@ -4345,19 +4476,49 @@ function bindEvents() {
     showToast(`播放模式: ${names[state.loopMode]}`);
   });
 
-  $('volumeSlider').addEventListener('input', (e) => audio.setVolume(Number(e.target.value) / 100));
+  $('volumeSlider').addEventListener('input', (e) => {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+    audio.setVolume(pct / 100);
+    syncVolumeAria(pct);
+    announcePlayback(`音量 ${pct}%`, { key: 'volume', minIntervalMs: 450 });
+  });
 
-  const seekFromPointer = (e) => {
+  const seekFromPointer = (e, announce = false) => {
     const rect = $('progressTrack').getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const track = state.queue[state.currentIndex];
     const dur = audio.getDuration(track?.duration || 0);
-    if (dur > 0) audio.seek(ratio * dur);
+    if (dur > 0) {
+      const targetSec = ratio * dur;
+      audio.seek(targetSec);
+      syncProgressAria(targetSec, dur);
+      if (announce) announcePlayback(`播放进度 ${formatTime(targetSec)} / ${formatTime(dur)}`, { key: 'seek', minIntervalMs: 500 });
+    }
   };
   let scrubbing = false;
-  $('progressTrack').addEventListener('pointerdown', (e) => { scrubbing = true; seekFromPointer(e); });
-  window.addEventListener('pointermove', (e) => { if (scrubbing) seekFromPointer(e); });
-  window.addEventListener('pointerup', () => { scrubbing = false; });
+  $('progressTrack').addEventListener('pointerdown', (e) => { scrubbing = true; seekFromPointer(e, false); });
+  window.addEventListener('pointermove', (e) => { if (scrubbing) seekFromPointer(e, false); });
+  window.addEventListener('pointerup', (e) => {
+    if (!scrubbing) return;
+    scrubbing = false;
+    seekFromPointer(e, true);
+  });
+  $('progressTrack').addEventListener('keydown', (e) => {
+    const track = state.queue[state.currentIndex];
+    const dur = audio.getDuration(track?.duration || 0);
+    if (dur <= 0) return;
+    let cur = audio.getCurrentTime();
+    if (e.key === 'ArrowRight') cur += 5;
+    else if (e.key === 'ArrowLeft') cur -= 5;
+    else if (e.key === 'Home') cur = 0;
+    else if (e.key === 'End') cur = dur;
+    else return;
+    e.preventDefault();
+    cur = Math.max(0, Math.min(dur, cur));
+    audio.seek(cur);
+    syncProgressAria(cur, dur);
+    announcePlayback(`播放进度 ${formatTime(cur)} / ${formatTime(dur)}`, { key: 'seek', minIntervalMs: 500 });
+  });
 
   $('btnCrossMatch').addEventListener('click', () => tryCrossPlatformMatch());
   $('btnBurstNow').addEventListener('click', () => {
@@ -4543,6 +4704,8 @@ function bindEvents() {
       fxSheetReturnFocusEl = document.activeElement;
     }
     fxRail.classList.add('sheet-open');
+    fxRail.setAttribute('role', 'dialog');
+    fxRail.setAttribute('aria-modal', 'true');
     $('btnMobileFx')?.classList.add('active');
     void fxRail.offsetHeight;
     const focusTarget = $('btnCloseFxSheet') || fxRail.querySelector('button:not([disabled])');
@@ -4556,6 +4719,8 @@ function bindEvents() {
   const closeFxSheet = (restoreFocus = false) => {
     if (!fxRail?.classList.contains('sheet-open')) return;
     fxRail.classList.remove('sheet-open');
+    fxRail.setAttribute('role', 'region');
+    fxRail.removeAttribute('aria-modal');
     $('btnMobileFx')?.classList.remove('active');
     const target =
       fxSheetReturnFocusEl && fxSheetReturnFocusEl.isConnected && fxSheetReturnFocusEl.offsetParent !== null
@@ -4883,9 +5048,10 @@ function bindEvents() {
     const pan = (Number(e.target.value) || 0) / 100;
     const g = audio.setChannelBalance(pan);
     if ($('balanceVal')) $('balanceVal').textContent = g.label;
+    $('balanceSlider')?.setAttribute('aria-valuetext', g.label);
   });
   $('balanceVal')?.addEventListener('click', () => {
-    if ($('balanceSlider')) $('balanceSlider').value = '0';
+    if ($('balanceSlider')) { $('balanceSlider').value = '0'; $('balanceSlider').setAttribute('aria-valuetext', '居中 C'); }
     const g = audio.setChannelBalance(0);
     if ($('balanceVal')) $('balanceVal').textContent = g.label;
     showToast('左右声道平衡已复位居中 C');
@@ -4894,9 +5060,10 @@ function bindEvents() {
     const db = (Number(e.target.value) || 0) / 10;
     const p = audio.setToneTiltDb(db);
     if ($('tiltVal')) $('tiltVal').textContent = p.label;
+    $('tiltSlider')?.setAttribute('aria-valuetext', p.label);
   });
   $('tiltVal')?.addEventListener('click', () => {
-    if ($('tiltSlider')) $('tiltSlider').value = '0';
+    if ($('tiltSlider')) { $('tiltSlider').value = '0'; $('tiltSlider').setAttribute('aria-valuetext', '平直 0.0dB'); }
     const p = audio.setToneTiltDb(0);
     if ($('tiltVal')) $('tiltVal').textContent = p.label;
     showToast('母带音色倾斜已复位平直 0.0dB');
@@ -5212,14 +5379,17 @@ function bindEvents() {
       });
     }
     renderLyricSyncList();
+    if (!modal.classList.contains('open')) saveModalFocus('lyricSyncerModal');
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    focusInsideModal(modal, $('btnCloseLyricSyncer'));
   };
-  const closeLyricSyncerModal = () => {
+  const closeLyricSyncerModal = (restoreFocus = true) => {
     const modal = $('lyricSyncerModal');
-    if (!modal) return;
+    if (!modal?.classList.contains('open')) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
+    if (restoreFocus) restoreModalFocus('lyricSyncerModal');
   };
 
   $('btnOpenLyricSyncer')?.addEventListener('click', openLyricSyncerModal);
@@ -5828,6 +5998,7 @@ function bindEvents() {
   const openCommandPalette = () => {
     const modal = $('commandPaletteModal');
     if (!modal) return;
+    if (!modal.classList.contains('open')) saveModalFocus('commandPaletteModal');
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     cmdSelectedIdx = 0;
@@ -5838,11 +6009,12 @@ function bindEvents() {
       setTimeout(() => input.focus(), 20);
     }
   };
-  const closeCommandPalette = () => {
+  const closeCommandPalette = (restoreFocus = true) => {
     const modal = $('commandPaletteModal');
-    if (!modal) return;
+    if (!modal?.classList.contains('open')) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
+    if (restoreFocus) restoreModalFocus('commandPaletteModal', $('btnCommandPalette'));
   };
 
   $('btnCommandPalette')?.addEventListener('click', openCommandPalette);
@@ -5890,6 +6062,36 @@ function bindEvents() {
       return;
     }
     if (e.key === 'Escape') {
+      if ($('lanConfirmModal')?.classList.contains('open')) {
+        e.preventDefault();
+        hideLanConfirmDialog(true);
+        return;
+      }
+      if ($('insightsModal')?.classList.contains('open')) {
+        e.preventDefault();
+        closeInsightsModal(true);
+        return;
+      }
+      if ($('playlistPickerModal')?.classList.contains('open')) {
+        e.preventDefault();
+        closePlaylistPicker(true);
+        return;
+      }
+      if ($('studioModal')?.classList.contains('open')) {
+        e.preventDefault();
+        closeStudioModal(true);
+        return;
+      }
+      if ($('lanSyncModal')?.classList.contains('open')) {
+        e.preventDefault();
+        closeLanSyncModal(true);
+        return;
+      }
+      if ($('lyricSyncerModal')?.classList.contains('open')) {
+        e.preventDefault();
+        closeLyricSyncerModal(true);
+        return;
+      }
       if ($('accountModal')?.classList.contains('open')) {
         e.preventDefault();
         closeModal(true);
@@ -6233,8 +6435,11 @@ function frame(now) {
     const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
     $('progressFill').style.width = `${pct.toFixed(2)}%`;
     $('progressThumb').style.left = `${pct.toFixed(2)}%`;
-    const trackEl = $('progressTrack');
-    if (trackEl) trackEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+    const _progSecKey = Math.floor(cur) * 10000 + Math.floor(dur);
+    if (_progSecKey !== _lastProgressAriaKey) {
+      _lastProgressAriaKey = _progSecKey;
+      syncProgressAria(cur, dur);
+    }
     const wfCanvas = $('waveformCanvas');
     if (wfCanvas) {
       const wfSeed = track?.uid || track?.id || track?.title || 'aether';
