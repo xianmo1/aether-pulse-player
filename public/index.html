@@ -51,7 +51,7 @@
         aria-label="搜索歌曲、歌手或专辑"
         placeholder="搜索全网 / 开放无损源 / 网易云 / QQ / 酷狗..."
         autocomplete="off"
-      />
+       autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
       <button type="submit" class="icon-btn primary-glow" title="搜索">搜索</button>
       <button type="button" class="topbar-search-close" id="btnTopbarSearchClose" aria-label="收起搜索" title="收起搜索 (Esc)" hidden>✕</button>
     </form>
@@ -275,7 +275,7 @@
         <button type="button" class="fx-pill" data-cam-mode="beat_snap">切镜</button>
       </div>
       <div style="margin-top:7px;">
-        <input type="text" id="customSculptInput" maxlength="16" class="rail-select" style="width:100%;" placeholder="自定义粒子星云文字（留空随歌词）" aria-label="自定义粒子星云文字" />
+        <input type="text" id="customSculptInput" maxlength="16" class="rail-select" style="width:100%;" placeholder="自定义粒子星云文字（留空随歌词）" aria-label="自定义粒子星云文字"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done"/>
       </div>
     </div>
 
@@ -530,7 +530,7 @@
       <div class="ap-morph-drawer-tools">
         <div class="ap-morph-search-wrap">
           <span class="ap-morph-search-icon" aria-hidden="true">⌕</span>
-          <input type="search" id="morphSearchInput" class="ap-morph-search-input" placeholder="搜索形态 / 拼音 (/)" autocomplete="off" aria-label="搜索粒子形态" />
+          <input type="search" id="morphSearchInput" class="ap-morph-search-input" placeholder="搜索形态 / 拼音 (/)" autocomplete="off" aria-label="搜索粒子形态"  autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
           <button type="button" id="btnClearMorphSearch" class="ap-morph-clear-btn" aria-label="清空搜索" hidden>✕</button>
         </div>
         <button type="button" id="btnMorphFavFilter" class="ap-morph-tool-btn" aria-pressed="false" title="仅看收藏形态">★ 收藏</button>
@@ -584,7 +584,7 @@
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑一键播放..." aria-label="搜索专辑名或歌手" />
+        <input id="albumSearchInput" type="text" placeholder="搜索专辑名或歌手，选择整张专辑一键播放..." aria-label="搜索专辑名或歌手"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
         <button type="submit" class="mini-btn accent">搜专辑</button>
       </form>
       <div class="collection-banner" id="albumDetailBanner" hidden></div>
@@ -615,7 +615,7 @@
           <option value="qq">QQ音乐</option>
           <option value="kugou">酷狗</option>
         </select>
-        <input id="importPlInput" aria-label="输入歌单关键词、链接或 ID" type="text" placeholder="搜全平台歌单关键词，或粘贴歌单链接 / ID..." />
+        <input id="importPlInput" aria-label="输入歌单关键词、链接或 ID" type="text" placeholder="搜全平台歌单关键词，或粘贴歌单链接 / ID..."  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
         <button type="submit" id="btnImportPl" class="mini-btn accent">搜索/导入</button>
       </form>
       <div class="collection-banner" id="playlistDetailBanner" hidden></div>
@@ -651,7 +651,7 @@
           <button type="button" class="mini-btn" data-smart-mix="discovery">🎲 跨库漫游</button>
         </div>
         <form class="import-pl-box" id="createCustomPlForm">
-          <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." aria-label="输入新建自定义播放列表名称" />
+          <input id="newCustomPlName" type="text" maxlength="60" placeholder="新建自定义播放列表名称，例如：深夜星云循环..." aria-label="输入新建自定义播放列表名称"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done"/>
           <button type="submit" class="mini-btn accent">＋ 新建</button>
           <button type="button" class="mini-btn" id="btnSaveQueueAsCustom" title="把当前播放队列一键保存为自定义播放列表">存当前队列</button>
           <button type="button" class="mini-btn" id="btnImportPlaylistFile" title="导入标准 .m3u / .m3u8 或通用 JSON 歌单">导入 M3U/JSON</button>
@@ -702,7 +702,7 @@
             <button type="button" class="seg-btn" data-local-group="albums">专辑</button>
             <button type="button" class="seg-btn" data-local-group="folders">文件夹</button>
           </div>
-          <input id="localSearchInput" type="text" class="local-search-input" placeholder="筛选本地歌曲、歌手或专辑..." aria-label="筛选本地歌曲、歌手或专辑" />
+          <input id="localSearchInput" type="text" class="local-search-input" placeholder="筛选本地歌曲、歌手或专辑..." aria-label="筛选本地歌曲、歌手或专辑"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
         </div>
         <div class="local-group-crumb" id="localGroupCrumb" hidden>
           <button type="button" class="mini-btn" id="btnLocalBackToGroup">← 返回分组</button>
@@ -740,7 +740,7 @@
           <div class="cache-toolbar">
             <button type="button" class="mini-btn accent" id="btnPlayAllCached">离线播放全部</button>
             <button type="button" class="mini-btn danger" id="btnClearOfflineCache">清空缓存</button>
-            <input id="cacheSearchInput" type="text" class="local-search-input" placeholder="筛选已缓存曲目 / 歌手..." aria-label="筛选已缓存曲目或歌手" />
+            <input id="cacheSearchInput" type="text" class="local-search-input" placeholder="筛选已缓存曲目 / 歌手..." aria-label="筛选已缓存曲目或歌手"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
           </div>
         </div>
         <div class="track-list" id="cachedTracksList"></div>
@@ -765,7 +765,7 @@
         <button type="button" class="mini-btn" id="btnQueueToCustom">存为我的歌单</button>
       </div>
       <div style="display:flex;gap:8px;align-items:center;margin:6px 0 8px;">
-        <input id="queueSearchInput" type="search" class="local-search-input" style="flex:1;" placeholder="筛选队列（支持歌名/歌手、pf:qq/ncm/local/free、<4m、-live）..." aria-label="筛选播放队列" />
+        <input id="queueSearchInput" type="search" class="local-search-input" style="flex:1;" placeholder="筛选队列（支持歌名/歌手、pf:qq/ncm/local/free、<4m、-live）..." aria-label="筛选播放队列"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
         <span id="queueFilterMeta" style="font-size:11px;opacity:0.74;white-space:nowrap;"></span>
       </div>
       <div class="track-list" id="queueTracksList"></div>
@@ -891,9 +891,9 @@
           <details class="advanced-auth">
             <summary>Cookie 快捷绑定 / 自定义接口（可选）</summary>
             <label for="ncmCookieInput">Cookie（含 MUSIC_U）</label>
-            <textarea id="ncmCookieInput" rows="2" placeholder="MUSIC_U=xxxx; __csrf=xxxx"></textarea>
+            <textarea id="ncmCookieInput" rows="2" placeholder="MUSIC_U=xxxx; __csrf=xxxx" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done"></textarea>
             <label for="ncmApiBaseInput">自定义接口地址（可选，留空自动直连）</label>
-            <input id="ncmApiBaseInput" type="text" placeholder="例如 http://localhost:3000" />
+            <input id="ncmApiBaseInput" type="text" placeholder="例如 http://localhost:3000"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="done"/>
             <button class="mini-btn accent" id="btnNcmSaveConfig">保存网易云配置</button>
           </details>
         </div>
@@ -929,11 +929,11 @@
           <details class="advanced-auth">
             <summary>QQ号 / Cookie 快捷绑定 / 外部 API</summary>
             <label for="qqUinInput">QQ 号（UIN，可直接同步公开歌单）</label>
-            <input id="qqUinInput" type="text" placeholder="例如 123456789" />
+            <input id="qqUinInput" type="text" placeholder="例如 123456789"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="numeric" enterkeyhint="done"/>
             <label for="qqCookieInput">QQ音乐 Cookie（含 qm_keyst / qqmusic_key 解锁无损/VIP）</label>
-            <textarea id="qqCookieInput" rows="2" placeholder="uin=o123456; qm_keyst=Q_H_L_..."></textarea>
+            <textarea id="qqCookieInput" rows="2" placeholder="uin=o123456; qm_keyst=Q_H_L_..." autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done"></textarea>
             <label for="qqApiBaseInput">自定义接口地址（可选，留空自动直连）</label>
-            <input id="qqApiBaseInput" type="text" placeholder="例如 http://localhost:3300" />
+            <input id="qqApiBaseInput" type="text" placeholder="例如 http://localhost:3300"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="done"/>
             <button class="mini-btn qq-accent" id="btnQqSaveConfig">保存 QQ 音乐配置</button>
           </details>
         </div>
@@ -971,11 +971,11 @@
           <details class="advanced-auth" open>
             <summary>UserID / Token / Cookie / 外部 API（推荐）</summary>
             <label for="kgUserIdInput">酷狗 UserID（可选）</label>
-            <input id="kgUserIdInput" type="text" placeholder="例如 123456789" />
+            <input id="kgUserIdInput" type="text" placeholder="例如 123456789"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="numeric" enterkeyhint="done"/>
             <label for="kgCookieInput">酷狗 Token 或完整 Cookie</label>
-            <textarea id="kgCookieInput" rows="2" placeholder="token=... 或 kg_mid=...; KugooID=...; t=..."></textarea>
+            <textarea id="kgCookieInput" rows="2" placeholder="token=... 或 kg_mid=...; KugooID=...; t=..." autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done"></textarea>
             <label for="kgApiBaseInput">自定义接口地址（可选，留空自动直连）</label>
-            <input id="kgApiBaseInput" type="text" placeholder="例如 http://localhost:3001" />
+            <input id="kgApiBaseInput" type="text" placeholder="例如 http://localhost:3001"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="done"/>
             <button class="mini-btn kg-accent" id="btnKgSaveConfig">保存酷狗音乐配置</button>
           </details>
         </div>
@@ -987,7 +987,7 @@
           <span class="gateway-status-badge" id="gatewayStatusBadge">正在检测运行模式...</span>
         </div>
         <div class="gateway-input-group">
-          <input id="gatewayBaseInput" type="text" placeholder="留空默认使用内置直连 / 本机服务（可选填公网地址）" />
+          <input id="gatewayBaseInput" type="text" placeholder="留空默认使用内置直连 / 本机服务（可选填公网地址）"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="done"/>
           <button class="mini-btn accent" id="btnSaveGateway">保存网关</button>
           <button class="mini-btn danger" id="btnClearAllAuth" title="仅清除全部平台账号 Cookie 与登录态，保留歌单、收藏和播放历史">清除全部登录态</button>
           <button class="mini-btn danger" id="btnResetSession" title="清空当前设备所有会话与自定义数据">重置本机数据</button>
@@ -1018,7 +1018,7 @@
         <button class="close-btn" id="btnClosePicker" aria-label="关闭添加到自定义播放列表">✕</button>
       </div>
       <form class="import-pl-box" id="pickerQuickCreateForm">
-        <input id="pickerNewNameInput" type="text" maxlength="60" placeholder="输入新播放列表名称并立即加入..." aria-label="新建播放列表名称" />
+        <input id="pickerNewNameInput" type="text" maxlength="60" placeholder="输入新播放列表名称并立即加入..." aria-label="新建播放列表名称"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done"/>
         <button type="submit" class="mini-btn accent">新建并加入</button>
       </form>
       <div class="picker-list" id="pickerPlaylistsList"></div>
@@ -1047,7 +1047,7 @@
             <div class="qr-placeholder" id="lanSyncQrPlaceholder">点击下方生成临时局域网同步二维码，手机扫码即可快速复制地址或双向同步</div>
           </div>
           <div class="lan-url-row" id="lanSyncUrlRow" hidden>
-            <input id="lanSyncUrlDisplay" type="text" readonly aria-label="临时局域网同步地址" />
+            <input id="lanSyncUrlDisplay" type="text" readonly aria-label="临时局域网同步地址"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="done"/>
             <button type="button" class="mini-btn" id="btnCopyLanUrl">复制</button>
           </div>
           <div class="lan-actions">
@@ -1062,7 +1062,7 @@
             <h3>连接对方设备（手机 / 电脑）</h3>
           </div>
           <p class="lan-card-hint">粘贴桌面端显示的局域网地址（或用系统相机扫码后一键复制地址）：</p>
-          <input id="lanSyncTargetInput" type="url" class="lan-target-input" aria-label="对方设备临时局域网同步地址" placeholder="http://192.168.1.x:xxxxx/sync/xxxxxxxxxxxx" />
+          <input id="lanSyncTargetInput" type="url" class="lan-target-input" aria-label="对方设备临时局域网同步地址" placeholder="http://192.168.1.x:xxxxx/sync/xxxxxxxxxxxx"  autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="done"/>
           <div class="lan-actions">
             <button type="button" class="mini-btn accent" id="btnLanPull">↓ 拉取合并到本机</button>
             <button type="button" class="mini-btn" id="btnLanPush">↑ 推送本机给对方</button>
@@ -1193,7 +1193,7 @@
           <div class="studio-controls">
             <div class="studio-field">
               <label for="shareQuoteInput">歌词金句（支持自由编辑，最多 4–5 行）</label>
-              <textarea id="shareQuoteInput" rows="4" class="studio-quote-input" placeholder="输入或从当前播放歌词自动提取金句..."></textarea>
+              <textarea id="shareQuoteInput" rows="4" class="studio-quote-input" placeholder="输入或从当前播放歌词自动提取金句..." autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter"></textarea>
             </div>
             <div class="studio-field">
               <label for="shareCardThemeSelect">卡片版式风格</label>
@@ -1316,7 +1316,7 @@
         <button type="button" class="close-btn" id="btnCloseLyricSyncer" title="关闭" aria-label="关闭交互式歌词打轴工坊">✕</button>
       </div>
       <div class="modal-body" style="padding:12px 18px 18px;display:flex;flex-direction:column;gap:10px;">
-        <textarea id="lyricSyncInput" rows="4" class="studio-quote-input" aria-label="粘贴纯文本歌词用于打轴" placeholder="粘贴无时间轴的纯文本歌词（每行一句，支持自动剔除旧时间戳）..."></textarea>
+        <textarea id="lyricSyncInput" rows="4" class="studio-quote-input" aria-label="粘贴纯文本歌词用于打轴" placeholder="粘贴无时间轴的纯文本歌词（每行一句，支持自动剔除旧时间戳）..." autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter"></textarea>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="mini-btn" id="btnLyricSyncLoad">载入文本</button>
           <button type="button" class="mini-btn accent" id="btnLyricSyncStamp" title="为当前高亮行打上当前播放时间（快捷键 Space）">⏱ 打轴下一行 (Space)</button>
@@ -1339,7 +1339,7 @@
     <div class="modal-card glass-panel" style="max-width:560px;width:92vw;">
       <div class="modal-head" style="padding-bottom:10px;">
         <h2 id="commandPaletteTitle" class="sr-only">快速命令面板</h2>
-        <input id="cmdPaletteInput" type="search" class="local-search-input ap-cmd-input" aria-label="搜索星云宇宙、场景、声场、均衡器或工具" placeholder="搜索 25 种星云宇宙、场景、声场、EQ 或工具 (↑↓ 选择 · Enter 执行)..." autocomplete="off" />
+        <input id="cmdPaletteInput" type="search" class="local-search-input ap-cmd-input" aria-label="搜索星云宇宙、场景、声场、均衡器或工具" placeholder="搜索 25 种星云宇宙、场景、声场、EQ 或工具 (↑↓ 选择 · Enter 执行)..." autocomplete="off"  autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
         <button type="button" class="close-btn" id="btnCloseCommandPalette" title="关闭 (Esc)" aria-label="关闭快速命令面板">✕</button>
       </div>
       <div id="cmdPaletteList" role="listbox" style="max-height:340px;overflow-y:auto;padding:4px 12px 14px;display:flex;flex-direction:column;gap:4px;"></div>

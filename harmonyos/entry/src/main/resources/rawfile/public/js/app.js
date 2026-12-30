@@ -105,7 +105,11 @@ import {
   createStatusBannerController,
   buildEmptyOrErrorStateHtml,
   setTextWithTooltip,
+  isImeComposingEvent,
+  installImeFormGuard,
 } from './resilience.js';
+
+installImeFormGuard(window);
 import { sortQueueByDjFlow } from './dj-flow.js';
 import {
   BOOKMARKS_STORAGE_KEY,
@@ -825,7 +829,7 @@ function openWallpaperOrbitTextDialog() {
           <button type="button" class="fx-pill" data-ro="cyber">星海指令</button>
           <button type="button" class="fx-pill" data-ro="default">清空恢复默认</button>
         </div>
-        <textarea id="remoteOrbitTextarea" class="ap-orbit-textarea" aria-label="壁纸 3D 环绕文字内容" rows="5" placeholder="每行一句（可选 :: 英文/副行），例如：&#10;保持热爱 · 奔赴山海::Stay Passionate · Keep Moving&#10;此刻专注 · 静待花开"></textarea>
+        <textarea id="remoteOrbitTextarea" class="ap-orbit-textarea" aria-label="壁纸 3D 环绕文字内容" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter" placeholder="每行一句（可选 :: 英文/副行），例如：&#10;保持热爱 · 奔赴山海::Stay Passionate · Keep Moving&#10;此刻专注 · 静待花开"></textarea>
         <div class="ap-orbit-actions">
           <button type="button" class="mini-btn" id="btnResetRemoteOrbit">恢复默认</button>
           <button type="button" class="mini-btn accent" id="btnSaveRemoteOrbit">同步到桌面壁纸</button>
@@ -844,6 +848,7 @@ function openWallpaperOrbitTextDialog() {
       restoreModalFocus('wpRemoteOrbitModal', $('btnTopbarMore'));
     };
     window.addEventListener('keydown', (e) => {
+      if (isImeComposingEvent(e)) return;
       if (e.key === 'Escape' && modal.classList.contains('open')) {
         e.preventDefault();
         closeM();
@@ -2457,7 +2462,7 @@ function renderCustomPlaylistsView() {
       const actions = $('customBannerActions');
       if (!actions) return;
       actions.innerHTML = `
-        <input id="inlineRenameInput" class="ap-inline-rename-input" type="text" maxlength="60" value="${escapeHtml(active.name)}" />
+        <input id="inlineRenameInput" class="ap-inline-rename-input" type="text" maxlength="60" value="${escapeHtml(active.name)}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done" />
         <button type="button" class="mini-btn accent" id="btnConfirmRename">保存</button>
         <button type="button" class="mini-btn" id="btnCancelRename">取消</button>
       `;
@@ -2479,6 +2484,7 @@ function renderCustomPlaylistsView() {
       $('btnConfirmRename')?.addEventListener('click', doSave);
       $('btnCancelRename')?.addEventListener('click', () => renderCustomPlaylistsView());
       inp?.addEventListener('keydown', (ev) => {
+        if (isImeComposingEvent(ev)) return;
         if (ev.key === 'Enter') doSave();
         else if (ev.key === 'Escape') renderCustomPlaylistsView();
       });
@@ -6440,6 +6446,7 @@ function bindEvents() {
     renderCommandPalette();
   });
   $('cmdPaletteInput')?.addEventListener('keydown', (e) => {
+    if (isImeComposingEvent(e)) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (cmdResults.length) cmdSelectedIdx = (cmdSelectedIdx + 1) % cmdResults.length;
@@ -6464,6 +6471,7 @@ function bindEvents() {
 
   // Keyboard shortcuts (Space, 1-8 particle universes, Z zen mode, Ctrl/Cmd+K spotlight, arrows)
   window.addEventListener('keydown', (e) => {
+    if (isImeComposingEvent(e)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if ($('commandPaletteModal')?.classList.contains('open')) closeCommandPalette();

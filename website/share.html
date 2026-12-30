@@ -398,8 +398,10 @@
       installNetworkMonitor,
       createStatusBannerController,
       setTextWithTooltip,
+      installImeFormGuard,
     } from './resilience.js?v=2.9.49';
 
+    installImeFormGuard(window);
     installGlobalImageFallback(document);
     const shareResilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });
     installNetworkMonitor({

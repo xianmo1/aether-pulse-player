@@ -440,3 +440,101 @@ export function setTextWithTooltip(el, text, { prefix = '' } = {}) {
   }
   return clean;
 }
+
+
+export function isImeComposingEvent(ev, composingSet = null) {
+  if (!ev) return false;
+  if (Boolean(ev.isComposing) || ev.keyCode === 229 || ev.which === 229 || ev.key === 'Process') {
+    return true;
+  }
+  const target = ev.target;
+  if (target) {
+    if (composingSet && composingSet.has(target)) return true;
+    if (target.dataset?.imeComposing === 'true') return true;
+  }
+  try {
+    if (typeof document !== 'undefined' && document.activeElement?.dataset?.imeComposing === 'true') {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+export function installImeFormGuard(win = typeof window !== 'undefined' ? window : null) {
+  if (!win || typeof win.addEventListener !== 'function') {
+    return { isComposing: () => false, dispose: () => {} };
+  }
+  if (win.__AETHER_IME_GUARD__) return win.__AETHER_IME_GUARD__;
+
+  const composingSet = new Set();
+
+  const markStart = (ev) => {
+    const el = ev?.target;
+    if (!el) return;
+    composingSet.add(el);
+    if (el.dataset) el.dataset.imeComposing = 'true';
+  };
+
+  const markEnd = (ev) => {
+    const el = ev?.target;
+    if (!el) return;
+    composingSet.delete(el);
+    if (el.dataset) delete el.dataset.imeComposing;
+  };
+
+  const onKeyDown = (ev) => {
+    if (!isImeComposingEvent(ev, composingSet)) return;
+    if (
+      ev.key === 'Enter' ||
+      ev.key === 'Escape' ||
+      ev.key === 'Process' ||
+      ev.keyCode === 229 ||
+      ev.which === 229
+    ) {
+      ev.preventDefault?.();
+      ev.stopImmediatePropagation?.();
+    }
+  };
+
+  const onSubmit = (ev) => {
+    if (!composingSet.size) return;
+    const form = ev?.target;
+    for (const el of composingSet) {
+      if (!form || typeof form.contains !== 'function' || form.contains(el)) {
+        ev.preventDefault?.();
+        ev.stopImmediatePropagation?.();
+        return;
+      }
+    }
+  };
+
+  win.addEventListener('compositionstart', markStart, true);
+  win.addEventListener('compositionend', markEnd, true);
+  win.addEventListener('blur', markEnd, true);
+  win.addEventListener('keydown', onKeyDown, true);
+  win.addEventListener('submit', onSubmit, true);
+
+  const api = {
+    isComposing: (ev) => (ev ? isImeComposingEvent(ev, composingSet) : composingSet.size > 0),
+    dispose() {
+      if (typeof win.removeEventListener === 'function') {
+        win.removeEventListener('compositionstart', markStart, true);
+        win.removeEventListener('compositionend', markEnd, true);
+        win.removeEventListener('blur', markEnd, true);
+        win.removeEventListener('keydown', onKeyDown, true);
+        win.removeEventListener('submit', onSubmit, true);
+      }
+      composingSet.clear();
+      if (win.__AETHER_IME_GUARD__ === api) delete win.__AETHER_IME_GUARD__;
+    },
+  };
+
+  try {
+    win.__AETHER_IME_GUARD__ = api;
+  } catch {
+    // ignore readonly window
+  }
+  return api;
+}

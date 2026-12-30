@@ -535,6 +535,7 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     });
 
     searchInput?.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.which === 229 || document.activeElement?.dataset?.imeComposing === 'true') return;
       if (e.key === 'Escape' && searchExpanded) {
         e.preventDefault();
         collapseExpandedSearch(true);
@@ -548,6 +549,7 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     });
 
     document.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.which === 229 || document.activeElement?.dataset?.imeComposing === 'true') return;
       if (e.key === 'Escape') {
         if (!popover.hidden) {
           e.preventDefault();
@@ -1162,6 +1164,7 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
     window.addEventListener(
       'keydown',
       (e) => {
+        if (e.isComposing || e.keyCode === 229 || e.which === 229 || document.activeElement?.dataset?.imeComposing === 'true') return;
         const tag = (document.activeElement?.tagName || '').toLowerCase();
         const isEditing = tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable;
 

@@ -36,7 +36,11 @@ import {
   installNetworkMonitor,
   createStatusBannerController,
   setTextWithTooltip,
+  isImeComposingEvent,
+  installImeFormGuard,
 } from './resilience.js?v=2.9.49';
+
+installImeFormGuard(window);
 
 const FALLBACK_VERSION = 'v2.9.46';
 const webResilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });
@@ -1802,6 +1806,7 @@ $('btnExitWebCinema')?.addEventListener('click', () => toggleWebCinemaMode(false
 
 // Website 2.0 Interactive Keyboard Shortcuts (Space / 1-6 / M / R / F / Esc) & PWA Offline Registration
 window.addEventListener('keydown', (e) => {
+  if (isImeComposingEvent(e)) return;
   if (e.key === 'Escape' && ceremony?.active) {
     e.preventDefault();
     ceremony.close(true);

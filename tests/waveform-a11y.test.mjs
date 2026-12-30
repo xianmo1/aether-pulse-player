@@ -634,5 +634,83 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(webMainJs, /setTextWithTooltip\(\$\('dockTitle'\)/);
     assert.match(webMainJs, /setTextWithTooltip\(\$\('miniTitle'\)/);
     assert.match(shareHtml, /setTextWithTooltip\(document\.getElementById\('shareTitle'\)/);
+
+    // Step 35: Chinese IME composition guard & semantic form input attribute assertions
+    for (const [label, mod] of [['public/js/resilience.js', playerResilience], ['website/resilience.js', webResilience]]) {
+      const listeners = new Map();
+      const fakeWin = {
+        addEventListener: (t, fn) => {
+          const arr = listeners.get(t) || [];
+          arr.push(fn);
+          listeners.set(t, arr);
+        },
+        removeEventListener: (t, fn) => {
+          listeners.set(t, (listeners.get(t) || []).filter((f) => f !== fn));
+        },
+      };
+      const api = mod.installImeFormGuard(fakeWin);
+      const fire = (type, ev) => {
+        for (const fn of listeners.get(type) || []) fn(ev);
+      };
+      const inp = { dataset: {} };
+      const makeKey = (key, keyCode, isComposing) => {
+        let prevented = false;
+        let stopped = false;
+        const ev = {
+          target: inp,
+          key,
+          keyCode,
+          which: keyCode,
+          isComposing,
+          preventDefault: () => { prevented = true; },
+          stopImmediatePropagation: () => { stopped = true; },
+        };
+        fire('keydown', ev);
+        return { prevented, stopped };
+      };
+      fire('compositionstart', { target: inp });
+      const imeEnter = makeKey('Enter', 229, true);
+      assert.equal(imeEnter.prevented && imeEnter.stopped, true, `${label} must block IME Enter`);
+      const imeEsc = makeKey('Escape', 229, true);
+      assert.equal(imeEsc.prevented && imeEsc.stopped, true, `${label} must block IME Escape`);
+      fire('compositionend', { target: inp });
+      const normEnter = makeKey('Enter', 13, false);
+      assert.equal(normEnter.prevented || normEnter.stopped, false, `${label} must allow normal Enter after compositionend`);
+      const quirk229 = makeKey('Enter', 229, false);
+      assert.equal(quirk229.prevented && quirk229.stopped, true, `${label} must guard keyCode 229 Enter`);
+      fire('compositionstart', { target: inp });
+      assert.equal(inp.dataset.imeComposing, 'true');
+      fire('blur', { target: inp });
+      assert.equal(inp.dataset.imeComposing, undefined);
+      api.dispose();
+    }
+
+    const requiredInputAttrs = ['autocomplete', 'autocapitalize', 'spellcheck', 'inputmode', 'enterkeyhint'];
+    for (const [label, html, expectedMin] of [
+      ['public/index.html', playerHtml, 24],
+      ['website/index.html', webHtml, 1],
+    ]) {
+      const textInputs = [...html.matchAll(/<(input|textarea)\b([^>]*)>/gi)].filter((m) => {
+        const type = ((m[2].match(/\btype="([^"]+)"/i) || [])[1] || (m[1].toLowerCase() === 'textarea' ? 'textarea' : 'text')).toLowerCase();
+        return !['checkbox', 'radio', 'range', 'color', 'file', 'hidden'].includes(type);
+      });
+      assert.ok(textInputs.length >= expectedMin, `${label} expected >= ${expectedMin} text inputs, got ${textInputs.length}`);
+      for (const m of textInputs) {
+        for (const attr of requiredInputAttrs) {
+          assert.match(m[2], new RegExp(`\\b${attr}="[^"]+"`, 'i'), `${label} input missing ${attr}: ${m[0].slice(0, 90)}`);
+        }
+      }
+    }
+    for (const id of ['remoteOrbitTextarea', 'inlineRenameInput']) {
+      const m = playerAppJs.match(new RegExp(`<(?:input|textarea)[^>]*id="${id}"[^>]*>`));
+      assert.ok(m, `Missing dynamic input #${id}`);
+      for (const attr of requiredInputAttrs) {
+        assert.match(m[0], new RegExp(`\\b${attr}="[^"]+"`, 'i'), `Dynamic #${id} missing ${attr}`);
+      }
+    }
+    assert.match(playerAppJs, /installImeFormGuard\(window\)/);
+    assert.match(playerRevJs, /e\.isComposing \|\| e\.keyCode === 229/);
+    assert.match(webMainJs, /installImeFormGuard\(window\)/);
+    assert.match(shareHtml, /installImeFormGuard\(window\)/);
   });
 });
