@@ -44,7 +44,7 @@ import {
 installImeFormGuard(window);
 installViewportKeyboardGuard(window, { prefix: 'web' });
 
-const FALLBACK_VERSION = 'v2.9.46';
+const FALLBACK_VERSION = 'v2.10.0';
 const webResilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });
 const webManifestRetry = createRetryLimiter({ maxAttempts: 2, baseDelayMs: 600, maxDelayMs: 3000 });
 installGlobalImageFallback(document);
@@ -859,7 +859,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-  ctx.fillText('AETHER PULSE · 星云律动 v2.9.46', 132, 1295);
+  ctx.fillText('AETHER PULSE · 星云律动 v2.10.0', 132, 1295);
   ctx.fillStyle = 'rgba(205,220,252,0.68)';
   ctx.font = '400 22px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
   ctx.fillText('https://xianmo1.github.io/aether-pulse-player/', 132, 1344);
@@ -1206,62 +1206,62 @@ let manifestData = {
   tag: FALLBACK_VERSION,
   assets: {
     'win-setup': {
-      name: 'Aether-Pulse-Setup-2.9.46.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Setup-2.9.46.exe',
+      name: 'Aether-Pulse-Setup-2.10.0.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-Setup-2.10.0.exe',
       size: 128946485,
       sha256: '119b4f873d92a3ea6668b4de106042dbd3095992914ff84ad14487f5bd3f5e43',
     },
     'win-portable': {
-      name: 'Aether-Pulse-Portable-2.9.46.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Portable-2.9.46.exe',
+      name: 'Aether-Pulse-Portable-2.10.0.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-Portable-2.10.0.exe',
       size: 116883424,
       sha256: '053d5d10843ecc08961d7a2db02efa9e06093494d0af6b2ca979a3f197c2c2aa',
     },
     'android-apk': {
-      name: 'Aether-Pulse-Android-HarmonyOS-2.9.46.apk',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Android-HarmonyOS-2.9.46.apk',
+      name: 'Aether-Pulse-Android-HarmonyOS-2.10.0.apk',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-Android-HarmonyOS-2.10.0.apk',
       size: 5618792,
       sha256: 'd00a92b0d10bb41a242c87db0752c5e136178217ae9e5405f920d6d0f93f4320',
     },
     'linux-appimage': {
-      name: 'Aether-Pulse-2.9.46-linux-x86_64.AppImage',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-linux-x86_64.AppImage',
+      name: 'Aether-Pulse-2.10.0-linux-x86_64.AppImage',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-linux-x86_64.AppImage',
       size: 134633044,
       sha256: '2c333f03107c4f7a36b20e6e1df72a332528aa4504713624c39e9d44a18c478a',
     },
     'mac-arm64-dmg': {
-      name: 'Aether-Pulse-2.9.46-mac-arm64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-arm64.dmg',
+      name: 'Aether-Pulse-2.10.0-mac-arm64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-arm64.dmg',
       size: 132772624,
       sha256: '4df80a279cee5eb081cc328c93f70b74f458a6e3ba1fe98780f4df949645bb47',
     },
     'mac-x64-dmg': {
-      name: 'Aether-Pulse-2.9.46-mac-x64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-x64.dmg',
+      name: 'Aether-Pulse-2.10.0-mac-x64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-x64.dmg',
       size: 136918176,
       sha256: 'c66c349c42f83717c79f86b1dfda220de499ee1bf5d676b9de8c7ac2ba5a9890',
     },
     'mac-x64-zip': {
-      name: 'Aether-Pulse-2.9.46-mac-x64.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-x64.zip',
+      name: 'Aether-Pulse-2.10.0-mac-x64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-x64.zip',
       size: 131338843,
       sha256: '0dddf37dd0c2de0172d07a39b7958192d232515e7ba85393ed484bf9f07485f7',
     },
     'mac-arm64-zip': {
-      name: 'Aether-Pulse-2.9.46-mac-arm64.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-arm64.zip',
+      name: 'Aether-Pulse-2.10.0-mac-arm64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-2.10.0-mac-arm64.zip',
       size: 127194497,
       sha256: '86b46b1f0aa739310cb89e1a74032f80a9edbd8793a66822c18870d92ff5989f',
     },
     'ios-ipa': {
-      name: 'Aether-Pulse-iOS-2.9.46-unsigned.ipa',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-iOS-2.9.46-unsigned.ipa',
+      name: 'Aether-Pulse-iOS-2.10.0-unsigned.ipa',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-iOS-2.10.0-unsigned.ipa',
       size: 4031525,
       sha256: 'd6399fc3e65cf14c2f8c1520a22069207f4d113b291162b16e4b9c3c69161ab2',
     },
     'harmony-zip': {
-      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.9.46.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.46.zip',
+      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.10.0.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.10.0/Aether-Pulse-HarmonyOS-NEXT-Project-2.10.0.zip',
       size: 4278927,
       sha256: 'e5108781deaad47aecf5f899e6c3f13776a5f1f63cb698af6cff368b221018ad',
     },
@@ -1349,7 +1349,7 @@ function startAssetDownload(assetKey, platform) {
   const asset = manifestData.assets?.[assetKey];
   if (!asset?.url) {
     showToast('未找到对应安装包信息，正在跳转 GitHub Releases');
-    window.open(manifestData.releaseUrl || 'https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.46', '_blank', 'noopener');
+    window.open(manifestData.releaseUrl || 'https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.10.0', '_blank', 'noopener');
     return;
   }
   const route = DOWNLOAD_ROUTES[activeRoute] || DOWNLOAD_ROUTES.direct;
