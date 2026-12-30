@@ -20,6 +20,13 @@
   --radius-xl: 22px;
   --radius-lg: 22px;
   --radius-md: 14px;
+
+  /* Step 31: Shared Touch Target & Spacing Tokens */
+  --web-hit-mobile: 44px;
+  --web-hit-desktop: 28px;
+  --web-hit-min-desktop: 24px;
+  --web-hit-comfort: 44px;
+  --web-hit-gap: 8px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -565,16 +572,34 @@ section[id], div[id] { scroll-margin-top: 84px; }
 }
 .dock-progress-bar {
   flex: 1;
+  min-height: var(--web-hit-desktop, 28px);
+  height: var(--web-hit-desktop, 28px);
+  border-radius: 999px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  overflow: visible;
+}
+.dock-progress-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  cursor: pointer;
-  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
 }
 .dock-progress-fill {
-  height: 100%;
+  position: relative;
+  height: 6px;
   width: 0%;
   border-radius: 999px;
+  z-index: 1;
   background: linear-gradient(90deg, var(--accent-a), var(--accent-b), var(--accent-c));
 }
 
@@ -1486,8 +1511,8 @@ body.cinema-mode {
   .dock-cover { width: 44px; height: 44px; border-radius: 10px; }
   .dock-progress-row { gap: 8px; }
   .dock-progress-bar {
-    min-height: 44px;
-    height: 44px;
+    min-height: var(--web-hit-mobile, 44px);
+    height: var(--web-hit-mobile, 44px);
     background: transparent;
     display: flex;
     align-items: center;
@@ -1867,6 +1892,11 @@ body.cinema-mode {
   }
 
   #dockProgressBar {
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  #dockProgressBar::before {
     border: 1px solid CanvasText !important;
     background: Canvas !important;
   }
@@ -1969,5 +1999,59 @@ body.cinema-mode {
   .mini-chip {
     max-width: 100%;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Step 31: Shared Touch Target Comfort & Spacing Enforcement */
+.play-orb-btn,
+#btnWebExportCard,
+#btnWebRecordClip,
+#btnSecondaryDownload,
+.dl-trigger,
+.drawer-cloud-btns .btn-glass,
+summary.drawer-summary,
+.faq-item summary,
+.wall-try-btn,
+.scroll-down-cue,
+#shaSumsLink {
+  min-height: var(--web-hit-comfort, 44px);
+  display: inline-flex;
+  align-items: center;
+}
+
+.icon-btn,
+.mini-icon-btn {
+  width: var(--web-hit-comfort, 44px);
+  height: var(--web-hit-comfort, 44px);
+  min-width: var(--web-hit-comfort, 44px);
+  min-height: var(--web-hit-comfort, 44px);
+}
+
+.dl-mini-btns,
+.drawer-cloud-btns,
+.faq-list {
+  gap: var(--web-hit-gap, 8px);
+}
+
+@media (max-width: 768px) {
+  .mini-icon-btn,
+  .icon-btn,
+  .ceremony-close {
+    min-width: var(--web-hit-mobile, 44px);
+    min-height: var(--web-hit-mobile, 44px);
+  }
+  button,
+  a.btn-glass,
+  a.btn-primary,
+  a.nav-ghost,
+  .mini-chip,
+  .wall-try-btn,
+  .scroll-down-cue,
+  .footer-links a,
+  #shaSumsLink,
+  .faq-item summary,
+  .drawer-summary,
+  input[type="range"] {
+    min-height: var(--web-hit-mobile, 44px);
   }
 }

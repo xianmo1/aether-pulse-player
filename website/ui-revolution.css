@@ -36,6 +36,12 @@
   --web-text-secondary: rgba(238, 240, 252, 0.86);
   --web-text-tertiary: rgba(226, 234, 252, 0.78);
   --web-text-placeholder: rgba(226, 234, 252, 0.76);
+
+  --web-hit-mobile: 44px;
+  --web-hit-desktop: 28px;
+  --web-hit-min-desktop: 24px;
+  --web-hit-comfort: 44px;
+  --web-hit-gap: 8px;
   --web-scrim-hero: radial-gradient(ellipse 92% 88% at 50% 50%, rgba(5, 8, 20, 0.70) 0%, rgba(5, 8, 20, 0.34) 64%, rgba(5, 8, 20, 0) 100%);
 
   --web-bg-cool: #060914;
@@ -1112,6 +1118,11 @@ body.ap-web-rev :is(input, textarea)::placeholder {
   }
 
   body.ap-web-rev #dockProgressBar {
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  body.ap-web-rev #dockProgressBar::before {
     border: 1px solid CanvasText !important;
     background: Canvas !important;
   }
@@ -1175,5 +1186,40 @@ body.ap-web-rev :is(input, textarea)::placeholder {
     min-width: 0;
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+/* Step 31: Shared Touch Target Comfort & Spacing Parity */
+body.ap-web-rev .play-orb-btn,
+body.ap-web-rev #btnWebExportCard,
+body.ap-web-rev #btnWebRecordClip,
+body.ap-web-rev #btnSecondaryDownload,
+body.ap-web-rev .dl-trigger,
+body.ap-web-rev .drawer-cloud-btns .btn-glass,
+body.ap-web-rev summary.drawer-summary,
+body.ap-web-rev .faq-item summary,
+body.ap-web-rev .wall-try-btn,
+body.ap-web-rev .scroll-down-cue,
+body.ap-web-rev #shaSumsLink {
+  min-height: var(--web-hit-comfort);
+}
+
+body.ap-web-rev .icon-btn,
+body.ap-web-rev .mini-icon-btn {
+  width: var(--web-hit-comfort);
+  height: var(--web-hit-comfort);
+  min-width: var(--web-hit-comfort);
+  min-height: var(--web-hit-comfort);
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev .wall-try-btn,
+  body.ap-web-rev .scroll-down-cue,
+  body.ap-web-rev .footer-links a,
+  body.ap-web-rev #shaSumsLink,
+  body.ap-web-rev .mini-icon-btn,
+  body.ap-web-rev .icon-btn {
+    min-height: var(--web-hit-mobile);
+    min-width: var(--web-hit-mobile);
   }
 }

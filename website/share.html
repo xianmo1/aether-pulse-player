@@ -20,6 +20,8 @@
       --share-text-primary: #f4f8ff;
       --share-text-secondary: rgba(232, 240, 255, 0.86);
       --share-text-muted: rgba(224, 234, 252, 0.82);
+      --share-hit-min: 44px;
+      --share-hit-gap: 10px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :focus-visible {
@@ -70,12 +72,14 @@
       text-decoration: none;
       color: #fff;
       min-height: 44px;
+      min-height: var(--share-hit-min);
     }
     .brand img { width: 32px; height: 32px; border-radius: 10px; }
     .brand strong { font-size: 15px; letter-spacing: 0.08em; display: block; }
     .brand small { font-size: 11px; color: var(--share-text-muted); display: block; }
     .lang-btn {
       min-height: 44px;
+      min-height: var(--share-hit-min);
       min-width: 56px;
       padding: 0 14px;
       border-radius: 999px;
@@ -146,7 +150,7 @@
     .cta-stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: var(--share-hit-gap);
       margin-top: 4px;
     }
     .btn {
@@ -155,6 +159,7 @@
       justify-content: center;
       gap: 8px;
       min-height: 48px;
+      min-height: max(48px, var(--share-hit-min));
       width: 100%;
       padding: 0 18px;
       border-radius: 14px;

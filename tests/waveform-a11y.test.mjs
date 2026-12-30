@@ -330,5 +330,59 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(webCss, /\.mini-player\.visible\s*\{[^}]*visibility:\s*visible/);
     assert.match(webCss, /@media\s*\(max-width:\s*300px\)[\s\S]*\.nav-bar\s*\{[^}]*flex-wrap:\s*wrap/);
     assert.match(shareHtml, /@media\s*\(max-width:\s*300px\)/);
+
+    // Step 31: touch target size & spacing tokens + anti-shrinking static assertions
+    const readPxToken = (css, name) => {
+      const m = css.match(new RegExp(`${name}\\s*:\\s*([\\d.]+)px\\s*;`));
+      assert.ok(m, `Missing numeric px token ${name}`);
+      return Number(m[1]);
+    };
+    assert.ok(readPxToken(playerTokensCss, '--ap-hit-mobile') >= 44);
+    assert.ok(readPxToken(playerTokensCss, '--ap-hit-desktop') >= 24);
+    assert.ok(readPxToken(playerTokensCss, '--ap-hit-min-desktop') >= 24);
+    assert.ok(readPxToken(playerTokensCss, '--ap-hit-comfort') >= 44);
+    assert.ok(readPxToken(playerTokensCss, '--ap-hit-gap-mobile') >= 4);
+    assert.ok(readPxToken(playerTokensCss, '--ap-hit-gap-desktop') >= 4);
+    for (const [label, css] of [['website/styles.css', webCss], ['website/ui-revolution.css', webRevCss]]) {
+      assert.ok(readPxToken(css, '--web-hit-mobile') >= 44, `${label} --web-hit-mobile < 44`);
+      assert.ok(readPxToken(css, '--web-hit-desktop') >= 24, `${label} --web-hit-desktop < 24`);
+      assert.ok(readPxToken(css, '--web-hit-min-desktop') >= 24, `${label} --web-hit-min-desktop < 24`);
+      assert.ok(readPxToken(css, '--web-hit-comfort') >= 44, `${label} --web-hit-comfort < 44`);
+      assert.ok(readPxToken(css, '--web-hit-gap') >= 4, `${label} --web-hit-gap < 4`);
+    }
+    assert.ok(readPxToken(shareHtml, '--share-hit-min') >= 44);
+    assert.ok(readPxToken(shareHtml, '--share-hit-gap') >= 8);
+
+    // Key controls bind to shared tokens rather than shrinking hardcoded values
+    assert.match(playerBaseCss, /\.progress-track\s*\{[^}]*min-height:\s*var\(--ap-hit-desktop/);
+    assert.doesNotMatch(playerBaseCss, /\.progress-track\s*\{[^}]*(?<!min-|max-)height:\s*(?:[0-9]|1[0-9]|2[0-3])px\b/);
+    assert.match(playerBaseCss, /\.advanced-auth\s*\{[^}]*display:\s*block/);
+    assert.match(playerBaseCss, /\.advanced-auth\s+summary\s*\{[^}]*min-height:\s*var\(--ap-hit-comfort/);
+    assert.match(playerRevCss, /#playerDock\s+\.ctrl-btn\s*\{[^}]*min-height:\s*var\(--ap-hit-comfort\)/);
+    assert.match(playerRevCss, /\.ap-morph-close-btn\s*\{[^}]*min-height:\s*var\(--ap-hit-comfort\)/);
+    assert.match(playerRevCss, /\.q-option\s*\{[^}]*min-height:\s*var\(--ap-hit-comfort\)/);
+    assert.match(playerRevCss, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.progress-track\s*\{[^}]*min-height:\s*var\(--ap-hit-mobile\)/);
+    assert.match(webCss, /\.dock-progress-bar\s*\{[^}]*min-height:\s*var\(--web-hit-desktop/);
+    assert.doesNotMatch(webCss, /\.dock-progress-bar\s*\{[^}]*(?<!min-|max-)height:\s*(?:[0-9]|1[0-9]|2[0-3])px\b/);
+    assert.match(webCss, /\.mini-icon-btn\s*\{[^}]*min-height:\s*var\(--web-hit-comfort/);
+    assert.match(webCss, /\.faq-item\s+summary[\s\S]*?min-height:\s*var\(--web-hit-comfort/);
+    assert.match(shareHtml, /\.brand\s*\{[^}]*min-height:\s*var\(--share-hit-min\)/);
+    assert.match(shareHtml, /\.lang-btn\s*\{[^}]*min-height:\s*var\(--share-hit-min\)/);
+    assert.match(shareHtml, /\.cta-stack\s*\{[^}]*gap:\s*var\(--share-hit-gap\)/);
+
+    // Anti-shrinking scanner across critical interactive rule blocks (fails if lowered < 24px)
+    const assertNoSubMinPx = (label, css, re) => {
+      for (const m of css.matchAll(re)) {
+        const body = m[1] || '';
+        for (const dm of body.matchAll(/(?:^|[;\s])(?:min-)?(?:height|width)\s*:\s*([\d.]+)px\b/g)) {
+          assert.ok(Number(dm[1]) >= 24, `${label} rule dropped below 24px: ${dm[0].trim()}`);
+        }
+      }
+    };
+    assertNoSubMinPx('playerBaseCss .progress-track', playerBaseCss, /\.progress-track\s*\{([^}]*)\}/g);
+    assertNoSubMinPx('playerBaseCss .close-btn', playerBaseCss, /\.close-btn\s*\{([^}]*)\}/g);
+    assertNoSubMinPx('playerRevCss .ap-mobile-nav-btn', playerRevCss, /\.ap-mobile-nav-btn\s*\{([^}]*)\}/g);
+    assertNoSubMinPx('webCss .dock-progress-bar', webCss, /\.dock-progress-bar\s*\{([^}]*)\}/g);
+    assertNoSubMinPx('webCss .mini-icon-btn', webCss, /\.mini-icon-btn\s*\{([^}]*)\}/g);
   });
 });

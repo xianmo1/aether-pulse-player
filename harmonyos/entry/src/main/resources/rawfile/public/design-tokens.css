@@ -88,6 +88,10 @@
      ------------------------------------------------------------------------ */
   --ap-hit-mobile: 44px;         /* Mobile (<= 768px) minimum tap target */
   --ap-hit-desktop: 28px;        /* Desktop minimum pointer target */
+  --ap-hit-min-desktop: 24px;    /* WCAG 2.5.8 absolute desktop floor */
+  --ap-hit-comfort: 44px;        /* Comfortable primary/transport/close/menu target */
+  --ap-hit-gap-mobile: 8px;      /* Minimum mobile tap spacing */
+  --ap-hit-gap-desktop: 6px;     /* Minimum desktop control spacing */
 
   /* ------------------------------------------------------------------------
      4. Corner Radius — Strictly 4 Tiers

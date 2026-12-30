@@ -1746,7 +1746,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
 
   /* ---- 6.2 Mobile Stage: Cover + Lyrics Band Strictly Between TopBar & Dock ---- */
   body.ap-ui-rev .lyrics-viewport {
-    inset: calc(70px + var(--safe-top)) 12px calc(170px + var(--safe-bottom)) 12px !important;
+    inset: calc(70px + var(--safe-top)) 12px calc(188px + var(--safe-bottom)) 12px !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
     align-items: center !important;
@@ -1848,9 +1848,9 @@ body.ap-ui-rev .lyrics-stage-overlay {
     left: 50%;
     transform: translateX(-50%);
     width: calc(100vw - 16px);
-    padding: 8px 8px 8px;
+    padding: 4px 8px 6px;
     border-radius: 22px;
-    gap: 4px;
+    gap: 2px;
     z-index: 24;
   }
 
@@ -2053,7 +2053,7 @@ body.ap-ui-rev .lyrics-stage-overlay {
 
 @media (max-width: 375px) {
   body.ap-ui-rev .lyrics-viewport {
-    inset: calc(68px + var(--safe-top)) 10px calc(166px + var(--safe-bottom)) 10px !important;
+    inset: calc(68px + var(--safe-top)) 10px calc(186px + var(--safe-bottom)) 10px !important;
     gap: 6px !important;
   }
 
@@ -3015,9 +3015,14 @@ body.ap-ui-rev :is(input, textarea)::placeholder {
     box-shadow: none !important;
   }
 
-  body.ap-ui-rev :is(.progress-bar, #progressTrack, .waveform-scrub-wrap) {
+  body.ap-ui-rev :is(.progress-bar, #progressTrack::before, .waveform-scrub-wrap) {
     border: 1px solid CanvasText !important;
     background: Canvas !important;
+  }
+
+  body.ap-ui-rev #progressTrack {
+    border: 0 !important;
+    background: transparent !important;
   }
 
   body.ap-ui-rev :is(#progressFill, .progress-fill) {
@@ -3131,7 +3136,7 @@ body.ap-ui-rev :is(input, textarea)::placeholder {
   }
 
   body.ap-ui-rev .lyrics-viewport {
-    inset: calc(68px + var(--safe-top)) 10px calc(244px + var(--safe-bottom)) 10px !important;
+    inset: calc(68px + var(--safe-top)) 10px calc(260px + var(--safe-bottom)) 10px !important;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -3154,7 +3159,7 @@ body.ap-ui-rev :is(input, textarea)::placeholder {
   }
 
   body.ap-ui-rev .lyrics-viewport {
-    inset: calc(66px + var(--safe-top)) 8px calc(272px + var(--safe-bottom)) 8px !important;
+    inset: calc(66px + var(--safe-top)) 8px calc(288px + var(--safe-bottom)) 8px !important;
     overflow-y: auto;
     overscroll-behavior: contain;
     align-items: stretch !important;
@@ -3199,5 +3204,81 @@ body.ap-ui-rev :is(input, textarea)::placeholder {
   body.ap-ui-rev .ap-mobile-nav-btn {
     min-width: 0;
     padding: 2px 1px;
+  }
+}
+
+/* ==========================================================================
+   Step 31: Shared Touch Target Size & Spacing Enforcement
+   ========================================================================== */
+
+body.ap-ui-rev .progress-track {
+  min-height: var(--ap-hit-desktop);
+  height: var(--ap-hit-desktop);
+}
+
+body.ap-ui-rev #playerDock .ctrl-icon,
+body.ap-ui-rev #playerDock .ctrl-btn {
+  width: var(--ap-hit-comfort);
+  height: var(--ap-hit-comfort);
+  min-width: var(--ap-hit-comfort);
+  min-height: var(--ap-hit-comfort);
+}
+
+body.ap-ui-rev #playerDock .dock-controls-row .dock-center {
+  gap: var(--ap-hit-gap-desktop);
+}
+
+body.ap-ui-rev .close-btn,
+body.ap-ui-rev .ap-morph-close-btn {
+  width: var(--ap-hit-comfort);
+  height: var(--ap-hit-comfort);
+  min-width: var(--ap-hit-comfort);
+  min-height: var(--ap-hit-comfort);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.ap-ui-rev .ap-more-item,
+body.ap-ui-rev .ap-more-update-row,
+body.ap-ui-rev .q-option {
+  min-height: var(--ap-hit-comfort);
+}
+
+body.ap-ui-rev summary,
+body.ap-ui-rev .advanced-auth summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--ap-hit-comfort);
+}
+
+@media (max-width: 768px) {
+  body.ap-ui-rev .progress-track {
+    min-height: var(--ap-hit-mobile);
+    height: var(--ap-hit-mobile);
+  }
+
+  body.ap-ui-rev input[type="range"].cyber-range {
+    min-height: var(--ap-hit-mobile) !important;
+    height: var(--ap-hit-mobile) !important;
+  }
+
+  body.ap-ui-rev input[type="range"].cyber-range::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  body.ap-ui-rev summary,
+  body.ap-ui-rev .advanced-auth summary {
+    min-height: var(--ap-hit-mobile);
+  }
+
+  body.ap-ui-rev #playerDock .dock-controls-row .dock-center {
+    gap: 6px;
+  }
+
+  body.ap-ui-rev .ap-mobile-nav-btn {
+    min-height: var(--ap-hit-mobile);
+    min-width: var(--ap-hit-mobile);
   }
 }
