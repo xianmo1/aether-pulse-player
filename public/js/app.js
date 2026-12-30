@@ -1484,7 +1484,7 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
     row.className = `track-row${t.uid === activeUid ? ' playing' : ''}`;
 
     const thumbSrc = getCoverDisplaySrc(t.cover);
-    const thumbHtml = `<img class="track-thumb" src="${thumbSrc}" loading="lazy" alt="" aria-hidden="true" />`;
+    const thumbHtml = `<img class="track-thumb" src="${thumbSrc}" width="40" height="40" loading="lazy" decoding="async" alt="" aria-hidden="true" />`;
     const pfName = platformLabel(t.platform, true);
     const hasAlbum = Boolean(t.albumId && ['netease', 'qq', 'kugou', 'kuwo'].includes(t.platform));
     const isFreeTag = t.platform === 'kuwo' || t.platform === 'audius' || t.freeSource;
@@ -1811,7 +1811,7 @@ async function searchAlbums(keyword, platform = null) {
       const pfName = platformLabel(alb.platform, true);
       const coverSrc = getCoverDisplaySrc(alb.cover);
       card.innerHTML = `
-        <img src="${coverSrc}" loading="lazy" alt="" />
+        <img src="${coverSrc}" width="46" height="46" loading="lazy" decoding="async" alt="" />
         <div class="album-card-meta">
           <div class="album-card-title">${escapeHtml(alb.name)}</div>
           <div class="album-card-artist">${escapeHtml(alb.artist)}</div>
@@ -1850,7 +1850,7 @@ async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMe
     if (banner) {
       banner.hidden = false;
       banner.innerHTML = `
-        <img src="${coverSrc}" alt="" aria-hidden="true" />
+        <img src="${coverSrc}" width="58" height="58" loading="lazy" decoding="async" alt="" aria-hidden="true" />
         <div class="cb-body">
           <div class="cb-title">
             <span class="source-badge ${platform}">${pfName}</span>
@@ -1925,7 +1925,7 @@ function renderPlaylistCardsGrid(playlists, emptyMsg) {
     const coverSrc = getCoverDisplaySrc(pl.cover);
     const pfName = platformLabel(pl.platform, true);
     card.innerHTML = `
-      <img src="${coverSrc}" loading="lazy" alt="" />
+      <img src="${coverSrc}" width="40" height="40" loading="lazy" decoding="async" alt="" />
       <div class="pl-card-meta">
         <div class="pl-card-name">${escapeHtml(pl.name)}</div>
         <div class="pl-card-sub">
@@ -1993,7 +1993,7 @@ async function loadPlaylistTracks(platform, id, name = '', fallbackMeta = null) 
     if (banner) {
       banner.hidden = false;
       banner.innerHTML = `
-        <img src="${coverSrc}" alt="" />
+        <img src="${coverSrc}" width="58" height="58" loading="lazy" decoding="async" alt="" />
         <div class="cb-body">
           <div class="cb-title">
             <span class="source-badge ${platform}">${pfName}</span>
@@ -2249,7 +2249,7 @@ function openPlaylistPicker(tracks, subtitle = '', suggestedName = '') {
       btn.className = 'picker-item';
       const coverSrc = getCoverDisplaySrc(pl.cover || pl.tracks?.[0]?.cover || '');
       btn.innerHTML = `
-        <img src="${coverSrc}" alt="" />
+        <img src="${coverSrc}" width="38" height="38" loading="lazy" decoding="async" alt="" />
         <div class="picker-item-meta">
           <div class="picker-item-name">${escapeHtml(pl.name)}</div>
           <div class="picker-item-sub">${(pl.tracks || []).length} 首曲目</div>
@@ -3064,7 +3064,7 @@ function renderLocalLibraryView() {
       btn.type = 'button';
       btn.className = 'local-group-card';
       btn.innerHTML = `
-        <img src="${getCoverDisplaySrc(item.cover)}" loading="lazy" alt="" />
+        <img src="${getCoverDisplaySrc(item.cover)}" width="38" height="38" loading="lazy" decoding="async" alt="" />
         <div class="local-group-meta">
           <div class="local-group-name">${escapeHtml(item.title)}</div>
           <div class="local-group-sub">${escapeHtml(item.sub)}</div>

@@ -10,11 +10,16 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <title>Aether Pulse · 星云律动</title>
+  <link rel="preload" as="style" href="./design-tokens.css" />
+  <link rel="preload" as="style" href="./styles.css" />
+  <link rel="preload" as="style" href="./ui-revolution.css" />
+  <link rel="modulepreload" href="./js/app.js" />
+  <link rel="modulepreload" href="./js/ui-revolution.js" />
   <link rel="stylesheet" href="./design-tokens.css" />
   <link rel="stylesheet" href="./styles.css" />
-  <link rel="stylesheet" href="ui-revolution.css">
+  <link rel="stylesheet" href="./ui-revolution.css" />
 </head>
-<body class="show-cover-stage">
+<body class="show-cover-stage ap-ui-rev">
   <!-- Layer 1: WebGL2 Liquid Glass Caustics + 120,000+ Silky Fluid Bokeh Particles -->
   <canvas id="glCanvas" aria-hidden="true"></canvas>
 
@@ -111,10 +116,10 @@
 
       <div class="cover-well" id="coverWell">
         <!-- Blurred matching artwork ambient fill for non-square portrait/landscape covers -->
-        <img id="stageCoverAmbient" class="cover-ambient-bg" alt="" aria-hidden="true" />
+        <img id="stageCoverAmbient" class="cover-ambient-bg" width="360" height="360" decoding="async" alt="" aria-hidden="true" />
         <!-- Complete unclipped artwork layer (object-fit: contain inside 1:1 frame) -->
         <div class="cover-motion-layer" id="coverMotionLayer">
-          <img id="stageCoverImg" alt="专辑封面" />
+          <img id="stageCoverImg" width="360" height="360" fetchpriority="high" decoding="async" alt="专辑封面" />
         </div>
         <!-- Live Liquid Glass Caustics & Soft Beat Ripples -->
         <canvas id="dynamicCoverCanvas" class="dynamic-cover-canvas" width="360" height="360" aria-hidden="true"></canvas>
@@ -782,7 +787,7 @@
       <!-- Dock Left: Recessed Mini Dynamic Album Cover + Track Info -->
       <div class="dock-left">
         <button class="dock-cover-btn" id="btnToggleCoverStage" title="展开 / 收起专辑封面" aria-label="展开或收起专辑封面">
-          <img id="dockCoverImg" alt="封面" />
+          <img id="dockCoverImg" width="46" height="46" decoding="async" alt="封面" />
           <span class="dock-cover-sheen"></span>
         </button>
         <div class="dock-track-meta">
@@ -865,7 +870,7 @@
             <button class="mini-btn danger" id="btnNcmLogout" hidden>断开关联</button>
           </div>
           <div class="pc-profile" id="ncmProfileBox" hidden>
-            <img id="ncmAvatar" alt="" aria-hidden="true" />
+            <img id="ncmAvatar" width="38" height="38" loading="lazy" decoding="async" alt="" aria-hidden="true" />
             <div>
               <div class="pf-name" id="ncmNickname"></div>
               <div class="pf-meta" id="ncmUid"></div>
@@ -874,7 +879,7 @@
           <div class="qr-zone">
             <div class="qr-frame" id="ncmQrFrame">
               <canvas id="ncmQrCanvas" width="160" height="160" hidden></canvas>
-              <img id="ncmQrImg" alt="" aria-hidden="true" hidden />
+              <img id="ncmQrImg" width="132" height="132" loading="lazy" decoding="async" alt="" aria-hidden="true" hidden />
               <div class="qr-placeholder" id="ncmQrPlaceholder">点击下方生成网易云登录二维码</div>
             </div>
             <div class="qr-actions">
@@ -904,7 +909,7 @@
             <button class="mini-btn danger" id="btnQqLogout" hidden>断开关联</button>
           </div>
           <div class="pc-profile" id="qqProfileBox" hidden>
-            <img id="qqAvatar" alt="" aria-hidden="true" />
+            <img id="qqAvatar" width="38" height="38" loading="lazy" decoding="async" alt="" aria-hidden="true" />
             <div>
               <div class="pf-name" id="qqNickname"></div>
               <div class="pf-meta" id="qqUid"></div>
@@ -912,7 +917,7 @@
           </div>
           <div class="qr-zone">
             <div class="qr-frame" id="qqQrFrame">
-              <img id="qqQrImg" alt="" aria-hidden="true" hidden />
+              <img id="qqQrImg" width="132" height="132" loading="lazy" decoding="async" alt="" aria-hidden="true" hidden />
               <div class="qr-placeholder" id="qqQrPlaceholder">点击下方生成 QQ 登录二维码</div>
             </div>
             <div class="qr-actions">
@@ -945,7 +950,7 @@
             <button class="mini-btn danger" id="btnKgLogout" hidden>断开关联</button>
           </div>
           <div class="pc-profile" id="kgProfileBox" hidden>
-            <img id="kgAvatar" alt="" aria-hidden="true" />
+            <img id="kgAvatar" width="38" height="38" loading="lazy" decoding="async" alt="" aria-hidden="true" />
             <div>
               <div class="pf-name" id="kgNickname"></div>
               <div class="pf-meta" id="kgUid"></div>
@@ -954,7 +959,7 @@
           <div class="qr-zone">
             <div class="qr-frame" id="kgQrFrame">
               <canvas id="kgQrCanvas" width="160" height="160" hidden></canvas>
-              <img id="kgQrImg" alt="" aria-hidden="true" hidden />
+              <img id="kgQrImg" width="132" height="132" loading="lazy" decoding="async" alt="" aria-hidden="true" hidden />
               <div class="qr-placeholder" id="kgQrPlaceholder">点击下方生成酷狗登录二维码</div>
             </div>
             <div class="qr-actions">

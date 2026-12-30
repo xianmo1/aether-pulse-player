@@ -33,6 +33,7 @@ if (fs.existsSync(htmlPath)) {
     .replaceAll('href="/design-tokens.css"', 'href="./design-tokens.css"')
     .replaceAll('href="/styles.css"', 'href="./styles.css"')
     .replaceAll('href="/ui-revolution.css"', 'href="./ui-revolution.css"')
+    .replaceAll('href="/js/', 'href="./js/')
     .replaceAll('src="/js/', 'src="./js/');
   fs.writeFileSync(htmlPath, html, 'utf8');
 }

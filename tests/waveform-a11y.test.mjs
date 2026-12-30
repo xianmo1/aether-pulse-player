@@ -384,5 +384,114 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assertNoSubMinPx('playerRevCss .ap-mobile-nav-btn', playerRevCss, /\.ap-mobile-nav-btn\s*\{([^}]*)\}/g);
     assertNoSubMinPx('webCss .dock-progress-bar', webCss, /\.dock-progress-bar\s*\{([^}]*)\}/g);
     assertNoSubMinPx('webCss .mini-icon-btn', webCss, /\.mini-icon-btn\s*\{([^}]*)\}/g);
+
+    // Step 32: first-screen performance & resource loading non-tautological guards
+    // 1) Pre-applied overlay classes prevent initial layout shift (CLS)
+    assert.match(playerHtml, /<body[^>]*\bclass="[^"]*\bap-ui-rev\b/);
+    assert.match(webHtml, /<body[^>]*\bclass="[^"]*\bap-web-rev\b/);
+
+    // 2) Every <img> across all 3 HTML surfaces carries numeric width/height > 0 & decoding="async"
+    for (const [label, html] of [
+      ['public/index.html', playerHtml],
+      ['website/index.html', webHtml],
+      ['website/share.html', shareHtml],
+    ]) {
+      const imgs = [...html.matchAll(/<img\b([^>]*)>/gi)].map((m) => m[1]);
+      assert.ok(imgs.length > 0, `${label} should contain <img> tags`);
+      for (const attrs of imgs) {
+        const w = Number((attrs.match(/\bwidth="(\d+)"/i) || [])[1] || 0);
+        const h = Number((attrs.match(/\bheight="(\d+)"/i) || [])[1] || 0);
+        assert.ok(w > 0 && h > 0, `${label} <img> missing positive width/height: ${attrs.slice(0, 80)}`);
+        assert.match(attrs, /\bdecoding="async"/i, `${label} <img> missing decoding="async": ${attrs.slice(0, 80)}`);
+      }
+    }
+
+    // 3) Below-the-fold media must be lazy-loaded; hero LCP cover must be fetchpriority="high" & not lazy
+    const findImgTag = (html, needle) => {
+      const m = [...html.matchAll(/<img\b[^>]*>/gi)].map((x) => x[0]).find((t) => t.includes(needle));
+      assert.ok(m, `Missing <img> matching ${needle}`);
+      return m;
+    };
+    for (const needle of ['preview-desktop.png', 'preview-mobile.png', 'preview-lyric-video.gif', 'demo-stage-worlds.gif', 'id="miniCover"']) {
+      assert.match(findImgTag(webHtml, needle), /\bloading="lazy"/i, `website <img> ${needle} must use loading="lazy"`);
+    }
+    for (const needle of ['id="ncmQrImg"', 'id="qqQrImg"', 'id="kgQrImg"', 'id="ncmAvatar"', 'id="qqAvatar"', 'id="kgAvatar"']) {
+      assert.match(findImgTag(playerHtml, needle), /\bloading="lazy"/i, `player <img> ${needle} must use loading="lazy"`);
+    }
+    const stageCoverTag = findImgTag(playerHtml, 'id="stageCoverImg"');
+    assert.match(stageCoverTag, /\bfetchpriority="high"/i);
+    assert.doesNotMatch(stageCoverTag, /\bloading="lazy"/i);
+
+    // 4) Dynamic JS <img> templates carry width/height & decoding="async"
+    assert.match(playerAppJs, /class="track-thumb"[^>]*width="40"[^>]*height="40"[^>]*decoding="async"/);
+    assert.match(webMainJs, /<img src="\$\{coverUrls\[idx\]\}"[^>]*width="72"[^>]*height="72"[^>]*loading="lazy"[^>]*decoding="async"/);
+
+    // 5) Preload / modulepreload hints: >=1 per surface, zero duplicate (rel, href), every local file exists
+    for (const [label, html, baseDir] of [
+      ['public/index.html', playerHtml, path.join(ROOT, 'public')],
+      ['website/index.html', webHtml, path.join(ROOT, 'website')],
+      ['website/share.html', shareHtml, path.join(ROOT, 'website')],
+    ]) {
+      const seen = new Set();
+      let count = 0;
+      for (const m of html.matchAll(/<link\b([^>]*)>/gi)) {
+        const attrs = m[1];
+        const rel = ((attrs.match(/\brel="([^"]+)"/i) || [])[1] || '').toLowerCase();
+        if (rel !== 'preload' && rel !== 'modulepreload') continue;
+        const href = (attrs.match(/\bhref="([^"]+)"/i) || [])[1] || '';
+        assert.ok(href, `${label} preload missing href`);
+        const key = `${rel}|${href}`;
+        assert.ok(!seen.has(key), `${label} duplicate preload hint: ${key}`);
+        seen.add(key);
+        count++;
+        if (!/^https?:/i.test(href)) {
+          const cleanRel = href.split('?')[0].replace(/^\.?\//, '');
+          assert.ok(fs.existsSync(path.join(baseDir, cleanRel)), `${label} preload target missing on disk: ${href}`);
+        }
+      }
+      assert.ok(count >= 1, `${label} must declare at least 1 preload/modulepreload hint`);
+    }
+
+    // 6) Zero external Google Fonts blocking; any @font-face must specify font-display: swap
+    for (const [label, src] of [
+      ['public/index.html', playerHtml],
+      ['public/design-tokens.css', playerTokensCss],
+      ['public/styles.css', playerBaseCss],
+      ['public/ui-revolution.css', playerRevCss],
+      ['website/index.html', webHtml],
+      ['website/styles.css', webCss],
+      ['website/ui-revolution.css', webRevCss],
+      ['website/share.html', shareHtml],
+    ]) {
+      assert.doesNotMatch(src, /fonts\.(googleapis|gstatic)\.com/i, `${label} must not reference external Google Fonts`);
+      for (const fm of src.matchAll(/@font-face\s*\{([^}]*)\}/gi)) {
+        assert.match(fm[1], /font-display\s*:\s*swap/i, `${label} @font-face missing font-display: swap`);
+      }
+    }
+
+    // 7) Service Worker CORE_SHELL consistency, file existence & cache invalidation
+    const swSrc = fs.readFileSync(path.join(ROOT, 'website/sw.js'), 'utf8');
+    const cacheNameMatch = swSrc.match(/const\s+CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+    assert.ok(cacheNameMatch && cacheNameMatch[1].length > 0, 'website/sw.js must define non-empty CACHE_NAME');
+    assert.match(swSrc, /activate[\s\S]*?caches\s*\.keys\(\)[\s\S]*?caches\s*\.delete\(/);
+    const shellBlock = (swSrc.match(/const\s+CORE_SHELL\s*=\s*\[([\s\S]*?)\];/) || [])[1] || '';
+    const shellEntries = [...shellBlock.matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    assert.ok(shellEntries.length >= 12, 'website/sw.js CORE_SHELL unexpectedly small');
+    for (const entry of shellEntries) {
+      if (entry === './') continue;
+      const cleanRel = entry.split('?')[0].replace(/^\.\//, '');
+      assert.ok(fs.existsSync(path.join(ROOT, 'website', cleanRel)), `SW CORE_SHELL missing file: ${entry}`);
+    }
+    const shellSet = new Set(shellEntries);
+    for (const m of webHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/gi)) {
+      if (!/^https?:/i.test(m[1])) {
+        assert.ok(shellSet.has(m[1]), `website/index.html stylesheet missing from SW CORE_SHELL: ${m[1]}`);
+      }
+    }
+    for (const m of webHtml.matchAll(/<script\b[^>]*src="([^"]+)"/gi)) {
+      if (!/^https?:/i.test(m[1])) {
+        assert.ok(shellSet.has(m[1]), `website/index.html script missing from SW CORE_SHELL: ${m[1]}`);
+      }
+    }
   });
 });

@@ -190,7 +190,7 @@ if (coverDock) {
     btn.className = `cover-tile${idx === 0 ? ' active' : ''}`;
     btn.setAttribute('role', 'option');
     btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
-    btn.innerHTML = `<img src="${coverUrls[idx]}" alt="${w.title}" /><span>${w.title.split('·')[0].trim()}</span>`;
+    btn.innerHTML = `<img src="${coverUrls[idx]}" alt="${w.title}" width="72" height="72" loading="lazy" decoding="async" /><span>${w.title.split('·')[0].trim()}</span>`;
     btn.addEventListener('click', (e) => {
       synth.selectTrack(idx, { autoplay: false });
       applyWorldPalette(idx, { announce: true });
