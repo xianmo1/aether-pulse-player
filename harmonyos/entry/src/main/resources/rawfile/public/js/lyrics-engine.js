@@ -23,6 +23,9 @@ function parseTimestamp(min, sec, frac = '0') {
   return m * 60 + s + f;
 }
 
+import { computeSpatialLyricOffset } from './mobile-layout.js';
+import { formatLyricDisplayLayout, resolveLyricClarityProfile } from './particle-morph-sampler.js';
+
 export function parseLrc(text = '') {
   const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/);
   // Standard LRC [offset:+/-ms] tag: positive offset makes lyrics appear earlier (-offsetMs/1000)
@@ -242,6 +245,29 @@ export class FloatingLyricsEngine {
     this.lastDesktopPushAt = 0;
     this.activeColors = ['#2ed9ff', '#ad47ff', '#ff61b8'];
     this.isPlayingFlag = false;
+
+    // Cached layout metrics to prevent per-frame thrashing while avoiding lyric overlaps
+    this._cachedActiveHeight = 56;
+    this._cachedStageHeight = 0;
+    this._cachedStageWidth = 0;
+    this._measuredForIdx = -1;
+    this._lastLayoutTier = '';
+  }
+
+  _getCurrentLayoutProfile() {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const isFullscreen =
+      typeof document !== 'undefined' &&
+      Boolean(
+        document.fullscreenElement ||
+          document.body?.classList?.contains('zen-mode') ||
+          document.body?.classList?.contains('landscape-immersive')
+      );
+    return resolveLyricClarityProfile({
+      viewportWidth: vw,
+      isFullscreen,
+      isMobile: vw <= 768,
+    });
   }
 
   setDesktopVisualState({ colors, playing } = {}) {
@@ -331,11 +357,21 @@ export class FloatingLyricsEngine {
       return;
     }
 
+    const layoutProfile = this._getCurrentLayoutProfile();
+    this._lastLayoutTier = layoutProfile.tier;
+
     const frag = document.createDocumentFragment();
     this.lines.forEach((line, idx) => {
       const el = document.createElement('div');
       el.className = 'float-lyric-line';
       el.dataset.index = String(idx);
+      el._culled = true;
+      el.style.opacity = '0';
+      el.style.visibility = 'hidden';
+      el.style.pointerEvents = 'none';
+      const layout = formatLyricDisplayLayout(line.text, layoutProfile);
+      el.dataset.lyricLen = layout.bucket;
+      el.dataset.lyricLines = String(layout.lineCount || 1);
       // Deterministic per-line buoyancy seed
       const seed = ((idx * 1.6180339) % 1) * Math.PI * 2;
       el.dataset.seed = seed.toFixed(4);
@@ -344,19 +380,30 @@ export class FloatingLyricsEngine {
       mainWrap.className = 'float-lyric-main';
 
       if (line.words && line.words.length > 0) {
+        let charAccum = 0;
+        let breakInserted = false;
+        const needBreak = layout.lines.length > 1 && layout.splitIndex > 0;
         const wordEls = line.words.map((w) => {
           const span = document.createElement('span');
           span.className = 'lyric-word';
           span.textContent = w.text;
           span.style.setProperty('--p', '0%');
           mainWrap.appendChild(span);
+          charAccum += Array.from(String(w.text || '')).length;
+          if (needBreak && !breakInserted && charAccum >= layout.splitIndex) {
+            const br = document.createElement('br');
+            br.className = 'lyric-wrap-br';
+            br.setAttribute('aria-hidden', 'true');
+            mainWrap.appendChild(br);
+            breakInserted = true;
+          }
           return { el: span, start: w.start, duration: w.duration };
         });
         el._wordEls = wordEls;
       } else {
         const span = document.createElement('span');
         span.className = 'lyric-line-sweep';
-        span.textContent = line.text;
+        span.textContent = layout.lines.length > 1 ? layout.lines.join('\n') : line.text;
         span.style.setProperty('--p', '0%');
         mainWrap.appendChild(span);
         el._sweepEl = span;
@@ -407,6 +454,13 @@ export class FloatingLyricsEngine {
 
     if (!this.lines.length || !this.nodes.length) return;
 
+    const curTier = this._getCurrentLayoutProfile().tier;
+    if (this._lastLayoutTier && curTier !== this._lastLayoutTier) {
+      this._measuredForIdx = -1;
+      this.renderLinesDom();
+      this.activeIndex = -1;
+    }
+
     const newIdx = this.findActiveIndex(currentTime);
     const beat = audio?.beatPulse || 0;
     const mid = audio?.mid || 0;
@@ -423,6 +477,24 @@ export class FloatingLyricsEngine {
     }
 
     const activeIdx = Math.max(0, this.activeIndex);
+    const curStageW = this.stageEl?.clientWidth || 0;
+    const activeNode = this.nodes[activeIdx];
+    if (
+      activeNode &&
+      (this._measuredForIdx !== activeIdx || Math.abs(curStageW - this._cachedStageWidth) > 2)
+    ) {
+      this._measuredForIdx = activeIdx;
+      this._cachedStageWidth = curStageW;
+      this._cachedStageHeight = this.stageEl?.clientHeight || 0;
+      const measuredH = activeNode.offsetHeight || 56;
+      if (measuredH > 20) this._cachedActiveHeight = measuredH;
+    }
+
+    const baseStep =
+      this._cachedStageHeight > 0 && this._cachedStageHeight < 260
+        ? Math.max(64, Math.round(this._cachedStageHeight * 0.42))
+        : 100;
+
     const sp = stepLyricSpring(this.springActiveIndex, this.springVel, activeIdx, safeDt);
     this.springActiveIndex = sp.value;
     this.springVel = sp.velocity;
@@ -436,7 +508,7 @@ export class FloatingLyricsEngine {
       const offset = i - this.springActiveIndex;
       const absOff = Math.abs(offset);
 
-      const maxVisible = isFloatBox ? 1 : isOrbit ? 2 : 4;
+      const maxVisible = isFloatBox ? 1 : isOrbit ? 2 : 3;
       if (Math.abs(intOffset) > maxVisible && absOff > maxVisible + 0.5) {
         if (!el._culled) {
           el._culled = true;
@@ -463,11 +535,16 @@ export class FloatingLyricsEngine {
       const floatRot = Math.sin(this.time * 0.7 + seed) * (isActive ? 0.45 : 1.4);
 
       let tx = floatX;
-      let ty = offset * 100 + floatY;
+      let ty =
+        computeSpatialLyricOffset(offset, {
+          baseStep,
+          activeHeight: this._cachedActiveHeight,
+          baseLineHeight: 56,
+        }) + floatY;
       let tz = isActive ? 46 + beat * 22 : -absOff * 78;
       let scale = isActive ? 1.0 + beat * 0.046 + mid * 0.025 : Math.max(0.68, 1.0 - absOff * 0.13);
       let blur = isActive ? 0 : Math.min(5.5, absOff * 1.45);
-      let opacity = isActive ? 1.0 : Math.max(0.14, 0.76 - absOff * 0.21);
+      let opacity = isActive ? 1.0 : Math.max(0.60, 0.86 - absOff * 0.12);
       let rotX = -offset * 5.5 + this.parallax.y * -4.5;
       let rotY = this.parallax.x * 6.5;
 
@@ -478,15 +555,21 @@ export class FloatingLyricsEngine {
         tz = isActive ? 65 + beat * 26 : -absOff * 130;
         rotY = offset * -14 + this.parallax.x * 8;
         scale = isActive ? 1.12 + beat * 0.05 : Math.max(0.62, 0.82 - absOff * 0.14);
-        opacity = isActive ? 1.0 : Math.max(0.12, 0.52 - absOff * 0.2);
+        opacity = isActive ? 1.0 : Math.max(0.60, 0.78 - absOff * 0.12);
       } else if (isFloatBox) {
         // Minimal floating focus (only current + next gentle preview)
         tx = floatX * 0.5;
-        ty = offset * 56 + floatY * 0.5;
+        ty =
+          computeSpatialLyricOffset(offset, {
+            baseStep: 56,
+            activeHeight: this._cachedActiveHeight,
+            baseLineHeight: 56,
+          }) +
+          floatY * 0.5;
         tz = isActive ? 20 + beat * 14 : -30;
         blur = isActive ? 0 : 1.5;
         scale = isActive ? 1.04 + beat * 0.03 : 0.78;
-        opacity = isActive ? 1.0 : intOffset === 1 ? 0.45 : 0.0;
+        opacity = isActive ? 1.0 : intOffset === 1 ? 0.68 : 0.0;
       }
 
       el.style.opacity = opacity.toFixed(3);
@@ -598,7 +681,7 @@ export class FloatingLyricsEngine {
       }
       .meta {
         font-size: 11px;
-        color: rgba(185, 210, 255, 0.72);
+        color: rgba(235, 240, 255, 0.84);
         letter-spacing: 0.08em;
         margin-bottom: 6px;
         white-space: nowrap;
@@ -611,7 +694,7 @@ export class FloatingLyricsEngine {
         font-weight: 700;
         text-align: center;
         line-height: 1.3;
-        background: linear-gradient(90deg, #5ce1ff var(--p, 0%), #e893ff var(--p, 0%), rgba(255,255,255,0.45) calc(var(--p, 0%) + 6%));
+        background: linear-gradient(90deg, #5ce1ff var(--p, 0%), #e893ff var(--p, 0%), rgba(255,255,255,0.62) calc(var(--p, 0%) + 6%));
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
@@ -619,7 +702,7 @@ export class FloatingLyricsEngine {
       }
       .sub {
         font-size: 13px;
-        color: rgba(220, 232, 255, 0.75);
+        color: rgba(235, 242, 255, 0.84);
         margin-top: 4px;
         text-align: center;
       }
@@ -632,14 +715,16 @@ export class FloatingLyricsEngine {
         opacity: 0.25;
         transition: opacity 0.2s;
       }
-      body:hover .ctrl { opacity: 1; }
+      body:hover .ctrl,
+      body:focus-within .ctrl,
+      body.ctrl-visible .ctrl { opacity: 1; }
       .ctrl button {
         background: rgba(255,255,255,0.12);
-        border: 1px solid rgba(255,255,255,0.18);
+        border: 1px solid rgba(255,255,255,0.22);
         color: #fff;
         border-radius: 999px;
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
         cursor: pointer;
         font-size: 11px;
       }
@@ -666,9 +751,9 @@ export class FloatingLyricsEngine {
       <div class="main" id="pipMain">♪ 等待播放 ♪</div>
       <div class="sub" id="pipSub"></div>
       <div class="ctrl">
-        <button id="pipPrev" title="上一首">⏮</button>
-        <button id="pipPlay" title="播放/暂停">⏯</button>
-        <button id="pipNext" title="下一首">⏭</button>
+        <button id="pipPrev" title="上一首" aria-label="上一首">⏮</button>
+        <button id="pipPlay" title="播放/暂停" aria-label="播放或暂停">⏯</button>
+        <button id="pipNext" title="下一首" aria-label="下一首">⏭</button>
       </div>
     `;
 

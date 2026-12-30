@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_PATH = path.resolve(__dirname, '..', 'docs', 'preview-lyric-video.gif');
+const WEB_OUT_PATH = path.resolve(__dirname, '..', 'website', 'assets', 'preview-lyric-video.gif');
 
 const W = 320;
 const H = 568;
@@ -384,7 +385,7 @@ function renderFrameRgb(frameIdx) {
   }
 
   // 7. 3D Synced Karaoke Floating Lyrics Panel
-  drawGlassCard(rgb, 16, 396, W - 32, 114, 20, [10, 16, 34], 0.50, 0.28);
+  drawGlassCard(rgb, 16, 408, W - 32, 124, 20, [10, 16, 34], 0.50, 0.28);
   const seg = loopT * 2; // smoothly advances through 2 active lines across loop
   const activeIdx = Math.floor(seg) % 2 === 0 ? 1 : 2;
   const sweep = seg - Math.floor(seg);
@@ -392,16 +393,16 @@ function renderFrameRgb(frameIdx) {
   const currText = LYRICS[activeIdx];
   const nextText = LYRICS[activeIdx + 1];
 
-  drawTextCentered(rgb, prevText, W / 2, 422, 1, [175, 198, 226], 0.46);
-  drawTextCentered(rgb, currText, W / 2, 453, 1.5 > 1 ? 1 : 1, [255, 255, 255], 0.99, sweep, [84, 224, 255]);
+  drawTextCentered(rgb, prevText, W / 2, 436, 1, [175, 198, 226], 0.46);
+  drawTextCentered(rgb, currText, W / 2, 470, 1.5 > 1 ? 1 : 1, [255, 255, 255], 0.99, sweep, [84, 224, 255]);
   // Double-render active lyric slightly bolder (1px shift) so it pops as the focal karaoke line
-  drawTextCentered(rgb, currText, W / 2 + 1, 453, 1, [136, 236, 255], 0.72, sweep);
-  drawTextCentered(rgb, nextText, W / 2, 484, 1, [175, 198, 226], 0.42);
+  drawTextCentered(rgb, currText, W / 2 + 1, 470, 1, [136, 236, 255], 0.72, sweep);
+  drawTextCentered(rgb, nextText, W / 2, 504, 1, [175, 198, 226], 0.42);
 
   // Karaoke progress hairline
   const progX = 48;
   const progW = W - 96;
-  const progY = 500;
+  const progY = 520;
   for (let x = progX; x < progX + progW; x++) {
     const pct = (x - progX) / progW;
     if (pct <= sweep) {
@@ -411,10 +412,6 @@ function renderFrameRgb(frameIdx) {
       blendPixel(rgb, x, progY, 255, 255, 255, 0.16);
     }
   }
-
-  // 8. Bottom Watermark Pill
-  drawGlassCard(rgb, 64, 524, W - 128, 26, 13, [12, 18, 36], 0.56, 0.30);
-  drawTextCentered(rgb, 'AETHER PULSE V1.7', W / 2, 537, 1, [224, 240, 255], 0.90);
 
   return rgb;
 }
@@ -536,6 +533,8 @@ function buildGif() {
 }
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
+fs.mkdirSync(path.dirname(WEB_OUT_PATH), { recursive: true });
 const buf = buildGif();
 fs.writeFileSync(OUT_PATH, buf);
-console.log(`Generated ${OUT_PATH} (${W}x${H}, ${FRAMES} frames, ${(buf.length / 1024).toFixed(1)} KB)`);
+fs.writeFileSync(WEB_OUT_PATH, buf);
+console.log(`Generated ${OUT_PATH} & ${WEB_OUT_PATH} (${W}x${H}, ${FRAMES} frames, ${(buf.length / 1024).toFixed(1)} KB)`);

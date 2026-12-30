@@ -1,0 +1,1532 @@
+/* ==========================================================================
+   Aether Pulse Website — UI Revolution Overlay (website/ui-revolution.css)
+   Batch 5:
+   1. Eliminates double-glass header (single glass pill on .nav-bar only)
+   2. Visible Hero product identity, tagline, dimmed particle stage & readable CTA
+   3. Coordinated mobile first-screen hierarchy for 430×932 / 390×844 / 360×800
+   4. Zero nested @media blocks, >=44×44px mobile touch targets, zero x-overflow
+   ========================================================================== */
+
+:root {
+  --web-space-1: 4px;
+  --web-space-2: 8px;
+  --web-space-3: 12px;
+  --web-space-4: 16px;
+  --web-space-5: 24px;
+  --web-space-6: 32px;
+
+  --web-radius-control: 10px;
+  --web-radius-card: 14px;
+  --web-radius-panel: 22px;
+  --web-radius-pill: 999px;
+
+  --web-font-display: clamp(28px, 3.2vw, 42px);
+  --web-font-large-title: 34px;
+  --web-font-title-1: 28px;
+  --web-font-title-2: 22px;
+  --web-font-title-3: 20px;
+  --web-font-headline: 17px;
+  --web-font-callout: 16px;
+  --web-font-subhead: 15px;
+  --web-font-body: 13px;
+  --web-font-caption-1: 12px;
+  --web-font-caption-2: 11px;
+
+  --web-text-primary: rgba(248, 248, 255, 0.96);
+  --web-text-secondary: rgba(238, 240, 252, 0.86);
+  --web-text-tertiary: rgba(226, 234, 252, 0.78);
+  --web-text-placeholder: rgba(226, 234, 252, 0.76);
+
+  --web-hit-mobile: 44px;
+  --web-hit-desktop: 28px;
+  --web-hit-min-desktop: 24px;
+  --web-hit-comfort: 44px;
+  --web-hit-gap: 8px;
+  --web-scrim-hero: radial-gradient(ellipse 92% 88% at 50% 50%, rgba(5, 8, 20, 0.70) 0%, rgba(5, 8, 20, 0.34) 64%, rgba(5, 8, 20, 0) 100%);
+
+  --web-bg-cool: #060914;
+  --web-bg-transition: #0d0a18;
+  --web-bg-warm: #150d12;
+
+  --web-accent-gradient: linear-gradient(135deg, #5840e8 0%, #bf2257 52%, #ad4600 100%);
+  --web-cta-glow: 0 10px 34px rgba(124, 108, 255, 0.44), 0 4px 18px rgba(255, 92, 138, 0.30);
+
+  --web-glass-nav-bg: rgba(10, 12, 24, 0.62);
+  --web-glass-nav-blur: saturate(180%) blur(20px);
+
+  /* Step 36: Safe-Area Insets, Dynamic Viewport & Soft-Keyboard Tokens */
+  --web-safe-top: env(safe-area-inset-top, 0px);
+  --web-safe-right: env(safe-area-inset-right, 0px);
+  --web-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --web-safe-left: env(safe-area-inset-left, 0px);
+  --web-vvh: 100dvh;
+  --web-vv-top: 0px;
+  --web-kb-offset: 0px;
+  --web-input-touch-font: 16px;
+}
+
+html,
+body.ap-web-rev {
+  max-width: 100%;
+  overflow-x: clip;
+  background-color: var(--web-bg-cool);
+  color: var(--web-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Soften ambient nebula glow behind typography while preserving rich atmosphere */
+body.ap-web-rev .ambient-aurora {
+  opacity: 0.72;
+}
+
+/* ==========================================================================
+   1. Single-Glass Floating Pill Navigation (.nav-shell is transparent wrapper)
+   ========================================================================== */
+
+body.ap-web-rev header,
+body.ap-web-rev .nav-shell {
+  position: fixed;
+  top: 14px;
+  left: 0;
+  right: 0;
+  transform: none;
+  z-index: 60;
+  width: 100%;
+  padding: 0 18px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none;
+}
+
+body.ap-web-rev .nav-bar {
+  pointer-events: auto;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 12px 8px 16px;
+  border-radius: var(--web-radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--web-glass-nav-bg);
+  -webkit-backdrop-filter: var(--web-glass-nav-blur);
+  backdrop-filter: var(--web-glass-nav-blur);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body.ap-web-rev .nav-bar a {
+  text-decoration: none;
+}
+
+/* ==========================================================================
+   2. Editorial Hero First-Screen Hierarchy & Readability Scrims
+   ========================================================================== */
+
+body.ap-web-rev #heroStage {
+  position: relative;
+  min-height: 100svh;
+  padding: 78px 18px 20px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+body.ap-web-rev .hero-stage-inner {
+  gap: 14px;
+}
+
+.ap-hero-serif-watermark {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  font-family: "Playfair Display", "Cormorant Garamond", "Georgia", "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(86px, 19vw, 240px);
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  color: rgba(245, 245, 255, 0.055);
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+body.ap-web-rev .stage-center {
+  gap: 12px;
+  padding: 4px 0;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+body.ap-web-rev .hero-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.88fr);
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+
+body.ap-web-rev .hero-stage-interactive {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+body.ap-web-rev .hero-demo-showcase {
+  margin: 0;
+  padding: 8px;
+  border-radius: var(--web-radius-panel);
+  background: rgba(10, 14, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.50);
+  min-width: 0;
+}
+
+.hero-demo-frame {
+  position: relative;
+  border-radius: var(--web-radius-card);
+  overflow: hidden;
+  background: #070b18;
+  aspect-ratio: 16 / 9;
+}
+
+.hero-demo-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-demo-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(248, 250, 255, 0.94);
+  background: rgba(6, 10, 22, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.hero-demo-caption {
+  margin-top: 9px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--web-text-secondary);
+  text-align: center;
+}
+
+.hero-brand-head {
+  max-width: 780px;
+  padding: 10px 20px 12px;
+  border-radius: var(--web-radius-panel);
+  background: var(--web-scrim-hero);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.hero-brand-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-a);
+}
+
+.hero-main-title {
+  margin: 0;
+  font-size: var(--web-font-display);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--web-text-primary);
+  text-wrap: balance;
+  text-shadow: 0 4px 22px rgba(4, 7, 18, 0.85);
+}
+
+.hero-title-seg {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.hero-title-sep {
+  display: inline;
+}
+
+.hero-tagline {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--web-text-secondary);
+  text-wrap: balance;
+  text-shadow: 0 2px 14px rgba(4, 7, 18, 0.9);
+}
+
+body.ap-web-rev .stage-lyrics {
+  padding: 8px 18px;
+  border-radius: var(--web-radius-panel);
+  background: radial-gradient(ellipse 90% 85% at 50% 50%, rgba(5, 8, 20, 0.56) 0%, rgba(5, 8, 20, 0.22) 65%, transparent 100%);
+}
+
+body.ap-web-rev .lyric-active {
+  font-size: clamp(20px, 2.35vw, 32px);
+  margin: 6px 0 4px;
+}
+
+body.ap-web-rev .lyric-sub {
+  margin: 0 0 6px;
+}
+
+body.ap-web-rev .cover-tile img {
+  width: 56px;
+  height: 56px;
+}
+
+/* Primary Glowing Smart CTA (preserves child icon & #heroBringHomeLabel) */
+.ap-hero-primary-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--web-space-2);
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: var(--web-radius-pill);
+  background: var(--web-accent-gradient);
+  color: #ffffff !important;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--web-cta-glow);
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.ap-hero-primary-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 42px rgba(124, 108, 255, 0.54), 0 6px 22px rgba(255, 179, 92, 0.34);
+}
+
+/* ==========================================================================
+   3. Post-Hero Scroll Storytelling & Solid Content Cards
+   ========================================================================== */
+
+body.ap-web-rev section[data-ap-temp="cool"] {
+  background: linear-gradient(180deg, transparent 0%, rgba(13, 10, 24, 0.36) 100%);
+}
+
+body.ap-web-rev section[data-ap-temp="transition"] {
+  background: linear-gradient(180deg, rgba(13, 10, 24, 0.36) 0%, rgba(17, 11, 22, 0.42) 100%);
+}
+
+body.ap-web-rev section[data-ap-temp="warm"] {
+  background: linear-gradient(180deg, rgba(17, 11, 22, 0.42) 0%, rgba(21, 13, 18, 0.46) 100%);
+}
+
+.ap-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+body.ap-web-rev .feature-card,
+body.ap-web-rev .download-card,
+body.ap-web-rev .changelog-card,
+body.ap-web-rev .cl-card,
+body.ap-web-rev .faq-item,
+body.ap-web-rev .wall-card,
+body.ap-web-rev .stat-card,
+body.ap-web-rev .cruise-copy,
+body.ap-web-rev .cruise-visual,
+body.ap-web-rev .cover-tile,
+body.ap-web-rev .primary-dl-card,
+body.ap-web-rev .other-platforms-drawer,
+body.ap-web-rev .cli-helpers,
+body.ap-web-rev .route-bar,
+body.ap-web-rev .footer-inner,
+body.ap-web-rev .stage-live-pill,
+body.ap-web-rev .cover-world-actions .mini-chip,
+body.ap-web-rev .ceremony-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.ap-web-rev .feature-card,
+body.ap-web-rev .download-card,
+body.ap-web-rev .changelog-card,
+body.ap-web-rev .cl-card,
+body.ap-web-rev .faq-item,
+body.ap-web-rev .wall-card,
+body.ap-web-rev .stat-card,
+body.ap-web-rev .cruise-copy,
+body.ap-web-rev .cruise-visual,
+body.ap-web-rev .primary-dl-card,
+body.ap-web-rev .other-platforms-drawer,
+body.ap-web-rev .cli-helpers,
+body.ap-web-rev .route-bar,
+body.ap-web-rev .footer-inner {
+  border-radius: var(--web-radius-card);
+  background: rgba(14, 18, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* ==========================================================================
+   4. Tablet & Mobile First-Screen Coordination (<= 1023px / 768px / 430 / 390 / 360 flat media)
+   ========================================================================== */
+
+@media (max-width: 1023px) {
+  body.ap-web-rev .hero-stage-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  body.ap-web-rev .hero-demo-showcase {
+    max-width: 540px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev .ambient-aurora {
+    opacity: 0.44;
+  }
+
+  /* Guarantee >=44×44px touch targets across all interactive controls */
+  body.ap-web-rev button,
+  body.ap-web-rev a.btn-primary,
+  body.ap-web-rev a.btn-glass,
+  body.ap-web-rev .ap-hero-primary-cta,
+  body.ap-web-rev .mini-chip,
+  body.ap-web-rev .scroll-down-cue {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Single-row crisp mobile floating pill navbar */
+  body.ap-web-rev .nav-shell {
+    top: max(8px, env(safe-area-inset-top));
+    padding: 0 10px;
+  }
+
+  body.ap-web-rev .nav-bar {
+    min-height: 54px;
+    padding: 4px 6px 4px 10px;
+    gap: 6px;
+    border-radius: 999px;
+    flex-wrap: nowrap;
+  }
+
+  body.ap-web-rev .nav-brand {
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 44px;
+    gap: 8px;
+  }
+
+  body.ap-web-rev .nav-title,
+  body.ap-web-rev .nav-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.ap-web-rev #navBringHomeBtn {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Reorder Hero bands so Product Name + Tagline + Lyrics + Main CTA fit ABOVE the fold */
+  body.ap-web-rev #heroStage {
+    min-height: 100svh;
+    padding: calc(max(8px, env(safe-area-inset-top)) + 68px) 12px 24px;
+  }
+
+  body.ap-web-rev .hero-stage-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  body.ap-web-rev .stage-center {
+    display: contents;
+  }
+
+  body.ap-web-rev .hero-stage-grid,
+  body.ap-web-rev .hero-stage-interactive {
+    display: contents;
+  }
+
+  body.ap-web-rev .hero-top-bar {
+    order: 0;
+  }
+
+  body.ap-web-rev .stage-live-pill {
+    padding: 6px 12px;
+    font-size: 12px;
+    line-height: 1.35;
+    border-radius: 14px;
+  }
+
+  body.ap-web-rev #heroBrandHead {
+    order: 1;
+    width: 100%;
+    padding: 10px 10px;
+    gap: 5px;
+  }
+
+  body.ap-web-rev #heroMainTitle {
+    font-size: clamp(22px, 6.2vw, 28px);
+    line-height: 1.2;
+  }
+
+  body.ap-web-rev #heroTagline {
+    font-size: 13px;
+    line-height: 1.42;
+  }
+
+  body.ap-web-rev .stage-lyrics {
+    order: 2;
+    width: 100%;
+    padding: 10px 10px;
+    border-radius: 14px;
+    background: radial-gradient(ellipse 96% 92% at 50% 50%, rgba(5, 8, 20, 0.72) 0%, rgba(5, 8, 20, 0.36) 68%, transparent 100%);
+  }
+
+  body.ap-web-rev .lyric-prev,
+  body.ap-web-rev .lyric-next {
+    display: none;
+  }
+
+  body.ap-web-rev .lyric-active {
+    font-size: clamp(18px, 5.2vw, 22px);
+    line-height: 1.28;
+    margin: 2px 0 4px;
+  }
+
+  body.ap-web-rev .lyric-sub {
+    font-size: 12px;
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  body.ap-web-rev #heroPlayerDock {
+    order: 3;
+    width: 100%;
+    padding: 12px 12px;
+    border-radius: 22px;
+    gap: 10px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-left {
+    gap: 10px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-cover {
+    width: 40px;
+    height: 40px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-controls {
+    gap: 10px;
+  }
+
+  body.ap-web-rev #heroBringHomeBtn {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+
+  body.ap-web-rev .cover-world-wrap {
+    order: 4;
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  body.ap-web-rev #heroDemoShowcase {
+    order: 5;
+    width: 100%;
+    max-width: none;
+    padding: 8px;
+    border-radius: var(--web-radius-panel);
+  }
+
+  body.ap-web-rev .scroll-down-cue {
+    order: 6;
+    align-self: center;
+    padding: 8px 16px;
+  }
+
+  .ap-hero-serif-watermark {
+    top: 28%;
+    font-size: clamp(68px, 24vw, 112px);
+  }
+}
+
+/* iPhone 15/16 Pro Max (430px) */
+@media (max-width: 480px) {
+  body.ap-web-rev #heroMainTitle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  body.ap-web-rev .hero-title-sep {
+    display: none;
+  }
+
+  body.ap-web-rev .hero-title-seg {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 430px) {
+  body.ap-web-rev #heroMainTitle {
+    font-size: 28px;
+  }
+
+  body.ap-web-rev #heroTagline {
+    font-size: 13px;
+  }
+}
+
+/* iPhone 14/15/16 Standard (390px) */
+@media (max-width: 390px) {
+  body.ap-web-rev #heroStage {
+    padding: calc(max(8px, env(safe-area-inset-top)) + 66px) 10px 22px;
+  }
+
+  body.ap-web-rev #heroMainTitle {
+    font-size: 28px;
+  }
+
+  body.ap-web-rev #heroTagline {
+    font-size: 13px;
+  }
+
+  body.ap-web-rev .lyric-active {
+    font-size: 20px;
+  }
+}
+
+/* Compact Android / Small Viewport (360px) */
+@media (max-width: 360px) {
+  body.ap-web-rev .nav-shell {
+    padding: 0 8px;
+  }
+
+  body.ap-web-rev #navBringHomeBtn {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  body.ap-web-rev #heroStage {
+    padding: calc(max(8px, env(safe-area-inset-top)) + 64px) 10px 20px;
+  }
+
+  body.ap-web-rev #heroBrandHead {
+    padding: 8px 8px;
+  }
+
+  body.ap-web-rev #heroMainTitle {
+    font-size: 22px;
+  }
+
+  body.ap-web-rev #heroTagline {
+    font-size: 12px;
+  }
+
+  body.ap-web-rev .lyric-active {
+    font-size: 20px;
+  }
+
+  .ap-hero-serif-watermark {
+    font-size: 64px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .ap-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  body.ap-web-rev *,
+  body.ap-web-rev *::before,
+  body.ap-web-rev *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  body.ap-web-rev .ambient-aurora {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Batch 12: Website Apple Design Skill P0/P1 Hardening (Zero Nested @media)
+   ========================================================================== */
+
+body.ap-web-rev button,
+body.ap-web-rev input,
+body.ap-web-rev select {
+  font-family: inherit;
+}
+
+body.ap-web-rev .wall-try-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+body.ap-web-rev .nav-links a,
+body.ap-web-rev .footer-links a,
+body.ap-web-rev #shaSumsLink,
+body.ap-web-rev .scroll-down-cue {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+body.ap-web-rev .nav-brand,
+body.ap-web-rev .atmo-pill,
+body.ap-web-rev #navBringHomeBtn,
+body.ap-web-rev .nav-ghost {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body.ap-web-rev #rangeBlur,
+body.ap-web-rev #rangeAlpha,
+body.ap-web-rev input[type="range"] {
+  height: 28px;
+  background: transparent;
+  padding: 0;
+}
+
+body.ap-web-rev .stage-live-pill {
+  background: rgba(10, 14, 28, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+body.ap-web-rev .wall-pill,
+body.ap-web-rev .wall-live-tag {
+  font-size: 11px !important;
+}
+
+body.ap-web-rev .wall-live-tag {
+  background: #52dbff !important;
+  color: #04101e !important;
+}
+
+body.ap-web-rev .nav-ghost {
+  background: transparent;
+  border: 0;
+  color: var(--web-text-secondary);
+}
+
+body.ap-web-rev .nav-ghost:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev .wall-try-btn,
+  body.ap-web-rev .scroll-down-cue,
+  body.ap-web-rev .footer-links a,
+  body.ap-web-rev #shaSumsLink {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ==========================================================================
+   Step 15: Mid-Screen Dock Fit & Mobile Glass Pills Scroll Fade (Flat @media)
+   ========================================================================== */
+
+@media (min-width: 769px) and (max-width: 1120px) {
+  body.ap-web-rev #heroPlayerDock {
+    grid-template-columns: minmax(210px, 0.88fr) minmax(280px, 1.12fr);
+    row-gap: 8px;
+    column-gap: 14px;
+    padding: 10px 14px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-cover {
+    width: 44px;
+    height: 44px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-center {
+    gap: 4px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-right {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .glass-quick-pills {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-download-btn {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1180px) {
+  body.ap-web-rev #heroStage {
+    padding: 74px 18px 14px;
+  }
+
+  body.ap-web-rev .hero-stage-inner {
+    gap: 10px;
+  }
+
+  body.ap-web-rev .stage-center {
+    gap: 8px;
+    padding: 0;
+  }
+
+  body.ap-web-rev #heroBrandHead {
+    padding: 6px 16px 8px;
+    gap: 4px;
+  }
+
+  body.ap-web-rev #heroMainTitle {
+    font-size: clamp(28px, 3vw, 34px);
+    line-height: 1.15;
+  }
+
+  body.ap-web-rev .hero-stage-grid {
+    grid-template-columns: minmax(0, 1.16fr) minmax(320px, 0.84fr);
+    gap: 16px;
+  }
+
+  body.ap-web-rev .hero-stage-interactive {
+    gap: 8px;
+  }
+
+  body.ap-web-rev .stage-lyrics {
+    padding: 4px 12px;
+  }
+
+  body.ap-web-rev .lyric-active {
+    margin: 4px 0 3px;
+  }
+
+  body.ap-web-rev .lyric-sub {
+    margin: 0 0 4px;
+  }
+
+  body.ap-web-rev .cover-world-wrap {
+    gap: 8px;
+  }
+
+  body.ap-web-rev .cover-world-head {
+    gap: 6px;
+  }
+
+  body.ap-web-rev .cover-dock {
+    gap: 10px;
+  }
+
+  body.ap-web-rev .cover-tile {
+    padding: 6px;
+    gap: 4px;
+  }
+
+  body.ap-web-rev .cover-tile img {
+    width: 50px;
+    height: 50px;
+  }
+
+  body.ap-web-rev .hero-demo-caption {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev #heroPlayerDock .dock-right {
+    position: relative;
+  }
+
+  body.ap-web-rev #heroGlassPills {
+    padding: 2px 44px 4px 0;
+    scroll-padding-right: 48px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+  }
+
+  body.ap-web-rev #heroGlassPills[data-scroll-state="middle"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 calc(100% - 76px),
+      rgba(0, 0, 0, 0.22) calc(100% - 34px),
+      transparent calc(100% - 16px),
+      transparent 100%
+    );
+  }
+
+  body.ap-web-rev #heroGlassPills[data-scroll-state="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 28px,
+      #000 100%
+    );
+  }
+
+  body.ap-web-rev #heroGlassPills[data-scroll-state="none"] {
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-right::after {
+    content: "›";
+    position: absolute;
+    top: 2px;
+    right: 0;
+    width: 28px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 2px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    color: rgba(242, 248, 255, 0.92);
+    text-shadow: 0 1px 10px rgba(4, 8, 22, 0.95), 0 0 12px rgba(82, 219, 255, 0.55);
+    pointer-events: none;
+    transition: opacity 180ms ease;
+    opacity: 1;
+  }
+
+  body.ap-web-rev #heroPlayerDock .dock-right.ap-pills-scroll-end::after {
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Step 26: Universal Keyboard :focus-visible Liquid Glass Ring
+   ========================================================================== */
+body.ap-web-rev :is(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="slider"]):focus-visible {
+  outline: 2px solid #7be8ff !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(123, 232, 255, 0.28), 0 0 12px rgba(124, 108, 255, 0.36) !important;
+}
+
+body.ap-web-rev .sculpt-input:focus-visible {
+  outline-offset: -2px !important;
+}
+
+body.ap-web-rev :is(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="slider"]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+body.ap-web-rev .ceremony-overlay.open * {
+  transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+}
+
+body.ap-web-rev :is(input, textarea)::placeholder {
+  color: var(--web-text-placeholder);
+  opacity: 1;
+}
+
+/* Reduced Transparency & Increased Contrast Compliance */
+@media (prefers-reduced-transparency: reduce) {
+  body.ap-web-rev .glass-surface,
+  body.ap-web-rev .nav-bar,
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev #cruiseRail,
+  body.ap-web-rev .cinema-exit-pill,
+  body.ap-web-rev .ceremony-card,
+  body.ap-web-rev #miniPlayer,
+  body.ap-web-rev .stage-live-pill,
+  body.ap-web-rev .site-toast,
+  body.ap-web-rev .mobile-nav-drawer {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #121628 !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --web-text-primary: #ffffff;
+    --web-text-secondary: rgba(248, 248, 255, 0.92);
+    --text-dim: rgba(248, 248, 255, 0.92);
+    --text-muted: rgba(235, 240, 255, 0.84);
+  }
+  body.ap-web-rev .glass-surface,
+  body.ap-web-rev .nav-bar,
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev #cruiseRail,
+  body.ap-web-rev .cinema-exit-pill,
+  body.ap-web-rev .ceremony-card,
+  body.ap-web-rev #miniPlayer,
+  body.ap-web-rev .stage-live-pill,
+  body.ap-web-rev .site-toast,
+  body.ap-web-rev .mobile-nav-drawer {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #0d1020 !important;
+    background-image: none !important;
+    border-color: rgba(255, 255, 255, 0.48) !important;
+  }
+}
+
+/* Step 30: Forced Colors (Windows High Contrast) & 200% Zoom Reflow */
+@media (forced-colors: active) {
+  :root {
+    --web-text-primary: CanvasText;
+    --web-text-secondary: CanvasText;
+    --web-text-tertiary: CanvasText;
+    --web-text-placeholder: GrayText;
+    --text-dim: CanvasText;
+    --text-muted: CanvasText;
+    --accent-a: Highlight;
+    --accent-b: Highlight;
+  }
+
+  body.ap-web-rev .glass-surface,
+  body.ap-web-rev .nav-bar,
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev #cruiseRail,
+  body.ap-web-rev .cinema-exit-pill,
+  body.ap-web-rev .ceremony-card,
+  body.ap-web-rev #miniPlayer,
+  body.ap-web-rev .stage-live-pill,
+  body.ap-web-rev .site-toast,
+  body.ap-web-rev .mobile-nav-drawer,
+  body.ap-web-rev .faq-item,
+  body.ap-web-rev .cli-helpers,
+  body.ap-web-rev .wall-card,
+  body.ap-web-rev .cover-tile {
+    background: Canvas !important;
+    background-image: none !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-web-rev :is(button, .btn-primary, .btn-glass, .nav-ghost, .mini-chip, .wall-try-btn, .play-big-btn, .mini-icon-btn, .copy-cmd-btn, .dl-trigger, a.btn-primary, a.btn-glass, input, select) {
+    border: 1px solid ButtonText !important;
+    background: ButtonFace !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-web-rev a:not(.btn-primary):not(.btn-glass) {
+    color: LinkText !important;
+    text-decoration: underline;
+  }
+
+  body.ap-web-rev :is(button.active, .mini-chip.active, .cover-tile.active, .btn-primary, a.btn-primary, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    background-image: none !important;
+    color: HighlightText !important;
+    border: 2px solid Highlight !important;
+  }
+
+  body.ap-web-rev :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-web-rev #dockProgressBar {
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  body.ap-web-rev #dockProgressBar::before {
+    border: 1px solid CanvasText !important;
+    background: Canvas !important;
+  }
+
+  body.ap-web-rev #dockProgressFill {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+  }
+
+  body.ap-web-rev input[type="range"] {
+    accent-color: Highlight;
+    border: 1px solid ButtonText !important;
+    background: Canvas !important;
+  }
+
+  body.ap-web-rev #stageCanvas {
+    forced-color-adjust: none;
+  }
+}
+
+@media (max-width: 300px) {
+  body.ap-web-rev .site-header,
+  body.ap-web-rev .nav-bar {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin: 6px auto 0 !important;
+    width: calc(100% - 12px) !important;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  body.ap-web-rev .hero-stage {
+    padding-top: 10px !important;
+  }
+
+  body.ap-web-rev .nav-actions {
+    flex: 1 1 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  body.ap-web-rev #navBringHomeBtn {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev .hero-dock,
+  body.ap-web-rev .dock-main,
+  body.ap-web-rev .dock-actions,
+  body.ap-web-rev .dock-controls,
+  body.ap-web-rev .dock-progress-row,
+  body.ap-web-rev .dock-track,
+  body.ap-web-rev .dock-track-meta {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+/* Step 31: Shared Touch Target Comfort & Spacing Parity */
+body.ap-web-rev .play-orb-btn,
+body.ap-web-rev #btnWebExportCard,
+body.ap-web-rev #btnWebRecordClip,
+body.ap-web-rev #btnSecondaryDownload,
+body.ap-web-rev .dl-trigger,
+body.ap-web-rev .drawer-cloud-btns .btn-glass,
+body.ap-web-rev summary.drawer-summary,
+body.ap-web-rev .faq-item summary,
+body.ap-web-rev .wall-try-btn,
+body.ap-web-rev .scroll-down-cue,
+body.ap-web-rev #shaSumsLink {
+  min-height: var(--web-hit-comfort);
+}
+
+body.ap-web-rev .icon-btn,
+body.ap-web-rev .mini-icon-btn {
+  width: var(--web-hit-comfort);
+  height: var(--web-hit-comfort);
+  min-width: var(--web-hit-comfort);
+  min-height: var(--web-hit-comfort);
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev .wall-try-btn,
+  body.ap-web-rev .scroll-down-cue,
+  body.ap-web-rev .footer-links a,
+  body.ap-web-rev #shaSumsLink,
+  body.ap-web-rev .mini-icon-btn,
+  body.ap-web-rev .icon-btn {
+    min-height: var(--web-hit-mobile);
+    min-width: var(--web-hit-mobile);
+  }
+}
+
+
+/* ==========================================================================
+   Step 33: Shared Resilience Banner (Direct child of body)
+   ========================================================================== */
+
+body.ap-web-rev .ap-resilience-banner {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(12, 18, 38, 0.92);
+  border: 1px solid rgba(140, 210, 255, 0.34);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #f2f7ff;
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+body.ap-web-rev .ap-resilience-banner[hidden] {
+  display: none !important;
+}
+
+body.ap-web-rev .ap-resilience-banner[data-state="offline"] {
+  border-color: rgba(251, 191, 36, 0.56);
+}
+
+body.ap-web-rev .ap-resilience-banner[data-state="error"] {
+  border-color: rgba(251, 113, 133, 0.62);
+}
+
+body.ap-web-rev .ap-resilience-banner[data-state="recovered"] {
+  border-color: rgba(52, 211, 153, 0.58);
+}
+
+body.ap-web-rev .ap-resilience-msg {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: #f2f7ff;
+}
+
+body.ap-web-rev .ap-resilience-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+body.ap-web-rev .ap-resilience-btn {
+  min-height: var(--web-hit-comfort, 44px);
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.10);
+  color: #f2f7ff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.ap-web-rev .ap-resilience-btn.is-primary {
+  background: linear-gradient(135deg, rgba(82, 219, 255, 0.92), rgba(148, 115, 255, 0.92));
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #050918;
+}
+
+body.ap-web-rev .ap-resilience-btn.ap-resilience-close {
+  min-width: var(--web-hit-comfort, 44px);
+  padding: 0;
+}
+
+body.ap-web-rev .ap-resilience-btn:focus-visible {
+  outline: 2px solid #7be8ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(123, 232, 255, 0.28);
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev .ap-resilience-banner {
+    top: 68px;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 10px 12px;
+  }
+  body.ap-web-rev .ap-resilience-btn {
+    min-height: var(--web-hit-mobile, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.ap-web-rev .ap-resilience-banner,
+  body.ap-web-rev .ap-resilience-btn {
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body.ap-web-rev .ap-resilience-banner {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #0c1226 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  body.ap-web-rev .ap-resilience-banner {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border: 2px solid CanvasText !important;
+    box-shadow: none !important;
+  }
+  body.ap-web-rev .ap-resilience-btn {
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border: 2px solid ButtonText !important;
+  }
+  body.ap-web-rev .ap-resilience-btn:focus-visible {
+    outline: 3px solid Highlight !important;
+    box-shadow: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   Step 34: Shared Long-Text Containment, Ellipsis & Extreme Content Wrap
+   ========================================================================== */
+
+:root {
+  --web-text-wrap: anywhere;
+  --web-min-flex-width: 0;
+}
+
+body.ap-web-rev .hero-stage-grid > *,
+body.ap-web-rev .hero-stage-interactive,
+body.ap-web-rev .stage-lyrics,
+body.ap-web-rev .dock-left,
+body.ap-web-rev .dock-meta,
+body.ap-web-rev .mini-info,
+body.ap-web-rev .wall-meta,
+body.ap-web-rev .primary-dl-info {
+  min-width: var(--web-min-flex-width, 0);
+  max-width: 100%;
+}
+
+body.ap-web-rev .lyric-active,
+body.ap-web-rev .lyric-active-base,
+body.ap-web-rev .lyric-active-lit,
+body.ap-web-rev .lyric-prev,
+body.ap-web-rev .lyric-next,
+body.ap-web-rev .lyric-sub,
+body.ap-web-rev .hero-demo-caption,
+body.ap-web-rev .hero-tagline {
+  max-width: 100%;
+  overflow-wrap: var(--web-text-wrap, anywhere);
+  word-break: break-word;
+}
+
+body.ap-web-rev .lyric-active {
+  display: inline-block;
+}
+
+body.ap-web-rev #dockTitle,
+body.ap-web-rev #dockArtist,
+body.ap-web-rev #miniTitle,
+body.ap-web-rev .cover-tile span {
+  min-width: var(--web-min-flex-width, 0);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Step 36: Safe-Area Insets, Landscape Short Viewports, Dynamic Viewport &
+            Soft-Keyboard Hardening (All @media flat, zero nesting)
+   ========================================================================== */
+
+body.ap-web-rev header,
+body.ap-web-rev .nav-shell {
+  top: max(10px, var(--web-safe-top));
+  padding: 0 max(16px, var(--web-safe-right)) 0 max(16px, var(--web-safe-left));
+}
+
+body.ap-web-rev #heroStage {
+  padding-left: max(16px, var(--web-safe-left));
+  padding-right: max(16px, var(--web-safe-right));
+}
+
+body.ap-web-rev .cinema-exit-pill {
+  top: calc(14px + var(--web-safe-top));
+  right: calc(16px + var(--web-safe-right));
+}
+
+body.ap-web-rev .mini-player {
+  left: max(12px, var(--web-safe-left));
+  right: max(12px, var(--web-safe-right));
+  bottom: max(12px, var(--web-safe-bottom));
+}
+
+body.ap-web-rev .site-toast {
+  bottom: calc(max(12px, var(--web-safe-bottom)) + 68px);
+}
+
+body.ap-web-rev .ap-resilience-banner {
+  top: calc(74px + var(--web-safe-top) + var(--web-vv-top, 0px));
+  max-width: min(560px, calc(100vw - 24px - var(--web-safe-left) - var(--web-safe-right)));
+}
+
+body.ap-web-rev .site-footer {
+  padding-bottom: calc(48px + var(--web-safe-bottom));
+}
+
+body.ap-web-rev .ceremony-overlay {
+  padding: max(12px, var(--web-safe-top)) max(12px, var(--web-safe-right)) calc(max(12px, var(--web-safe-bottom)) + var(--web-kb-offset, 0px)) max(12px, var(--web-safe-left));
+}
+
+body.ap-web-rev .ceremony-card {
+  max-height: calc(var(--web-vvh, 100dvh) - 24px - var(--web-safe-top) - var(--web-safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body.ap-web-rev .sculpt-input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body.ap-web-rev header,
+  body.ap-web-rev .nav-shell {
+    top: max(6px, var(--web-safe-top));
+  }
+
+  body.ap-web-rev .nav-bar {
+    padding: 5px 10px 5px 12px;
+    gap: 8px;
+  }
+
+  body.ap-web-rev .nav-links,
+  body.ap-web-rev .nav-brand .nav-sub {
+    display: none;
+  }
+
+  body.ap-web-rev .nav-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  body.ap-web-rev #navBringHomeBtn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  body.ap-web-rev #heroStage {
+    padding-top: calc(max(6px, var(--web-safe-top)) + 62px);
+  }
+
+  body.ap-web-rev .ceremony-card {
+    padding: 14px 16px;
+  }
+
+  body.ap-web-rev .ap-resilience-banner {
+    top: calc(60px + var(--web-safe-top) + var(--web-vv-top, 0px));
+  }
+}
+
+body.ap-web-rev.ap-kb-open header,
+body.ap-web-rev.ap-kb-open .nav-shell {
+  top: calc(max(8px, var(--web-safe-top)) + var(--web-vv-top, 0px));
+}
+
+body.ap-web-rev.ap-kb-open #miniPlayer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 640px), (hover: none) and (pointer: coarse) {
+  body.ap-web-rev input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit]),
+  body.ap-web-rev textarea,
+  body.ap-web-rev select {
+    font-size: max(16px, var(--web-input-touch-font, 16px)) !important;
+  }
+}

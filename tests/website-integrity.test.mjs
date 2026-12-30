@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,24 @@ describe('website-integrity (v1.8.1) DOM hooks, local assets, SEO & manifest gua
     assert.ok(html.includes('property="og:image"'));
     assert.ok(html.includes('assets/og-card.png'));
     assert.ok(html.includes('application/ld+json'));
+    assert.ok(html.includes('id="heroDemoShowcase"'), 'missing Hero demo showcase container');
+    assert.ok(html.includes('./assets/demo-stage-worlds.gif'), 'missing Hero demo GIF asset reference');
+    const heroDemoBuf = fs.readFileSync(path.join(WEB_DIR, 'assets/demo-stage-worlds.gif'));
+    assert.equal(heroDemoBuf.subarray(0, 6).toString('ascii'), 'GIF89a');
+    const sha16 = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
+    const docsDemoBuf = fs.readFileSync(path.resolve(__dirname, '..', 'docs/demo-stage-worlds.gif'));
+    assert.ok(heroDemoBuf.equals(docsDemoBuf), 'website/assets/demo-stage-worlds.gif must match docs/ copy');
+    assert.notEqual(sha16(heroDemoBuf), 'bc73a2851e48a2f5', 'old cross-fade demo-stage-worlds.gif must not return');
+    for (let i = 0; i < heroDemoBuf.length - 7; i++) {
+      if (heroDemoBuf[i] === 0x21 && heroDemoBuf[i + 1] === 0xf9 && heroDemoBuf[i + 2] === 0x04) {
+        assert.ok(heroDemoBuf.readUInt16LE(i + 4) * 10 >= 500, 'demo-stage-worlds.gif must not contain <500ms cross-fade frames');
+      }
+    }
+    const webLyricBuf = fs.readFileSync(path.join(WEB_DIR, 'assets/preview-lyric-video.gif'));
+    const docsLyricBuf = fs.readFileSync(path.resolve(__dirname, '..', 'docs/preview-lyric-video.gif'));
+    assert.equal(webLyricBuf.subarray(0, 6).toString('ascii'), 'GIF89a');
+    assert.ok(webLyricBuf.equals(docsLyricBuf), 'website/assets/preview-lyric-video.gif must match docs/ copy');
+    assert.notEqual(sha16(webLyricBuf), '783067ca2e9b444d', 'old V1.7 watermarked preview-lyric-video.gif must not return');
 
     const ver = JSON.parse(fs.readFileSync(path.join(WEB_DIR, 'version.json'), 'utf8'));
     assert.match(ver.version, /^\d+\.\d+\.\d+$/);

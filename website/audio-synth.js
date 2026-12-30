@@ -230,6 +230,8 @@ export class WebsiteAudioSynth {
     this._metricsOut = { bass: 0, mid: 0, treble: 0, beatPulse: 0, energy: 0, bins32: this.bins32 };
     this.onTrackChange = null;
     this.onPlayStateChange = null;
+    this.onLocalAudioError = null;
+    this._localErrorSeq = 0;
   }
 
   get currentTrack() {
@@ -486,11 +488,31 @@ export class WebsiteAudioSynth {
         this.isPlaying = false;
         this.onPlayStateChange?.(false);
       });
+      this.localAudioEl.addEventListener('error', () => {
+        if (!this.localAudioMode) return;
+        const errSeq = this._localErrorSeq;
+        this.localAudioMode = false;
+        this.isPlaying = false;
+        if (this.localObjectUrl) {
+          try { URL.revokeObjectURL(this.localObjectUrl); } catch {}
+          this.localObjectUrl = null;
+        }
+        try {
+          this.localAudioEl.pause();
+          this.localAudioEl.removeAttribute('src');
+        } catch {}
+        this.onPlayStateChange?.(false);
+        if (errSeq === this._localErrorSeq) {
+          this._localErrorSeq += 1;
+          this.onLocalAudioError?.(new Error('本地音频解码失败，文件可能已损坏或浏览器不支持该格式'));
+        }
+      });
     }
 
     if (this.localObjectUrl) {
       try { URL.revokeObjectURL(this.localObjectUrl); } catch {}
     }
+    this._localErrorSeq += 1;
     this.localObjectUrl = URL.createObjectURL(file);
     this.localAudioEl.src = this.localObjectUrl;
     this.localAudioEl.currentTime = 0;

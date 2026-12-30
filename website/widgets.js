@@ -1,5 +1,5 @@
 // Aether Pulse Website 2.0 — Interactive Widgets
-// 1. Breathing Particle Typography Stats (89K+ / 38 / 6 — particles spell numbers & scatter on hover!)
+// 1. Breathing Particle Typography Stats (89K+ / 473 / 6 — particles spell numbers & scatter on hover!)
 // 2. Download Ceremony Overlay (Particles morph into Platform Icon -> Star-Trail Arc -> "欢迎来到星云")
 // 3. v1.7 9:16 Lyric Video Community Wall (Real exported GIF + 4 live real-time Canvas 9:16 demos)
 // 4. Synced Changelog Timeline (v1.7.0..v1.0.0) & Interactive FAQ Accordion
@@ -313,6 +313,11 @@ export class DownloadCeremony {
       return;
     }
 
+    this._returnFocusEl =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null;
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rectW = Math.min(680, Math.max(300, window.innerWidth - 56));
     const rectH = Math.min(340, Math.max(220, Math.round(rectW * 0.5)));
@@ -353,12 +358,33 @@ export class DownloadCeremony {
     this.overlay.classList.add('open');
     this.overlay.setAttribute('aria-hidden', 'false');
     this.active = true;
+    void this.overlay.offsetHeight;
+    this.closeBtn?.focus?.();
+    if (document.activeElement !== this.closeBtn) {
+      setTimeout(() => {
+        if (this.active) this.closeBtn?.focus?.();
+      }, 20);
+    }
     this.elapsed = 0;
     this.downloadTriggered = false;
     this._welcomeAnnounced = false;
     this.downloadUrl = url;
 
     cancelAnimationFrame(this.raf);
+    const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    if (reducedMotion) {
+      for (let i = 0; i < this.particles.length; i++) {
+        const p = this.particles[i];
+        const [tx, ty] = this.welcomeTargets[i];
+        p.x = tx;
+        p.y = ty;
+        p.vx = 0;
+        p.vy = 0;
+      }
+      this.elapsed = 1.65;
+      this._render(0);
+      return;
+    }
     let last = performance.now();
     const step = (now) => {
       if (!this.active) return;
@@ -457,12 +483,17 @@ export class DownloadCeremony {
     ctx.fill();
   }
 
-  close() {
+  close(restoreFocus = true) {
     this.active = false;
     this._welcomeAnnounced = false;
     cancelAnimationFrame(this.raf);
     this.overlay?.classList.remove('open');
     this.overlay?.setAttribute('aria-hidden', 'true');
+    const target = this._returnFocusEl;
+    this._returnFocusEl = null;
+    if (restoreFocus && target?.isConnected) {
+      target.focus?.();
+    }
   }
 }
 

@@ -1,6 +1,184 @@
 // Aether Pulse — Deterministic 3D Particle Target Sampler (v1.7.1 Lyric Sculpting + Extensible Point Clouds)
 // Pure zero-dependency core math works identically in WebGL2 browser engines and Node.js unit tests.
 
+export const LYRIC_CLARITY_DEFAULTS = Object.freeze({
+  desktop: Object.freeze({
+    density: 0.68,
+    sculptRatio: 0.085,
+    maxSculptParticles: 7200,
+    sampleStep: 3,
+    alphaThreshold: 132,
+    fontWeight: 600,
+    strokeJitter: 0.006,
+    depthJitter: 0.024,
+    coreAlpha: 0.80,
+    edgeAlpha: 0.16,
+    minPointPx: 1.3,
+    maxPointPx: 3.6,
+    bgDimFactor: 0.30,
+    maxCharsPerLine: 14,
+    shortMaxChars: 5,
+    maxTotalChars: 34,
+  }),
+  fullscreen: Object.freeze({
+    density: 0.68,
+    sculptRatio: 0.095,
+    maxSculptParticles: 8800,
+    sampleStep: 3,
+    alphaThreshold: 132,
+    fontWeight: 600,
+    strokeJitter: 0.006,
+    depthJitter: 0.024,
+    coreAlpha: 0.82,
+    edgeAlpha: 0.16,
+    minPointPx: 1.4,
+    maxPointPx: 4.0,
+    bgDimFactor: 0.28,
+    maxCharsPerLine: 16,
+    shortMaxChars: 5,
+    maxTotalChars: 38,
+  }),
+  mobile: Object.freeze({
+    density: 0.58,
+    sculptRatio: 0.06,
+    maxSculptParticles: 3200,
+    sampleStep: 3,
+    alphaThreshold: 136,
+    fontWeight: 600,
+    strokeJitter: 0.005,
+    depthJitter: 0.020,
+    coreAlpha: 0.78,
+    edgeAlpha: 0.14,
+    minPointPx: 1.1,
+    maxPointPx: 2.9,
+    bgDimFactor: 0.24,
+    maxCharsPerLine: 12,
+    shortMaxChars: 5,
+    maxTotalChars: 28,
+  }),
+});
+
+export function resolveLyricClarityProfile({
+  viewportWidth = 1440,
+  isFullscreen = false,
+  isMobile = false,
+} = {}) {
+  const vw = Number(viewportWidth) || 1440;
+  if (isMobile || vw <= 768) {
+    return { tier: 'mobile', ...LYRIC_CLARITY_DEFAULTS.mobile };
+  }
+  if (isFullscreen || vw >= 1680) {
+    return { tier: 'fullscreen', ...LYRIC_CLARITY_DEFAULTS.fullscreen };
+  }
+  return { tier: 'desktop', ...LYRIC_CLARITY_DEFAULTS.desktop };
+}
+
+export function formatLyricDisplayLayout(
+  rawText = '',
+  {
+    maxCharsPerLine = 14,
+    shortMaxChars = 5,
+    maxTotalChars = 34,
+    canvasWidth = 640,
+  } = {}
+) {
+  let clean = String(rawText || '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) {
+    return {
+      text: '',
+      lines: [],
+      lineCount: 0,
+      bucket: 'empty',
+      charCount: 0,
+      splitIndex: 0,
+      fontScale: 1,
+      canvasFontPx: 46,
+    };
+  }
+  let chars = Array.from(clean);
+  if (chars.length > maxTotalChars) {
+    chars = chars.slice(0, maxTotalChars);
+    clean = chars.join('').trim();
+    chars = Array.from(clean);
+  }
+  const charCount = chars.length;
+
+  if (charCount <= shortMaxChars) {
+    return {
+      text: clean,
+      lines: [clean],
+      lineCount: 1,
+      bucket: 'short',
+      charCount,
+      splitIndex: charCount,
+      fontScale: 0.92,
+      canvasFontPx: Math.round(Math.min(56, Math.max(44, canvasWidth * 0.084))),
+    };
+  }
+
+  if (charCount <= maxCharsPerLine) {
+    return {
+      text: clean,
+      lines: [clean],
+      lineCount: 1,
+      bucket: 'normal',
+      charCount,
+      splitIndex: charCount,
+      fontScale: 1.0,
+      canvasFontPx: Math.round(
+        Math.max(40, Math.min(54, (canvasWidth * 0.80) / Math.max(6, charCount * 0.98)))
+      ),
+    };
+  }
+
+  const mid = Math.ceil(charCount / 2);
+  const punctRe = /[，。、；：！？,·—]/;
+  let bestSplit = -1;
+  let bestDist = Infinity;
+  const searchMin = Math.max(2, mid - 4);
+  const searchMax = Math.min(charCount - 2, mid + 4);
+  for (let i = searchMin; i <= searchMax; i++) {
+    const ch = chars[i - 1];
+    if (punctRe.test(ch)) {
+      const dist = Math.abs(i - mid);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestSplit = i;
+      }
+    } else if (ch === ' ' && bestSplit === -1) {
+      const dist = Math.abs(i - mid);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestSplit = i;
+      }
+    }
+  }
+  const splitIdx = bestSplit > 0 ? bestSplit : mid;
+  const line1 = chars.slice(0, splitIdx).join('').trim();
+  const line2 = chars.slice(splitIdx).join('').trim();
+  const lines = line1 && line2 ? [line1, line2] : [clean];
+  const maxLineLen = lines.reduce((acc, s) => Math.max(acc, Array.from(s).length), 1);
+  const rawScale = 0.92 - Math.max(0, maxLineLen - 10) * 0.02;
+  const fontScale = Number(Math.max(0.80, Math.min(0.92, rawScale)).toFixed(3));
+  const canvasFontPx = Math.round(
+    Math.max(32, Math.min(44, (canvasWidth * 0.84) / Math.max(8, maxLineLen * 1.02)))
+  );
+
+  return {
+    text: clean,
+    lines,
+    lineCount: lines.length,
+    bucket: 'long',
+    charCount,
+    splitIndex: Array.from(lines[0]).length,
+    fontScale,
+    canvasFontPx,
+  };
+}
+
 export function normalizeLyricForSculpt(raw = '', maxChars = 16) {
   const cleaned = String(raw || '')
     .replace(/\[[^\]]*\]/g, '')
@@ -56,7 +234,10 @@ export function sampleMaskPoints(
     scaleY = 0.72,
     yOffset = 0.42,
     depthJitter = 0.10,
+    jitter = 0.022,
     step = 2,
+    maxSculptParticles = null,
+    encodeEdgeWeight = false,
   } = {}
 ) {
   const out = new Float32Array(maxParticles * 4);
@@ -66,23 +247,32 @@ export function sampleMaskPoints(
 
   const hits = [];
   const safeStep = Math.max(1, Math.floor(step));
+  const readAlpha = (x, y) => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return 0;
+    const idx = (y * width + x) * stride + (stride === 1 ? 0 : alphaOffset);
+    return pixels[idx] || 0;
+  };
   for (let y = 0; y < height; y += safeStep) {
     for (let x = 0; x < width; x += safeStep) {
-      const idx = (y * width + x) * stride + (stride === 1 ? 0 : alphaOffset);
-      if (pixels[idx] >= threshold) {
-        hits.push(x, y);
+      const a = readAlpha(x, y);
+      if (a >= threshold) {
+        hits.push(x, y, a);
       }
     }
   }
 
-  const hitCount = hits.length >> 1;
+  const hitCount = Math.floor(hits.length / 3);
   if (hitCount === 0) {
     return { buffer: out, activeCount: 0, sampledPixels: 0 };
   }
 
-  const sculptCount = Math.max(1, Math.min(maxParticles, Math.floor(maxParticles * Math.max(0.05, Math.min(0.9, sculptRatio)))));
+  let sculptCount = Math.max(1, Math.min(maxParticles, Math.floor(maxParticles * Math.max(0.05, Math.min(0.9, sculptRatio)))));
+  if (Number.isFinite(maxSculptParticles) && maxSculptParticles > 0) {
+    sculptCount = Math.min(sculptCount, Math.floor(maxSculptParticles));
+  }
   const halfW = width * 0.5;
   const halfH = height * 0.5;
+  const safeJitter = Math.max(0, Number(jitter) || 0);
   // Deterministic LCG for crisp zero-flicker micro-jitter across character strokes
   let rng = 20261227;
   const nextRand = () => {
@@ -93,17 +283,32 @@ export function sampleMaskPoints(
   // Use golden-ratio stride to spread particles evenly across every stroke of every glyph
   const golden = 0.61803398875;
   for (let i = 0; i < sculptCount; i++) {
-    const pick = Math.floor(((i * golden) % 1) * hitCount);
-    const px = hits[pick * 2];
-    const py = hits[pick * 2 + 1];
+    const pick = Math.floor(((i * golden) % 1) * hitCount) * 3;
+    const px = hits[pick];
+    const py = hits[pick + 1];
+    const pa = hits[pick + 2];
     const nx = (px - halfW) / Math.max(1, halfW); // -1 .. +1
     const ny = (halfH - py) / Math.max(1, halfH); // +1 .. -1 (WebGL Y-up)
 
+    let packedFlag = 1.0;
+    if (encodeEdgeWeight) {
+      let neighbors = 0;
+      if (readAlpha(px - safeStep, py) >= threshold) neighbors++;
+      if (readAlpha(px + safeStep, py) >= threshold) neighbors++;
+      if (readAlpha(px, py - safeStep) >= threshold) neighbors++;
+      if (readAlpha(px, py + safeStep) >= threshold) neighbors++;
+      const neighborRatio = neighbors / 4;
+      const alphaNorm = Math.max(0, Math.min(1, pa / 255));
+      const coreWeight = Math.max(0, Math.min(1, neighborRatio * 0.65 + alphaNorm * 0.35));
+      // Keep w strictly in [0.55, 1.0] so GLSL (aMorphTarget.w > 0.5) stays intact while carrying core weight
+      packedFlag = 0.55 + 0.45 * coreWeight;
+    }
+
     const off = i * 4;
-    out[off + 0] = nx * scaleX + nextRand() * 0.022;
-    out[off + 1] = ny * scaleY + yOffset + nextRand() * 0.022;
+    out[off + 0] = nx * scaleX + nextRand() * safeJitter;
+    out[off + 1] = ny * scaleY + yOffset + nextRand() * safeJitter;
     out[off + 2] = 0.35 + nextRand() * depthJitter;
-    out[off + 3] = 1.0; // flagged as sculpted lyric particle
+    out[off + 3] = packedFlag;
   }
 
   return { buffer: out, activeCount: sculptCount, sampledPixels: hitCount };
@@ -116,13 +321,27 @@ let _lyricCanvas = null;
  * and returns a Float32Array(maxParticles * 4) target buffer for WebGL2 vertex sculpting.
  */
 export function sampleLyricTextToBuffer(text, maxParticles, options = {}) {
-  const clean = normalizeLyricForSculpt(text, options.maxChars || 16);
-  if (!clean || typeof document === 'undefined') {
-    return { buffer: new Float32Array(maxParticles * 4), activeCount: 0, text: '' };
+  const profile = resolveLyricClarityProfile(options);
+  const W = options.width || 640;
+  const H = options.height || 200;
+  const cleaned = normalizeLyricForSculpt(text, options.maxChars || profile.maxTotalChars);
+  const layout = formatLyricDisplayLayout(cleaned, {
+    maxCharsPerLine: options.maxCharsPerLine ?? profile.maxCharsPerLine,
+    shortMaxChars: options.shortMaxChars ?? profile.shortMaxChars,
+    maxTotalChars: options.maxChars ?? profile.maxTotalChars,
+    canvasWidth: W,
+  });
+  if (!layout.text || typeof document === 'undefined') {
+    return {
+      buffer: new Float32Array(maxParticles * 4),
+      activeCount: 0,
+      text: '',
+      lines: [],
+      layout,
+      profile,
+    };
   }
 
-  const W = options.width || 640;
-  const H = options.height || 160;
   if (!_lyricCanvas) {
     _lyricCanvas = document.createElement('canvas');
   }
@@ -133,27 +352,34 @@ export function sampleLyricTextToBuffer(text, maxParticles, options = {}) {
   const ctx = _lyricCanvas.getContext('2d', { willReadFrequently: true });
   ctx.clearRect(0, 0, W, H);
 
-  // Dynamically size font so both 4-char CJK lines and 16-char lines fill the constellation crisply
-  const charLen = Array.from(clean).length;
-  const fontSize = Math.max(38, Math.min(84, Math.floor((W * 0.88) / Math.max(4, charLen * 0.96))));
-  ctx.font = `800 ${fontSize}px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "SF Pro Display", sans-serif`;
+  ctx.font = `${profile.fontWeight} ${layout.canvasFontPx}px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "SF Pro Display", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(clean, W / 2, H / 2, W * 0.92);
+  if (layout.lines.length === 1) {
+    ctx.fillText(layout.lines[0], W / 2, H / 2, W * 0.90);
+  } else {
+    const gap = Math.round(layout.canvasFontPx * 0.64);
+    ctx.fillText(layout.lines[0], W / 2, H / 2 - gap, W * 0.90);
+    ctx.fillText(layout.lines[1], W / 2, H / 2 + gap, W * 0.90);
+  }
 
   const imgData = ctx.getImageData(0, 0, W, H);
   const res = sampleMaskPoints(imgData.data, W, H, maxParticles, {
     stride: 4,
     alphaOffset: 3,
-    threshold: 82,
-    sculptRatio: options.sculptRatio ?? 0.32,
+    threshold: options.threshold ?? profile.alphaThreshold,
+    sculptRatio: options.sculptRatio ?? profile.sculptRatio,
+    maxSculptParticles: options.maxSculptParticles ?? profile.maxSculptParticles,
     scaleX: options.scaleX ?? 2.35,
-    scaleY: options.scaleY ?? 0.68,
+    scaleY: layout.lines.length > 1 ? (options.scaleY ?? 0.78) : (options.scaleY ?? 0.58),
     yOffset: options.yOffset ?? 0.45,
-    step: 2,
+    step: options.step ?? profile.sampleStep,
+    jitter: options.jitter ?? profile.strokeJitter,
+    depthJitter: options.depthJitter ?? profile.depthJitter,
+    encodeEdgeWeight: true,
   });
-  return { ...res, text: clean };
+  return { ...res, text: layout.text, lines: layout.lines, layout, profile };
 }
 
 /**

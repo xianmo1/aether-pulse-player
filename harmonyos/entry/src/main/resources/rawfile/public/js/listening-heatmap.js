@@ -70,19 +70,19 @@ export function renderListeningHeatmapHtml(heatmap) {
       const pct = Math.max(10, Math.round(intensity * 100));
       const alpha = (0.18 + intensity * 0.78).toFixed(2);
       const label = `${String(h).padStart(2, '0')}:00 · ${count} 首`;
-      return `<div title="${label}" style="flex:1;height:42px;display:flex;align-items:flex-end;">
-        <span style="display:block;width:100%;height:${pct}%;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg, rgba(82,219,255,${alpha}), rgba(154,115,255,${alpha}));"></span>
+      return `<div title="${label}" class="ap-heatmap-bar-col">
+        <span class="ap-heatmap-bar" style="height:${pct}%;background:linear-gradient(180deg, rgba(82,219,255,${alpha}), rgba(154,115,255,${alpha}));"></span>
       </div>`;
     })
     .join('');
   return `
-    <div class="glass-panel" style="padding:10px 12px;border-radius:14px;margin-bottom:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:8px;opacity:0.86;">
+    <div class="ap-heatmap-card">
+      <div class="ap-heatmap-head">
         <span>24 小时听歌节律热力图（纯本机历史）</span>
         <span>活跃 ${data.activeDays} 天 · 最长连续 ${data.longestStreak} 天 · 峰值 ${data.peakHourLabel}</span>
       </div>
-      <div style="display:flex;gap:3px;align-items:flex-end;">${bars}</div>
-      <div style="display:flex;justify-content:space-between;font-size:10px;opacity:0.55;margin-top:4px;">
+      <div class="ap-heatmap-grid">${bars}</div>
+      <div class="ap-heatmap-axis">
         <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span>
       </div>
     </div>

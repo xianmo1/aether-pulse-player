@@ -23,14 +23,17 @@ function copyDir(src, dst) {
 fs.rmSync(DST_RAWFILE, { recursive: true, force: true });
 copyDir(SRC_PUBLIC, DST_RAWFILE);
 
-// Rewrite absolute "/styles.css", "/js/app.js", "/icons/..." to relative paths so ArkWeb rawfile:// loads cleanly
+// Rewrite absolute "/styles.css", "/design-tokens.css", "/ui-revolution.css", "/js/app.js", "/icons/..." to relative paths so ArkWeb rawfile:// loads cleanly
 const htmlPath = path.join(DST_RAWFILE, 'index.html');
 if (fs.existsSync(htmlPath)) {
   let html = fs.readFileSync(htmlPath, 'utf8');
   html = html
     .replaceAll('href="/manifest.webmanifest"', 'href="./manifest.webmanifest"')
     .replaceAll('href="/icons/', 'href="./icons/')
+    .replaceAll('href="/design-tokens.css"', 'href="./design-tokens.css"')
     .replaceAll('href="/styles.css"', 'href="./styles.css"')
+    .replaceAll('href="/ui-revolution.css"', 'href="./ui-revolution.css"')
+    .replaceAll('href="/js/', 'href="./js/')
     .replaceAll('src="/js/', 'src="./js/');
   fs.writeFileSync(htmlPath, html, 'utf8');
 }

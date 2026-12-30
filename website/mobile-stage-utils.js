@@ -10,6 +10,36 @@ export const MOBILE_PARTICLE_TIERS = {
 };
 
 /**
+ * Hero particle density & dimming calibration (ui-revolution Batch 5).
+ * Lowers visual noise behind Hero headline/CTA while preserving luminous motion.
+ */
+export const HERO_PARTICLE_DENSITY = Object.freeze({
+  ultra: Object.freeze({ densityScale: 0.72, brightnessScale: 0.76, nebulaDimScale: 0.78, pointSizeScale: 0.92 }),
+  mobile_high: Object.freeze({ densityScale: 0.48, brightnessScale: 0.56, nebulaDimScale: 0.62, pointSizeScale: 0.84 }),
+  mobile_balanced: Object.freeze({ densityScale: 0.50, brightnessScale: 0.56, nebulaDimScale: 0.62, pointSizeScale: 0.84 }),
+  mobile_eco: Object.freeze({ densityScale: 0.55, brightnessScale: 0.54, nebulaDimScale: 0.60, pointSizeScale: 0.82 }),
+  reduced_motion: Object.freeze({ densityScale: 0.50, brightnessScale: 0.52, nebulaDimScale: 0.60, pointSizeScale: 0.82 }),
+});
+
+export function resolveHeroParticleProfile(perfBudget = MOBILE_PARTICLE_TIERS.ultra) {
+  const tier = perfBudget?.tier && HERO_PARTICLE_DENSITY[perfBudget.tier] ? perfBudget.tier : 'ultra';
+  const rawParticleCount = Math.max(1000, Math.floor(Number(perfBudget?.particleCount) || 89000));
+  const cal = HERO_PARTICLE_DENSITY[tier];
+  const activeDrawCount = Math.max(2000, Math.round(rawParticleCount * cal.densityScale));
+  const reductionPct = Math.round((1 - activeDrawCount / rawParticleCount) * 100);
+  return {
+    tier,
+    rawParticleCount,
+    activeDrawCount,
+    densityScale: cal.densityScale,
+    brightnessScale: cal.brightnessScale,
+    nebulaDimScale: cal.nebulaDimScale,
+    pointSizeScale: cal.pointSizeScale,
+    reductionPct,
+  };
+}
+
+/**
  * Determine optimal GPU particle budget & shader quality tier based on device viewport & hardware hints.
  */
 export function resolveParticleBudget({

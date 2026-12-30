@@ -7,7 +7,7 @@
 // 5. Local Time-of-Day & Four-Seasons / Holiday Atmosphere
 // 6. Audible Website (3 Royalty-Free WebAudio Synth Tracks + Corner Glass Mini-Player)
 // 7. Download Ceremony (Platform Icon Particle Morph -> Star-Trail -> "欢迎来到星云")
-// 8. Breathing Interactive Particle Typography Stats (89K+ / 38 / 6)
+// 8. Breathing Interactive Particle Typography Stats (89K+ / 473 / 6)
 // 9. v1.7 9:16 Lyric Video Wall
 // 10. Smart OS Primary Download + Collapsible All-Platform Drawer + China Acceleration
 // 11. Full SEO / OG / JSON-LD (in index.html)
@@ -29,9 +29,32 @@ import {
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
 } from './widgets.js?v=2.9.49';
+import {
+  resilienceStats,
+  createRetryLimiter,
+  installGlobalImageFallback,
+  installNetworkMonitor,
+  createStatusBannerController,
+  setTextWithTooltip,
+  isImeComposingEvent,
+  installImeFormGuard,
+  installViewportKeyboardGuard,
+} from './resilience.js?v=2.9.49';
 
-const FALLBACK_VERSION = 'v2.9.49';
+installImeFormGuard(window);
+installViewportKeyboardGuard(window, { prefix: 'web' });
+
+const FALLBACK_VERSION = 'v2.9.46';
+const webResilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });
+const webManifestRetry = createRetryLimiter({ maxAttempts: 2, baseDelayMs: 600, maxDelayMs: 3000 });
+installGlobalImageFallback(document);
 const $ = (id) => document.getElementById(id);
+const webReducedMotionQuery =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+let prefersReducedMotion = Boolean(webReducedMotionQuery?.matches);
+const webScrollBehavior = () => (prefersReducedMotion ? 'auto' : 'smooth');
 let moodAutoEnabled = false;
 const WEB_MOOD_MAP = {
   euphoric: { label: '燃情高能 · 大调', rgb: [[1.0, 0.34, 0.68], [0.28, 0.88, 1.0], [1.0, 0.78, 0.34]], hex: ['#ff57ad', '#47e0ff', '#ffc757'] },
@@ -166,9 +189,9 @@ function applyWorldPalette(worldIndex, { announce = false } = {}) {
   stage.updateCoverPointCloudFromDataUrl(coverSrc);
   if ($('dockCover')) $('dockCover').src = coverSrc;
   if ($('miniCover')) $('miniCover').src = coverSrc;
-  if ($('dockTitle')) $('dockTitle').textContent = world.title;
-  if ($('dockArtist')) $('dockArtist').textContent = `${world.artist} · ${world.quality}`;
-  if ($('miniTitle')) $('miniTitle').textContent = world.title.split('·')[0].trim();
+  setTextWithTooltip($('dockTitle'), world.title);
+  setTextWithTooltip($('dockArtist'), `${world.artist} · ${world.quality}`);
+  setTextWithTooltip($('miniTitle'), world.title.split('·')[0].trim());
 
   coverDock?.querySelectorAll('.cover-tile').forEach((btn, idx) => {
     btn.classList.toggle('active', idx === worldIndex);
@@ -184,7 +207,7 @@ if (coverDock) {
     btn.className = `cover-tile${idx === 0 ? ' active' : ''}`;
     btn.setAttribute('role', 'option');
     btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
-    btn.innerHTML = `<img src="${coverUrls[idx]}" alt="${w.title}" /><span>${w.title.split('·')[0].trim()}</span>`;
+    btn.innerHTML = `<img src="${coverUrls[idx]}" alt="${w.title}" width="72" height="72" loading="lazy" decoding="async" /><span>${w.title.split('·')[0].trim()}</span>`;
     btn.addEventListener('click', (e) => {
       synth.selectTrack(idx, { autoplay: false });
       applyWorldPalette(idx, { announce: true });
@@ -197,7 +220,7 @@ if (coverDock) {
 // ==================== 8. BREATHING PARTICLE STATS ====================
 const statEngines = [
   new BreathingParticleStat($('statParticles'), { text: '89K+', accent: '#52dbff', accent2: '#9473ff' }),
-  new BreathingParticleStat($('statTests'), { text: '400', accent: '#9473ff', accent2: '#f580db' }),
+  new BreathingParticleStat($('statTests'), { text: '473', accent: '#9473ff', accent2: '#f580db' }),
   new BreathingParticleStat($('statPlatforms'), { text: '6', accent: '#52dbff', accent2: '#38f5cc' }),
 ];
 
@@ -239,17 +262,66 @@ try {
 } catch {}
 
 // ==================== 6. AUDIBLE WEBSITE (HERO BAR + CORNER MINI-PLAYER) ====================
+const webLiveTimers = new Map();
+const webLastAnnounced = new Map();
+let webHasInteracted = false;
+let webLastTrackIdx = -1;
+let webLastProgressSec = -1;
+
+function announceWebStatus(message, { key = 'general', minIntervalMs = 0 } = {}) {
+  const el = $('webPlaybackLive');
+  const txt = String(message || '').trim();
+  if (!el || !txt) return;
+  const flush = () => {
+    if (webLastAnnounced.get(key) === txt) return;
+    webLastAnnounced.set(key, txt);
+    el.textContent = txt;
+  };
+  const prevTimer = webLiveTimers.get(key);
+  if (prevTimer) clearTimeout(prevTimer);
+  if (minIntervalMs > 0) {
+    webLiveTimers.set(key, setTimeout(() => {
+      webLiveTimers.delete(key);
+      flush();
+    }, minIntervalMs));
+  } else {
+    flush();
+  }
+}
+
+function syncDockProgressAria(curSec, durSec) {
+  const bar = $('dockProgressBar');
+  if (!bar) return;
+  const safeDur = Math.max(0, Number(durSec) || 0);
+  const safeCur = Math.max(0, Math.min(safeDur || 0, Number(curSec) || 0));
+  const pct = safeDur > 0 ? Math.round((safeCur / safeDur) * 100) : 0;
+  bar.setAttribute('aria-valuenow', String(pct));
+  bar.setAttribute('aria-valuetext', `${formatSec(safeCur)} / ${formatSec(safeDur)}`);
+}
+
 function syncPlayUi(playing) {
   const heroBtn = $('btnHeroPlay');
   const heroIcon = $('heroPlayIcon');
   const heroHint = $('heroPlayHint');
   const miniBtn = $('btnMiniPlay');
   const miniEl = $('miniPlayer');
-  if (heroBtn) heroBtn.classList.toggle('playing', playing);
+  if (heroBtn) {
+    heroBtn.classList.toggle('playing', playing);
+    heroBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  }
   if (heroIcon) heroIcon.textContent = playing ? '⏸' : '▶';
   if (heroHint) heroHint.textContent = playing ? '声浪律动中' : '唤醒声浪';
-  if (miniBtn) miniBtn.textContent = playing ? '⏸' : '▶';
+  if (miniBtn) {
+    miniBtn.textContent = playing ? '⏸' : '▶';
+    miniBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  }
   if (miniEl) miniEl.classList.toggle('playing', playing);
+  if (webHasInteracted) {
+    announceWebStatus(
+      `${playing ? '正在播放' : '已暂停'}：${synth.currentTrack?.title || ''}`,
+      { key: 'playState', minIntervalMs: 0 },
+    );
+  }
 }
 
 synth.onPlayStateChange = syncPlayUi;
@@ -260,9 +332,14 @@ synth.onTrackChange = (tr, idx) => {
     const btn = $('btnMoodPalette');
     if (btn) btn.textContent = `${m.bpm} BPM · ${m.label.split('·')[0].trim()}`;
   }
+  if (webHasInteracted && idx !== webLastTrackIdx && tr?.title) {
+    announceWebStatus(`切换示例曲：${tr.title}`, { key: 'track', minIntervalMs: 120 });
+  }
+  webLastTrackIdx = idx;
 };
 
 async function togglePlayWithBurst(e) {
+  webHasInteracted = true;
   const nowPlaying = await synth.toggle();
   if (e?.clientX) stage.triggerBurst(e.clientX, e.clientY, 1.4);
   showToast(nowPlaying ? `正在实时合成：${synth.currentTrack.title}` : '已暂停示例声场');
@@ -271,27 +348,54 @@ async function togglePlayWithBurst(e) {
 $('btnHeroPlay')?.addEventListener('click', togglePlayWithBurst);
 $('btnMiniPlay')?.addEventListener('click', togglePlayWithBurst);
 $('btnPrevTrack')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.selectTrack(synth.trackIndex - 1);
   applyWorldPalette(synth.trackIndex);
 });
 $('btnNextTrack')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.selectTrack(synth.trackIndex + 1);
   applyWorldPalette(synth.trackIndex);
 });
 $('btnMiniNext')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.selectTrack((synth.trackIndex + 1) % 3);
   applyWorldPalette(synth.trackIndex);
 });
 $('btnMiniMute')?.addEventListener('click', () => {
+  webHasInteracted = true;
   synth.setMuted(!synth.muted);
-  $('btnMiniMute').textContent = synth.muted ? '🔇' : '🔊';
+  const muteBtn = $('btnMiniMute');
+  muteBtn.textContent = synth.muted ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-pressed', synth.muted ? 'true' : 'false');
+  announceWebStatus(synth.muted ? '已静音' : '已取消静音', { key: 'mute', minIntervalMs: 0 });
   showToast(synth.muted ? '已静音' : '已恢复声音');
 });
 
 $('dockProgressBar')?.addEventListener('click', (e) => {
+  webHasInteracted = true;
   const rect = e.currentTarget.getBoundingClientRect();
   const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
   synth.seek(ratio);
+  const dur = synth.currentTrack.duration || 48;
+  const cur = ratio * dur;
+  syncDockProgressAria(cur, dur);
+  announceWebStatus(`播放进度 ${formatSec(cur)} / ${formatSec(dur)}`, { key: 'seek', minIntervalMs: 500 });
+});
+$('dockProgressBar')?.addEventListener('keydown', (e) => {
+  const dur = synth.currentTrack.duration || 48;
+  let nextSec = synth.elapsed || 0;
+  if (e.key === 'ArrowRight') nextSec += 5;
+  else if (e.key === 'ArrowLeft') nextSec -= 5;
+  else if (e.key === 'Home') nextSec = 0;
+  else if (e.key === 'End') nextSec = dur;
+  else return;
+  e.preventDefault();
+  webHasInteracted = true;
+  nextSec = Math.max(0, Math.min(dur, nextSec));
+  synth.seek(dur > 0 ? nextSec / dur : 0);
+  syncDockProgressAria(nextSec, dur);
+  announceWebStatus(`播放进度 ${formatSec(nextSec)} / ${formatSec(dur)}`, { key: 'seek', minIntervalMs: 500 });
 });
 
 // ==================== LIQUID GLASS PRESETS & REAL-TIME SLIDERS ====================
@@ -306,8 +410,14 @@ function applyGlassParams(blurPx, alphaPct, activePreset = null) {
   document.documentElement.style.setProperty('--glass-bg', `rgba(14, 20, 42, ${(alphaPct / 100).toFixed(2)})`);
   if ($('valBlur')) $('valBlur').textContent = `${blurPx}px`;
   if ($('valAlpha')) $('valAlpha').textContent = `${alphaPct}%`;
-  if ($('rangeBlur')) $('rangeBlur').value = String(blurPx);
-  if ($('rangeAlpha')) $('rangeAlpha').value = String(alphaPct);
+  if ($('rangeBlur')) {
+    $('rangeBlur').value = String(blurPx);
+    $('rangeBlur').setAttribute('aria-valuetext', `${blurPx} 像素`);
+  }
+  if ($('rangeAlpha')) {
+    $('rangeAlpha').value = String(alphaPct);
+    $('rangeAlpha').setAttribute('aria-valuetext', `${alphaPct}%`);
+  }
   $('heroGlassPills')?.querySelectorAll('[data-glass]').forEach((b) => {
     b.classList.toggle('active', b.dataset.glass === activePreset);
   });
@@ -666,7 +776,7 @@ updateScrollChoreography();
 const videoWall = initVideoWall($('videoWallGrid'), (worldIdx, demo) => {
   synth.selectTrack(worldIdx);
   applyWorldPalette(worldIdx);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: webScrollBehavior() });
   showToast(`已将「${demo.title}」配色加载到首屏舞台`);
 });
 
@@ -674,7 +784,7 @@ const videoWall = initVideoWall($('videoWallGrid'), (worldIdx, demo) => {
 document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
   synth.selectTrack(0);
   applyWorldPalette(0);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: webScrollBehavior() });
   showToast('已将官方样片「星云漂移」加载到首屏舞台');
 });
 
@@ -749,7 +859,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
-  ctx.fillText('AETHER PULSE · 星云律动 v2.9.49', 132, 1295);
+  ctx.fillText('AETHER PULSE · 星云律动 v2.9.46', 132, 1295);
   ctx.fillStyle = 'rgba(205,220,252,0.68)';
   ctx.font = '400 22px "PingFang SC","Microsoft YaHei",-apple-system,sans-serif';
   ctx.fillText('https://xianmo1.github.io/aether-pulse-player/', 132, 1344);
@@ -812,12 +922,18 @@ function ingestCustomPhotoForPointCloud(file) {
       ceremony.setPalette(hex);
       statEngines.forEach((st) => st.setColors(hex[0], hex[1]));
     };
+    probeImg.onerror = () => {
+      showToast('图片读取失败，已保留当前封面与星云配色');
+    };
     probeImg.src = dataUrl;
     autoScrollCruise = false;
     stage.setManualFormation(5);
     $('btnToggleCoverCloud')?.classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: webScrollBehavior() });
     showToast('已将你的图片重构为 89K+ 3D 真彩星芒点云并同步重绘全站色板');
+  };
+  reader.onerror = () => {
+    showToast('图片读取失败，已保留当前封面与星云配色');
   };
   reader.readAsDataURL(file);
 }
@@ -835,21 +951,31 @@ async function ingestLocalAudioBundle(files) {
   }
 
   if (audioFile) {
-    const meta = parseTrackFilenameMeta(audioFile.name);
-    const loaded = await synth.loadLocalAudioFile(audioFile, {
-      title: meta.title,
-      artist: meta.artist,
-      lyrics: parsedLyrics,
-    });
-    lastLyricIdx = -1;
-    if ($('dockTitle')) $('dockTitle').textContent = loaded.title;
-    if ($('dockArtist')) $('dockArtist').textContent = `${loaded.artist} · LOCAL FFT`;
-    if ($('miniTitle')) $('miniTitle').textContent = loaded.title;
-    showToast(
-      parsedLyrics.length
-        ? `正在浏览器本地直播「${loaded.title}」+ ${parsedLyrics.length} 句同步歌词（零上传）`
-        : `正在浏览器本地直播「${loaded.title}」（零上传，实时驱动 89K+ 粒子与 3D 声波地形）`
-    );
+    try {
+      const meta = parseTrackFilenameMeta(audioFile.name);
+      const loaded = await synth.loadLocalAudioFile(audioFile, {
+        title: meta.title,
+        artist: meta.artist,
+        lyrics: parsedLyrics,
+      });
+      lastLyricIdx = -1;
+      setTextWithTooltip($('dockTitle'), loaded.title);
+      setTextWithTooltip($('dockArtist'), `${loaded.artist} · LOCAL FFT`);
+      setTextWithTooltip($('miniTitle'), loaded.title);
+      showToast(
+        parsedLyrics.length
+          ? `正在浏览器本地直播「${loaded.title}」+ ${parsedLyrics.length} 句同步歌词（零上传）`
+          : `正在浏览器本地直播「${loaded.title}」（零上传，实时驱动 89K+ 粒子与 3D 声波地形）`
+      );
+    } catch {
+      synth.selectTrack(0, { autoplay: false });
+      applyWorldPalette(0);
+      webResilienceBanner.show({
+        state: 'error',
+        message: '本地音频无法播放，已自动恢复内置示范曲',
+        actions: [{ label: '播放示范曲', primary: true, onClick: () => { webResilienceBanner.hide(); synth.play(); } }],
+      });
+    }
     return;
   }
 
@@ -1080,58 +1206,64 @@ let manifestData = {
   tag: FALLBACK_VERSION,
   assets: {
     'win-setup': {
-      name: 'Aether-Pulse-Setup-2.9.49.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-Setup-2.9.49.exe',
-      size: 128803343,
-      sha256: '44f4e9381d92119f59c056ebbc5f49fe10996779e928679fd349f661f2ab0a7b',
+      name: 'Aether-Pulse-Setup-2.9.46.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Setup-2.9.46.exe',
+      size: 128946485,
+      sha256: '119b4f873d92a3ea6668b4de106042dbd3095992914ff84ad14487f5bd3f5e43',
     },
     'win-portable': {
-      name: 'Aether-Pulse-Portable-2.9.49.exe',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-Portable-2.9.49.exe',
-      size: 116754698,
-      sha256: '051327336fe9b6793ea07bd3a969ea1820f016e3cec77c438884acdf4fe91f51',
+      name: 'Aether-Pulse-Portable-2.9.46.exe',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Portable-2.9.46.exe',
+      size: 116883424,
+      sha256: '053d5d10843ecc08961d7a2db02efa9e06093494d0af6b2ca979a3f197c2c2aa',
     },
     'android-apk': {
-      name: 'Aether-Pulse-Android-HarmonyOS-2.9.49.apk',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-Android-HarmonyOS-2.9.49.apk',
-      size: 5431271,
-      sha256: '19260afd8ae62b581019ccfcab752702ed185766a6b39cd6092cd3f0602d7d5b',
+      name: 'Aether-Pulse-Android-HarmonyOS-2.9.46.apk',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-Android-HarmonyOS-2.9.46.apk',
+      size: 5618792,
+      sha256: 'd00a92b0d10bb41a242c87db0752c5e136178217ae9e5405f920d6d0f93f4320',
     },
     'linux-appimage': {
-      name: 'Aether-Pulse-2.9.49-linux-x86_64.AppImage',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-2.9.49-linux-x86_64.AppImage',
-      size: 134457023,
-      sha256: 'baf4c2659cc25b6e57b37b4207edf6773fcb050aca8fdaf98caf0db11b8c3959',
+      name: 'Aether-Pulse-2.9.46-linux-x86_64.AppImage',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-linux-x86_64.AppImage',
+      size: 134633044,
+      sha256: '2c333f03107c4f7a36b20e6e1df72a332528aa4504713624c39e9d44a18c478a',
     },
     'mac-arm64-dmg': {
-      name: 'Aether-Pulse-2.9.49-mac-arm64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-2.9.49-mac-arm64.dmg',
-      size: 132619798,
-      sha256: 'fd3bf60b23b3d22156102f03775a0d870b67835b5a5703fe90dc5ee40200f62f',
+      name: 'Aether-Pulse-2.9.46-mac-arm64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-arm64.dmg',
+      size: 132772624,
+      sha256: '4df80a279cee5eb081cc328c93f70b74f458a6e3ba1fe98780f4df949645bb47',
     },
     'mac-x64-dmg': {
-      name: 'Aether-Pulse-2.9.49-mac-x64.dmg',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-2.9.49-mac-x64.dmg',
-      size: 136730094,
-      sha256: '4afe315f076f16ba64a789fb22d33f53c1bbc1ecccc90b3662efb33b07145b3d',
+      name: 'Aether-Pulse-2.9.46-mac-x64.dmg',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-x64.dmg',
+      size: 136918176,
+      sha256: 'c66c349c42f83717c79f86b1dfda220de499ee1bf5d676b9de8c7ac2ba5a9890',
+    },
+    'mac-x64-zip': {
+      name: 'Aether-Pulse-2.9.46-mac-x64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-x64.zip',
+      size: 131338843,
+      sha256: '0dddf37dd0c2de0172d07a39b7958192d232515e7ba85393ed484bf9f07485f7',
     },
     'mac-arm64-zip': {
-      name: 'Aether-Pulse-2.9.49-mac-arm64.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-2.9.49-mac-arm64.zip',
-      size: 127027803,
-      sha256: '38ea0f4fdd8fe154c5f031b5a9c897c343b5e6ec68dc8d7a41a8de265b1c30be',
+      name: 'Aether-Pulse-2.9.46-mac-arm64.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-2.9.46-mac-arm64.zip',
+      size: 127194497,
+      sha256: '86b46b1f0aa739310cb89e1a74032f80a9edbd8793a66822c18870d92ff5989f',
     },
     'ios-ipa': {
-      name: 'Aether-Pulse-iOS-2.9.49-unsigned.ipa',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-iOS-2.9.49-unsigned.ipa',
-      size: 3833847,
-      sha256: '14a74330fd80d27fc64db01c9ead4240bc1bc0fa1fc517884420e77ad2c3f02c',
+      name: 'Aether-Pulse-iOS-2.9.46-unsigned.ipa',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-iOS-2.9.46-unsigned.ipa',
+      size: 4031525,
+      sha256: 'd6399fc3e65cf14c2f8c1520a22069207f4d113b291162b16e4b9c3c69161ab2',
     },
     'harmony-zip': {
-      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.9.49.zip',
-      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.49/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.49.zip',
-      size: 4084830,
-      sha256: 'd50221b440be0e020cb9a1ad45729a402c00ba759ecce9e7caa980bb21631658',
+      name: 'Aether-Pulse-HarmonyOS-NEXT-Project-2.9.46.zip',
+      url: 'https://github.com/xianmo1/aether-pulse-player/releases/download/v2.9.46/Aether-Pulse-HarmonyOS-NEXT-Project-2.9.46.zip',
+      size: 4278927,
+      sha256: 'e5108781deaad47aecf5f899e6c3f13776a5f1f63cb698af6cff368b221018ad',
     },
   },
 };
@@ -1217,7 +1349,7 @@ function startAssetDownload(assetKey, platform) {
   const asset = manifestData.assets?.[assetKey];
   if (!asset?.url) {
     showToast('未找到对应安装包信息，正在跳转 GitHub Releases');
-    window.open('https://github.com/xianmo1/aether-pulse-player/releases/latest', '_blank', 'noopener');
+    window.open(manifestData.releaseUrl || 'https://github.com/xianmo1/aether-pulse-player/releases/tag/v2.9.46', '_blank', 'noopener');
     return;
   }
   const route = DOWNLOAD_ROUTES[activeRoute] || DOWNLOAD_ROUTES.direct;
@@ -1237,6 +1369,7 @@ function renderPrimaryDownloadCard() {
   const asset = manifestData.assets?.[osProfile.assetKey];
   if ($('navVersion')) $('navVersion').textContent = ver;
   if ($('dlVersionTag')) $('dlVersionTag').textContent = ver;
+  if ($('footerVersion')) $('footerVersion').textContent = ver;
   if ($('heroBringHomeLabel')) $('heroBringHomeLabel').textContent = `把这个带回家 (${osProfile.shortName})`;
   if ($('primaryOsBadge')) $('primaryOsBadge').textContent = osProfile.badge;
   if ($('primaryOsTitle')) $('primaryOsTitle').textContent = `Aether Pulse ${ver} — ${osProfile.title}`;
@@ -1356,6 +1489,16 @@ $('btnPingRoutes')?.addEventListener('click', async () => {
     if (res.length && startManualSeq === routeManualOverrideSeq) {
       setRoute(res[0].k);
       showToast(`已自动优选最快节点：${DOWNLOAD_ROUTES[res[0].k].label} (${res[0].ms}ms)`);
+    } else if (!res.length) {
+      showToast('下载线路测速全部超时，请检查网络连接后重试');
+      webResilienceBanner.show({
+        state: 'error',
+        message: '下载线路测速全部超时，请检查网络连接后重试',
+        actions: [
+          { label: '重新测速', primary: true, onClick: () => { webResilienceBanner.hide(); $('btnPingRoutes')?.click(); } },
+          { label: '切至 GitHub 直连', onClick: () => { setRoute('direct', { announce: true }); webResilienceBanner.hide(); } },
+        ],
+      });
     }
   } finally {
     routePingInFlight = false;
@@ -1372,7 +1515,7 @@ $('btnSecondaryDownload')?.addEventListener('click', () => {
 });
 $('heroBringHomeBtn')?.addEventListener('click', () => startAssetDownload(osProfile.assetKey, osProfile.platform));
 $('navBringHomeBtn')?.addEventListener('click', () => {
-  $('download')?.scrollIntoView({ behavior: 'smooth' });
+  $('download')?.scrollIntoView({ behavior: webScrollBehavior() });
 });
 
 document.querySelectorAll('.dl-trigger').forEach((btn) => {
@@ -1382,20 +1525,86 @@ document.querySelectorAll('.dl-trigger').forEach((btn) => {
 setRoute(activeRoute);
 renderPrimaryDownloadCard();
 
-// Hydrate live verified manifest from local same-origin version.json (works in Mainland China with zero proxy!)
-fetch(`./version.json?t=${Date.now()}`)
-  .then((r) => (r.ok ? r.json() : null))
-  .then((data) => {
-    if (data?.assets) {
-      manifestData = data;
-      renderPrimaryDownloadCard();
-      const sumsUrl =
-        data.sha256SumsUrl ||
-        (data.tag ? `https://github.com/xianmo1/aether-pulse-player/releases/download/${data.tag}/SHA256SUMS.txt` : '');
-      if ($('shaSumsLink') && sumsUrl) $('shaSumsLink').href = sumsUrl;
-    }
-  })
-  .catch(() => {});
+// Hydrate live verified manifest from local same-origin version.json (capped retries when failing)
+function hydrateVersionManifest() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  if (!webManifestRetry.canAttempt('manifest')) return;
+  fetch(`./version.json?t=${Date.now()}`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((data) => {
+      if (data?.assets) {
+        webManifestRetry.reset('manifest');
+        manifestData = data;
+        renderPrimaryDownloadCard();
+        const sumsUrl =
+          data.sha256SumsUrl ||
+          (data.tag ? `https://github.com/xianmo1/aether-pulse-player/releases/download/${data.tag}/SHA256SUMS.txt` : '');
+        if ($('shaSumsLink') && sumsUrl) $('shaSumsLink').href = sumsUrl;
+      }
+    })
+    .catch(() => {
+      webManifestRetry.recordFailure('manifest');
+    });
+}
+hydrateVersionManifest();
+
+synth.onLocalAudioError = () => {
+  synth.selectTrack(0, { autoplay: false });
+  applyWorldPalette(0);
+  webResilienceBanner.show({
+    state: 'error',
+    message: '本地音频无法播放，已自动恢复内置示范曲',
+    actions: [{ label: '播放示范曲', primary: true, onClick: () => { webResilienceBanner.hide(); synth.play(); } }],
+  });
+};
+
+installNetworkMonitor({
+  onOffline: () => {
+    webResilienceBanner.show({
+      state: 'offline',
+      message: '当前网络已断开，89K 粒子舞台与本地音频试玩仍可离线使用',
+      actions: [
+        {
+          label: '重新检测',
+          primary: true,
+          onClick: () => {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+              showToast('仍处于离线状态，请检查网络连接');
+              return;
+            }
+            webManifestRetry.reset('manifest');
+            webResilienceBanner.hide();
+            hydrateVersionManifest();
+          },
+        },
+      ],
+    });
+  },
+  onOnline: () => {
+    webManifestRetry.reset('manifest');
+    hydrateVersionManifest();
+    webResilienceBanner.show({
+      state: 'recovered',
+      message: '网络已恢复',
+      dismissible: true,
+      autoHideMs: 2200,
+    });
+  },
+});
+
+try {
+  window.__AETHER_WEB_RESILIENCE__ = () => {
+    const b = webResilienceBanner.getState();
+    return {
+      online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+      bannerVisible: b.visible,
+      bannerState: b.state,
+      bannerMessage: b.message,
+      imgFallbacks: resilienceStats.imgFallbacks,
+      storageFallbackUsed: resilienceStats.storageFallbackUsed,
+    };
+  };
+} catch {}
 
 // ==================== 12. RENDER SYNCED CHANGELOG & FAQ ====================
 const clEl = $('changelogTimeline');
@@ -1461,14 +1670,16 @@ $('webCustomSculptInput')?.addEventListener('input', (e) => {
 });
 
 let rafId = 0;
+let reducedMotionTimer = 0;
 
 function loop(now) {
   rafId = 0;
   if (document.hidden) return;
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+  const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+  const dt = prefersReducedMotion ? 0.001 : rawDt;
   lastTs = now;
 
-  const metrics = synth.sampleMetrics(dt);
+  const metrics = synth.sampleMetrics(rawDt);
   stage.render(dt, metrics);
 
   // Sync Hero Floating 3D Karaoke Lyrics + Progress Bar + Particle Lyric/Custom Contour Sculpting
@@ -1490,10 +1701,25 @@ function loop(now) {
   if ($('dockProgressFill')) $('dockProgressFill').style.width = `${pct.toFixed(2)}%`;
   if ($('timeNow')) $('timeNow').textContent = formatSec(synth.elapsed);
   if ($('timeTotal')) $('timeTotal').textContent = formatSec(dur);
+  const secKey = Math.floor(synth.elapsed) * 10000 + Math.floor(dur);
+  if (secKey !== webLastProgressSec) {
+    webLastProgressSec = secKey;
+    syncDockProgressAria(synth.elapsed, dur);
+  }
 
   // Tick Breathing Particle Stats & Live 9:16 Video Wall (only visible cards render!)
-  for (const s of statEngines) s.render(dt, metrics.beatPulse);
-  videoWall.tick(dt, metrics.beatPulse);
+  for (const s of statEngines) s.render(dt, prefersReducedMotion ? 0 : metrics.beatPulse);
+  videoWall.tick(dt, prefersReducedMotion ? 0 : metrics.beatPulse);
+
+  if (prefersReducedMotion) {
+    if ((synth.isPlaying || synth.micActive) && !reducedMotionTimer) {
+      reducedMotionTimer = setTimeout(() => {
+        reducedMotionTimer = 0;
+        scheduleSiteLoop();
+      }, 250);
+    }
+    return;
+  }
 
   rafId = requestAnimationFrame(loop);
 }
@@ -1505,8 +1731,44 @@ function scheduleSiteLoop() {
   }
 }
 
+function requestWebStaticFrame() {
+  if (reducedMotionTimer) {
+    clearTimeout(reducedMotionTimer);
+    reducedMotionTimer = 0;
+  }
+  if (!document.hidden && !rafId) {
+    scheduleSiteLoop();
+  }
+}
+
+if (webReducedMotionQuery) {
+  const onWebReducedChange = (ev) => {
+    prefersReducedMotion = Boolean(ev.matches);
+    requestWebStaticFrame();
+  };
+  if (typeof webReducedMotionQuery.addEventListener === 'function') {
+    webReducedMotionQuery.addEventListener('change', onWebReducedChange);
+  } else if (typeof webReducedMotionQuery.addListener === 'function') {
+    webReducedMotionQuery.addListener(onWebReducedChange);
+  }
+}
+
+for (const evtName of ['resize', 'click', 'input', 'change', 'keydown', 'scroll']) {
+  window.addEventListener(
+    evtName,
+    () => {
+      if (prefersReducedMotion) requestWebStaticFrame();
+    },
+    { passive: true }
+  );
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    if (reducedMotionTimer) {
+      clearTimeout(reducedMotionTimer);
+      reducedMotionTimer = 0;
+    }
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -1517,6 +1779,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('pagehide', () => {
+  if (reducedMotionTimer) {
+    clearTimeout(reducedMotionTimer);
+    reducedMotionTimer = 0;
+  }
   if (rafId) {
     cancelAnimationFrame(rafId);
     rafId = 0;
@@ -1534,7 +1800,7 @@ function toggleWebCinemaMode(force = null) {
   if ($('btnExitWebCinema')) $('btnExitWebCinema').hidden = !webCinemaActive;
   if ($('btnWebCinema')) $('btnWebCinema').classList.toggle('active', webCinemaActive);
   if (webCinemaActive) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: webScrollBehavior() });
     showToast('已进入纯净全屏粒子剧场（按 F 或 Esc 退出）');
   }
 }
@@ -1542,6 +1808,12 @@ $('btnExitWebCinema')?.addEventListener('click', () => toggleWebCinemaMode(false
 
 // Website 2.0 Interactive Keyboard Shortcuts (Space / 1-6 / M / R / F / Esc) & PWA Offline Registration
 window.addEventListener('keydown', (e) => {
+  if (isImeComposingEvent(e)) return;
+  if (e.key === 'Escape' && ceremony?.active) {
+    e.preventDefault();
+    ceremony.close(true);
+    return;
+  }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (e.code === 'Space') {
     e.preventDefault();
@@ -1557,8 +1829,6 @@ window.addEventListener('keydown', (e) => {
     $('btnWebSpatial')?.click();
   } else if (e.key.toLowerCase() === 'f') {
     toggleWebCinemaMode();
-  } else if (e.key === 'Escape' && ceremony?.active) {
-    ceremony.close();
   } else if (e.key === 'Escape' && webCinemaActive) {
     toggleWebCinemaMode(false);
   }

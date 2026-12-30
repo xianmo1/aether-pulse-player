@@ -86,7 +86,11 @@ export function getMobileBlobUrlCacheSize() {
 }
 
 function isIdbAvailable() {
-  return typeof indexedDB !== 'undefined';
+  try {
+    return typeof indexedDB !== 'undefined' && Boolean(indexedDB);
+  } catch {
+    return false;
+  }
 }
 
 function openDb() {
