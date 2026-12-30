@@ -24,6 +24,8 @@
       --share-text-muted: rgba(224, 234, 252, 0.82);
       --share-hit-min: 44px;
       --share-hit-gap: 10px;
+      --share-text-wrap: anywhere;
+      --share-min-flex-width: 0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :focus-visible {
@@ -124,7 +126,9 @@
     }
     .orb-box {
       width: 100%;
-      aspect-ratio: 16 / 9;
+      min-width: var(--share-min-flex-width);
+      min-height: 150px;
+      height: auto;
       border-radius: 14px;
       background:
         radial-gradient(circle at 30% 35%, color-mix(in srgb, var(--accent-a) 55%, transparent), transparent 62%),
@@ -138,6 +142,13 @@
       position: relative;
       overflow: hidden;
     }
+    .card, .pill, .brand span, .brand strong, .brand small,
+    .track-title, .track-artist, .quote-block {
+      min-width: var(--share-min-flex-width);
+      max-width: 100%;
+      overflow-wrap: var(--share-text-wrap);
+      word-break: break-word;
+    }
     .track-title { font-size: 22px; font-weight: 800; line-height: 1.25; text-shadow: 0 2px 16px rgba(0,0,0,0.5); }
     .track-artist { font-size: 15px; color: var(--share-text-secondary); margin-top: 4px; }
     .quote-block {
@@ -147,7 +158,6 @@
       line-height: 1.65;
       font-weight: 600;
       color: #f6faff;
-      word-break: break-word;
     }
     .cta-stack {
       display: flex;
@@ -387,6 +397,7 @@
       installGlobalImageFallback,
       installNetworkMonitor,
       createStatusBannerController,
+      setTextWithTooltip,
     } from './resilience.js?v=2.9.49';
 
     installGlobalImageFallback(document);
@@ -444,9 +455,9 @@
 
     document.documentElement.style.setProperty('--accent-a', accentA);
     document.documentElement.style.setProperty('--accent-b', accentB);
-    document.getElementById('shareTitle').textContent = clean(p.get('t'), 48) || '星海脉动 · Supernova Pulse';
-    document.getElementById('shareArtist').textContent = clean(p.get('a'), 36) || 'Aether Pulse Studio';
-    document.getElementById('shareQuote').textContent = clean(p.get('q'), 96) || '打开星门的那一秒，八万九千颗星芒在指尖聚成海。';
+    setTextWithTooltip(document.getElementById('shareTitle'), clean(p.get('t'), 48) || '星海脉动 · Supernova Pulse');
+    setTextWithTooltip(document.getElementById('shareArtist'), clean(p.get('a'), 36) || 'Aether Pulse Studio');
+    setTextWithTooltip(document.getElementById('shareQuote'), clean(p.get('q'), 96) || '打开星门的那一秒，八万九千颗星芒在指尖聚成海。');
     const stageParams = new URLSearchParams();
     stageParams.set('c', `${accentA.slice(1)}-${accentB.slice(1)}`);
     stageParams.set('p', preset);

@@ -104,6 +104,7 @@ import {
   installNetworkMonitor,
   createStatusBannerController,
   buildEmptyOrErrorStateHtml,
+  setTextWithTooltip,
 } from './resilience.js';
 import { sortQueueByDjFlow } from './dj-flow.js';
 import {
@@ -1291,15 +1292,15 @@ function updateNowPlayingUI(track, qualityText = '') {
   const artist = track.artist || '未知歌手';
   const album = track.album || 'Aether Pulse Soundstage';
 
-  $('trackTitle').textContent = title;
-  $('trackArtist').textContent = artist;
+  setTextWithTooltip($('trackTitle'), title);
+  setTextWithTooltip($('trackArtist'), artist);
   const albEl = $('trackAlbum');
-  albEl.textContent = album;
   const hasAlbum = Boolean(track.albumId && ['netease', 'qq', 'kugou', 'kuwo'].includes(track.platform));
+  setTextWithTooltip(albEl, album, { prefix: hasAlbum ? '查看专辑：' : '' });
   albEl.classList.toggle('clickable', hasAlbum);
   if ($('btnOpenCurrentAlbum')) $('btnOpenCurrentAlbum').hidden = !hasAlbum;
-  $('dockTrackTitle').textContent = title;
-  $('dockTrackArtist').textContent = artist;
+  setTextWithTooltip($('dockTrackTitle'), title);
+  setTextWithTooltip($('dockTrackArtist'), artist);
   updateFavoriteButtonUI(track);
 
   const badge = $('trackPlatformBadge');
@@ -1654,12 +1655,49 @@ function playTrackCollection(tracks, startIdx = 0, label = '') {
   if (label) showToast(`开始播放: ${label}（共 ${tracks.length} 首）`);
 }
 
-function renderTrackRows(container, tracks, { replaceQueue = false, customPlaylistId = null, cacheMode = false, queueMode = false } = {}) {
+function renderTrackRows(
+  container,
+  tracks,
+  {
+    replaceQueue = false,
+    customPlaylistId = null,
+    cacheMode = false,
+    queueMode = false,
+    emptyMessage = '',
+    emptyActions = null,
+    onEmptyAction = null,
+  } = {}
+) {
   container.innerHTML = '';
   if (!tracks || tracks.length === 0) {
-    container.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">暂无曲目</div>';
+    container.dataset.state = 'empty';
+    const actions =
+      Array.isArray(emptyActions) && emptyActions.length
+        ? emptyActions
+        : [
+            { label: '去搜索音乐', action: 'go-search', primary: true },
+            { label: '播放示范曲', action: 'play-demo' },
+          ];
+    container.innerHTML = buildEmptyOrErrorStateHtml({
+      state: 'empty',
+      message: emptyMessage || '当前列表暂无曲目，可搜索歌曲或播放内置示范曲',
+      actions,
+    });
+    container.querySelectorAll('[data-state-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.stateAction || '';
+        if (typeof onEmptyAction === 'function' && onEmptyAction(act)) return;
+        if (act === 'go-search') {
+          openDrawer('search');
+          $('searchInput')?.focus();
+        } else if (act === 'play-demo') {
+          playTrack(DEMO_TRACKS[0], { autoPlay: true });
+        }
+      });
+    });
     return;
   }
+  container.dataset.state = 'ready';
   const activeUid = state.queue[state.currentIndex]?.uid;
   const frag = document.createDocumentFragment();
   tracks.forEach((t, idx) => {
@@ -1673,18 +1711,19 @@ function renderTrackRows(container, tracks, { replaceQueue = false, customPlayli
     const isFreeTag = t.platform === 'kuwo' || t.platform === 'audius' || t.freeSource;
     const isCached = Boolean(t.cached || state.cachedKeys.has(`${t.platform}:${t.id}`));
     const sizeText = cacheMode && t.cacheSize ? `${(t.cacheSize / (1024 * 1024)).toFixed(1)} MB` : '';
+    const subLine = `${t.artist || ''}${t.album ? ' · ' + t.album : ''}${sizeText ? ' · ' + sizeText : ''}`;
 
     row.innerHTML = `
       ${thumbHtml}
       <div class="track-main">
         <div class="track-name">
           <span class="source-badge ${t.platform}">${pfName}</span>
-          <span class="track-title-text">${escapeHtml(t.title)}</span>
+          <span class="track-title-text" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
           ${t.vip ? '<span class="vip-tag" title="受限曲目，播放时将自动尝试匹配可用音源">受限</span>' : isFreeTag ? '<span class="free-tag">开放</span>' : ''}
           ${isCached ? '<span class="cached-tag" title="已离线缓存，断网也可播放">已缓存</span>' : ''}
           ${t.recommendReason ? `<span class="fm-reason-tag">${escapeHtml(t.recommendReason)}</span>` : ''}
         </div>
-        <div class="track-sub">${escapeHtml(t.artist)}${t.album ? ' · ' + escapeHtml(t.album) : ''}${sizeText ? ' · ' + sizeText : ''}</div>
+        <div class="track-sub" title="${escapeHtml(subLine)}">${escapeHtml(subLine)}</div>
       </div>
       <div class="track-actions">
         ${hasAlbum && !cacheMode && !queueMode ? '<button type="button" class="track-act-btn act-album" title="查看并播放所属专辑" aria-label="查看并播放所属专辑">💿</button>' : ''}
@@ -1777,7 +1816,28 @@ function renderQueueList() {
       ? `匹配 ${res.matched}/${res.total} 首 · ${formatTime(res.totalDurationSec)}`
       : `${res.total} 首 · ${formatTime(res.totalDurationSec)}`;
   }
-  renderTrackRows($('queueTracksList'), res.tracks, { replaceQueue: false, queueMode: !res.active });
+  renderTrackRows($('queueTracksList'), res.tracks, {
+    replaceQueue: false,
+    queueMode: !res.active,
+    emptyMessage: res.active
+      ? `当前队列中未找到与「${query}」匹配的曲目`
+      : '当前播放队列为空，可加载内置示范曲或去搜索添加歌曲',
+    emptyActions: res.active
+      ? [{ label: '清空筛选', action: 'clear-queue-filter', primary: true }]
+      : [
+          { label: '播放示范曲', action: 'play-demo', primary: true },
+          { label: '去搜索音乐', action: 'go-search' },
+        ],
+    onEmptyAction: (act) => {
+      if (act === 'clear-queue-filter' && $('queueSearchInput')) {
+        $('queueSearchInput').value = '';
+        renderQueueList();
+        $('queueSearchInput').focus();
+        return true;
+      }
+      return false;
+    },
+  });
 }
 
 function escapeHtml(s) {
@@ -2041,8 +2101,8 @@ async function searchAlbums(keyword, platform = null) {
       card.innerHTML = `
         <img src="${coverSrc}" width="46" height="46" loading="lazy" decoding="async" alt="" />
         <div class="album-card-meta">
-          <div class="album-card-title">${escapeHtml(alb.name)}</div>
-          <div class="album-card-artist">${escapeHtml(alb.artist)}</div>
+          <div class="album-card-title" title="${escapeHtml(alb.name)}">${escapeHtml(alb.name)}</div>
+          <div class="album-card-artist" title="${escapeHtml(alb.artist)}">${escapeHtml(alb.artist)}</div>
           <div class="album-card-foot">
             <span class="source-badge ${alb.platform}">${pfName}</span>
             <span>${alb.trackCount ? `${alb.trackCount}首` : ''}${alb.publishTime ? ` · ${alb.publishTime.slice(0, 4)}` : ''}</span>
@@ -2090,7 +2150,7 @@ async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMe
             <span class="source-badge ${platform}">${pfName}</span>
             <span>${escapeHtml(alb.name || '未知专辑')}</span>
           </div>
-          <div class="cb-sub">${escapeHtml(alb.artist || '')}${alb.publishTime ? ' · ' + escapeHtml(alb.publishTime) : ''} · ${tracks.length} 首</div>
+          <div class="cb-sub" title="${escapeHtml(`${alb.artist || ''}${alb.publishTime ? ' · ' + alb.publishTime : ''} · ${tracks.length} 首`)}">${escapeHtml(alb.artist || '')}${alb.publishTime ? ' · ' + escapeHtml(alb.publishTime) : ''} · ${tracks.length} 首</div>
           <div class="cb-actions">
             <button type="button" class="mini-btn accent" id="btnPlayWholeAlbum">▶ 播放整张专辑</button>
             <button type="button" class="mini-btn" id="btnSaveAlbumToCustom">＋ 存为我的歌单</button>
@@ -2167,7 +2227,7 @@ function renderPlaylistCardsGrid(playlists, emptyMsg) {
     card.innerHTML = `
       <img src="${coverSrc}" width="40" height="40" loading="lazy" decoding="async" alt="" />
       <div class="pl-card-meta">
-        <div class="pl-card-name">${escapeHtml(pl.name)}</div>
+        <div class="pl-card-name" title="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</div>
         <div class="pl-card-sub">
           <span class="source-badge ${pl.platform}">${pfName}</span>
           <span>${pl.trackCount ? `${pl.trackCount}首` : pl.creator || '歌单'}</span>
@@ -2251,7 +2311,7 @@ async function loadPlaylistTracks(platform, id, name = '', fallbackMeta = null) 
             <span class="source-badge ${platform}">${pfName}</span>
             <span>${escapeHtml(pl.name || name || id)}</span>
           </div>
-          <div class="cb-sub">${pl.creator ? escapeHtml(pl.creator) + ' · ' : ''}共 ${tracks.length} 首曲目</div>
+          <div class="cb-sub" title="${escapeHtml(`${pl.creator ? pl.creator + ' · ' : ''}共 ${tracks.length} 首曲目`)}">${pl.creator ? escapeHtml(pl.creator) + ' · ' : ''}共 ${tracks.length} 首曲目</div>
           <div class="cb-actions">
             <button type="button" class="mini-btn accent" id="btnPlayWholePl">▶ 播放全部</button>
             <button type="button" class="mini-btn" id="btnSavePlToCustom">＋ 存为我的歌单</button>
@@ -2299,11 +2359,24 @@ function renderCustomPlaylistsView() {
   grid.innerHTML = '';
   if (!state.customPlaylists.length) {
     if (banner) banner.hidden = true;
-    grid.innerHTML =
-      '<div class="pane-hint" style="grid-column:1/-1;padding:6px 0;">还没有自定义播放列表。在上方输入名称点「＋ 新建」，或在任意歌曲旁点「＋」即可快速创建收藏！</div>';
+    grid.dataset.state = 'empty';
+    grid.innerHTML = `<div style="grid-column:1/-1;">${buildEmptyOrErrorStateHtml({
+      state: 'empty',
+      message: '还没有自定义播放列表，可立即新建歌单或去搜索收藏喜爱曲目',
+      actions: [
+        { label: '新建播放列表', action: 'focus-new-pl', primary: true },
+        { label: '去搜索音乐', action: 'go-search' },
+      ],
+    })}</div>`;
+    grid.querySelector('[data-state-action="focus-new-pl"]')?.addEventListener('click', () => $('newCustomPlName')?.focus());
+    grid.querySelector('[data-state-action="go-search"]')?.addEventListener('click', () => {
+      openDrawer('search');
+      $('searchInput')?.focus();
+    });
     listEl.innerHTML = '';
     return;
   }
+  grid.dataset.state = 'ready';
 
   for (const pl of state.customPlaylists) {
     const card = document.createElement('div');
@@ -2318,7 +2391,7 @@ function renderCustomPlaylistsView() {
     card.innerHTML = `
       ${coverHtml}
       <div class="pl-card-meta">
-        <div class="pl-card-name">${escapeHtml(pl.name)}</div>
+        <div class="pl-card-name" title="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</div>
         <div class="pl-card-sub">自定义 · ${(pl.tracks || []).length} 首</div>
       </div>
     `;
@@ -2510,7 +2583,7 @@ function openPlaylistPicker(tracks, subtitle = '', suggestedName = '') {
       btn.innerHTML = `
         <img src="${coverSrc}" width="38" height="38" loading="lazy" decoding="async" alt="" />
         <div class="picker-item-meta">
-          <div class="picker-item-name">${escapeHtml(pl.name)}</div>
+          <div class="picker-item-name" title="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</div>
           <div class="picker-item-sub">${(pl.tracks || []).length} 首曲目</div>
         </div>
         <span class="mini-btn accent">加入</span>
@@ -2710,14 +2783,28 @@ function renderFavoritesList() {
   if ($('favCountBadge')) $('favCountBadge').textContent = String((state.favorites || []).length);
   const container = $('favoritesTracksList');
   if (!container) return;
-  renderTrackRows(container, state.favorites || [], { replaceQueue: true });
+  renderTrackRows(container, state.favorites || [], {
+    replaceQueue: true,
+    emptyMessage: '还没有收藏任何歌曲，播放时点击红心或去搜索发现心仪曲目',
+    emptyActions: [
+      { label: '去搜索音乐', action: 'go-search', primary: true },
+      { label: '播放示范曲', action: 'play-demo' },
+    ],
+  });
 }
 
 function renderHistoryList() {
   if ($('histCountBadge')) $('histCountBadge').textContent = String((state.history || []).length);
   const container = $('historyTracksList');
   if (!container) return;
-  renderTrackRows(container, state.history || [], { replaceQueue: true });
+  renderTrackRows(container, state.history || [], {
+    replaceQueue: true,
+    emptyMessage: '暂无最近播放记录，立即播放示范曲或搜索歌曲开始聆听',
+    emptyActions: [
+      { label: '播放示范曲', action: 'play-demo', primary: true },
+      { label: '去搜索音乐', action: 'go-search' },
+    ],
+  });
 }
 
 function switchMyLibraryView(view = 'playlists') {
@@ -3095,7 +3182,19 @@ function renderOfflineCacheView() {
   if (!c.supported) {
     if (usageEl) usageEl.textContent = '当前运行环境不支持离线缓存（桌面端及移动端直连版可用）';
     if (barEl) barEl.style.width = '0%';
-    if (listEl) listEl.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">云端多用户模式不启用服务端离线缓存。</div>';
+    if (listEl) {
+      listEl.dataset.state = 'empty';
+      listEl.innerHTML = buildEmptyOrErrorStateHtml({
+        state: 'empty',
+        message: '云端多用户模式不启用服务端离线缓存，可播放示范曲或搜索在线曲库',
+        actions: [
+          { label: '去搜索音乐', action: 'go-search', primary: true },
+          { label: '播放示范曲', action: 'play-demo' },
+        ],
+      });
+      listEl.querySelector('[data-state-action="go-search"]')?.addEventListener('click', () => { openDrawer('search'); $('searchInput')?.focus(); });
+      listEl.querySelector('[data-state-action="play-demo"]')?.addEventListener('click', () => playTrack(DEMO_TRACKS[0], { autoPlay: true }));
+    }
     return;
   }
   const usedMb = (c.usedBytes / (1024 * 1024)).toFixed(1);
@@ -3106,7 +3205,17 @@ function renderOfflineCacheView() {
   if (!listEl) return;
   const list = getFilteredCachedTracks();
   if (!list.length) {
-    listEl.innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">暂无已缓存歌曲，播放任意在线完整歌曲后将自动后台缓存，断网后依然可直接收听。</div>';
+    listEl.dataset.state = 'empty';
+    listEl.innerHTML = buildEmptyOrErrorStateHtml({
+      state: 'empty',
+      message: '暂无已缓存歌曲，播放任意在线完整歌曲后将自动后台缓存，断网后仍可直接收听',
+      actions: [
+        { label: '去搜索音乐', action: 'go-search', primary: true },
+        { label: '播放示范曲', action: 'play-demo' },
+      ],
+    });
+    listEl.querySelector('[data-state-action="go-search"]')?.addEventListener('click', () => { openDrawer('search'); $('searchInput')?.focus(); });
+    listEl.querySelector('[data-state-action="play-demo"]')?.addEventListener('click', () => playTrack(DEMO_TRACKS[0], { autoPlay: true }));
     return;
   }
   renderTrackRows(listEl, list, { replaceQueue: true, cacheMode: true });
@@ -3227,8 +3336,17 @@ function renderLocalLibraryView() {
     if (crumbEl) crumbEl.hidden = true;
     if (metaEl) metaEl.textContent = '本地文件夹扫描仅在桌面端与本机服务模式可用';
     if (listEl) {
-      listEl.innerHTML =
-        '<div class="pane-hint" style="padding:18px;text-align:center;">手机端与公网模式可使用「队列 → 导入本地音频」临时播放，或通过「局域网同步」与桌面端同步歌单与收藏。</div>';
+      listEl.dataset.state = 'empty';
+      listEl.innerHTML = buildEmptyOrErrorStateHtml({
+        state: 'empty',
+        message: '手机端与公网模式可使用「队列 → 导入本地音频」临时播放，或与桌面端局域网同步',
+        actions: [
+          { label: '前往队列导入音频', action: 'go-queue', primary: true },
+          { label: '播放示范曲', action: 'play-demo' },
+        ],
+      });
+      listEl.querySelector('[data-state-action="go-queue"]')?.addEventListener('click', () => openDrawer('queue'));
+      listEl.querySelector('[data-state-action="play-demo"]')?.addEventListener('click', () => playTrack(DEMO_TRACKS[0], { autoPlay: true }));
     }
     return;
   }
@@ -3265,8 +3383,17 @@ function renderLocalLibraryView() {
     if (gridEl) gridEl.hidden = true;
     if (crumbEl) crumbEl.hidden = true;
     if (listEl) {
-      listEl.innerHTML =
-        '<div class="pane-hint" style="padding:18px;text-align:center;">暂未扫描到本地曲目，请点击上方「＋ 添加音乐文件夹」选择本机音乐目录</div>';
+      listEl.dataset.state = 'empty';
+      listEl.innerHTML = buildEmptyOrErrorStateHtml({
+        state: 'empty',
+        message: '暂未扫描到本地曲目，可添加本机音乐目录或播放内置示范曲',
+        actions: [
+          { label: '添加音乐文件夹', action: 'add-folder', primary: true },
+          { label: '播放示范曲', action: 'play-demo' },
+        ],
+      });
+      listEl.querySelector('[data-state-action="add-folder"]')?.addEventListener('click', () => $('btnAddLocalFolder')?.click());
+      listEl.querySelector('[data-state-action="play-demo"]')?.addEventListener('click', () => playTrack(DEMO_TRACKS[0], { autoPlay: true }));
     }
     return;
   }
@@ -3325,7 +3452,7 @@ function renderLocalLibraryView() {
       btn.innerHTML = `
         <img src="${getCoverDisplaySrc(item.cover)}" width="38" height="38" loading="lazy" decoding="async" alt="" />
         <div class="local-group-meta">
-          <div class="local-group-name">${escapeHtml(item.title)}</div>
+          <div class="local-group-name" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
           <div class="local-group-sub">${escapeHtml(item.sub)}</div>
         </div>
       `;
@@ -3670,8 +3797,8 @@ function applyServerState(srv) {
     $('ncmAvatar').src = srv.netease.profile.avatar
       ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(srv.netease.profile.avatar)}`)
       : '';
-    $('ncmNickname').textContent = srv.netease.profile.nickname;
-    $('ncmUid').textContent = `UID: ${srv.netease.profile.uid} ${srv.netease.profile.vipType ? '· 黑胶VIP' : ''}`;
+    setTextWithTooltip($('ncmNickname'), srv.netease.profile.nickname);
+    setTextWithTooltip($('ncmUid'), `UID: ${srv.netease.profile.uid} ${srv.netease.profile.vipType ? '· 黑胶VIP' : ''}`);
   } else {
     $('ncmProfileBox').hidden = true;
   }
@@ -3684,8 +3811,8 @@ function applyServerState(srv) {
     $('qqAvatar').src = srv.qq.profile.avatar
       ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(srv.qq.profile.avatar)}`)
       : '';
-    $('qqNickname').textContent = srv.qq.profile.nickname;
-    $('qqUid').textContent = `QQ UIN: ${srv.qq.profile.uid}`;
+    setTextWithTooltip($('qqNickname'), srv.qq.profile.nickname);
+    setTextWithTooltip($('qqUid'), `QQ UIN: ${srv.qq.profile.uid}`);
   } else {
     $('qqProfileBox').hidden = true;
   }
@@ -3700,8 +3827,8 @@ function applyServerState(srv) {
       $('kgAvatar').src = srv.kugou.profile.avatar
         ? apiUrl(`/api/proxy/image?url=${encodeURIComponent(srv.kugou.profile.avatar)}`)
         : '';
-      $('kgNickname').textContent = srv.kugou.profile.nickname;
-      $('kgUid').textContent = `KuGou ID: ${srv.kugou.profile.uid}`;
+      setTextWithTooltip($('kgNickname'), srv.kugou.profile.nickname);
+      setTextWithTooltip($('kgUid'), `KuGou ID: ${srv.kugou.profile.uid}`);
     } else {
       $('kgProfileBox').hidden = true;
     }

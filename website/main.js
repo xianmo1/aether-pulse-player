@@ -35,6 +35,7 @@ import {
   installGlobalImageFallback,
   installNetworkMonitor,
   createStatusBannerController,
+  setTextWithTooltip,
 } from './resilience.js?v=2.9.49';
 
 const FALLBACK_VERSION = 'v2.9.46';
@@ -182,9 +183,9 @@ function applyWorldPalette(worldIndex, { announce = false } = {}) {
   stage.updateCoverPointCloudFromDataUrl(coverSrc);
   if ($('dockCover')) $('dockCover').src = coverSrc;
   if ($('miniCover')) $('miniCover').src = coverSrc;
-  if ($('dockTitle')) $('dockTitle').textContent = world.title;
-  if ($('dockArtist')) $('dockArtist').textContent = `${world.artist} · ${world.quality}`;
-  if ($('miniTitle')) $('miniTitle').textContent = world.title.split('·')[0].trim();
+  setTextWithTooltip($('dockTitle'), world.title);
+  setTextWithTooltip($('dockArtist'), `${world.artist} · ${world.quality}`);
+  setTextWithTooltip($('miniTitle'), world.title.split('·')[0].trim());
 
   coverDock?.querySelectorAll('.cover-tile').forEach((btn, idx) => {
     btn.classList.toggle('active', idx === worldIndex);
@@ -952,9 +953,9 @@ async function ingestLocalAudioBundle(files) {
         lyrics: parsedLyrics,
       });
       lastLyricIdx = -1;
-      if ($('dockTitle')) $('dockTitle').textContent = loaded.title;
-      if ($('dockArtist')) $('dockArtist').textContent = `${loaded.artist} · LOCAL FFT`;
-      if ($('miniTitle')) $('miniTitle').textContent = loaded.title;
+      setTextWithTooltip($('dockTitle'), loaded.title);
+      setTextWithTooltip($('dockArtist'), `${loaded.artist} · LOCAL FFT`);
+      setTextWithTooltip($('miniTitle'), loaded.title);
       showToast(
         parsedLyrics.length
           ? `正在浏览器本地直播「${loaded.title}」+ ${parsedLyrics.length} 句同步歌词（零上传）`

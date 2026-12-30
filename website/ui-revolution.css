@@ -1357,3 +1357,53 @@ body.ap-web-rev .ap-resilience-btn:focus-visible {
     box-shadow: none !important;
   }
 }
+
+
+/* ==========================================================================
+   Step 34: Shared Long-Text Containment, Ellipsis & Extreme Content Wrap
+   ========================================================================== */
+
+:root {
+  --web-text-wrap: anywhere;
+  --web-min-flex-width: 0;
+}
+
+body.ap-web-rev .hero-stage-grid > *,
+body.ap-web-rev .hero-stage-interactive,
+body.ap-web-rev .stage-lyrics,
+body.ap-web-rev .dock-left,
+body.ap-web-rev .dock-meta,
+body.ap-web-rev .mini-info,
+body.ap-web-rev .wall-meta,
+body.ap-web-rev .primary-dl-info {
+  min-width: var(--web-min-flex-width, 0);
+  max-width: 100%;
+}
+
+body.ap-web-rev .lyric-active,
+body.ap-web-rev .lyric-active-base,
+body.ap-web-rev .lyric-active-lit,
+body.ap-web-rev .lyric-prev,
+body.ap-web-rev .lyric-next,
+body.ap-web-rev .lyric-sub,
+body.ap-web-rev .hero-demo-caption,
+body.ap-web-rev .hero-tagline {
+  max-width: 100%;
+  overflow-wrap: var(--web-text-wrap, anywhere);
+  word-break: break-word;
+}
+
+body.ap-web-rev .lyric-active {
+  display: inline-block;
+}
+
+body.ap-web-rev #dockTitle,
+body.ap-web-rev #dockArtist,
+body.ap-web-rev #miniTitle,
+body.ap-web-rev .cover-tile span {
+  min-width: var(--web-min-flex-width, 0);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

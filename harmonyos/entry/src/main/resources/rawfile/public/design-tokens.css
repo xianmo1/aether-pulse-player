@@ -94,6 +94,13 @@
   --ap-hit-gap-desktop: 6px;     /* Minimum desktop control spacing */
 
   /* ------------------------------------------------------------------------
+     3b. Text Containment, Wrapping & Truncation Tokens (Step 34)
+     ------------------------------------------------------------------------ */
+  --ap-text-wrap: anywhere;
+  --ap-min-flex-width: 0;
+  --ap-truncate-max-lines: 2;
+
+  /* ------------------------------------------------------------------------
      4. Corner Radius — Strictly 4 Tiers
         Concentric rule: inner = max(0, outer - padding)
      ------------------------------------------------------------------------ */

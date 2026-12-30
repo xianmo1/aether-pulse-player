@@ -422,3 +422,21 @@ export function buildEmptyOrErrorStateHtml({ state = 'empty', message = '', acti
     message
   )}</div>${buttonsHtml ? `<div class="ap-state-actions">${buttonsHtml}</div>` : ''}</div>`;
 }
+
+
+export function setTextWithTooltip(el, text, { prefix = '' } = {}) {
+  if (!el) return '';
+  const raw = String(text ?? '');
+  const clean = raw.trim();
+  el.textContent = raw;
+  if (clean) {
+    const tip = prefix ? `${prefix}${clean}` : clean;
+    if (typeof el.setAttribute === 'function') el.setAttribute('title', tip);
+    else el.title = tip;
+  } else if (typeof el.removeAttribute === 'function') {
+    el.removeAttribute('title');
+  } else {
+    el.title = '';
+  }
+  return clean;
+}

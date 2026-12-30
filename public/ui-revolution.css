@@ -3450,3 +3450,71 @@ body.ap-ui-rev .ap-state-actions {
     box-shadow: none !important;
   }
 }
+
+
+/* ==========================================================================
+   Step 34: Shared Long-Text Containment, Ellipsis & Extreme Content Wrap
+   ========================================================================== */
+
+body.ap-ui-rev .cover-meta,
+body.ap-ui-rev .dock-track-meta,
+body.ap-ui-rev .dock-track-sub,
+body.ap-ui-rev .track-main,
+body.ap-ui-rev .pl-card-meta,
+body.ap-ui-rev .album-card-meta,
+body.ap-ui-rev .cb-body,
+body.ap-ui-rev .pc-profile > div,
+body.ap-ui-rev .picker-item-meta,
+body.ap-ui-rev .local-group-meta,
+body.ap-ui-rev .search-box {
+  min-width: var(--ap-min-flex-width, 0);
+  max-width: 100%;
+}
+
+body.ap-ui-rev .pc-profile > div {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+body.ap-ui-rev .dock-track-sub .source-badge {
+  flex-shrink: 0;
+}
+
+body.ap-ui-rev .ap-text-ellipsis,
+body.ap-ui-rev .cover-meta-title,
+body.ap-ui-rev .cover-meta-artist,
+body.ap-ui-rev .cover-meta-album,
+body.ap-ui-rev .dock-track-title,
+body.ap-ui-rev #dockTrackArtist,
+body.ap-ui-rev .track-title-text,
+body.ap-ui-rev .track-sub,
+body.ap-ui-rev .pl-card-name,
+body.ap-ui-rev .album-card-title,
+body.ap-ui-rev .album-card-artist,
+body.ap-ui-rev .cb-sub,
+body.ap-ui-rev .pf-name,
+body.ap-ui-rev .pf-meta,
+body.ap-ui-rev .local-group-name,
+body.ap-ui-rev .picker-item-name {
+  min-width: var(--ap-min-flex-width, 0);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.ap-ui-rev #dockTrackArtist {
+  flex: 1 1 auto;
+}
+
+body.ap-ui-rev .ap-text-wrap,
+body.ap-ui-rev .float-lyric-main,
+body.ap-ui-rev .float-lyric-sub,
+body.ap-ui-rev .pane-hint,
+body.ap-ui-rev .ap-state-msg,
+body.ap-ui-rev .ap-resilience-msg,
+body.ap-ui-rev .upd-banner-desc {
+  max-width: 100%;
+  overflow-wrap: var(--ap-text-wrap, anywhere);
+  word-break: break-word;
+}

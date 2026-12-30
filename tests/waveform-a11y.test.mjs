@@ -588,5 +588,51 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(shareHtml, /installGlobalImageFallback/);
     assert.match(shareHtml, /installNetworkMonitor/);
     assert.match(swSrc, /'\.\/resilience\.js\?v=2\.9\.49'/);
+
+    // Step 34: long text containment, tooltips & unified empty-state regression assertions
+    for (const [label, mod] of [['public/js/resilience.js', playerResilience], ['website/resilience.js', webResilience]]) {
+      const attrs = new Map();
+      const fakeEl = {
+        textContent: '',
+        setAttribute: (k, v) => attrs.set(k, v),
+        removeAttribute: (k) => attrs.delete(k),
+      };
+      const longMixed = '🌌' + 'SuperLongUnbrokenToken1234567890'.repeat(3) + '_星海脉动';
+      mod.setTextWithTooltip(fakeEl, longMixed);
+      assert.equal(fakeEl.textContent, longMixed, `${label} setTextWithTooltip must preserve full text`);
+      assert.equal(attrs.get('title'), longMixed, `${label} setTextWithTooltip must set full title`);
+      mod.setTextWithTooltip(fakeEl, '!', { prefix: '符号：' });
+      assert.equal(attrs.get('title'), '符号：!');
+      mod.setTextWithTooltip(fakeEl, '   ');
+      assert.equal(attrs.has('title'), false, `${label} setTextWithTooltip must clear title on empty text`);
+    }
+
+    // Shared containment tokens & critical selector bindings
+    assert.match(playerTokensCss, /--ap-text-wrap:\s*anywhere/);
+    assert.match(playerTokensCss, /--ap-min-flex-width:\s*0/);
+    assert.match(playerRevCss, /#dockTrackArtist[\s\S]*?text-overflow:\s*ellipsis/);
+    assert.match(playerRevCss, /\.float-lyric-main[\s\S]*?overflow-wrap:\s*var\(--ap-text-wrap/);
+    assert.match(playerRevCss, /\.pc-profile > div[\s\S]*?min-width:\s*var\(--ap-min-flex-width/);
+    assert.match(webRevCss, /--web-text-wrap:\s*anywhere/);
+    assert.match(webRevCss, /--web-min-flex-width:\s*0/);
+    assert.match(webRevCss, /\.hero-stage-interactive[\s\S]*?min-width:\s*var\(--web-min-flex-width/);
+    assert.match(webRevCss, /\.lyric-active[\s\S]*?overflow-wrap:\s*var\(--web-text-wrap/);
+    assert.match(shareHtml, /--share-text-wrap:\s*anywhere/);
+    assert.match(shareHtml, /--share-min-flex-width:\s*0/);
+    assert.match(shareHtml, /\.track-title,\s*\.track-artist,\s*\.quote-block[\s\S]*?overflow-wrap:\s*var\(--share-text-wrap/);
+
+    // Tooltips & unified empty states wired across all 3 surfaces
+    assert.match(playerAppJs, /setTextWithTooltip\(\$\('trackTitle'\)/);
+    assert.match(playerAppJs, /setTextWithTooltip\(\$\('dockTrackArtist'\)/);
+    assert.match(playerAppJs, /setTextWithTooltip\(\$\('ncmNickname'\)/);
+    assert.match(playerAppJs, /class="track-title-text" title="/);
+    assert.match(playerAppJs, /class="track-sub" title="/);
+    assert.match(playerAppJs, /emptyMessage: res\.active/);
+    assert.match(playerAppJs, /还没有自定义播放列表，可立即新建歌单/);
+    assert.match(playerAppJs, /暂无已缓存歌曲，播放任意在线完整歌曲后将自动后台缓存/);
+    assert.match(playerAppJs, /暂未扫描到本地曲目，可添加本机音乐目录/);
+    assert.match(webMainJs, /setTextWithTooltip\(\$\('dockTitle'\)/);
+    assert.match(webMainJs, /setTextWithTooltip\(\$\('miniTitle'\)/);
+    assert.match(shareHtml, /setTextWithTooltip\(document\.getElementById\('shareTitle'\)/);
   });
 });
