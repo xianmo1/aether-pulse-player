@@ -2,6 +2,22 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.10.1] - 2026-12-30
+### Desktop Startup & Runtime Jank Fix (Performance Profiling & Adaptive Throttling)
+- **Non-Blocking Startup & Parallel WebGL2 Shader Compilation (`public/js/particle-engine.js`, `public/js/app.js`)**:
+  - Deferred WebGL2 initialization (`deferInit: true`) past double-`rAF` + `80ms` so the UI shell, cover, and lyrics paint first; deferred `probeWebGpuCapability` idle slice to `3500ms`.
+  - Added `KHR_parallel_shader_compile` async program linking (`nebulaProg`, `particleProg`, `trailProg`) so the 1000-line particle uber-shader no longer blocks the main thread during cold start.
+  - Added `uStartupFade` + 700ms staged particle ramp-in (`25% → 100%`), deferred Ping-Pong trail FBO creation (`450ms`), skipped 5 MB upfront zero-buffer uploads, and made cover point-cloud sampling lazy (`queueCoverPointCloud`, sampled only on preset 8 `covercloud`).
+  - Verified RTX 4060 cold-start `wallBootMs`: `2,857ms → 441ms (-84.6%)`, `DCL`: `2,730ms → 369ms (-86.5%)`, `maxLongTaskMs`: `2,342ms → 1,174ms (-49.9%)`; Software GPU `wallBootMs`: `2,522ms → 496ms (-80.3%)`, `maxLongTaskMs`: `1,791ms → 115ms (-93.6%)`, `TBT`: `2,298ms → 65ms (-97.2%)`.
+- **60/30 FPS Pacing, Zero-GPU Idle/Blur/Minimize Stop & Software GPU Detection (`public/js/app.js`, `public/js/perf-governor.js`, `electron/main.mjs`)**:
+  - Added high-refresh `setTimeout`+`rAF` pacing (`schedulePacedFrame`) capping active rendering at `60 FPS` (`ultra`/`balanced`) or `30 FPS` (`eco`/`battery_guard`) instead of burning 240Hz.
+  - Stopped `rAF` completely (`0 FPS`, `0 GPU`) during idle (`3.5s`), window `blur`, `document.hidden`, and Electron `minimize`/`hide`, with lightweight `250ms` audio-only background housekeeping. Fixed `StageSyncBridge.connected` false-positive keeping `rAF` alive indefinitely.
+  - Added `isSoftwareRenderer` detection (SwiftShader / Microsoft Basic Render Driver / llvmpipe / WARP) starting auto tier in `eco` (`28K` particles, `10px` blur, no trails) and stepping smoothly to `battery_guard` (`14K` particles, `0px` blur) under sustained load.
+- **Liquid Glass Blur Budget & DOM/Style Recalc Reduction (`public/styles.css`, `public/design-tokens.css`, `public/ui-revolution.css`, `public/js/lyrics-engine.js`)**:
+  - Budgeted default `--glass-blur` from `36px` to `18px` (bar `16px`, drawer `20px`) with tier caps (`ultra 22px / balanced 16px / eco 10px / battery_guard 0px`) and solid fallback in `battery_guard`.
+  - Quantized lyric DOM styles, karaoke `--p` progress (`2%`), and progress bar width (`0.2%`), throttled lyric DOM updates to `30Hz`, cached cover/play transforms & EQ bars, and throttled `renderDynamicCoverFx` in lower tiers.
+- **Tests & Sync**: Expanded regression assertions in `tests/startup-perf.test.mjs`, `tests/perf-governor.test.mjs`, and `tests/window-state.test.mjs`; HarmonyOS NEXT `rawfile` synced with `0` drift; **473/473 tests passing across 163 suites**.
+
 ## [2.10.0] - 2026-12-30
 ### UI Revolution Milestone (Steps 1–36): Apple Liquid Glass Overhaul, Full Accessibility, Resilience & Viewport Hardening
 - **Apple Liquid Glass UI Revolution & Design Tokens (`public/design-tokens.css`, `public/ui-revolution.css`, `website/ui-revolution.css`)**:

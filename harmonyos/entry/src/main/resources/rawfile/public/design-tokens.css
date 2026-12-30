@@ -133,13 +133,13 @@
      ------------------------------------------------------------------------ */
   /* Tier 1: Persistent Functional Bars (Topbar / Playback Bar / Bottom Nav) */
   --ap-glass-bar-bg: rgba(14, 16, 28, 0.62);
-  --ap-glass-bar-blur: saturate(180%) blur(20px);
+  --ap-glass-bar-blur: saturate(180%) blur(16px);
   --ap-glass-bar-border: 1px solid rgba(255, 255, 255, 0.12);
   --ap-glass-bar-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
 
   /* Tier 2: Transient Floating Drawers & Popovers (Morph Drawer / More Menu) */
   --ap-glass-drawer-bg: rgba(12, 14, 26, 0.78);
-  --ap-glass-drawer-blur: saturate(190%) blur(28px);
+  --ap-glass-drawer-blur: saturate(185%) blur(20px);
   --ap-glass-drawer-border: 1px solid rgba(255, 255, 255, 0.16);
   --ap-glass-drawer-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
 

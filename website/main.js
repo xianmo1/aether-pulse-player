@@ -13,22 +13,22 @@
 // 11. Full SEO / OG / JSON-LD (in index.html)
 // 12. Synced Changelog Timeline & Interactive FAQ Accordion
 
-import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.10.0';
-import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.10.0';
-import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.10.0';
-import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.10.0';
+import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.10.1';
+import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.10.1';
+import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.10.1';
+import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.10.1';
 import {
   classifyDroppedFiles,
   parseTrackFilenameMeta,
   parseSimpleLrcForWeb,
-} from './local-audio-helper.js?v=2.10.0';
+} from './local-audio-helper.js?v=2.10.1';
 import {
   BreathingParticleStat,
   DownloadCeremony,
   initVideoWall,
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
-} from './widgets.js?v=2.10.0';
+} from './widgets.js?v=2.10.1';
 import {
   resilienceStats,
   createRetryLimiter,
@@ -39,7 +39,7 @@ import {
   isImeComposingEvent,
   installImeFormGuard,
   installViewportKeyboardGuard,
-} from './resilience.js?v=2.10.0';
+} from './resilience.js?v=2.10.1';
 
 installImeFormGuard(window);
 installViewportKeyboardGuard(window, { prefix: 'web' });

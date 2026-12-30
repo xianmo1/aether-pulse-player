@@ -1,23 +1,23 @@
 // Aether Pulse Website 2.0 — Lightweight Offline PWA Service Worker
 // Caches core shaders, WebAudio synth & icons for instant offline local-MP3 playback.
 
-const CACHE_NAME = 'aether-pulse-web-v2.10.0-r1';
+const CACHE_NAME = 'aether-pulse-web-v2.10.1';
 const CORE_SHELL = [
   './',
   './index.html',
   './share.html',
-  './styles.css?v=2.10.0',
-  './ui-revolution.css?v=2.10.0',
-  './main.js?v=2.10.0',
-  './resilience.js?v=2.10.0',
-  './ui-revolution.js?v=2.10.0',
-  './webgl-stage.js?v=2.10.0',
-  './mobile-stage-utils.js?v=2.10.0',
+  './styles.css?v=2.10.1',
+  './ui-revolution.css?v=2.10.1',
+  './main.js?v=2.10.1',
+  './resilience.js?v=2.10.1',
+  './ui-revolution.js?v=2.10.1',
+  './webgl-stage.js?v=2.10.1',
+  './mobile-stage-utils.js?v=2.10.1',
   './share-deeplink.js',
-  './share-deeplink.js?v=2.10.0',
-  './audio-synth.js?v=2.10.0',
-  './local-audio-helper.js?v=2.10.0',
-  './widgets.js?v=2.10.0',
+  './share-deeplink.js?v=2.10.1',
+  './audio-synth.js?v=2.10.1',
+  './local-audio-helper.js?v=2.10.1',
+  './widgets.js?v=2.10.1',
   './manifest.webmanifest',
   './assets/app-icon.png',
   './assets/og-card.png',

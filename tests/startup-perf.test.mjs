@@ -54,5 +54,24 @@ describe('startup-perf (v2.2.8) non-blocking first-frame boot profiler & idle de
     assert.ok(rafIdx < fetchStateIdx, 'First render frame must be scheduled BEFORE awaiting fetchInitialState()');
     assert.match(bootBody, /scheduleIdleBootTask\(/);
     assert.match(bootBody, /probeWebGpuCapability\(/);
+    assert.match(appSrc, /new WebGLParticleEngine\(glCanvas,\s*\{[^}]*deferInit:\s*true/);
+    assert.match(bootBody, /setTimeout\(startParticlesDeferred,\s*\d+\)/);
+    assert.match(appSrc, /function schedulePacedFrame\(/);
+    assert.match(appSrc, /particles\.queueCoverPointCloud\(/);
+    assert.match(appSrc, /const IDLE_STOP_MS = 3500;/);
+    assert.match(appSrc, /window\.addEventListener\('blur'/);
+    assert.match(appSrc, /function stopRenderLoop\(/);
+    assert.match(appSrc, /const activeTargetFps =/);
+
+    const peSrc = fs.readFileSync(path.join(ROOT, 'public/js/particle-engine.js'), 'utf8');
+    assert.match(peSrc, /KHR_parallel_shader_compile/);
+    assert.match(peSrc, /COMPLETION_STATUS_KHR/);
+    assert.match(peSrc, /uniform float uStartupFade;/);
+    assert.doesNotMatch(peSrc, /for \(int pass = 0; pass < 2; pass\+\+\)/);
+
+    const stylesSrc = fs.readFileSync(path.join(ROOT, 'public/styles.css'), 'utf8');
+    const blurMatch = stylesSrc.match(/--glass-blur:\s*(\d+)px/);
+    assert.ok(blurMatch && Number(blurMatch[1]) <= 20, 'Default --glass-blur must stay <= 20px');
+    assert.match(stylesSrc, /body\[data-perf-tier="battery_guard"\][\s\S]*backdrop-filter:\s*none\s*!important/);
   });
 });

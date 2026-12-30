@@ -245,6 +245,7 @@ export class FloatingLyricsEngine {
     this.lastDesktopPushAt = 0;
     this.activeColors = ['#2ed9ff', '#ad47ff', '#ff61b8'];
     this.isPlayingFlag = false;
+    this.disableBlurFilter = false;
 
     // Cached layout metrics to prevent per-frame thrashing while avoiding lyric overlaps
     this._cachedActiveHeight = 56;
@@ -525,8 +526,15 @@ export class FloatingLyricsEngine {
         el.style.pointerEvents = 'auto';
       }
       const isActive = intOffset === 0;
-      el.classList.toggle('is-active', isActive);
-      el.classList.toggle('is-past', intOffset < 0);
+      const isPast = intOffset < 0;
+      if (el._wasActive !== isActive) {
+        el._wasActive = isActive;
+        el.classList.toggle('is-active', isActive);
+      }
+      if (el._wasPast !== isPast) {
+        el._wasPast = isPast;
+        el.classList.toggle('is-past', isPast);
+      }
 
       const seed = Number(el.dataset.seed || 0);
       // Organic zero-gravity floating drift
@@ -572,9 +580,29 @@ export class FloatingLyricsEngine {
         opacity = isActive ? 1.0 : intOffset === 1 ? 0.68 : 0.0;
       }
 
-      el.style.opacity = opacity.toFixed(3);
-      el.style.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
-      el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) rotateZ(${floatRot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      const nextOpacity = opacity.toFixed(2);
+      if (el._lastOpacity !== nextOpacity) {
+        el._lastOpacity = nextOpacity;
+        el.style.opacity = nextOpacity;
+      }
+      const qBlur = this.disableBlurFilter ? 0 : Math.round(blur * 2) / 2;
+      const nextFilter = qBlur > 0.25 ? `blur(${qBlur.toFixed(1)}px)` : 'none';
+      if (el._lastFilter !== nextFilter) {
+        el._lastFilter = nextFilter;
+        el.style.filter = nextFilter;
+      }
+      const qx = (Math.round(tx * 2) / 2).toFixed(1);
+      const qy = (Math.round(ty * 2) / 2).toFixed(1);
+      const qz = (Math.round(tz * 2) / 2).toFixed(1);
+      const qrx = rotX.toFixed(1);
+      const qry = rotY.toFixed(1);
+      const qrz = floatRot.toFixed(1);
+      const qs = (Math.round(scale * 500) / 500).toFixed(3);
+      const nextTransform = `translate3d(${qx}px, ${qy}px, ${qz}px) rotateX(${qrx}deg) rotateY(${qry}deg) rotateZ(${qrz}deg) scale(${qs})`;
+      if (el._lastTransform !== nextTransform) {
+        el._lastTransform = nextTransform;
+        el.style.transform = nextTransform;
+      }
 
       // Update karaoke sweep progress (skip redundant DOM writes for settled past/future lines!)
       if (isActive) {
@@ -584,30 +612,46 @@ export class FloatingLyricsEngine {
           let doneWords = 0;
           for (const w of el._wordEls) {
             const wp = Math.max(0, Math.min(1, (currentTime - w.start) / Math.max(0.05, w.duration)));
-            w.el.style.setProperty('--p', `${(wp * 100).toFixed(1)}%`);
+            const pctStr = `${Math.round(wp * 50) * 2}%`;
+            if (w._lastPct !== pctStr) {
+              w._lastPct = pctStr;
+              w.el.style.setProperty('--p', pctStr);
+            }
             doneWords += wp;
           }
           linePct = (doneWords / el._wordEls.length) * 100;
         } else if (el._sweepEl) {
           const p = Math.max(0, Math.min(1, (currentTime - line.time) / Math.max(0.5, line.duration)));
           linePct = p * 100;
-          el._sweepEl.style.setProperty('--p', `${linePct.toFixed(1)}%`);
+          const pctStr = `${Math.round(linePct / 2) * 2}%`;
+          if (el._lastSweepPct !== pctStr) {
+            el._lastSweepPct = pctStr;
+            el._sweepEl.style.setProperty('--p', pctStr);
+          }
         }
         this.updatePipWindow(line, linePct);
       } else if (offset < 0) {
         if (el._sweepPhase !== 'past') {
           el._sweepPhase = 'past';
           if (el._wordEls) {
-            for (const w of el._wordEls) w.el.style.setProperty('--p', '100%');
+            for (const w of el._wordEls) {
+              w._lastPct = '100%';
+              w.el.style.setProperty('--p', '100%');
+            }
           } else if (el._sweepEl) {
+            el._lastSweepPct = '100%';
             el._sweepEl.style.setProperty('--p', '100%');
           }
         }
       } else if (el._sweepPhase !== 'future') {
         el._sweepPhase = 'future';
         if (el._wordEls) {
-          for (const w of el._wordEls) w.el.style.setProperty('--p', '0%');
+          for (const w of el._wordEls) {
+            w._lastPct = '0%';
+            w.el.style.setProperty('--p', '0%');
+          }
         } else if (el._sweepEl) {
+          el._lastSweepPct = '0%';
           el._sweepEl.style.setProperty('--p', '0%');
         }
       }

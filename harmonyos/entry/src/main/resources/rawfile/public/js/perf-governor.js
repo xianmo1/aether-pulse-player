@@ -11,6 +11,10 @@ export const PERF_TIER_PROFILES = Object.freeze({
     mobileFastNebula: false,
     particleCap: 105000,
     defaultDensity: 0.85,
+    glassBlurCapPx: 22,
+    defaultGlassBlurPx: 18,
+    fluidTrails: true,
+    targetFps: 60,
     label: '奇观',
   }),
   balanced: Object.freeze({
@@ -20,6 +24,10 @@ export const PERF_TIER_PROFILES = Object.freeze({
     mobileFastNebula: true,
     particleCap: 54000,
     defaultDensity: 0.72,
+    glassBlurCapPx: 16,
+    defaultGlassBlurPx: 14,
+    fluidTrails: false,
+    targetFps: 60,
     label: '均衡',
   }),
   eco: Object.freeze({
@@ -29,6 +37,10 @@ export const PERF_TIER_PROFILES = Object.freeze({
     mobileFastNebula: true,
     particleCap: 28000,
     defaultDensity: 0.50,
+    glassBlurCapPx: 10,
+    defaultGlassBlurPx: 10,
+    fluidTrails: false,
+    targetFps: 30,
     label: '省电',
   }),
   battery_guard: Object.freeze({
@@ -38,6 +50,10 @@ export const PERF_TIER_PROFILES = Object.freeze({
     mobileFastNebula: true,
     particleCap: 14000,
     defaultDensity: 0.36,
+    glassBlurCapPx: 0,
+    defaultGlassBlurPx: 0,
+    fluidTrails: false,
+    targetFps: 30,
     label: '极限稳帧',
   }),
 });
@@ -47,12 +63,13 @@ export const TIER_ORDER = ['ultra', 'balanced', 'eco', 'battery_guard'];
 export function resolveInitialAutoTier({
   prefersReducedMotion = false,
   isLowGpuRecovery = false,
+  isSoftwareRenderer = false,
   isMobileOrHarmony = false,
   viewportWidth = 1440,
   hardwareConcurrency = 8,
   deviceMemoryGb = 8,
 } = {}) {
-  if (prefersReducedMotion || isLowGpuRecovery) return 'eco';
+  if (prefersReducedMotion || isLowGpuRecovery || isSoftwareRenderer) return 'eco';
   if (deviceMemoryGb > 0 && deviceMemoryGb <= 2) return 'battery_guard';
   if (isMobileOrHarmony || viewportWidth <= 940 || (hardwareConcurrency > 0 && hardwareConcurrency <= 4)) {
     return 'balanced';

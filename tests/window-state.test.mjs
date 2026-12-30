@@ -49,6 +49,10 @@ describe('window-state & runtime-recovery (v2.9.3) Electron multi-monitor persis
     assert.match(electronMain, /loadWindowState/);
     assert.match(electronMain, /saveWindowState/);
     assert.match(electronMain, /render-process-gone/);
+    assert.match(electronMain, /mainWindow\.on\('minimize'/);
+    assert.match(electronMain, /mainWindow\.on\('hide'/);
+    assert.match(electronMain, /mainWindow\.on\('restore'/);
+    assert.match(electronMain, /mainWindow\.on\('show'/);
     assert.match(particleJs, /this\.trailReady = false;/);
     assert.match(particleJs, /this\.trailFbos = \[null, null\];/);
     assert.match(audioJs, /resumeContextSafe\(/);
