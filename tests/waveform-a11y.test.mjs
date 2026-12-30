@@ -182,5 +182,80 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(webHtml, /id="webPlaybackLive"[^>]*role="status"[^>]*aria-live="polite"/);
     assert.match(webMainJs, /function announceWebStatus\(/);
     assert.match(shareHtml, /id="shareLiveRegion"[^>]*role="status"[^>]*aria-live="polite"/);
+
+    // Step 28: Semantic text token contrast ratios (WCAG 2.1 AA >= 4.5:1 over dark & glass surfaces)
+    const parseCssColor = (val) => {
+      const hex = val.match(/^#([0-9a-f]{6})$/i);
+      if (hex) {
+        const n = parseInt(hex[1], 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+      }
+      const rgb = val.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/i);
+      assert.ok(rgb, `Unparseable CSS token color: ${val}`);
+      return { r: +rgb[1], g: +rgb[2], b: +rgb[3], a: rgb[4] === undefined ? 1 : +rgb[4] };
+    };
+    const compositeOver = (fg, bg) => {
+      const a = fg.a + bg.a * (1 - fg.a);
+      return {
+        r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+        g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+        b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+        a,
+      };
+    };
+    const relLum = (c) => {
+      const ch = [c.r, c.g, c.b].map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    };
+    const contrastRatio = (fg, bg) => {
+      const f = compositeOver(fg, bg);
+      const l1 = relLum(f);
+      const l2 = relLum(bg);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const readToken = (css, name) => {
+      const m = css.match(new RegExp(`${name}\\s*:\\s*([^;]+);`));
+      assert.ok(m, `Missing CSS token ${name}`);
+      return parseCssColor(m[1].trim());
+    };
+
+    const playerTokensCss = fs.readFileSync(path.join(ROOT, 'public/design-tokens.css'), 'utf8');
+    const pStage = parseCssColor('#070811');
+    const pGlassBar = compositeOver(parseCssColor('rgba(14, 16, 28, 0.62)'), pStage);
+    const pCard = compositeOver(parseCssColor('rgba(18, 20, 34, 0.88)'), pStage);
+    for (const tk of ['--ap-text-primary', '--ap-text-secondary', '--ap-text-tertiary', '--ap-text-placeholder']) {
+      const col = readToken(playerTokensCss, tk);
+      assert.ok(contrastRatio(col, pStage) >= 4.5, `${tk} must be >=4.5:1 on stage`);
+      assert.ok(contrastRatio(col, pGlassBar) >= 4.5, `${tk} must be >=4.5:1 on glass bar`);
+      assert.ok(contrastRatio(col, pCard) >= 4.5, `${tk} must be >=4.5:1 on card`);
+      assert.ok(contrastRatio(col, pStage) >= 4.5 && readToken(playerRevCss, tk).a === col.a, `${tk} must stay synced in ui-revolution.css`);
+    }
+    const lyricMain = readToken(playerTokensCss, '--ap-lyric-inactive-main');
+    const lyricTrans = readToken(playerTokensCss, '--ap-lyric-inactive-trans');
+    assert.ok(contrastRatio({ ...lyricMain, a: lyricMain.a * 0.60 }, pStage) >= 4.5, 'inactive lyric main at 0.60 floor must be >=4.5:1');
+    assert.ok(contrastRatio({ ...lyricTrans, a: lyricTrans.a * 0.60 }, pStage) >= 4.5, 'inactive lyric trans at 0.60 floor must be >=4.5:1');
+    assert.match(lyricsJs, /Math\.max\(0\.60,\s*0\.86 - absOff \* 0\.12\)/);
+    assert.doesNotMatch(playerRevCss, /\.float-lyric-line:not\(\.is-active\)\s+\.float-lyric-main\s*\{[^}]*opacity:\s*0\.72/);
+
+    const wStage = parseCssColor('#040712');
+    const wGlass = compositeOver(parseCssColor('rgba(14, 20, 42, 0.40)'), wStage);
+    for (const tk of ['--text-dim', '--text-muted', '--web-text-placeholder']) {
+      const col = readToken(webCss, tk);
+      assert.ok(contrastRatio(col, wGlass) >= 4.5, `website ${tk} must be >=4.5:1 on glass`);
+    }
+    for (const tk of ['--web-text-primary', '--web-text-secondary', '--web-text-tertiary', '--web-text-placeholder']) {
+      const col = readToken(webRevCss, tk);
+      assert.ok(contrastRatio(col, wGlass) >= 4.5, `website overlay ${tk} must be >=4.5:1 on glass`);
+    }
+
+    const sBg = parseCssColor('#050814');
+    const sCard = compositeOver(parseCssColor('rgba(18, 24, 46, 0.94)'), sBg);
+    for (const tk of ['--share-text-primary', '--share-text-secondary', '--share-text-muted']) {
+      const col = readToken(shareHtml, tk);
+      assert.ok(contrastRatio(col, sCard) >= 4.5, `share.html ${tk} must be >=4.5:1 on card`);
+    }
   });
 });

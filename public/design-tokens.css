@@ -70,8 +70,11 @@
         Secondary label anchored at rgba(235, 235, 245, 0.6) tier.
      ------------------------------------------------------------------------ */
   --ap-text-primary: rgba(248, 248, 255, 0.96);   /* ~17.35:1 on #070811 (AAA) */
-  --ap-text-secondary: rgba(235, 235, 245, 0.72); /* ~8.9:1 on #070811 (AAA), >=5.5:1 bright peak */
-  --ap-text-tertiary: rgba(235, 235, 245, 0.62);  /* ~6.7:1 on #070811 (AA+) */
+  --ap-text-secondary: rgba(238, 240, 252, 0.78); /* >=9.5:1 on #070811, >=4.5:1 over bright glass */
+  --ap-text-tertiary: rgba(235, 238, 250, 0.70);  /* >=7.5:1 on #070811 (AAA) */
+  --ap-text-placeholder: rgba(235, 238, 250, 0.68); /* >=7.0:1 on #070811, >=4.5:1 over glass inputs */
+  --ap-lyric-inactive-main: rgba(242, 248, 255, 0.90);
+  --ap-lyric-inactive-trans: rgba(232, 242, 255, 0.86);
 
   --ap-surface-stage: #070811;
   --ap-surface-card: rgba(18, 20, 34, 0.88);

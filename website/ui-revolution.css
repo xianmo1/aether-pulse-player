@@ -33,7 +33,9 @@
   --web-font-caption-2: 11px;
 
   --web-text-primary: rgba(248, 248, 255, 0.96);
-  --web-text-secondary: rgba(235, 235, 245, 0.84);
+  --web-text-secondary: rgba(238, 240, 252, 0.86);
+  --web-text-tertiary: rgba(226, 234, 252, 0.78);
+  --web-text-placeholder: rgba(226, 234, 252, 0.76);
   --web-scrim-hero: radial-gradient(ellipse 92% 88% at 50% 50%, rgba(5, 8, 20, 0.70) 0%, rgba(5, 8, 20, 0.34) 64%, rgba(5, 8, 20, 0) 100%);
 
   --web-bg-cool: #060914;
@@ -985,6 +987,11 @@ body.ap-web-rev :is(a, button, input, select, textarea, summary, [tabindex], [ro
 
 body.ap-web-rev .ceremony-overlay.open * {
   transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+}
+
+body.ap-web-rev :is(input, textarea)::placeholder {
+  color: var(--web-text-placeholder);
+  opacity: 1;
 }
 
 /* Reduced Transparency & Increased Contrast Compliance */

@@ -34,8 +34,11 @@
 
   /* 4. Contrast-Safe Colors (Body >= 4.5:1, Dark small text target 7:1) */
   --ap-text-primary: rgba(248, 248, 255, 0.96);
-  --ap-text-secondary: rgba(235, 235, 245, 0.72);
-  --ap-text-tertiary: rgba(235, 235, 245, 0.62);
+  --ap-text-secondary: rgba(238, 240, 252, 0.78);
+  --ap-text-tertiary: rgba(235, 238, 250, 0.70);
+  --ap-text-placeholder: rgba(235, 238, 250, 0.68);
+  --ap-lyric-inactive-main: rgba(242, 248, 255, 0.90);
+  --ap-lyric-inactive-trans: rgba(232, 242, 255, 0.86);
   --ap-surface-stage: #070811;
   --ap-surface-card: rgba(18, 20, 34, 0.88);
   --ap-surface-elevated: rgba(24, 27, 44, 0.92);
@@ -1233,7 +1236,7 @@ body.ap-ui-rev #fxRail .rail-section.ap-rail-collapsible {
   border: 0;
   border-radius: 999px;
   background: rgba(8, 10, 20, 0.62);
-  color: rgba(235, 235, 245, 0.56);
+  color: var(--ap-text-tertiary);
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
@@ -2140,7 +2143,12 @@ body.ap-ui-rev .float-lyric-line.is-active .lyric-line-sweep {
 }
 
 body.ap-ui-rev .float-lyric-line:not(.is-active) .float-lyric-main {
-  opacity: 0.72;
+  opacity: 1;
+  color: var(--ap-lyric-inactive-main);
+}
+
+body.ap-ui-rev .float-lyric-line:not(.is-active) .float-lyric-trans {
+  color: var(--ap-lyric-inactive-trans);
 }
 
 /* Remove text-shadow here: color: transparent + opaque text-shadow fills glyph interiors dark! */
@@ -2846,6 +2854,11 @@ body.ap-ui-rev :is(a, button, input, select, textarea, summary, [tabindex], [rol
 
 body.ap-ui-rev :is(.library-drawer.open, .fx-rail.sheet-open, .update-banner.show, .modal-backdrop.open, .quality-popover.open) * {
   transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+}
+
+body.ap-ui-rev :is(input, textarea)::placeholder {
+  color: var(--ap-text-placeholder);
+  opacity: 1;
 }
 
 /* Reduced Transparency & Increased Contrast Compliance */

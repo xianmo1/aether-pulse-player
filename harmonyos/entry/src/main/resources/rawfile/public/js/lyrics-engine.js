@@ -508,7 +508,7 @@ export class FloatingLyricsEngine {
       const offset = i - this.springActiveIndex;
       const absOff = Math.abs(offset);
 
-      const maxVisible = isFloatBox ? 1 : isOrbit ? 2 : 4;
+      const maxVisible = isFloatBox ? 1 : isOrbit ? 2 : 3;
       if (Math.abs(intOffset) > maxVisible && absOff > maxVisible + 0.5) {
         if (!el._culled) {
           el._culled = true;
@@ -544,7 +544,7 @@ export class FloatingLyricsEngine {
       let tz = isActive ? 46 + beat * 22 : -absOff * 78;
       let scale = isActive ? 1.0 + beat * 0.046 + mid * 0.025 : Math.max(0.68, 1.0 - absOff * 0.13);
       let blur = isActive ? 0 : Math.min(5.5, absOff * 1.45);
-      let opacity = isActive ? 1.0 : Math.max(0.14, 0.76 - absOff * 0.21);
+      let opacity = isActive ? 1.0 : Math.max(0.60, 0.86 - absOff * 0.12);
       let rotX = -offset * 5.5 + this.parallax.y * -4.5;
       let rotY = this.parallax.x * 6.5;
 
@@ -555,7 +555,7 @@ export class FloatingLyricsEngine {
         tz = isActive ? 65 + beat * 26 : -absOff * 130;
         rotY = offset * -14 + this.parallax.x * 8;
         scale = isActive ? 1.12 + beat * 0.05 : Math.max(0.62, 0.82 - absOff * 0.14);
-        opacity = isActive ? 1.0 : Math.max(0.12, 0.52 - absOff * 0.2);
+        opacity = isActive ? 1.0 : Math.max(0.60, 0.78 - absOff * 0.12);
       } else if (isFloatBox) {
         // Minimal floating focus (only current + next gentle preview)
         tx = floatX * 0.5;
@@ -569,7 +569,7 @@ export class FloatingLyricsEngine {
         tz = isActive ? 20 + beat * 14 : -30;
         blur = isActive ? 0 : 1.5;
         scale = isActive ? 1.04 + beat * 0.03 : 0.78;
-        opacity = isActive ? 1.0 : intOffset === 1 ? 0.45 : 0.0;
+        opacity = isActive ? 1.0 : intOffset === 1 ? 0.68 : 0.0;
       }
 
       el.style.opacity = opacity.toFixed(3);

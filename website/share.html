@@ -17,6 +17,9 @@
       --accent-a: #52dbff;
       --accent-b: #9473ff;
       --bg: #050814;
+      --share-text-primary: #f4f8ff;
+      --share-text-secondary: rgba(232, 240, 255, 0.86);
+      --share-text-muted: rgba(224, 234, 252, 0.82);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :focus-visible {
@@ -70,7 +73,7 @@
     }
     .brand img { width: 32px; height: 32px; border-radius: 10px; }
     .brand strong { font-size: 15px; letter-spacing: 0.08em; display: block; }
-    .brand small { font-size: 11px; color: rgba(220, 232, 255, 0.80); display: block; }
+    .brand small { font-size: 11px; color: var(--share-text-muted); display: block; }
     .lang-btn {
       min-height: 44px;
       min-width: 56px;
@@ -130,7 +133,7 @@
       overflow: hidden;
     }
     .track-title { font-size: 22px; font-weight: 800; line-height: 1.25; text-shadow: 0 2px 16px rgba(0,0,0,0.5); }
-    .track-artist { font-size: 15px; color: rgba(228, 238, 255, 0.86); margin-top: 4px; }
+    .track-artist { font-size: 15px; color: var(--share-text-secondary); margin-top: 4px; }
     .quote-block {
       border-left: 4px solid var(--accent-a);
       padding: 6px 0 6px 16px;
@@ -176,7 +179,7 @@
     .foot-note {
       text-align: center;
       font-size: 12px;
-      color: rgba(218, 230, 252, 0.80);
+      color: var(--share-text-muted);
       line-height: 1.6;
     }
     .sr-only {

@@ -2,8 +2,9 @@
 :root {
   --bg: #040712;
   --text: #f4f7ff;
-  --text-dim: rgba(232, 238, 252, 0.84);
-  --text-muted: rgba(218, 228, 248, 0.74);
+  --text-dim: rgba(236, 241, 255, 0.86);
+  --text-muted: rgba(226, 234, 252, 0.78);
+  --web-text-placeholder: rgba(226, 234, 252, 0.76);
 
   /* Dynamically overwritten by Cover World palette clicks */
   --accent-a: #52dbff;
@@ -55,6 +56,10 @@ body {
   will-change: transform;
 }
 
+input::placeholder, textarea::placeholder {
+  color: var(--web-text-placeholder);
+  opacity: 1;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -373,7 +378,7 @@ section[id], div[id] { scroll-margin-top: 84px; }
 .lyric-prev, .lyric-next {
   margin: 0;
   font-size: clamp(14px, 1.5vw, 18px);
-  color: rgba(220, 232, 255, 0.66);
+  color: var(--text-muted);
   filter: blur(0.4px);
   transition: all 0.5s ease;
 }
@@ -389,7 +394,7 @@ section[id], div[id] { scroll-margin-top: 84px; }
   text-shadow: 0 6px 28px rgba(3, 6, 18, 0.85), 0 8px 34px color-mix(in srgb, var(--accent-a) 36%, transparent);
 }
 .lyric-active-base {
-  color: rgba(232, 240, 255, 0.62);
+  color: var(--text-muted);
 }
 .lyric-active-lit {
   position: absolute;
@@ -437,7 +442,7 @@ section[id], div[id] { scroll-margin-top: 84px; }
   cursor: text;
   color: #fff;
 }
-.sculpt-input::placeholder { color: var(--text-muted); }
+.sculpt-input::placeholder { color: var(--web-text-placeholder); opacity: 1; }
 .sculpt-input:focus {
   border-color: var(--accent-a);
   background: rgba(255, 255, 255, 0.12);

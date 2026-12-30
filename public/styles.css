@@ -32,7 +32,7 @@
     inset -1px 0 1px rgba(255, 255, 255, calc(var(--glass-spec) * 0.22)),
     0 24px 64px rgba(0, 0, 0, 0.46);
   --text-main: #f6f9ff;
-  --text-dim: rgba(226, 237, 255, 0.72);
+  --text-dim: var(--ap-text-secondary, rgba(238, 240, 252, 0.78));
   --accent-a: #52dbff;
   --accent-b: #9473ff;
   --accent-c: #f28fe0;
@@ -52,6 +52,10 @@
 }
 :focus:not(:focus-visible) {
   outline: none;
+}
+input::placeholder, textarea::placeholder {
+  color: var(--ap-text-placeholder, rgba(235, 238, 250, 0.68));
+  opacity: 1;
 }
 .sr-only {
   position: absolute;
@@ -364,7 +368,7 @@ body.show-cover-stage .cover-showcase { display: flex; }
   letter-spacing: 0.03em;
   line-height: 1.32;
   text-wrap: balance;
-  color: rgba(235, 244, 255, 0.65);
+  color: var(--ap-lyric-inactive-main, rgba(242, 248, 255, 0.90));
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
   transition: font-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -393,7 +397,7 @@ body.show-cover-stage .cover-showcase { display: flex; }
 .float-lyric-line:not(.is-active) .lyric-word,
 .float-lyric-line:not(.is-active) .lyric-line-sweep {
   background-image: none;
-  color: rgba(236, 245, 255, 0.72);
+  color: var(--ap-lyric-inactive-main, rgba(242, 248, 255, 0.90));
 }
 
 .float-lyric-line:hover .float-lyric-main { color: #ffffff; }
@@ -403,7 +407,7 @@ body.show-cover-stage .cover-showcase { display: flex; }
   font-size: clamp(12.5px, 1.2vw, 16px);
   font-weight: 400;
   letter-spacing: 0.04em;
-  color: rgba(220, 235, 255, 0.78);
+  color: var(--ap-lyric-inactive-trans, rgba(232, 242, 255, 0.86));
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
 }
 .float-lyric-line.is-active .float-lyric-trans { color: rgba(248, 252, 255, 0.96); }
@@ -518,7 +522,7 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
   flex: 1; min-width: 80px; background: transparent; border: none;
   color: #fff; font-size: 13px; padding: 0 6px;
 }
-.search-box input::placeholder { color: rgba(220, 234, 255, 0.52); }
+.search-box input::placeholder { color: var(--ap-text-placeholder, rgba(235, 238, 250, 0.68)); }
 
 .icon-btn {
   border: 1px solid rgba(255, 255, 255, 0.45);
@@ -800,7 +804,7 @@ body.is-desktop.is-macos .top-bar { padding-left: 88px; }
 .album-card-meta { min-width: 0; flex: 1; }
 .album-card-title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .album-card-artist { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.album-card-foot { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: rgba(226, 232, 240, 0.65); }
+.album-card-foot { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: var(--ap-text-tertiary, rgba(235, 238, 250, 0.70)); }
 
 /* Collection Detail Banner (Album / Platform Playlist / Custom Playlist) */
 .collection-banner {
@@ -1195,7 +1199,7 @@ body.zen-mode.zen-controls-visible .zen-exit-btn { opacity: 1; }
 .upd-banner-actions { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
 .upd-banner-actions .ghost-link {
   margin-left: auto; background: transparent; border-color: transparent; box-shadow: none;
-  color: rgba(220, 232, 255, 0.58); padding: 4px 6px;
+  color: var(--ap-text-secondary, rgba(238, 240, 252, 0.78)); padding: 4px 6px;
 }
 .upd-banner-actions .ghost-link:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
 
@@ -1595,13 +1599,13 @@ body.landscape-immersive:not(.ls-hud-hidden) .landscape-exit-btn {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 16%, black 82%, transparent 100%);
   }
   .float-lyric-line { padding: 5px 10px; }
-  .float-lyric-main { font-size: 16px; color: rgba(235, 245, 255, 0.72); }
+  .float-lyric-main { font-size: 16px; color: var(--ap-lyric-inactive-main, rgba(242, 248, 255, 0.90)); }
   .float-lyric-line.is-active .float-lyric-main {
     font-size: 22px;
     color: #ffffff;
     text-shadow: 0 0 22px color-mix(in srgb, var(--accent-a) 75%, rgba(255,255,255,0.6));
   }
-  .float-lyric-trans { font-size: 12px; color: rgba(220, 236, 255, 0.74); }
+  .float-lyric-trans { font-size: 12px; color: var(--ap-lyric-inactive-trans, rgba(232, 242, 255, 0.86)); }
 
   /* Mobile Slide-Up Bottom Sheet for Liquid Glass & Particle FX */
   .fx-rail {
