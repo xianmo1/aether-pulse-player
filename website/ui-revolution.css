@@ -1047,3 +1047,133 @@ body.ap-web-rev :is(input, textarea)::placeholder {
     border-color: rgba(255, 255, 255, 0.48) !important;
   }
 }
+
+/* Step 30: Forced Colors (Windows High Contrast) & 200% Zoom Reflow */
+@media (forced-colors: active) {
+  :root {
+    --web-text-primary: CanvasText;
+    --web-text-secondary: CanvasText;
+    --web-text-tertiary: CanvasText;
+    --web-text-placeholder: GrayText;
+    --text-dim: CanvasText;
+    --text-muted: CanvasText;
+    --accent-a: Highlight;
+    --accent-b: Highlight;
+  }
+
+  body.ap-web-rev .glass-surface,
+  body.ap-web-rev .nav-bar,
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev #cruiseRail,
+  body.ap-web-rev .cinema-exit-pill,
+  body.ap-web-rev .ceremony-card,
+  body.ap-web-rev #miniPlayer,
+  body.ap-web-rev .stage-live-pill,
+  body.ap-web-rev .site-toast,
+  body.ap-web-rev .mobile-nav-drawer,
+  body.ap-web-rev .faq-item,
+  body.ap-web-rev .cli-helpers,
+  body.ap-web-rev .wall-card,
+  body.ap-web-rev .cover-tile {
+    background: Canvas !important;
+    background-image: none !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-web-rev :is(button, .btn-primary, .btn-glass, .nav-ghost, .mini-chip, .wall-try-btn, .play-big-btn, .mini-icon-btn, .copy-cmd-btn, .dl-trigger, a.btn-primary, a.btn-glass, input, select) {
+    border: 1px solid ButtonText !important;
+    background: ButtonFace !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-web-rev a:not(.btn-primary):not(.btn-glass) {
+    color: LinkText !important;
+    text-decoration: underline;
+  }
+
+  body.ap-web-rev :is(button.active, .mini-chip.active, .cover-tile.active, .btn-primary, a.btn-primary, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    background-image: none !important;
+    color: HighlightText !important;
+    border: 2px solid Highlight !important;
+  }
+
+  body.ap-web-rev :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-web-rev #dockProgressBar {
+    border: 1px solid CanvasText !important;
+    background: Canvas !important;
+  }
+
+  body.ap-web-rev #dockProgressFill {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+  }
+
+  body.ap-web-rev input[type="range"] {
+    accent-color: Highlight;
+    border: 1px solid ButtonText !important;
+    background: Canvas !important;
+  }
+
+  body.ap-web-rev #stageCanvas {
+    forced-color-adjust: none;
+  }
+}
+
+@media (max-width: 300px) {
+  body.ap-web-rev .site-header,
+  body.ap-web-rev .nav-bar {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin: 6px auto 0 !important;
+    width: calc(100% - 12px) !important;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  body.ap-web-rev .hero-stage {
+    padding-top: 10px !important;
+  }
+
+  body.ap-web-rev .nav-actions {
+    flex: 1 1 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  body.ap-web-rev #navBringHomeBtn {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  body.ap-web-rev #heroPlayerDock,
+  body.ap-web-rev .hero-dock,
+  body.ap-web-rev .dock-main,
+  body.ap-web-rev .dock-actions,
+  body.ap-web-rev .dock-controls,
+  body.ap-web-rev .dock-progress-row,
+  body.ap-web-rev .dock-track,
+  body.ap-web-rev .dock-track-meta {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

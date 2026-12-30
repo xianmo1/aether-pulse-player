@@ -2929,3 +2929,275 @@ body.ap-ui-rev :is(input, textarea)::placeholder {
     border-color: rgba(255, 255, 255, 0.48) !important;
   }
 }
+
+/* ==========================================================================
+   Step 30: Forced Colors (Windows High Contrast) & 200% Zoom Reflow
+   ========================================================================== */
+
+@media (forced-colors: active) {
+  body.ap-ui-rev .glass-panel,
+  body.ap-ui-rev .ap-glass-bar,
+  body.ap-ui-rev .ap-glass-drawer,
+  body.ap-ui-rev .ap-mobile-bottom-nav,
+  body.ap-ui-rev #topBar,
+  body.ap-ui-rev #fxRail,
+  body.ap-ui-rev #playerDock,
+  body.ap-ui-rev #libraryDrawer,
+  body.ap-ui-rev #morphDrawer,
+  body.ap-ui-rev #topbarMorePopover,
+  body.ap-ui-rev #updateBanner,
+  body.ap-ui-rev #qualityMenu,
+  body.ap-ui-rev #coverShowcase,
+  body.ap-ui-rev .modal-shell,
+  body.ap-ui-rev .modal-card,
+  body.ap-ui-rev .picker-shell,
+  body.ap-ui-rev .lan-sync-shell,
+  body.ap-ui-rev .studio-shell,
+  body.ap-ui-rev .update-shell,
+  body.ap-ui-rev .toast {
+    background: Canvas !important;
+    background-image: none !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-ui-rev #updateBanner,
+  body.ap-ui-rev #topbarMorePopover,
+  body.ap-ui-rev #qualityMenu,
+  body.ap-ui-rev .modal-card,
+  body.ap-ui-rev .modal-shell {
+    border: 2px solid Highlight !important;
+  }
+
+  body.ap-ui-rev :is(button, .pill-btn, .mini-btn, .pf-chip, .ctrl-btn, .ctrl-icon, .preset-pill, .scene-chip, .cover-ghost-btn, .ap-mobile-nav-btn, a.mini-btn, a.pill-btn, input, select, textarea) {
+    border: 1px solid ButtonText !important;
+    background: ButtonFace !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-ui-rev a:not(.mini-btn):not(.pill-btn):not(.btn) {
+    color: LinkText !important;
+    text-decoration: underline;
+  }
+
+  body.ap-ui-rev :is(button:disabled, [aria-disabled="true"]) {
+    border-color: GrayText !important;
+    color: GrayText !important;
+  }
+
+  body.ap-ui-rev :is(button.active, button.is-active, .pf-chip.active, .ap-morph-chip.is-active, .ap-mobile-nav-btn.is-active, .preset-pill.active, .scene-chip.active, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-checked="true"]) {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    background-image: none !important;
+    color: HighlightText !important;
+    border: 2px solid Highlight !important;
+    outline: 1px solid CanvasText;
+    outline-offset: -3px;
+  }
+
+  body.ap-ui-rev .float-lyric-line.is-active {
+    forced-color-adjust: none !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: Highlight !important;
+    border: 0 !important;
+    border-left: 3px solid Highlight !important;
+  }
+
+  body.ap-ui-rev :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+
+  body.ap-ui-rev :is(.progress-bar, #progressTrack, .waveform-scrub-wrap) {
+    border: 1px solid CanvasText !important;
+    background: Canvas !important;
+  }
+
+  body.ap-ui-rev :is(#progressFill, .progress-fill) {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    border-right: 1px solid HighlightText !important;
+  }
+
+  body.ap-ui-rev :is(#progressThumb, .progress-thumb) {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    border: 2px solid CanvasText !important;
+  }
+
+  body.ap-ui-rev input[type="range"] {
+    forced-color-adjust: auto;
+    accent-color: Highlight;
+    border: 1px solid ButtonText !important;
+    background: Canvas !important;
+  }
+
+  body.ap-ui-rev input[type="range"]::-webkit-slider-thumb {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    border: 2px solid CanvasText !important;
+  }
+
+  body.ap-ui-rev :is(#particleCanvas, #vfxCanvas, #waveformCanvas) {
+    forced-color-adjust: none;
+  }
+}
+
+/* Short-viewport 200% zoom reflow (e.g. 1440x900 @ 200% -> 720x450) */
+@media (max-width: 768px) and (max-height: 560px) {
+  body.ap-ui-rev .lyrics-viewport {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 6px;
+  }
+
+  body.ap-ui-rev #coverShowcase {
+    max-width: 100%;
+  }
+
+  body.ap-ui-rev #lyricsStage {
+    min-height: 64px;
+    flex: 0 0 auto;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 768px) and (max-height: 560px) {
+  body.ap-ui-rev #coverShowcase {
+    width: min(620px, 100%);
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 12px;
+    padding: 8px 10px;
+  }
+
+  body.ap-ui-rev #coverShowcase #coverWell {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    width: 96px;
+    height: 96px;
+    margin: 0;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-top-pill {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta-actions {
+    grid-column: 2;
+    grid-row: 3;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    margin-top: 4px;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn {
+    flex: 0 1 auto;
+    white-space: nowrap;
+  }
+}
+
+/* WCAG 1.4.10 Reflow (<= 360px, e.g. 320x568) */
+@media (max-width: 360px) {
+  body.ap-ui-rev #playerDock .dock-controls-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+  }
+
+  body.ap-ui-rev #playerDock .dock-center {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  body.ap-ui-rev #playerDock .dock-right {
+    flex: 0 0 auto;
+  }
+
+  body.ap-ui-rev .lyrics-viewport {
+    inset: calc(68px + var(--safe-top)) 10px calc(244px + var(--safe-bottom)) 10px !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Ultra-narrow 200% mobile zoom reflow (390x844 @ 200% -> 195x422) */
+@media (max-width: 280px) {
+  body.ap-ui-rev #topBar #btnMobileFx,
+  body.ap-ui-rev #topBar #btnAccounts {
+    display: none !important;
+  }
+
+  body.ap-ui-rev #topBar {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  body.ap-ui-rev #topBar .header-actions {
+    flex: 0 0 auto;
+  }
+
+  body.ap-ui-rev .lyrics-viewport {
+    inset: calc(66px + var(--safe-top)) 8px calc(272px + var(--safe-bottom)) 8px !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-items: stretch !important;
+  }
+
+  body.ap-ui-rev #coverShowcase {
+    width: 100%;
+    max-width: 100%;
+    padding: 6px;
+    gap: 4px;
+  }
+
+  body.ap-ui-rev #coverShowcase #coverWell {
+    width: min(100%, 72px);
+    margin-inline: auto;
+  }
+
+  body.ap-ui-rev #coverShowcase .cover-meta-actions .cover-ghost-btn {
+    flex: 1 1 100%;
+  }
+
+  body.ap-ui-rev #playerDock {
+    width: calc(100vw - 12px);
+    padding: 6px;
+    bottom: calc(64px + var(--safe-bottom));
+  }
+
+  body.ap-ui-rev #playerDock .dock-controls-row {
+    gap: 2px;
+  }
+
+  body.ap-ui-rev #playerDock #btnQuality {
+    min-width: 44px;
+    max-width: 100%;
+    padding: 0 8px;
+  }
+
+  body.ap-ui-rev .ap-mobile-bottom-nav {
+    padding: 4px 2px var(--safe-bottom);
+  }
+
+  body.ap-ui-rev .ap-mobile-nav-btn {
+    min-width: 0;
+    padding: 2px 1px;
+  }
+}

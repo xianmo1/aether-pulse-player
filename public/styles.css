@@ -2569,3 +2569,147 @@ body.wallpaper-mode .wallpaper-exit-wrap .wallpaper-exit-btn {
   display: inline-flex;
   opacity: 1;
 }
+
+/* Windows High Contrast / Forced Colors Compliance */
+@media (forced-colors: active) {
+  .glass-panel,
+  #topBar,
+  #fxRail,
+  #playerDock,
+  #libraryDrawer,
+  #morphDrawer,
+  #topbarMorePopover,
+  #updateBanner,
+  #qualityMenu,
+  #coverShowcase,
+  .modal-shell,
+  .modal-card,
+  .picker-shell,
+  .lan-sync-shell,
+  .studio-shell,
+  .update-shell,
+  .toast {
+    background: Canvas !important;
+    background-image: none !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  #updateBanner,
+  #topbarMorePopover,
+  #qualityMenu,
+  .modal-card,
+  .modal-shell {
+    border: 2px solid Highlight !important;
+  }
+
+  button,
+  .pill-btn,
+  .mini-btn,
+  .pf-chip,
+  .ctrl-btn,
+  .ctrl-icon,
+  .preset-pill,
+  .scene-chip,
+  .cover-ghost-btn,
+  a.mini-btn,
+  a.pill-btn,
+  input,
+  select,
+  textarea {
+    border: 1px solid ButtonText !important;
+    background: ButtonFace !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  a:not(.mini-btn):not(.pill-btn):not(.btn) {
+    color: LinkText !important;
+    text-decoration: underline;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    border-color: GrayText !important;
+    color: GrayText !important;
+  }
+
+  button.active,
+  button.is-active,
+  .pf-chip.active,
+  .ap-morph-chip.is-active,
+  .ap-mobile-nav-btn.is-active,
+  .preset-pill.active,
+  .scene-chip.active,
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [aria-checked="true"] {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    background-image: none !important;
+    color: HighlightText !important;
+    border: 2px solid Highlight !important;
+    outline: 1px solid CanvasText;
+    outline-offset: -3px;
+  }
+
+  .float-lyric-line.is-active {
+    forced-color-adjust: none !important;
+    background: transparent !important;
+    background-image: none !important;
+    color: Highlight !important;
+    border: 0 !important;
+    border-left: 3px solid Highlight !important;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+
+  .progress-bar,
+  #progressTrack,
+  .waveform-scrub-wrap {
+    border: 1px solid CanvasText !important;
+    background: Canvas !important;
+  }
+
+  #progressFill,
+  .progress-fill {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    border-right: 1px solid HighlightText !important;
+  }
+
+  #progressThumb,
+  .progress-thumb {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    border: 2px solid CanvasText !important;
+  }
+
+  input[type="range"] {
+    forced-color-adjust: auto;
+    accent-color: Highlight;
+    border: 1px solid ButtonText !important;
+    background: Canvas !important;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    border: 2px solid CanvasText !important;
+  }
+
+  #particleCanvas,
+  #vfxCanvas,
+  #waveformCanvas {
+    forced-color-adjust: none;
+  }
+}

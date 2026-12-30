@@ -293,5 +293,42 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(webWidgetsJs, /prefers-reduced-motion:\s*reduce/);
     assert.match(shareHtml, /reducedMotionMq/);
     assert.match(playerRevJs, /want === el\.classList\.contains\('ap-topbar-collapsed'\)/);
+
+    // Step 30: forced-colors (Windows High Contrast) & 200% zoom reflow breakpoints
+    for (const [label, css] of [
+      ['public/design-tokens.css', playerTokensCss],
+      ['public/styles.css', playerBaseCss],
+      ['public/ui-revolution.css', playerRevCss],
+      ['website/styles.css', webCss],
+      ['website/ui-revolution.css', webRevCss],
+      ['website/share.html', shareHtml],
+    ]) {
+      assert.match(css, /@media\s*\(forced-colors:\s*active\)/, `${label} missing forced-colors media block`);
+      for (const kw of ['Canvas', 'CanvasText', 'ButtonText', 'Highlight']) {
+        assert.ok(css.includes(kw), `${label} missing system color keyword ${kw}`);
+      }
+    }
+    for (const [label, css] of [
+      ['public/styles.css', playerBaseCss],
+      ['public/ui-revolution.css', playerRevCss],
+      ['website/styles.css', webCss],
+      ['website/ui-revolution.css', webRevCss],
+      ['website/share.html', shareHtml],
+    ]) {
+      for (const kw of ['ButtonFace', 'HighlightText', 'LinkText']) {
+        assert.ok(css.includes(kw), `${label} missing system color keyword ${kw}`);
+      }
+      assert.match(css, /forced-color-adjust:\s*none/, `${label} missing forced-color-adjust protection`);
+    }
+    assert.match(playerRevCss, /@media\s*\(max-width:\s*768px\)\s*and\s*\(max-height:\s*560px\)/);
+    assert.match(playerRevCss, /@media\s*\(max-width:\s*360px\)/);
+    assert.match(playerRevCss, /@media\s*\(max-width:\s*280px\)/);
+    assert.match(playerRevCss, /#playerDock\s+\.dock-controls-row\s*\{[^}]*flex-wrap:\s*wrap/);
+    assert.match(playerRevCss, /\.lyrics-viewport\s*\{[^}]*overflow-y:\s*auto/);
+    assert.match(playerRevJs, /window\.innerWidth\s*<=\s*280/);
+    assert.match(webCss, /\.mini-player\s*\{[^}]*visibility:\s*hidden/);
+    assert.match(webCss, /\.mini-player\.visible\s*\{[^}]*visibility:\s*visible/);
+    assert.match(webCss, /@media\s*\(max-width:\s*300px\)[\s\S]*\.nav-bar\s*\{[^}]*flex-wrap:\s*wrap/);
+    assert.match(shareHtml, /@media\s*\(max-width:\s*300px\)/);
   });
 });

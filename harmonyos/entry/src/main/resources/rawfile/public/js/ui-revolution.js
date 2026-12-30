@@ -221,6 +221,34 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
         popover.appendChild(row);
       }
 
+      // 1b. Ultra-narrow 200% mobile zoom: expose hidden mobile FX trigger inside More menu
+      if (window.innerWidth <= 280) {
+        const fxBtn = document.getElementById('btnMobileFx');
+        if (fxBtn) {
+          const fxRow = document.createElement('button');
+          fxRow.type = 'button';
+          fxRow.className = 'ap-more-item';
+          fxRow.setAttribute('role', 'menuitem');
+          fxRow.dataset.apSourceId = 'btnMobileFx';
+          const fxLeft = document.createElement('span');
+          fxLeft.className = 'ap-more-item-left';
+          const fxIcon = document.createElement('span');
+          fxIcon.className = 'ap-more-item-icon';
+          fxIcon.setAttribute('aria-hidden', 'true');
+          fxIcon.textContent = '✦';
+          const fxLabel = document.createElement('span');
+          fxLabel.className = 'ap-more-item-label';
+          fxLabel.textContent = '视觉与形态';
+          fxLeft.append(fxIcon, fxLabel);
+          fxRow.appendChild(fxLeft);
+          fxRow.addEventListener('click', () => {
+            closePopover(false);
+            fxBtn.click();
+          });
+          popover.appendChild(fxRow);
+        }
+      }
+
       // 2. Gather collapsed priority items (highest frequency near top after update row)
       const collapsedItems = TOPBAR_OVERFLOW_PRIORITY.filter((spec) => {
         if (!collapsedIdSet.has(spec.id)) return false;
@@ -396,7 +424,9 @@ import { isElementVisibleForAudit, auditVisibleDomElements } from './ui-audit.js
         // Include mobile-hidden controls inside More popover when user taps "···"
         if (window.innerWidth <= 768) {
           TOPBAR_OVERFLOW_PRIORITY.forEach((spec) => {
-            if (spec.id !== 'btnAccounts') collapsedIdSet.add(spec.id);
+            if (spec.id !== 'btnAccounts' || window.innerWidth <= 280) {
+              collapsedIdSet.add(spec.id);
+            }
           });
         }
         const nextKey = Array.from(collapsedIdSet).sort().join('|');

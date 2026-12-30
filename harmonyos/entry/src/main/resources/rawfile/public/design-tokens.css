@@ -179,3 +179,28 @@
     --ap-glass-drawer-blur: none;
   }
 }
+
+@media (forced-colors: active) {
+  :root {
+    --ap-text-primary: CanvasText;
+    --ap-text-secondary: CanvasText;
+    --ap-text-tertiary: CanvasText;
+    --ap-text-placeholder: GrayText;
+    --ap-lyric-inactive-main: CanvasText;
+    --ap-lyric-inactive-trans: CanvasText;
+    --ap-surface-stage: Canvas;
+    --ap-surface-card: Canvas;
+    --ap-surface-elevated: Canvas;
+    --ap-border-subtle: ButtonText;
+    --ap-border-strong: Highlight;
+    --ap-glass-bar-bg: Canvas;
+    --ap-glass-bar-blur: none;
+    --ap-glass-bar-border: 1px solid CanvasText;
+    --ap-glass-bar-shadow: none;
+    --ap-glass-drawer-bg: Canvas;
+    --ap-glass-drawer-blur: none;
+    --ap-glass-drawer-border: 2px solid Highlight;
+    --ap-glass-drawer-shadow: none;
+    --ap-scrim-bright: Canvas;
+  }
+}

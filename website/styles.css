@@ -1074,12 +1074,14 @@ section[id], div[id] { scroll-margin-top: 84px; }
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.56);
   transform: translateY(16px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: transform 0.3s ease, opacity 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
 }
 .mini-player.visible {
   transform: translateY(0);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 .mini-cover {
@@ -1776,5 +1778,196 @@ body.cinema-mode {
     background: #121628 !important;
     background-image: none !important;
     border-color: rgba(255, 255, 255, 0.24) !important;
+  }
+}
+
+/* Windows High Contrast / Forced Colors Compliance */
+@media (forced-colors: active) {
+  :root {
+    --bg: Canvas;
+    --text: CanvasText;
+    --text-dim: CanvasText;
+    --text-muted: CanvasText;
+    --web-text-placeholder: GrayText;
+    --glass-bg: Canvas;
+    --glass-bg-strong: Canvas;
+    --glass-border: CanvasText;
+    --accent-a: Highlight;
+    --accent-b: Highlight;
+  }
+
+  .glass-surface,
+  .nav-bar,
+  #heroPlayerDock,
+  #cruiseRail,
+  .cinema-exit-pill,
+  .ceremony-card,
+  #miniPlayer,
+  .stage-live-pill,
+  .site-toast,
+  .mobile-nav-drawer,
+  .faq-item,
+  .cli-helpers,
+  .wall-card,
+  .cover-tile {
+    background: Canvas !important;
+    background-image: none !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  button,
+  .btn-primary,
+  .btn-glass,
+  .nav-ghost,
+  .mini-chip,
+  .wall-try-btn,
+  .play-big-btn,
+  .mini-icon-btn,
+  .copy-cmd-btn,
+  .dl-trigger,
+  a.btn-primary,
+  a.btn-glass,
+  input,
+  select {
+    border: 1px solid ButtonText !important;
+    background: ButtonFace !important;
+    background-image: none !important;
+    color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  a:not(.btn-primary):not(.btn-glass) {
+    color: LinkText !important;
+    text-decoration: underline;
+  }
+
+  button.active,
+  .mini-chip.active,
+  .cover-tile.active,
+  .btn-primary,
+  a.btn-primary,
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-current="page"] {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    background-image: none !important;
+    color: HighlightText !important;
+    border: 2px solid Highlight !important;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+
+  #dockProgressBar {
+    border: 1px solid CanvasText !important;
+    background: Canvas !important;
+  }
+
+  #dockProgressFill {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+  }
+
+  input[type="range"] {
+    accent-color: Highlight;
+    border: 1px solid ButtonText !important;
+    background: Canvas !important;
+  }
+
+  #stageCanvas {
+    forced-color-adjust: none;
+  }
+}
+
+/* Ultra-narrow 200% mobile zoom reflow (390x844 @ 200% -> 195x422) */
+@media (max-width: 300px) {
+  .site-header,
+  .nav-bar {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin: 6px auto 0 !important;
+    width: calc(100% - 12px) !important;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  .hero-stage {
+    padding-top: 10px !important;
+  }
+
+  .nav-brand {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .nav-brand strong,
+  .nav-brand small {
+    overflow-wrap: anywhere;
+  }
+
+  .nav-actions {
+    flex: 1 1 100%;
+    justify-content: stretch;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  #navBringHomeBtn {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .mini-player {
+    left: 8px;
+    right: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 6px;
+    border-radius: 14px;
+    padding: 6px;
+  }
+
+  .hero-stage,
+  .hero-copy,
+  .hero-dock,
+  .dock-main,
+  .dock-actions,
+  .hero-cta-row,
+  .cover-dock,
+  .dock-left,
+  .dock-center,
+  .dock-right,
+  .hero-upload-row,
+  .dock-controls,
+  .dock-progress-row,
+  .dock-track,
+  .dock-track-meta,
+  .hero-glass-pills {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button,
+  .btn-primary,
+  .btn-glass,
+  .mini-chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 }

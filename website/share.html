@@ -223,6 +223,59 @@
       .card { background: #0d1122; border-color: rgba(255, 255, 255, 0.56); }
       .brand small, .foot-note { color: #eef4ff; }
     }
+    @media (forced-colors: active) {
+      :root {
+        --bg: Canvas;
+        --share-text-primary: CanvasText;
+        --share-text-secondary: CanvasText;
+        --share-text-muted: CanvasText;
+        --accent-a: Highlight;
+        --accent-b: Highlight;
+      }
+      .card, .orb-box, .pill {
+        background: Canvas !important;
+        background-image: none !important;
+        border: 1px solid CanvasText !important;
+        box-shadow: none !important;
+        color: CanvasText !important;
+      }
+      .quote-block {
+        border-left-color: Highlight !important;
+        color: CanvasText !important;
+      }
+      .btn, .btn-glass, .lang-btn {
+        border: 2px solid ButtonText !important;
+        background: ButtonFace !important;
+        background-image: none !important;
+        color: ButtonText !important;
+        box-shadow: none !important;
+      }
+      .btn-primary {
+        forced-color-adjust: none !important;
+        background: Highlight !important;
+        background-image: none !important;
+        color: HighlightText !important;
+        border: 2px solid Highlight !important;
+        box-shadow: none !important;
+      }
+      .brand {
+        color: LinkText !important;
+      }
+      :focus-visible {
+        outline: 3px solid Highlight !important;
+        outline-offset: 2px !important;
+        box-shadow: none !important;
+      }
+      #shareAuraCanvas {
+        forced-color-adjust: none;
+      }
+    }
+    @media (max-width: 300px) {
+      .wrap { padding: 12px 8px 20px; }
+      .top-row { flex-wrap: wrap; }
+      .card { padding: 16px 12px; }
+      .btn { padding: 8px 10px; white-space: normal; text-align: center; }
+    }
   </style>
 </head>
 <body>
