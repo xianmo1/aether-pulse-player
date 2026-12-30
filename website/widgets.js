@@ -694,6 +694,16 @@ export function initVideoWall(container, onSelectWorld) {
 // ==================== 4. SYNCED CHANGELOG & FAQ DATA ====================
 export const CHANGELOG_ENTRIES = [
   {
+    version: 'v2.10.0',
+    date: '2026-12-30',
+    tag: 'Apple 液态玻璃 UI 全面革新 · 全栈无障碍 · 弱网与横屏加固',
+    title: '完成 36 步 UI 革新与全端验收：两层液态玻璃、键盘/ARIA/高对比/44pt 触控、离线韧性、中文输入法与横屏安全区全覆盖',
+    highlights: [
+      '统一 Apple HIG 10/14/22/999px 四档圆角、2 层功能性液态玻璃、1:1 不裁脸封面、收纳顶栏与形态抽屉，全站消除嵌套玻璃与首屏布局抖动（CLS 0.5046→0.0362）',
+      '补齐键盘焦点环、ARIA 语义、对比度、减弱动效/透明、强制高对比、200% 缩放重排、44pt 触控、共享 resilience.js 离线重试、中文 IME 组词防护及四边安全区/软键盘守卫，163 套件 / 473 项测试全绿',
+    ],
+  },
+  {
     version: 'v2.9.49',
     date: '2026-12-28',
     tag: '离线缓存防挂死 · 推荐互质步长 · 安卓代理防 SSRF',

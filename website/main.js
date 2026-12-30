@@ -13,22 +13,22 @@
 // 11. Full SEO / OG / JSON-LD (in index.html)
 // 12. Synced Changelog Timeline & Interactive FAQ Accordion
 
-import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.9.49';
-import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.9.49';
-import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.9.49';
-import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.9.49';
+import { WebGLStageEngine, ATMOSPHERE_PRESETS, detectLocalAtmosphere } from './webgl-stage.js?v=2.10.0';
+import { computeGyroGravityFlow } from './mobile-stage-utils.js?v=2.10.0';
+import { parseIncomingStageDeepLink, buildWebsiteShareLandingUrl } from './share-deeplink.js?v=2.10.0';
+import { DEMO_WORLDS, WebsiteAudioSynth, createCoverDataUrl } from './audio-synth.js?v=2.10.0';
 import {
   classifyDroppedFiles,
   parseTrackFilenameMeta,
   parseSimpleLrcForWeb,
-} from './local-audio-helper.js?v=2.9.49';
+} from './local-audio-helper.js?v=2.10.0';
 import {
   BreathingParticleStat,
   DownloadCeremony,
   initVideoWall,
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
-} from './widgets.js?v=2.9.49';
+} from './widgets.js?v=2.10.0';
 import {
   resilienceStats,
   createRetryLimiter,
@@ -39,7 +39,7 @@ import {
   isImeComposingEvent,
   installImeFormGuard,
   installViewportKeyboardGuard,
-} from './resilience.js?v=2.9.49';
+} from './resilience.js?v=2.10.0';
 
 installImeFormGuard(window);
 installViewportKeyboardGuard(window, { prefix: 'web' });
@@ -137,7 +137,7 @@ $('btnAtmosphere')?.addEventListener('click', () => {
   applyAtmosphere(next, { announce: true, overridePalette: next !== 'auto' });
 });
 
-// Bilingual EN / ZH live switcher on Website 2.0 (v2.9.49)
+// Bilingual EN / ZH live switcher on Website 2.0 (v2.10.0)
 const WEB_LOCALE_KEY = 'aether_ui_locale';
 let webLocale = (() => {
   try {
@@ -238,7 +238,7 @@ statEngines.forEach((s) => statIo.observe(s.canvas));
 
 applyWorldPalette(0);
 
-// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.9.49)
+// Apply shared friend palette & particle universe when arriving from share.html (?c=...&p=...) (v2.10.0)
 try {
   const shared = parseIncomingStageDeepLink(window.location.search);
   if (shared) {
@@ -788,7 +788,7 @@ document.querySelector('.wall-card-featured')?.addEventListener('click', () => {
   showToast('已将官方样片「星云漂移」加载到首屏舞台');
 });
 
-// v2.9.49 Live One-Click Share Card PNG Exporter right inside Website 2.0!
+// v2.10.0 Live One-Click Share Card PNG Exporter right inside Website 2.0!
 $('btnWebExportCard')?.addEventListener('click', () => {
   const world = synth.currentTrack || DEMO_WORLDS[0];
   const ly = synth.getLyricsState();
@@ -873,7 +873,7 @@ $('btnWebExportCard')?.addEventListener('click', () => {
   showToast('已生成并下载 1080×1520 液态玻璃分享卡片 PNG');
 });
 
-// v2.9.49 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
+// v2.10.0 Custom Photo Upload / Drag-and-Drop -> 89K+ 3D RGB Point Cloud + Whole-Site Palette Extraction
 function ingestCustomPhotoForPointCloud(file) {
   if (!file || !file.type.startsWith('image/')) {
     showToast('请选择 PNG / JPG / WebP 图片文件');

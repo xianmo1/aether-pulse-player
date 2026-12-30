@@ -42,7 +42,7 @@ describe('dj-flow (v2.6.4) zero-cloud DJ energy-arc queue sequencer & v2.6.0 SHA
 
   it('verifies website/version.json is synced to >=2.6.0 and #btnDjSortQueue is wired into Player UI', () => {
     const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'website/version.json'), 'utf8'));
-    assert.match(ver.version, /^2\.[6-9]\.\d+/);
+    assert.match(ver.version, /^(?:2\.(?:[6-9]|[1-9]\d+)|[3-9]\.\d+)\.\d+/);
     const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
     const appJs = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
     assert.match(html, /id="btnDjSortQueue"/);

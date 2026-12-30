@@ -2,6 +2,20 @@
 
 All notable changes to **Aether Pulse（星云律动）** are documented in this file.
 
+## [2.10.0] - 2026-12-30
+### UI Revolution Milestone (Steps 1–36): Apple Liquid Glass Overhaul, Full Accessibility, Resilience & Viewport Hardening
+- **Apple Liquid Glass UI Revolution & Design Tokens (`public/design-tokens.css`, `public/ui-revolution.css`, `website/ui-revolution.css`)**:
+  - Standardized 4-tier radii (`10 / 14 / 22 / 999px`), Apple HIG typography scale (`>= 11px` labels), 2-tier functional Liquid Glass (zero nested glass), strict 1:1 uncropped cover frame with blurred ambient fill, consolidated single-row topbar with detached `···` popover, compact morph drawer with search & scroll fades, mobile 4-tab bottom navigation, and single-source README preview generator (`scripts/render-readme-preview.mjs`).
+- **Full Accessibility Suite (Steps 26–31)**:
+  - Keyboard navigation with unified `#7be8ff` `:focus-visible` rings (zero bare `outline: none`) and overlay focus-in / `Esc` / restore.
+  - Full ARIA semantics across Player, Website & `share.html` (accessible names, `role="dialog"`, `aria-modal`, `aria-live`, slider `aria-valuetext`).
+  - WCAG AA contrast token hardening (`>= 4.5:1` body, `>= 3:1` large text), full `prefers-reduced-motion` & `prefers-reduced-transparency` coverage, `forced-colors: active` Windows High Contrast tokens, 200% zoom reflow, and `44×44pt` mobile / `>= 28px` desktop hit targets.
+- **Performance, Resilience, Extreme Content, IME & Viewport Hardening (Steps 32–36)**:
+  - Pre-applied revision classes eliminating CLS spike (`0.5046 → 0.0362`), explicit image dimensions/`decoding="async"`/lazy loading, deduplicated preloads, and aligned Service Worker `CORE_SHELL`.
+  - Shared `resilience.js` across all 3 surfaces: safe storage & EQ sanitizer, capped exponential retry/backoff limiters, single-shot image fallback, offline/online status banner, unified empty/error state cards with recovery actions, `setTextWithTooltip` overflow protection, and capture-phase Chinese IME composition guard (`installImeFormGuard`) with full 5 semantic attributes on all 27 inputs.
+  - Shared 4-edge safe-area inset tokens (`--*-safe-{top,right,bottom,left}`), `100dvh` dynamic viewport tokens, `installViewportKeyboardGuard` (`visualViewport` soft-keyboard tracking & pinch-zoom guard), short-landscape layouts (`844×390`, `932×430`, `1024×600`) with zero overlaps/clipping, and iOS `>= 16px` touch input font-size protection.
+- **Cross-Platform & Automated Tests**: Synced HarmonyOS NEXT `rawfile` bundle (`0` drift), **473 passing tests across 163 suites (0 failures)**, `305` files syntax-checked cleanly.
+
 ## [2.9.49] - 2026-12-28
 ### Batch E Audit Round 48: Offline-Cache Stream Timeout & Atomic Writes, Local-Recommend Coprime Stride & Android Proxy SSRF/Header Guard
 - **Offline Audio Cache Full-Body Timeout, 5 MB Cover Cap & Unique Atomic Temps (`server/offline-cache.mjs`)**:

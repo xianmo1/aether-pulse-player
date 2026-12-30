@@ -587,7 +587,8 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
     assert.match(webRevCss, /\.ap-resilience-banner/);
     assert.match(shareHtml, /installGlobalImageFallback/);
     assert.match(shareHtml, /installNetworkMonitor/);
-    assert.match(swSrc, /'\.\/resilience\.js\?v=2\.9\.49'/);
+    const pkgVerForSw = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+    assert.match(swSrc, new RegExp(`'\\./resilience\\.js\\?v=${pkgVerForSw.replace(/\./g, '\\.')}'`));
 
     // Step 34: long text containment, tooltips & unified empty-state regression assertions
     for (const [label, mod] of [['public/js/resilience.js', playerResilience], ['website/resilience.js', webResilience]]) {

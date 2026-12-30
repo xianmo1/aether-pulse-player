@@ -24,12 +24,12 @@
   - `src="/js/` → `src="./js/`
 
 ### 3. 官网端（`website/index.html` + `website/sw.js`）
-- 入口挂载（统一带 `?v=2.9.49` 缓存破除参数）：
-  - `<link rel="stylesheet" href="./styles.css?v=2.9.49" />`
-  - `<link rel="stylesheet" href="./ui-revolution.css?v=2.9.49" />`
-  - `<script type="module" src="./main.js?v=2.9.49"></script>`
-  - `<script src="./ui-revolution.js?v=2.9.49"></script>`
-- PWA 离线预缓存：`website/sw.js` 的 `CORE_SHELL` 已纳入 `./ui-revolution.css?v=2.9.49` 与 `./ui-revolution.js?v=2.9.49`（匹配 `CACHE_NAME = 'aether-pulse-web-v2.9.49'`，运行时支持 `ignoreSearch: true` 离线回退）。
+- 入口挂载（统一带 `?v=2.10.0` 缓存破除参数）：
+  - `<link rel="stylesheet" href="./styles.css?v=2.10.0" />`
+  - `<link rel="stylesheet" href="./ui-revolution.css?v=2.10.0" />`
+  - `<script type="module" src="./main.js?v=2.10.0"></script>`
+  - `<script src="./ui-revolution.js?v=2.10.0"></script>`
+- PWA 离线预缓存：`website/sw.js` 的 `CORE_SHELL` 已纳入 `./ui-revolution.css?v=2.10.0` 与 `./ui-revolution.js?v=2.10.0`（匹配 `CACHE_NAME = 'aether-pulse-web-v2.10.0'`，运行时支持 `ignoreSearch: true` 离线回退）。
 
 ## 校验命令与控制台自检
 

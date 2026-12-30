@@ -63,6 +63,6 @@ describe('star-mandala-math (v2.9.0 — 100th Test Suite!) 25th GPU universe Cel
     assert.match(playerHtml, /data-preset="star_mandala"/);
     assert.match(webHtml, /data-form="21"/);
     assert.match(i18n, /'preset\.star_mandala'/);
-    assert.match(ver.version, /^2\.[8-9]\.\d+/);
+    assert.match(ver.version, /^(?:2\.(?:[8-9]|[1-9]\d+)|[3-9]\.\d+)\.\d+/);
   });
 });
