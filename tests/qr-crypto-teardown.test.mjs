@@ -102,14 +102,14 @@ describe('v2.9.26 QR Versions 1..15, mobile-crypto hardening & app lifecycle gua
   it('app.js tears down all audio/timer/PiP resources on pagehide and guards async pollers against overlap', () => {
     const src = fs.readFileSync(path.join(ROOT, 'public/js/app.js'), 'utf8');
     // pagehide teardown checks
-    assert.match(src, /pagehide[\s\S]{0,900}clearInterval\(wallpaperCmdTimer\)/);
+    assert.match(src, /pagehide[\s\S]{0,900}clear(?:Interval|Timeout)\(wallpaperCmdTimer\)/);
     assert.match(src, /pagehide[\s\S]{0,900}clearInterval\(focusTimerInterval\)/);
     assert.match(src, /pagehide[\s\S]{0,900}audio\.stopMicVisualizer\?\.\(\)/);
     assert.match(src, /pagehide[\s\S]{0,900}audio\.ambientMixer\?\.dispose\?\.\(\)/);
     assert.match(src, /pagehide[\s\S]{0,900}audio\.binauralEngine\?\.dispose\?\.\(\)/);
     assert.match(src, /pagehide[\s\S]{0,900}lyrics\?\.pipWindow\?\.close\?\.\(\)/);
     // Re-entrancy guards on async pollers
-    assert.match(src, /startWallpaperCommandSync[\s\S]{0,300}if \(inFlight\) return;/);
+    assert.match(src, /startWallpaperCommandSync[\s\S]{0,600}if \(inFlight(?:\s*\|\|[^\n]+)?\) return;/);
     assert.match(src, /startLanSyncPoller[\s\S]{0,200}if \(inFlight\) return;/);
     assert.match(src, /if \(ncmBusy\) return;/);
     assert.match(src, /if \(qqBusy\) return;/);

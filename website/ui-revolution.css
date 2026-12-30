@@ -1223,3 +1223,137 @@ body.ap-web-rev .mini-icon-btn {
     min-width: var(--web-hit-mobile);
   }
 }
+
+
+/* ==========================================================================
+   Step 33: Shared Resilience Banner (Direct child of body)
+   ========================================================================== */
+
+body.ap-web-rev .ap-resilience-banner {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(12, 18, 38, 0.92);
+  border: 1px solid rgba(140, 210, 255, 0.34);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #f2f7ff;
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+body.ap-web-rev .ap-resilience-banner[hidden] {
+  display: none !important;
+}
+
+body.ap-web-rev .ap-resilience-banner[data-state="offline"] {
+  border-color: rgba(251, 191, 36, 0.56);
+}
+
+body.ap-web-rev .ap-resilience-banner[data-state="error"] {
+  border-color: rgba(251, 113, 133, 0.62);
+}
+
+body.ap-web-rev .ap-resilience-banner[data-state="recovered"] {
+  border-color: rgba(52, 211, 153, 0.58);
+}
+
+body.ap-web-rev .ap-resilience-msg {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: #f2f7ff;
+}
+
+body.ap-web-rev .ap-resilience-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+body.ap-web-rev .ap-resilience-btn {
+  min-height: var(--web-hit-comfort, 44px);
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.10);
+  color: #f2f7ff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.ap-web-rev .ap-resilience-btn.is-primary {
+  background: linear-gradient(135deg, rgba(82, 219, 255, 0.92), rgba(148, 115, 255, 0.92));
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #050918;
+}
+
+body.ap-web-rev .ap-resilience-btn.ap-resilience-close {
+  min-width: var(--web-hit-comfort, 44px);
+  padding: 0;
+}
+
+body.ap-web-rev .ap-resilience-btn:focus-visible {
+  outline: 2px solid #7be8ff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(123, 232, 255, 0.28);
+}
+
+@media (max-width: 768px) {
+  body.ap-web-rev .ap-resilience-banner {
+    top: 68px;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 10px 12px;
+  }
+  body.ap-web-rev .ap-resilience-btn {
+    min-height: var(--web-hit-mobile, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.ap-web-rev .ap-resilience-banner,
+  body.ap-web-rev .ap-resilience-btn {
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body.ap-web-rev .ap-resilience-banner {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #0c1226 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  body.ap-web-rev .ap-resilience-banner {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border: 2px solid CanvasText !important;
+    box-shadow: none !important;
+  }
+  body.ap-web-rev .ap-resilience-btn {
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border: 2px solid ButtonText !important;
+  }
+  body.ap-web-rev .ap-resilience-btn:focus-visible {
+    outline: 3px solid Highlight !important;
+    box-shadow: none !important;
+  }
+}

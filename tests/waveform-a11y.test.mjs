@@ -7,6 +7,8 @@ import {
   extractPcmWaveformPeaks,
   synthesizeMusicalWaveform,
 } from '../public/js/waveform-peaks.js';
+import * as playerResilience from '../public/js/resilience.js';
+import * as webResilience from '../website/resilience.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -493,5 +495,98 @@ describe('waveform-a11y (v2.4.4) Liquid Glass waveform scrubber & keyboard acces
         assert.ok(shellSet.has(m[1]), `website/index.html script missing from SW CORE_SHELL: ${m[1]}`);
       }
     }
+
+    // Step 33: deterministic offline & failure-state resilience regression assertions (zero network)
+    for (const [label, mod] of [['public/js/resilience.js', playerResilience], ['website/resilience.js', webResilience]]) {
+      // 1) Throwing storage & corrupted JSON never crash, always return safe defaults
+      const brokenStorage = {
+        getItem() { throw new Error('SecurityError'); },
+        setItem() { throw new Error('QuotaExceededError'); },
+        removeItem() { throw new Error('SecurityError'); },
+      };
+      assert.equal(mod.safeStorageGet('k', 'fb', { storage: brokenStorage }), 'fb', `${label} safeStorageGet must fall back`);
+      assert.equal(mod.safeStorageSet('k', 'v', { storage: brokenStorage }), false, `${label} safeStorageSet must return false`);
+      assert.equal(mod.safeStorageRemove('k', { storage: brokenStorage }), false, `${label} safeStorageRemove must return false`);
+      assert.deepEqual(mod.safeStorageReadJson('k', { ok: 1 }, { storage: brokenStorage }), { ok: 1 });
+
+      const mapStore = new Map([
+        ['badJson', '{broken'],
+        ['nullVal', 'null'],
+        ['badType', '42'],
+        ['eqCorrupt', '[null, 123, {"bad":true}, {"id":"e1","name":"Warm","gains":[1,0,-1,2,3]}]'],
+      ]);
+      const mockKv = { getItem: (k) => mapStore.get(k) ?? null, setItem: (k, v) => mapStore.set(k, v), removeItem: (k) => mapStore.delete(k) };
+      assert.deepEqual(mod.safeStorageReadJson('badJson', [], { storage: mockKv, validate: Array.isArray }), []);
+      assert.deepEqual(mod.safeStorageReadJson('nullVal', {}, { storage: mockKv, validate: mod.isPlainObject }), {});
+      assert.deepEqual(mod.safeStorageReadJson('badType', {}, { storage: mockKv, validate: mod.isPlainObject }), {});
+      const eqSanitized = mod.safeStorageReadJson('eqCorrupt', [], { storage: mockKv, sanitize: mod.sanitizeCustomEqProfiles });
+      assert.equal(eqSanitized.length, 1);
+      assert.equal(eqSanitized[0].id, 'e1');
+
+      // 2) Retry limiter caps attempts with exponential backoff and supports reset
+      const limiter = mod.createRetryLimiter({ maxAttempts: 2, baseDelayMs: 500, maxDelayMs: 4000 });
+      const r1 = limiter.recordFailure('track:1');
+      assert.equal(r1.allowed, true);
+      assert.equal(r1.delayMs, 500);
+      const r2 = limiter.recordFailure('track:1');
+      assert.equal(r2.allowed, true);
+      assert.equal(r2.delayMs, 1000);
+      const r3 = limiter.recordFailure('track:1');
+      assert.equal(r3.allowed, false);
+      assert.equal(r3.exhausted, true);
+      limiter.reset('track:1');
+      assert.equal(limiter.canAttempt('track:1'), true);
+
+      // 3) Poller backoff caps delay and exhausts cleanly after maxConsecutiveFailures
+      const backoff = mod.createPollerBackoff({ baseMs: 600, maxMs: 2000, maxConsecutiveFailures: 3 });
+      assert.equal(backoff.recordFailure().delayMs, 1200);
+      assert.equal(backoff.recordFailure().delayMs, 2000);
+      assert.equal(backoff.recordFailure().exhausted, true);
+      backoff.recordSuccess();
+      assert.equal(backoff.isExhausted(), false);
+      assert.equal(backoff.nextDelayMs(), 600);
+
+      // 4) Single-shot global image fallback prevents infinite error loops
+      let capturedHandler = null;
+      const fakeDoc = {
+        addEventListener: (t, fn) => { if (t === 'error') capturedHandler = fn; },
+        removeEventListener: () => {},
+      };
+      mod.installGlobalImageFallback(fakeDoc);
+      assert.equal(typeof capturedHandler, 'function');
+      const fakeImg = { tagName: 'IMG', src: '/broken.png', getAttribute: () => '/broken.png', dataset: {} };
+      capturedHandler({ target: fakeImg });
+      assert.equal(fakeImg.src, mod.FALLBACK_COVER_DATA_URL);
+      assert.equal(fakeImg.dataset.apFallbackApplied, '1');
+      fakeImg.src = '/still-broken.png';
+      capturedHandler({ target: fakeImg });
+      assert.equal(fakeImg.src, '/still-broken.png', `${label} must not loop on second img error`);
+
+      // 5) Distinguishable loading / empty / error state cards with recovery controls
+      assert.match(mod.buildEmptyOrErrorStateHtml({ state: 'loading', message: '加载中' }), /data-state="loading"/);
+      assert.match(mod.buildEmptyOrErrorStateHtml({ state: 'empty', message: '空', actions: [{ label: '重试', id: 'r1' }] }), /data-state="empty"[\s\S]*id="r1"/);
+      assert.match(mod.buildEmptyOrErrorStateHtml({ state: 'error', message: '失败', actions: [{ label: '重试', primary: true }] }), /data-state="error"[\s\S]*mini-btn accent/);
+    }
+
+    // 6) Static wiring across all 3 surfaces & offline-cache-client
+    const offlineCacheJs = fs.readFileSync(path.join(ROOT, 'public/js/offline-cache-client.js'), 'utf8');
+    const webSynthJs = fs.readFileSync(path.join(ROOT, 'website/audio-synth.js'), 'utf8');
+    assert.match(offlineCacheJs, /function isIdbAvailable\(\)\s*\{\s*try\s*\{/);
+    assert.match(playerAppJs, /sanitizeCustomEqProfiles/);
+    assert.match(playerAppJs, /installGlobalImageFallback/);
+    assert.match(playerAppJs, /installNetworkMonitor/);
+    assert.match(playerAppJs, /audioRetryLimiter/);
+    assert.match(playerAppJs, /wpPollerBackoff/);
+    assert.match(playerAppJs, /searchListEl\.dataset\.state = 'empty'/);
+    assert.match(playerRevCss, /\.ap-resilience-banner/);
+    assert.match(webMainJs, /installGlobalImageFallback/);
+    assert.match(webMainJs, /installNetworkMonitor/);
+    assert.match(webMainJs, /synth\.onLocalAudioError/);
+    assert.match(webMainJs, /下载线路测速全部超时/);
+    assert.match(webSynthJs, /this\.localAudioEl\.addEventListener\('error'/);
+    assert.match(webRevCss, /\.ap-resilience-banner/);
+    assert.match(shareHtml, /installGlobalImageFallback/);
+    assert.match(shareHtml, /installNetworkMonitor/);
+    assert.match(swSrc, /'\.\/resilience\.js\?v=2\.9\.49'/);
   });
 });

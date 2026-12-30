@@ -29,8 +29,18 @@ import {
   CHANGELOG_ENTRIES,
   FAQ_ITEMS,
 } from './widgets.js?v=2.9.49';
+import {
+  resilienceStats,
+  createRetryLimiter,
+  installGlobalImageFallback,
+  installNetworkMonitor,
+  createStatusBannerController,
+} from './resilience.js?v=2.9.49';
 
 const FALLBACK_VERSION = 'v2.9.46';
+const webResilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });
+const webManifestRetry = createRetryLimiter({ maxAttempts: 2, baseDelayMs: 600, maxDelayMs: 3000 });
+installGlobalImageFallback(document);
 const $ = (id) => document.getElementById(id);
 const webReducedMotionQuery =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -905,12 +915,18 @@ function ingestCustomPhotoForPointCloud(file) {
       ceremony.setPalette(hex);
       statEngines.forEach((st) => st.setColors(hex[0], hex[1]));
     };
+    probeImg.onerror = () => {
+      showToast('图片读取失败，已保留当前封面与星云配色');
+    };
     probeImg.src = dataUrl;
     autoScrollCruise = false;
     stage.setManualFormation(5);
     $('btnToggleCoverCloud')?.classList.add('active');
     window.scrollTo({ top: 0, behavior: webScrollBehavior() });
     showToast('已将你的图片重构为 89K+ 3D 真彩星芒点云并同步重绘全站色板');
+  };
+  reader.onerror = () => {
+    showToast('图片读取失败，已保留当前封面与星云配色');
   };
   reader.readAsDataURL(file);
 }
@@ -928,21 +944,31 @@ async function ingestLocalAudioBundle(files) {
   }
 
   if (audioFile) {
-    const meta = parseTrackFilenameMeta(audioFile.name);
-    const loaded = await synth.loadLocalAudioFile(audioFile, {
-      title: meta.title,
-      artist: meta.artist,
-      lyrics: parsedLyrics,
-    });
-    lastLyricIdx = -1;
-    if ($('dockTitle')) $('dockTitle').textContent = loaded.title;
-    if ($('dockArtist')) $('dockArtist').textContent = `${loaded.artist} · LOCAL FFT`;
-    if ($('miniTitle')) $('miniTitle').textContent = loaded.title;
-    showToast(
-      parsedLyrics.length
-        ? `正在浏览器本地直播「${loaded.title}」+ ${parsedLyrics.length} 句同步歌词（零上传）`
-        : `正在浏览器本地直播「${loaded.title}」（零上传，实时驱动 89K+ 粒子与 3D 声波地形）`
-    );
+    try {
+      const meta = parseTrackFilenameMeta(audioFile.name);
+      const loaded = await synth.loadLocalAudioFile(audioFile, {
+        title: meta.title,
+        artist: meta.artist,
+        lyrics: parsedLyrics,
+      });
+      lastLyricIdx = -1;
+      if ($('dockTitle')) $('dockTitle').textContent = loaded.title;
+      if ($('dockArtist')) $('dockArtist').textContent = `${loaded.artist} · LOCAL FFT`;
+      if ($('miniTitle')) $('miniTitle').textContent = loaded.title;
+      showToast(
+        parsedLyrics.length
+          ? `正在浏览器本地直播「${loaded.title}」+ ${parsedLyrics.length} 句同步歌词（零上传）`
+          : `正在浏览器本地直播「${loaded.title}」（零上传，实时驱动 89K+ 粒子与 3D 声波地形）`
+      );
+    } catch {
+      synth.selectTrack(0, { autoplay: false });
+      applyWorldPalette(0);
+      webResilienceBanner.show({
+        state: 'error',
+        message: '本地音频无法播放，已自动恢复内置示范曲',
+        actions: [{ label: '播放示范曲', primary: true, onClick: () => { webResilienceBanner.hide(); synth.play(); } }],
+      });
+    }
     return;
   }
 
@@ -1456,6 +1482,16 @@ $('btnPingRoutes')?.addEventListener('click', async () => {
     if (res.length && startManualSeq === routeManualOverrideSeq) {
       setRoute(res[0].k);
       showToast(`已自动优选最快节点：${DOWNLOAD_ROUTES[res[0].k].label} (${res[0].ms}ms)`);
+    } else if (!res.length) {
+      showToast('下载线路测速全部超时，请检查网络连接后重试');
+      webResilienceBanner.show({
+        state: 'error',
+        message: '下载线路测速全部超时，请检查网络连接后重试',
+        actions: [
+          { label: '重新测速', primary: true, onClick: () => { webResilienceBanner.hide(); $('btnPingRoutes')?.click(); } },
+          { label: '切至 GitHub 直连', onClick: () => { setRoute('direct', { announce: true }); webResilienceBanner.hide(); } },
+        ],
+      });
     }
   } finally {
     routePingInFlight = false;
@@ -1482,20 +1518,86 @@ document.querySelectorAll('.dl-trigger').forEach((btn) => {
 setRoute(activeRoute);
 renderPrimaryDownloadCard();
 
-// Hydrate live verified manifest from local same-origin version.json (works in Mainland China with zero proxy!)
-fetch(`./version.json?t=${Date.now()}`)
-  .then((r) => (r.ok ? r.json() : null))
-  .then((data) => {
-    if (data?.assets) {
-      manifestData = data;
-      renderPrimaryDownloadCard();
-      const sumsUrl =
-        data.sha256SumsUrl ||
-        (data.tag ? `https://github.com/xianmo1/aether-pulse-player/releases/download/${data.tag}/SHA256SUMS.txt` : '');
-      if ($('shaSumsLink') && sumsUrl) $('shaSumsLink').href = sumsUrl;
-    }
-  })
-  .catch(() => {});
+// Hydrate live verified manifest from local same-origin version.json (capped retries when failing)
+function hydrateVersionManifest() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  if (!webManifestRetry.canAttempt('manifest')) return;
+  fetch(`./version.json?t=${Date.now()}`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((data) => {
+      if (data?.assets) {
+        webManifestRetry.reset('manifest');
+        manifestData = data;
+        renderPrimaryDownloadCard();
+        const sumsUrl =
+          data.sha256SumsUrl ||
+          (data.tag ? `https://github.com/xianmo1/aether-pulse-player/releases/download/${data.tag}/SHA256SUMS.txt` : '');
+        if ($('shaSumsLink') && sumsUrl) $('shaSumsLink').href = sumsUrl;
+      }
+    })
+    .catch(() => {
+      webManifestRetry.recordFailure('manifest');
+    });
+}
+hydrateVersionManifest();
+
+synth.onLocalAudioError = () => {
+  synth.selectTrack(0, { autoplay: false });
+  applyWorldPalette(0);
+  webResilienceBanner.show({
+    state: 'error',
+    message: '本地音频无法播放，已自动恢复内置示范曲',
+    actions: [{ label: '播放示范曲', primary: true, onClick: () => { webResilienceBanner.hide(); synth.play(); } }],
+  });
+};
+
+installNetworkMonitor({
+  onOffline: () => {
+    webResilienceBanner.show({
+      state: 'offline',
+      message: '当前网络已断开，89K 粒子舞台与本地音频试玩仍可离线使用',
+      actions: [
+        {
+          label: '重新检测',
+          primary: true,
+          onClick: () => {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+              showToast('仍处于离线状态，请检查网络连接');
+              return;
+            }
+            webManifestRetry.reset('manifest');
+            webResilienceBanner.hide();
+            hydrateVersionManifest();
+          },
+        },
+      ],
+    });
+  },
+  onOnline: () => {
+    webManifestRetry.reset('manifest');
+    hydrateVersionManifest();
+    webResilienceBanner.show({
+      state: 'recovered',
+      message: '网络已恢复',
+      dismissible: true,
+      autoHideMs: 2200,
+    });
+  },
+});
+
+try {
+  window.__AETHER_WEB_RESILIENCE__ = () => {
+    const b = webResilienceBanner.getState();
+    return {
+      online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+      bannerVisible: b.visible,
+      bannerState: b.state,
+      bannerMessage: b.message,
+      imgFallbacks: resilienceStats.imgFallbacks,
+      storageFallbackUsed: resilienceStats.storageFallbackUsed,
+    };
+  };
+} catch {}
 
 // ==================== 12. RENDER SYNCED CHANGELOG & FAQ ====================
 const clEl = $('changelogTimeline');

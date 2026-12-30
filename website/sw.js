@@ -1,7 +1,7 @@
 // Aether Pulse Website 2.0 — Lightweight Offline PWA Service Worker
 // Caches core shaders, WebAudio synth & icons for instant offline local-MP3 playback.
 
-const CACHE_NAME = 'aether-pulse-web-v2.9.49-r32';
+const CACHE_NAME = 'aether-pulse-web-v2.9.49-r33';
 const CORE_SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE_SHELL = [
   './styles.css?v=2.9.49',
   './ui-revolution.css?v=2.9.49',
   './main.js?v=2.9.49',
+  './resilience.js?v=2.9.49',
   './ui-revolution.js?v=2.9.49',
   './webgl-stage.js?v=2.9.49',
   './mobile-stage-utils.js?v=2.9.49',

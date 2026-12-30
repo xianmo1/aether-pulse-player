@@ -93,6 +93,18 @@ import { LufsLoudnessTracker } from './lufs-meter.js';
 import { filterQueueTracks } from './queue-filter.js';
 import { buildCommandCatalog, searchCommands } from './command-palette.js';
 import { normalizeOutputDevices } from './audio-balance.js';
+import {
+  resilienceStats,
+  safeStorageReadJson,
+  isPlainObject,
+  sanitizeCustomEqProfiles,
+  createRetryLimiter,
+  createPollerBackoff,
+  installGlobalImageFallback,
+  installNetworkMonitor,
+  createStatusBannerController,
+  buildEmptyOrErrorStateHtml,
+} from './resilience.js';
 import { sortQueueByDjFlow } from './dj-flow.js';
 import {
   BOOKMARKS_STORAGE_KEY,
@@ -322,11 +334,11 @@ const queueUndo = new QueueUndoStack({ maxDepth: 20 });
 const lyricOffsets = new LyricOffsetManager();
 const trackBookmarks = new TrackBookmarkStore();
 try {
-  trackBookmarks.loadFromObject(JSON.parse(localStorage.getItem(BOOKMARKS_STORAGE_KEY) || '{}'));
+  trackBookmarks.loadFromObject(safeStorageReadJson(BOOKMARKS_STORAGE_KEY, {}, { validate: isPlainObject }));
 } catch {}
 const searchHistory = new SearchHistoryStore({ maxItems: 12 });
 try {
-  searchHistory.loadFromArray(JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]'));
+  searchHistory.loadFromArray(safeStorageReadJson(SEARCH_HISTORY_KEY, [], { validate: Array.isArray }));
 } catch {}
 const focusTimer = new FocusPomodoroTimer();
 const breathingCoach = new BreathingCoachController();
@@ -356,7 +368,7 @@ const stageSyncBridge = new StageSyncBridge({
 const CUSTOM_EQ_KEY = 'aether_custom_eq_profiles_v1';
 const LYRIC_OFFSET_KEY = 'aether_lyric_offsets_v1';
 try {
-  lyricOffsets.loadFromObject(JSON.parse(localStorage.getItem(LYRIC_OFFSET_KEY) || '{}'));
+  lyricOffsets.loadFromObject(safeStorageReadJson(LYRIC_OFFSET_KEY, {}, { validate: isPlainObject }));
 } catch {}
 
 const _liveAnnounceTimers = new Map();
@@ -522,12 +534,7 @@ function syncLyricOffsetBadge() {
 }
 
 function loadCustomEqProfiles() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CUSTOM_EQ_KEY) || '[]');
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
+  return safeStorageReadJson(CUSTOM_EQ_KEY, [], { sanitize: sanitizeCustomEqProfiles });
 }
 
 function renderCustomEqProfiles() {
@@ -731,19 +738,31 @@ function pushWallpaperNowPlaying(force = false) {
 }
 
 let wallpaperCmdTimer = null;
+const wpPollerBackoff = createPollerBackoff({ baseMs: 600, maxMs: 15000, maxConsecutiveFailures: 5 });
 
 function startWallpaperCommandSync() {
   if (!isLocalWallpaperBridgeHost()) return;
   if (wallpaperCmdTimer) {
-    clearInterval(wallpaperCmdTimer);
+    clearTimeout(wallpaperCmdTimer);
     wallpaperCmdTimer = null;
   }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   let inFlight = false;
-  wallpaperCmdTimer = setInterval(async () => {
-    if (inFlight) return;
+  const scheduleNext = (delayMs) => {
+    wallpaperCmdTimer = setTimeout(tick, delayMs);
+  };
+  const tick = async () => {
+    wallpaperCmdTimer = null;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (inFlight || wpPollerBackoff.isExhausted()) return;
     inFlight = true;
+    let nextDelay = wpPollerBackoff.nextDelayMs();
     try {
-      const res = await fetch(`/api/wallpaper/command?since=${state.wpCmdSeq}`).then((r) => r.json());
+      const resp = await fetch(`/api/wallpaper/command?since=${state.wpCmdSeq}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const res = await resp.json();
+      wpPollerBackoff.recordSuccess();
+      nextDelay = wpPollerBackoff.nextDelayMs();
       if (res?.seq > state.wpCmdSeq && res.command) {
         state.wpCmdSeq = res.seq;
         const { cmd, value } = res.command;
@@ -766,11 +785,18 @@ function startWallpaperCommandSync() {
         }
       }
     } catch {
-      // ignore transient poll errors
+      const st = wpPollerBackoff.recordFailure();
+      if (st.exhausted) {
+        inFlight = false;
+        return;
+      }
+      nextDelay = st.delayMs;
     } finally {
       inFlight = false;
     }
-  }, 600);
+    if (!wpPollerBackoff.isExhausted()) scheduleNext(nextDelay);
+  };
+  scheduleNext(wpPollerBackoff.nextDelayMs());
 }
 
 function openWallpaperOrbitTextDialog() {
@@ -848,16 +874,159 @@ function openWallpaperOrbitTextDialog() {
   setTimeout(() => modal.querySelector('#remoteOrbitTextarea')?.focus(), 80);
 }
 
+const resilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });
+const audioRetryLimiter = createRetryLimiter({ maxAttempts: 2, baseDelayMs: 600, maxDelayMs: 4000 });
+let audioErrorHandling = false;
+
+function stopBrokenAudioElement() {
+  try {
+    audio.audioEl?.pause?.();
+    audio.audioEl?.removeAttribute?.('src');
+  } catch {
+    // ignore
+  }
+}
+
+function getTrackRetryKey(track) {
+  return track?.uid || `${track?.platform || 'unknown'}:${track?.id || '0'}`;
+}
+
+function showAudioFailureBanner(track, message) {
+  if (toastTimer) {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+  }
+  $('toast')?.classList.remove('show');
+  resilienceBanner.show({
+    state: 'error',
+    message,
+    actions: [
+      {
+        label: '重试播放',
+        primary: true,
+        onClick: () => {
+          if (track) audioRetryLimiter.reset(getTrackRetryKey(track));
+          resilienceBanner.hide();
+          playTrack(track || DEMO_TRACKS[0], { autoPlay: true, bypassCache: true });
+        },
+      },
+      {
+        label: '下一首',
+        onClick: () => {
+          resilienceBanner.hide();
+          playNext(false);
+        },
+      },
+      {
+        label: '播放示范曲',
+        onClick: () => {
+          resilienceBanner.hide();
+          playTrack(DEMO_TRACKS[0], { autoPlay: true });
+        },
+      },
+    ],
+  });
+}
+
+async function handleStreamFailure(track, err, { expectedToken = null, allowAutoMatch = true } = {}) {
+  const cur = track || state.queue[state.currentIndex];
+  if (!cur || cur.platform === 'demo' || cur.platform === 'local') return false;
+  if (audioErrorHandling) return false;
+  const errToken = expectedToken ?? playGuard.current();
+  const trackKey = getTrackRetryKey(cur);
+  audioErrorHandling = true;
+  stopBrokenAudioElement();
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      updateNowPlayingUI(cur, '离线不可播');
+      showAudioFailureBanner(cur, '当前处于离线状态，无法加载在线音频流');
+      return false;
+    }
+    const autoMatch = allowAutoMatch && state.serverState?.preferences?.autoCrossMatch !== false;
+    const retryState = audioRetryLimiter.recordFailure(trackKey);
+    if (autoMatch && retryState.allowed) {
+      showToast(`播放失败: ${formatReadableFetchError(err)}，正在尝试替代音源（${retryState.attempts}/${retryState.maxAttempts}）...`);
+      if (retryState.delayMs > 0) {
+        await new Promise((r) => setTimeout(r, Math.min(retryState.delayMs, 400)));
+      }
+      if (!playGuard.isCurrent(errToken)) return false;
+      audioErrorHandling = false;
+      const matched = await tryCrossPlatformMatch(cur, { silent: true, expectedToken: errToken });
+      if (matched) {
+        audioRetryLimiter.reset(trackKey);
+        if (resilienceBanner.getState().state === 'error') resilienceBanner.hide();
+        return true;
+      }
+      audioErrorHandling = true;
+    }
+    updateNowPlayingUI(cur, '加载失败');
+    showAudioFailureBanner(cur, `「${cur.title || '当前曲目'}」音频源加载失败，已停止自动重试`);
+    return false;
+  } finally {
+    audioErrorHandling = false;
+  }
+}
+
+installGlobalImageFallback(document, { fallbackUrl: DEMO_TRACKS[0].cover });
+
+installNetworkMonitor({
+  onOffline: () => {
+    if (wallpaperCmdTimer) {
+      clearTimeout(wallpaperCmdTimer);
+      wallpaperCmdTimer = null;
+    }
+    resilienceBanner.show({
+      state: 'offline',
+      message: '当前网络已断开，可继续收听离线缓存、本地曲库或内置示范曲',
+      actions: [
+        {
+          label: '重新检测',
+          primary: true,
+          onClick: () => {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+              showToast('仍处于离线状态，请检查网络连接');
+              return;
+            }
+            wpPollerBackoff.reset();
+            audioRetryLimiter.reset();
+            resilienceBanner.hide();
+            fetchInitialState();
+            startWallpaperCommandSync();
+          },
+        },
+        {
+          label: '播放示范曲',
+          onClick: () => {
+            resilienceBanner.hide();
+            playTrack(DEMO_TRACKS[0], { autoPlay: true });
+          },
+        },
+      ],
+    });
+  },
+  onOnline: () => {
+    wpPollerBackoff.reset();
+    audioRetryLimiter.reset();
+    resilienceBanner.show({
+      state: 'recovered',
+      message: '网络已恢复',
+      dismissible: true,
+      autoHideMs: 2200,
+    });
+    fetchInitialState();
+    startWallpaperCommandSync();
+  },
+});
+
 const audio = new AudioEngine({
   onEnded: () => {
     if (audio.consumeSleepAfterTrack()) return;
     playNext(true);
   },
   onError: async (err) => {
-    showToast(`播放失败: ${err.message}，尝试跨平台补全...`);
-    if (state.serverState?.preferences?.autoCrossMatch !== false) {
-      await tryCrossPlatformMatch();
-    }
+    const cur = state.queue[state.currentIndex];
+    if (!cur || cur.platform === 'demo' || audio.mode !== 'stream') return;
+    await handleStreamFailure(cur, err, { allowAutoMatch: true });
   },
   onStateChange: (playing) => {
     const playBtn = $('btnPlay');
@@ -1087,7 +1256,7 @@ window.addEventListener('pagehide', () => {
   savePlaybackSession({ force: true });
   localBlobTracker.revokeAll();
   revokeAllMobileBlobUrls();
-  clearInterval(wallpaperCmdTimer); wallpaperCmdTimer = null;
+  clearTimeout(wallpaperCmdTimer); wallpaperCmdTimer = null;
   clearInterval(focusTimerInterval); focusTimerInterval = null;
   clearInterval(wallpaperClockTimer); wallpaperClockTimer = null;
   clearInterval(state.lanSyncTimer); state.lanSyncTimer = null;
@@ -1218,6 +1387,8 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     updateQualityUI(state.audioQuality, QUALITY_LABELS[state.audioQuality]);
     await audio.loadDemoTrack(track, autoPlay);
     if (!playGuard.isCurrent(playToken)) return;
+    audioRetryLimiter.reset(getTrackRetryKey(track));
+    if (resilienceBanner.getState().state === 'error') resilienceBanner.hide();
     if (preserveTime > 0) audio.seek(preserveTime);
     pushWallpaperNowPlaying(true);
     return;
@@ -1307,6 +1478,8 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
     try {
       await audio.loadStreamUrl(apiUrl(streamRes.proxyUrl), autoPlay, preserveTime);
       if (!playGuard.isCurrent(playToken)) return;
+      audioRetryLimiter.reset(getTrackRetryKey(track));
+      if (resilienceBanner.getState().state === 'error') resilienceBanner.hide();
       pushWallpaperNowPlaying(true);
       if (streamRes.isTrial) {
         showToast('当前为试听片段，可点「跨平台换源」或关联平台账号');
@@ -1314,35 +1487,45 @@ async function playTrack(track, { autoPlay = true, addToQueue = false, preserveT
         triggerOfflineCachePrefetch(track, streamRes, lyricData, shortQ);
       }
       return;
-    } catch {
+    } catch (streamErr) {
       if (!playGuard.isCurrent(playToken)) return;
       if (track.platform === 'local_lib') {
         updateNowPlayingUI(track, '本地文件不可读');
+        showAudioFailureBanner(track, '本地音频文件无法读取，请检查文件或重新扫描本地曲库');
         showToast('本地音频文件无法读取，请点击「本地曲库 → 重新扫描」');
         return;
       }
-      // Fall through to cross-platform / open library match
+      await handleStreamFailure(track, streamErr, { expectedToken: playToken, allowAutoMatch: autoMatchEnabled });
+      return;
     }
   }
 
   if (track.platform === 'local_lib') {
     updateNowPlayingUI(track, '本地文件缺失');
+    showAudioFailureBanner(track, streamRes.error || '本地曲目文件不存在或已移动，请重新扫描文件夹');
     showToast(streamRes.error || '本地曲目文件不存在或已移动，请重新扫描文件夹');
     return;
   }
 
-  if (autoMatchEnabled) {
-    showToast(`${platformLabel(track.platform)}音源受限，正在自动匹配可用音源...`);
-    const ok = await tryCrossPlatformMatch(track, {
-      requireFull: false,
-      preserveTime,
-      autoPlay,
-      needLyricFallback: !hasOriginalLyrics,
-    });
-    if (ok) return;
+  if (autoMatchEnabled && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    const retryState = audioRetryLimiter.recordFailure(getTrackRetryKey(track));
+    if (retryState.allowed) {
+      showToast(`${platformLabel(track.platform)}音源受限，正在自动匹配可用音源（${retryState.attempts}/${retryState.maxAttempts}）...`);
+      const ok = await tryCrossPlatformMatch(track, {
+        requireFull: false,
+        preserveTime,
+        autoPlay,
+        needLyricFallback: !hasOriginalLyrics,
+      });
+      if (ok) {
+        audioRetryLimiter.reset(getTrackRetryKey(track));
+        return;
+      }
+    }
   }
 
   updateNowPlayingUI(track, '无可用音源');
+  showAudioFailureBanner(track, `「${track.title || '当前曲目'}」暂无可用直连音源，可重试或播放示范曲`);
   showToast('该曲目暂无可用直连音源，可尝试搜索「开放源」曲库或关联账号');
 }
 
@@ -1692,8 +1875,11 @@ async function runSearch(query) {
   try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(searchHistory.toArray())); } catch {}
   renderSearchHistoryRow();
   openDrawer('search');
+  const searchListEl = $('searchResultsList');
   $('searchMeta').textContent = `正在检索「${q}」...`;
-  $('searchResultsList').innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">正在跨平台高速查询...</div>';
+  searchListEl.dataset.state = 'loading';
+  searchListEl.setAttribute('aria-busy', 'true');
+  searchListEl.innerHTML = buildEmptyOrErrorStateHtml({ state: 'loading', message: '正在跨平台高速查询...' });
   if ($('albumSearchInput')) $('albumSearchInput').value = q;
   try {
     const resp = await fetch(
@@ -1710,6 +1896,34 @@ async function runSearch(query) {
       const firstErr = formatReadableFetchError(providerErrEntries[0][1]);
       throw new Error(firstErr);
     }
+    searchListEl.setAttribute('aria-busy', 'false');
+    if (tracks.length === 0) {
+      searchListEl.dataset.state = 'empty';
+      $('searchMeta').textContent = `未找到「${q}」的相关曲目`;
+      const emptyActions = [{ label: '重新搜索', id: 'btnRetrySearch', action: 'retry-search', primary: true }];
+      if ((state.searchPlatform || 'all') !== 'all') {
+        emptyActions.push({ label: '切换全网', action: 'switch-all' });
+      }
+      emptyActions.push({ label: '清空搜索', action: 'clear-search' });
+      searchListEl.innerHTML = buildEmptyOrErrorStateHtml({
+        state: 'empty',
+        message: `未找到与「${q}」匹配的歌曲，请尝试更换关键词或切换全网音源`,
+        actions: emptyActions,
+      });
+      searchListEl.querySelector('[data-state-action="retry-search"]')?.addEventListener('click', () => runSearch(q));
+      searchListEl.querySelector('[data-state-action="switch-all"]')?.addEventListener('click', () => {
+        state.searchPlatform = 'all';
+        document.querySelectorAll('#searchPlatformSwitch .pf-chip').forEach((b) => b.classList.toggle('active', b.dataset.platform === 'all'));
+        runSearch(q);
+      });
+      searchListEl.querySelector('[data-state-action="clear-search"]')?.addEventListener('click', () => {
+        if ($('searchInput')) { $('searchInput').value = ''; $('searchInput').focus(); }
+        $('searchMeta').textContent = '在顶部输入关键词，即可聚合检索「开放无损曲库 + Audius 开源曲库 + 网易云 / QQ / 酷狗」。';
+        searchListEl.dataset.state = 'idle';
+        searchListEl.innerHTML = '';
+      });
+      return;
+    }
     const kwC = res.counts?.kuwo || 0;
     const audC = res.counts?.audius || 0;
     const ncmC = res.counts?.netease || 0;
@@ -1721,24 +1935,28 @@ async function runSearch(query) {
     if (ncmC) parts.push(`网易云 ${ncmC}`);
     if (qqC) parts.push(`QQ ${qqC}`);
     if (kgC) parts.push(`酷狗 ${kgC}`);
+    searchListEl.dataset.state = 'ready';
     $('searchMeta').textContent = `共找到 ${tracks.length} 首（${parts.join(' · ') || '全平台'}）· 免登录直接播完整版`;
-    renderTrackRows($('searchResultsList'), tracks, { replaceQueue: false });
+    renderTrackRows(searchListEl, tracks, { replaceQueue: false });
   } catch (err) {
     if (reqSeq !== searchRequestSeq) return;
     const friendly = formatReadableFetchError(err);
-    $('searchMeta').textContent = `检索异常: ${friendly}`;
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    $('searchMeta').textContent = isOffline ? '当前处于离线状态，无法检索在线曲库' : `检索异常: ${friendly}`;
+    searchListEl.dataset.state = 'error';
+    searchListEl.setAttribute('aria-busy', 'false');
     const hasCustomGateway = Boolean(getGatewayBase());
-    $('searchResultsList').innerHTML = `
-      <div class="pane-hint" style="padding:18px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
-        <div>${escapeHtml(friendly)}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-          <button type="button" class="mini-btn accent" id="btnRetrySearch">🔄 重新搜索</button>
-          ${hasCustomGateway && isNativeCapacitorApp() ? '<button type="button" class="mini-btn" id="btnResetDirectSearch">📱 切回手机直连</button>' : ''}
-        </div>
-      </div>
-    `;
-    $('btnRetrySearch')?.addEventListener('click', () => runSearch(q));
-    $('btnResetDirectSearch')?.addEventListener('click', () => {
+    const errActions = [{ label: '重新搜索', id: 'btnRetrySearch', action: 'retry-search', primary: true }];
+    if (isOffline) errActions.push({ label: '播放示范曲', action: 'play-demo' });
+    if (hasCustomGateway && isNativeCapacitorApp()) errActions.push({ label: '切回手机直连', id: 'btnResetDirectSearch', action: 'reset-direct' });
+    searchListEl.innerHTML = buildEmptyOrErrorStateHtml({
+      state: 'error',
+      message: isOffline ? '网络连接已断开，可重试搜索或播放内置示范曲' : friendly,
+      actions: errActions,
+    });
+    searchListEl.querySelector('[data-state-action="retry-search"]')?.addEventListener('click', () => runSearch(q));
+    searchListEl.querySelector('[data-state-action="play-demo"]')?.addEventListener('click', () => playTrack(DEMO_TRACKS[0], { autoPlay: true }));
+    searchListEl.querySelector('[data-state-action="reset-direct"]')?.addEventListener('click', () => {
       try { localStorage.removeItem(GATEWAY_KEY); } catch {}
       showToast('已清除失效远程网关，切回手机免服务器直连');
       runSearch(q);
@@ -1751,12 +1969,22 @@ async function loadChart(platform, id, btnEl = null) {
     document.querySelectorAll('#chartPills .fx-pill').forEach((b) => b.classList.remove('active'));
     btnEl.classList.add('active');
   }
-  $('chartTracksList').innerHTML = '<div class="pane-hint" style="padding:18px;text-align:center;">正在加载榜单...</div>';
+  const chartListEl = $('chartTracksList');
+  chartListEl.dataset.state = 'loading';
+  chartListEl.innerHTML = buildEmptyOrErrorStateHtml({ state: 'loading', message: '正在加载榜单...' });
   try {
     const res = await parseJsonResponseSafe(await fetch(`/api/charts/${platform}/${id}`));
-    renderTrackRows($('chartTracksList'), res.tracks || [], { replaceQueue: true });
+    const tracks = res.tracks || [];
+    chartListEl.dataset.state = tracks.length ? 'ready' : 'empty';
+    renderTrackRows(chartListEl, tracks, { replaceQueue: true });
   } catch (err) {
-    $('chartTracksList').innerHTML = `<div class="pane-hint">加载榜单失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
+    chartListEl.dataset.state = 'error';
+    chartListEl.innerHTML = buildEmptyOrErrorStateHtml({
+      state: 'error',
+      message: `加载榜单失败: ${formatReadableFetchError(err)}`,
+      actions: [{ label: '重试加载', action: 'retry-chart', primary: true }],
+    });
+    chartListEl.querySelector('[data-state-action="retry-chart"]')?.addEventListener('click', () => loadChart(platform, id, btnEl));
   }
 }
 
@@ -1827,7 +2055,13 @@ async function searchAlbums(keyword, platform = null) {
       grid.appendChild(card);
     }
   } catch (err) {
-    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">专辑检索失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
+    grid.dataset.state = 'error';
+    grid.innerHTML = `<div style="grid-column:1/-1;">${buildEmptyOrErrorStateHtml({
+      state: 'error',
+      message: `专辑检索失败: ${formatReadableFetchError(err)}`,
+      actions: [{ label: '重试检索', action: 'retry-album-search', primary: true }],
+    })}</div>`;
+    grid.querySelector('[data-state-action="retry-album-search"]')?.addEventListener('click', () => searchAlbums(q, pf));
   }
 }
 
@@ -1875,7 +2109,13 @@ async function openAlbumDetail(platform, albumId, { autoPlay = false, fallbackMe
       showToast(`已载入专辑「${alb.name}」（${tracks.length} 首）`);
     }
   } catch (err) {
-    listEl.innerHTML = `<div class="pane-hint">载入专辑失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
+    listEl.dataset.state = 'error';
+    listEl.innerHTML = buildEmptyOrErrorStateHtml({
+      state: 'error',
+      message: `载入专辑失败: ${formatReadableFetchError(err)}`,
+      actions: [{ label: '重试载入', action: 'retry-album-detail', primary: true }],
+    });
+    listEl.querySelector('[data-state-action="retry-album-detail"]')?.addEventListener('click', () => openAlbumDetail(platform, albumId, { autoPlay, fallbackMeta }));
   }
 }
 
@@ -1956,7 +2196,13 @@ async function loadDiscoverPlaylists(query = '') {
       query ? '未找到相关歌单，试试换个关键词或直接粘贴歌单链接/ID' : '暂未拉取到精选歌单，请尝试搜索或粘贴歌单链接/ID'
     );
   } catch (err) {
-    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">加载歌单失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
+    grid.dataset.state = 'error';
+    grid.innerHTML = `<div style="grid-column:1/-1;">${buildEmptyOrErrorStateHtml({
+      state: 'error',
+      message: `加载歌单失败: ${formatReadableFetchError(err)}`,
+      actions: [{ label: '重试加载', action: 'retry-discover-pl', primary: true }],
+    })}</div>`;
+    grid.querySelector('[data-state-action="retry-discover-pl"]')?.addEventListener('click', () => loadDiscoverPlaylists(query));
   }
 }
 
@@ -1974,7 +2220,13 @@ async function loadUserPlaylists() {
       '尚未关联账号或歌单为空。点击顶部「三平台账号」登录，或切换到「精选 / 搜歌单」直接畅听三平台公开歌单。'
     );
   } catch (err) {
-    grid.innerHTML = `<div class="pane-hint" style="grid-column:1/-1;">同步失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
+    grid.dataset.state = 'error';
+    grid.innerHTML = `<div style="grid-column:1/-1;">${buildEmptyOrErrorStateHtml({
+      state: 'error',
+      message: `同步歌单失败: ${formatReadableFetchError(err)}`,
+      actions: [{ label: '重试同步', action: 'retry-user-pl', primary: true }],
+    })}</div>`;
+    grid.querySelector('[data-state-action="retry-user-pl"]')?.addEventListener('click', () => loadUserPlaylists());
   }
 }
 
@@ -2014,7 +2266,14 @@ async function loadPlaylistTracks(platform, id, name = '', fallbackMeta = null) 
     renderTrackRows($('playlistTracksList'), tracks, { replaceQueue: true });
     showToast(`已载入「${pl.name || id}」（${tracks.length} 首）`);
   } catch (err) {
-    $('playlistTracksList').innerHTML = `<div class="pane-hint">载入失败: ${escapeHtml(formatReadableFetchError(err))}</div>`;
+    const plList = $('playlistTracksList');
+    plList.dataset.state = 'error';
+    plList.innerHTML = buildEmptyOrErrorStateHtml({
+      state: 'error',
+      message: `载入歌单失败: ${formatReadableFetchError(err)}`,
+      actions: [{ label: '重试载入', action: 'retry-pl-tracks', primary: true }],
+    });
+    plList.querySelector('[data-state-action="retry-pl-tracks"]')?.addEventListener('click', () => loadPlaylistTracks(platform, id, name, fallbackMeta));
   }
 }
 
@@ -3127,11 +3386,13 @@ function hideLanConfirmDialog(restoreFocus = true) {
 function startLanSyncPoller() {
   stopLanSyncPoller();
   let inFlight = false;
+  let consecutiveFailures = 0;
   state.lanSyncPollTimer = setInterval(async () => {
     if (inFlight) return;
     inFlight = true;
     try {
       const st = await fetch('/api/sync/lan/status').then((r) => r.json());
+      consecutiveFailures = 0;
       if (!st?.active) {
         stopLanSyncPoller();
         hideLanConfirmDialog();
@@ -3146,7 +3407,11 @@ function startLanSyncPoller() {
         hideLanConfirmDialog();
       }
     } catch {
-      // ignore transient poll error
+      consecutiveFailures += 1;
+      if (consecutiveFailures >= 5) {
+        stopLanSyncPoller();
+        showToast('局域网同步轮询连续失败，已停止轮询，请检查网络后重试');
+      }
     } finally {
       inFlight = false;
     }
@@ -3559,11 +3824,13 @@ async function startNeteaseQr() {
     }
     $('ncmQrMsg').textContent = '请使用网易云音乐 App 扫码确认';
     let ncmBusy = false;
+    let ncmFailures = 0;
     state.ncmQrTimer = setInterval(async () => {
       if (ncmBusy) return;
       ncmBusy = true;
       try {
         const st = await fetch(`/api/auth/netease/qr/check?key=${encodeURIComponent(data.key)}`).then((r) => r.json());
+        ncmFailures = 0;
         if (st.code === 800) {
           $('ncmQrMsg').textContent = '二维码已过期，请重新生成';
           clearInterval(state.ncmQrTimer);
@@ -3579,7 +3846,12 @@ async function startNeteaseQr() {
           loadUserPlaylists();
         }
       } catch {
-        // ignore transient poll error
+        ncmFailures += 1;
+        if (ncmFailures >= 5) {
+          clearInterval(state.ncmQrTimer);
+          state.ncmQrTimer = null;
+          $('ncmQrMsg').textContent = '网络连接异常，已停止轮询，请检查网络后重试';
+        }
       } finally {
         ncmBusy = false;
       }
@@ -3601,11 +3873,13 @@ async function startQQQr() {
     $('qqQrImg').hidden = false;
     $('qqQrMsg').textContent = '请使用手机 QQ 扫描二维码';
     let qqBusy = false;
+    let qqFailures = 0;
     state.qqQrTimer = setInterval(async () => {
       if (qqBusy) return;
       qqBusy = true;
       try {
         const st = await fetch(`/api/auth/qq/qr/check?token=${encodeURIComponent(data.token)}`).then((r) => r.json());
+        qqFailures = 0;
         if (st.code === 65) {
           $('qqQrMsg').textContent = '二维码已失效，请重新生成';
           clearInterval(state.qqQrTimer);
@@ -3621,7 +3895,12 @@ async function startQQQr() {
           loadUserPlaylists();
         }
       } catch {
-        // ignore transient poll error
+        qqFailures += 1;
+        if (qqFailures >= 5) {
+          clearInterval(state.qqQrTimer);
+          state.qqQrTimer = null;
+          $('qqQrMsg').textContent = '网络连接异常，已停止轮询，请检查网络后重试';
+        }
       } finally {
         qqBusy = false;
       }
@@ -3650,11 +3929,13 @@ async function startKugouQr() {
     }
     $('kgQrMsg').textContent = '请使用酷狗音乐 App 扫码确认';
     let kgBusy = false;
+    let kgFailures = 0;
     state.kgQrTimer = setInterval(async () => {
       if (kgBusy) return;
       kgBusy = true;
       try {
         const st = await fetch(`/api/auth/kugou/qr/check?key=${encodeURIComponent(data.key)}`).then((r) => r.json());
+        kgFailures = 0;
         if (st.status === 0) {
           $('kgQrMsg').textContent = '二维码已失效，请重新生成';
           clearInterval(state.kgQrTimer);
@@ -3670,7 +3951,12 @@ async function startKugouQr() {
           loadUserPlaylists();
         }
       } catch {
-        // ignore transient poll error
+        kgFailures += 1;
+        if (kgFailures >= 5) {
+          clearInterval(state.kgQrTimer);
+          state.kgQrTimer = null;
+          $('kgQrMsg').textContent = '网络连接异常，已停止轮询，请检查网络后重试';
+        }
       } finally {
         kgBusy = false;
       }
@@ -6567,6 +6853,20 @@ async function boot() {
   particles.setDensity(initDensity);
   try {
     window.__AETHER_PARTICLE_METRICS__ = () => particles.getLyricSculptMetrics();
+    window.__AETHER_RESILIENCE__ = () => {
+      const b = resilienceBanner.getState();
+      const cur = state.queue[state.currentIndex];
+      return {
+        online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+        bannerVisible: b.visible,
+        bannerState: b.state,
+        bannerMessage: b.message,
+        audioRetries: audioRetryLimiter.getAttempts(getTrackRetryKey(cur)),
+        imgFallbacks: resilienceStats.imgFallbacks,
+        searchState: $('searchResultsList')?.dataset?.state || 'idle',
+        storageFallbackUsed: resilienceStats.storageFallbackUsed,
+      };
+    };
   } catch {
     // ignore readonly window errors
   }

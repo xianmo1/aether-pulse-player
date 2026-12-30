@@ -13,6 +13,7 @@
   <meta name="theme-color" content="#060914" />
   <link rel="icon" type="image/png" href="./assets/app-icon.png" />
   <link rel="modulepreload" href="./share-deeplink.js" />
+  <link rel="modulepreload" href="./resilience.js?v=2.9.49" />
   <style>
     :root {
       --accent-a: #52dbff;
@@ -276,11 +277,64 @@
         forced-color-adjust: none;
       }
     }
+    .ap-resilience-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      width: min(460px, calc(100vw - 24px));
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(14, 20, 42, 0.94);
+      border: 1px solid rgba(140, 210, 255, 0.34);
+      color: #f4f8ff;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .ap-resilience-banner[hidden] { display: none !important; }
+    .ap-resilience-banner[data-state="offline"] { border-color: rgba(251, 191, 36, 0.58); }
+    .ap-resilience-banner[data-state="recovered"] { border-color: rgba(52, 211, 153, 0.58); }
+    .ap-resilience-msg { flex: 1 1 180px; min-width: 0; }
+    .ap-resilience-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ap-resilience-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.10);
+      color: #f4f8ff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ap-resilience-btn.is-primary {
+      background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+      color: #050918;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .ap-resilience-btn.ap-resilience-close { min-width: 44px; padding: 0; }
+    @media (prefers-reduced-motion: reduce) {
+      .ap-resilience-banner, .ap-resilience-btn { transition-duration: 0s !important; animation-duration: 0.01ms !important; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .ap-resilience-banner { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: #0e142a !important; }
+    }
+    @media (forced-colors: active) {
+      .ap-resilience-banner { background: Canvas !important; color: CanvasText !important; border: 2px solid CanvasText !important; }
+      .ap-resilience-btn { background: ButtonFace !important; color: ButtonText !important; border: 2px solid ButtonText !important; }
+    }
     @media (max-width: 300px) {
       .wrap { padding: 12px 8px 20px; }
       .top-row { flex-wrap: wrap; }
       .card { padding: 16px 12px; }
       .btn { padding: 8px 10px; white-space: normal; text-align: center; }
+      .ap-resilience-banner { width: calc(100vw - 12px); padding: 8px 10px; }
     }
   </style>
 </head>
@@ -328,6 +382,48 @@
 
   <script type="module">
     import { PRESET_DISPLAY_NAMES } from './share-deeplink.js';
+    import {
+      resilienceStats,
+      installGlobalImageFallback,
+      installNetworkMonitor,
+      createStatusBannerController,
+    } from './resilience.js?v=2.9.49';
+
+    installGlobalImageFallback(document);
+    const shareResilienceBanner = createStatusBannerController({ id: 'apResilienceBanner', root: document.body });
+    installNetworkMonitor({
+      onOffline: () => {
+        shareResilienceBanner.show({
+          state: 'offline',
+          message: '当前网络已断开，可离线预览卡片，联网后可进入舞台或下载',
+          actions: [
+            {
+              label: '重新检测',
+              primary: true,
+              onClick: () => {
+                if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
+                  shareResilienceBanner.show({ state: 'recovered', message: '网络已恢复', autoHideMs: 2200 });
+                }
+              },
+            },
+          ],
+        });
+      },
+      onOnline: () => {
+        shareResilienceBanner.show({ state: 'recovered', message: '网络已恢复', autoHideMs: 2200 });
+      },
+    });
+    try {
+      window.__AETHER_SHARE_RESILIENCE__ = () => {
+        const b = shareResilienceBanner.getState();
+        return {
+          online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+          bannerVisible: b.visible,
+          bannerState: b.state,
+          imgFallbacks: resilienceStats.imgFallbacks,
+        };
+      };
+    } catch {}
 
     const VALID_HEX = /^#[0-9a-f]{6}$/i;
     const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
