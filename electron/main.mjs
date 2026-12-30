@@ -415,6 +415,16 @@ async function createMainWindow() {
   mainWindow.on('maximize', persistMainBounds);
   mainWindow.on('unmaximize', persistMainBounds);
 
+  const sendPowerState = (phase) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('desktop:powerState', phase);
+    }
+  };
+  mainWindow.on('minimize', () => sendPowerState('paused'));
+  mainWindow.on('hide', () => sendPowerState('paused'));
+  mainWindow.on('restore', () => sendPowerState('resumed'));
+  mainWindow.on('show', () => sendPowerState('resumed'));
+
   // Renderer GPU/OOM crash resilience: auto-reload cleanly with a 4s anti-loop cooldown
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
     const now = Date.now();

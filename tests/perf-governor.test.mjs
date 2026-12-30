@@ -13,6 +13,11 @@ describe('perf-governor (v2.2.7) dynamic FPS auto-downgrade & hysteresis recover
     assert.equal(resolveInitialAutoTier({ deviceMemoryGb: 2 }), 'battery_guard');
     assert.equal(resolveInitialAutoTier({ isMobileOrHarmony: true }), 'balanced');
     assert.equal(resolveInitialAutoTier({ viewportWidth: 1920, hardwareConcurrency: 12, deviceMemoryGb: 16 }), 'ultra');
+    assert.equal(resolveInitialAutoTier({ isSoftwareRenderer: true }), 'eco');
+    assert.ok(PERF_TIER_PROFILES.ultra.glassBlurCapPx > PERF_TIER_PROFILES.balanced.glassBlurCapPx);
+    assert.ok(PERF_TIER_PROFILES.balanced.glassBlurCapPx > PERF_TIER_PROFILES.eco.glassBlurCapPx);
+    assert.equal(PERF_TIER_PROFILES.battery_guard.glassBlurCapPx, 0);
+    assert.equal(PERF_TIER_PROFILES.battery_guard.fluidTrails, false);
   });
 
   it('downshifts smoothly through balanced -> eco -> battery_guard under sustained low FPS and respects cooldown', () => {

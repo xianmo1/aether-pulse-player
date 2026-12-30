@@ -55,9 +55,9 @@
 
   /* 6. Liquid Glass (2 Tiers — Functional Chrome ONLY: Topbar / Dock / Drawer) */
   --ap-glass-bar-bg: rgba(14, 16, 28, 0.62);
-  --ap-glass-bar-blur: saturate(180%) blur(20px);
+  --ap-glass-bar-blur: saturate(180%) blur(16px);
   --ap-glass-drawer-bg: rgba(12, 14, 26, 0.78);
-  --ap-glass-drawer-blur: saturate(190%) blur(28px);
+  --ap-glass-drawer-blur: saturate(185%) blur(20px);
 
   /* 7. Touch & Pointer Targets */
   --ap-hit-desktop: 28px;

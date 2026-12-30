@@ -323,7 +323,7 @@ const MOBILE_GPU_BUDGET = IS_LOW_GPU_RECOVERY
     ? { maxParticles: IS_HARMONY_DEVICE ? 54000 : 64000, maxDpr: 1.5, mobileFastNebula: true }
     : { maxParticles: 105000, maxDpr: 2, mobileFastNebula: window.innerWidth <= 940 };
 
-const particles = new WebGLParticleEngine(glCanvas, MOBILE_GPU_BUDGET);
+const particles = new WebGLParticleEngine(glCanvas, { ...MOBILE_GPU_BUDGET, deferInit: true });
 const vfx = new KineticOverlay(vfxCanvas, {
   maxDpr: MOBILE_GPU_BUDGET.maxDpr,
   mobileLight: IS_ANDROID_OR_HARMONY,
@@ -1327,7 +1327,7 @@ function updateNowPlayingUI(track, qualityText = '') {
   const dockImg = $('dockCoverImg');
   if (stageImg) {
     stageImg.onload = () => {
-      particles.updateCoverPointCloud(stageImg, state.coverPalette?.hex);
+      particles.queueCoverPointCloud(stageImg, state.coverPalette?.hex);
     };
     stageImg.onerror = () => { stageImg.onerror = null; stageImg.src = DEMO_TRACKS[0].cover; };
     stageImg.src = coverSrc;
@@ -2641,6 +2641,16 @@ function syncEqUI(presetId = 'flat', gains = [0, 0, 0, 0, 0]) {
   });
 }
 
+function applyGlassBlurCap(resolvedTier = state.resolvedPerfTier) {
+  const cfg = PERF_TIER_PROFILES[resolvedTier] || PERF_TIER_PROFILES.balanced;
+  const rawBlur = Number(state.glassBlurRawPx);
+  const baseBlur = Number.isFinite(rawBlur) && rawBlur > 0 ? rawBlur : 18;
+  const cap = Number.isFinite(cfg.glassBlurCapPx) ? cfg.glassBlurCapPx : baseBlur;
+  const effectiveBlur = cap > 0 ? Math.min(baseBlur, cap) : 0;
+  document.documentElement.style.setProperty('--glass-blur', `${effectiveBlur}px`);
+  state.effectiveGlassBlurPx = effectiveBlur;
+}
+
 function applyResolvedPerformanceProfile(resolved, cleanTier = state.performanceTier, { autoReason = '' } = {}) {
   const cfg = PERF_TIER_PROFILES[resolved] || PERF_TIER_PROFILES.balanced;
   particles.setPerformanceProfile({
@@ -2648,10 +2658,23 @@ function applyResolvedPerformanceProfile(resolved, cleanTier = state.performance
     mobileFastNebula: cfg.mobileFastNebula,
     particleCap: cfg.particleCap,
   });
+  const wantTrails = Boolean(
+    cfg.fluidTrails &&
+      ($('chkFluidTrails')?.checked !== false) &&
+      !IS_ANDROID_OR_HARMONY &&
+      !particles.isSoftwareRenderer
+  );
+  particles.setFluidTrailsEnabled(wantTrails);
   vfx.maxDpr = cfg.maxDpr;
   vfx.mobileLight = resolved !== 'ultra';
   vfx.resize();
+  lyrics.disableBlurFilter = cfg.id === 'eco' || cfg.id === 'battery_guard';
   state.resolvedPerfTier = cfg.id;
+  state.targetFps = cfg.targetFps || 60;
+  if (typeof document !== 'undefined' && document.body?.dataset) {
+    document.body.dataset.perfTier = cfg.id;
+  }
+  applyGlassBlurCap(cfg.id);
 
   document.querySelectorAll('#perfTierPills [data-perf-tier]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.perfTier === cleanTier);
@@ -2679,6 +2702,7 @@ function applyPerformanceTier(tier = 'auto', { persist = false, announce = false
     resolved = resolveInitialAutoTier({
       prefersReducedMotion: prefersReduced,
       isLowGpuRecovery: IS_LOW_GPU_RECOVERY,
+      isSoftwareRenderer: Boolean(particles.isSoftwareRenderer),
       isMobileOrHarmony: IS_ANDROID_OR_HARMONY,
       viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1440,
       hardwareConcurrency: typeof navigator !== 'undefined' ? Number(navigator.hardwareConcurrency || 8) : 8,
@@ -4179,8 +4203,16 @@ function spawnCoverRipple(intensity = 1.0) {
   if (coverRipples.length > 5) coverRipples.shift();
 }
 
+let _lastCoverFxAt = 0;
+const _lastEqHeights = [0, 0, 0, 0];
+
 function renderDynamicCoverFx(dt, nowSec, metrics) {
   if (!coverCtx || !document.body.classList.contains('show-cover-stage')) return;
+  if (state.resolvedPerfTier === 'battery_guard') return;
+  const nowMs = nowSec * 1000;
+  const minCoverInterval = state.resolvedPerfTier === 'ultra' ? 0 : 32;
+  if (minCoverInterval > 0 && nowMs - _lastCoverFxAt < minCoverInterval) return;
+  _lastCoverFxAt = nowMs;
   const w = coverCanvas.width;
   const h = coverCanvas.height;
   const ctx = coverCtx;
@@ -4230,7 +4262,7 @@ function renderDynamicCoverFx(dt, nowSec, metrics) {
     ctx.restore();
   }
 
-  // 4. Organic audio-driven 4-bar equalizer inside the embedded cover strip
+  // 4. Organic audio-driven 4-bar equalizer inside the embedded cover strip (cached to avoid redundant writes)
   const eqBars = $('coverLiveEq')?.children;
   if (eqBars && eqBars.length === 4) {
     const bins = metrics.bins64;
@@ -4238,7 +4270,11 @@ function renderDynamicCoverFx(dt, nowSec, metrics) {
     const idxs = [2, 10, 22, 36];
     for (let i = 0; i < 4; i++) {
       const val = playing && bins ? bins[idxs[i]] || 0 : 0.12;
-      eqBars[i].style.height = `${Math.round(3 + val * 12)}px`;
+      const hPx = Math.round(3 + val * 12);
+      if (_lastEqHeights[i] !== hPx) {
+        _lastEqHeights[i] = hPx;
+        eqBars[i].style.height = `${hPx}px`;
+      }
     }
   }
 }
@@ -4727,22 +4763,23 @@ function bindEvents() {
     const s = Math.max(15, Math.min(100, Number(strength ?? $('glassStrengthSlider').value)));
     const o = Math.max(8, Math.min(82, Number(opacity ?? $('glassOpacitySlider').value)));
 
-    // Map strength (15..100%) -> blur (10px..60px), optical saturation (140%..235%), specular rim (0.20..0.60)
-    const blurPx = Math.round(10 + (s / 100) * 50);
-    const satPct = Math.round(140 + (s / 100) * 95);
-    const spec = (0.20 + (s / 100) * 0.40).toFixed(2);
-    const sheen = (0.10 + (s / 100) * 0.24).toFixed(2);
-    const borderA = (0.14 + (s / 100) * 0.20).toFixed(2);
+    // Map strength (15..100%) -> budgeted blur (8px..28px, default 58% = 18px), optical saturation (140%..210%), specular rim (0.20..0.55)
+    const blurPx = Math.round(8 + ((s - 15) / 85) * 20);
+    const satPct = Math.round(140 + (s / 100) * 70);
+    const spec = (0.20 + (s / 100) * 0.35).toFixed(2);
+    const sheen = (0.10 + (s / 100) * 0.22).toFixed(2);
+    const borderA = (0.14 + (s / 100) * 0.18).toFixed(2);
     const alpha = (o / 100).toFixed(2);
     const strongAlpha = Math.min(0.94, o / 100 + 0.36).toFixed(2);
 
-    root.setProperty('--glass-blur', `${blurPx}px`);
+    state.glassBlurRawPx = blurPx;
     root.setProperty('--glass-sat', `${satPct}%`);
     root.setProperty('--glass-spec', spec);
     root.setProperty('--glass-sheen', sheen);
     root.setProperty('--glass-border-alpha', borderA);
     root.setProperty('--glass-alpha', alpha);
     root.setProperty('--glass-strong-alpha', strongAlpha);
+    applyGlassBlurCap(state.resolvedPerfTier);
 
     $('glassStrengthSlider').value = String(s);
     $('glassStrengthSlider').setAttribute('aria-valuetext', `${s}%`);
@@ -4860,16 +4897,16 @@ function bindEvents() {
     window.aetherDesktop.onPowerState?.((phase) => {
       if (phase === 'paused') {
         state.powerPaused = true;
+        stopRenderLoop();
       } else if (phase === 'resumed') {
         state.powerPaused = false;
-        lastTime = performance.now();
         try {
           particles.resize();
           vfx.resize();
         } catch {
           // ignore resize on wake
         }
-        if (pageVisible && !rafId) scheduleNextFrame();
+        resumeRenderLoop();
       }
     });
   }
@@ -6622,10 +6659,27 @@ function bindEvents() {
   });
 }
 
-// Main 60FPS+ Render Loop with Background GPU Auto-Pause (prevents HarmonyOS background kills!)
+// Main 60FPS-capped Render Loop with Idle / Blur / Hidden / Power-Pause Auto-Stop (0 GPU when idle!)
 let lastTime = performance.now();
 let pageVisible = typeof document === 'undefined' ? true : !document.hidden;
+let windowFocused = true;
 let rafId = 0;
+let rafPacerTimer = 0;
+let bgAudioTimer = 0;
+let highRefreshDetected = false;
+let lastRawRafAt = 0;
+let renderedFrames = 0;
+let _lastLyricDomAt = 0;
+let _lastLyricTrackUid = '';
+let lastInteractionAt = performance.now();
+let _lastPointerWakeAt = 0;
+const IDLE_STOP_MS = 3500;
+let _lastTimeCurStr = '';
+let _lastTimeDurStr = '';
+let _lastPctStr = '';
+let _lastShowcaseTransform = '';
+let _lastStageImgTransform = '';
+let _lastPlayBtnTransform = '';
 const reducedMotionQuery =
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -6633,12 +6687,114 @@ const reducedMotionQuery =
 let prefersReducedMotion = Boolean(reducedMotionQuery?.matches);
 let reducedMotionTimer = 0;
 
+function shouldAllowBackgroundRender() {
+  return Boolean(
+    visualStudio.isRecording() ||
+      state.wallpaperMode ||
+      IS_STAGE_ONLY_WINDOW
+  );
+}
+
+function runBackgroundAudioHousekeeping() {
+  if (!audio.isPlaying()) {
+    if (bgAudioTimer) {
+      clearInterval(bgAudioTimer);
+      bgAudioTimer = 0;
+    }
+    return;
+  }
+  const cur = audio.getCurrentTime();
+  const track = state.queue[state.currentIndex];
+  const loopBackTo = abLoop.checkSeekTarget(cur);
+  if (loopBackTo !== null) {
+    audio.seek(loopBackTo);
+  }
+  const lyricTime = Math.max(0, cur + lyricOffsets.get(track?.uid));
+  const snap = lyrics.getActiveSnapshot(lyricTime);
+  if (snap?.activeLine && window.aetherDesktop?.isDesktop) {
+    lyrics.updatePipWindow(snap.activeLine, (snap.progress ?? 0) * 100);
+  }
+  pushWallpaperNowPlaying(false);
+  savePlaybackSession();
+}
+
+function stopRenderLoop() {
+  if (reducedMotionTimer) {
+    clearTimeout(reducedMotionTimer);
+    reducedMotionTimer = 0;
+  }
+  if (rafPacerTimer) {
+    clearTimeout(rafPacerTimer);
+    rafPacerTimer = 0;
+  }
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  if (audio.isPlaying() && !bgAudioTimer) {
+    bgAudioTimer = setInterval(runBackgroundAudioHousekeeping, 250);
+  }
+}
+
+function resumeRenderLoop() {
+  if (rafPacerTimer) {
+    clearTimeout(rafPacerTimer);
+    rafPacerTimer = 0;
+  }
+  if (bgAudioTimer) {
+    clearInterval(bgAudioTimer);
+    bgAudioTimer = 0;
+  }
+  lastInteractionAt = performance.now();
+  state.idlePaused = false;
+  if (!pageVisible || state.powerPaused) return;
+  if (!windowFocused && !shouldAllowBackgroundRender()) return;
+  lastTime = performance.now();
+  scheduleNextFrame();
+}
+
+function markUserActive() {
+  const now = performance.now();
+  lastInteractionAt = now;
+  if (state.idlePaused && pageVisible && !state.powerPaused && (windowFocused || shouldAllowBackgroundRender())) {
+    resumeRenderLoop();
+  } else if (prefersReducedMotion) {
+    requestStaticRender();
+  }
+}
+
 function scheduleNextFrame() {
-  if (!pageVisible || state.powerPaused) {
+  if (!pageVisible || state.powerPaused || state.idlePaused) {
+    rafId = 0;
+    return;
+  }
+  if (!windowFocused && !shouldAllowBackgroundRender()) {
     rafId = 0;
     return;
   }
   if (!rafId) rafId = requestAnimationFrame(frame);
+}
+
+function schedulePacedFrame(frameStartMs, activeTargetFps) {
+  if (!pageVisible || state.powerPaused || state.idlePaused) {
+    rafId = 0;
+    return;
+  }
+  if (!windowFocused && !shouldAllowBackgroundRender()) {
+    rafId = 0;
+    return;
+  }
+  if (activeTargetFps <= 30 || highRefreshDetected) {
+    if (rafPacerTimer) return;
+    const elapsed = Math.max(0, performance.now() - frameStartMs);
+    const waitMs = Math.max(2, Math.round(1000 / activeTargetFps - elapsed - 3.5));
+    rafPacerTimer = setTimeout(() => {
+      rafPacerTimer = 0;
+      scheduleNextFrame();
+    }, waitMs);
+    return;
+  }
+  scheduleNextFrame();
 }
 
 function requestStaticRender() {
@@ -6646,7 +6802,13 @@ function requestStaticRender() {
     clearTimeout(reducedMotionTimer);
     reducedMotionTimer = 0;
   }
+  if (rafPacerTimer) {
+    clearTimeout(rafPacerTimer);
+    rafPacerTimer = 0;
+  }
+  state.idlePaused = false;
   if (!pageVisible || state.powerPaused || rafId) return;
+  if (!windowFocused && !shouldAllowBackgroundRender()) return;
   scheduleNextFrame();
 }
 
@@ -6664,32 +6826,38 @@ if (reducedMotionQuery) {
 }
 
 if (typeof window !== 'undefined') {
-  for (const evtName of ['resize', 'click', 'input', 'change', 'keydown']) {
-    window.addEventListener(
-      evtName,
-      () => {
-        if (prefersReducedMotion) requestStaticRender();
-      },
-      { passive: true }
-    );
+  for (const evtName of ['resize', 'click', 'input', 'change', 'keydown', 'pointerdown', 'wheel', 'touchstart']) {
+    window.addEventListener(evtName, markUserActive, { passive: true });
   }
+  window.addEventListener(
+    'pointermove',
+    () => {
+      const now = performance.now();
+      if (now - _lastPointerWakeAt < 250) return;
+      _lastPointerWakeAt = now;
+      markUserActive();
+    },
+    { passive: true }
+  );
+  window.addEventListener('blur', () => {
+    windowFocused = false;
+    if (!shouldAllowBackgroundRender()) {
+      stopRenderLoop();
+    }
+  });
+  window.addEventListener('focus', () => {
+    windowFocused = true;
+    resumeRenderLoop();
+  });
 }
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     pageVisible = !document.hidden;
     if (!pageVisible) {
-      if (reducedMotionTimer) {
-        clearTimeout(reducedMotionTimer);
-        reducedMotionTimer = 0;
-      }
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    } else if (!rafId) {
-      lastTime = performance.now();
-      scheduleNextFrame();
+      stopRenderLoop();
+    } else {
+      resumeRenderLoop();
     }
   });
 }
@@ -6697,15 +6865,31 @@ if (typeof document !== 'undefined') {
 function frame(now) {
   rafId = 0;
   if (!pageVisible || state.powerPaused) return;
-  // Low-power FPS throttle in Wallpaper/Screensaver mode (30fps balanced / 24fps eco)
-  if (state.wallpaperMode && !visualStudio.isRecording()) {
-    const minIntervalMs = state.performanceTier === 'eco' ? 42 : 33;
-    if (now - state.lastRenderTickAt < minIntervalMs) {
-      scheduleNextFrame();
+  if (!windowFocused && !shouldAllowBackgroundRender()) {
+    stopRenderLoop();
+    return;
+  }
+  const frameStartMs = performance.now();
+  const rawDelta = lastRawRafAt ? now - lastRawRafAt : 16.7;
+  lastRawRafAt = now;
+  if (rawDelta > 1 && rawDelta < 10.5) {
+    highRefreshDetected = true;
+  }
+  // Frame-rate cap: prevents 120/240Hz GPU waste while staying silky 60 FPS (or 30 FPS on eco/battery_guard/wallpaper)
+  const activeTargetFps = visualStudio.isRecording()
+    ? 60
+    : state.wallpaperMode
+      ? (state.resolvedPerfTier === 'eco' || state.resolvedPerfTier === 'battery_guard' ? 24 : 30)
+      : (state.targetFps || 60);
+  if (!prefersReducedMotion) {
+    const minIntervalMs = activeTargetFps >= 60 ? 14.5 : (1000 / activeTargetFps - 2.0);
+    if (state.lastRenderTickAt && now - state.lastRenderTickAt < minIntervalMs) {
+      schedulePacedFrame(state.lastRenderTickAt, activeTargetFps);
       return;
     }
   }
   state.lastRenderTickAt = now;
+  renderedFrames += 1;
   const dt = Math.min(0.08, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
 
@@ -6728,8 +6912,16 @@ function frame(now) {
       state.fpsLast = now;
       // v2.2.7 Adaptive Real-Time FPS Auto-Downgrade & Hysteresis Recovery (active in 'auto' tier)
       if (state.performanceTier === 'auto') {
+        const isCappedHealthy = activeTargetFps <= 30 && state.fps >= 25;
         const govRes = perfGovernor.sample(state.fps, now, {
-          throttledMode: Boolean(state.wallpaperMode && !visualStudio.isRecording()),
+          throttledMode: Boolean(
+            particles.isBootRamping ||
+              prefersReducedMotion ||
+              state.idlePaused ||
+              !windowFocused ||
+              isCappedHealthy ||
+              (state.wallpaperMode && !visualStudio.isRecording())
+          ),
         });
         if (govRes.changed) {
           applyResolvedPerformanceProfile(govRes.tier, 'auto', {
@@ -6822,27 +7014,33 @@ function frame(now) {
       }
     }
 
-    // Smooth Breathing Tilt & Dynamic Liquid Cover Canvas
+    // Smooth Breathing Tilt & Dynamic Liquid Cover Canvas (cached to eliminate redundant style writes)
     const showcase = $('coverShowcase');
     const motionImg = $('stageCoverImg');
     if (showcase && document.body.classList.contains('show-cover-stage')) {
+      let nextShowcaseT = '';
       if (prefersReducedMotion) {
-        showcase.style.transform = '';
+        nextShowcaseT = '';
       } else if (window.innerWidth <= 768) {
         // Skip 3D hover tilt on mobile so #coverShowcase never lifts into #topBar
-        showcase.style.transform = '';
+        nextShowcaseT = '';
       } else {
         const rotY = (state.pointerNorm.x - 0.5) * 6;
         const rotX = (state.pointerNorm.y - 0.5) * -5;
         const smoothSwell = 1 + metrics.beatPulse * 0.020 + metrics.bass * 0.015;
-        showcase.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${smoothSwell.toFixed(4)})`;
+        nextShowcaseT = `perspective(1000px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${smoothSwell.toFixed(3)})`;
+      }
+      if (_lastShowcaseTransform !== nextShowcaseT) {
+        _lastShowcaseTransform = nextShowcaseT;
+        showcase.style.transform = nextShowcaseT;
       }
       if (motionImg) {
-        if (prefersReducedMotion) {
-          motionImg.style.transform = '';
-        } else {
-          const innerPulse = 1 + metrics.beatPulse * 0.055 + metrics.bass * 0.03;
-          motionImg.style.transform = `scale(${innerPulse.toFixed(4)})`;
+        const nextImgT = prefersReducedMotion
+          ? ''
+          : `scale(${(1 + metrics.beatPulse * 0.055 + metrics.bass * 0.03).toFixed(3)})`;
+        if (_lastStageImgTransform !== nextImgT) {
+          _lastStageImgTransform = nextImgT;
+          motionImg.style.transform = nextImgT;
         }
       }
     }
@@ -6850,11 +7048,14 @@ function frame(now) {
     renderDynamicCoverFx(renderDt, now * 0.001, metrics);
 
     const playBtn = $('btnPlay');
-    if (playBtn && audio.isPlaying() && !prefersReducedMotion) {
-      const pScale = 1 + metrics.beatPulse * 0.075;
-      playBtn.style.transform = `scale(${pScale.toFixed(3)})`;
-    } else if (playBtn) {
-      playBtn.style.transform = '';
+    if (playBtn) {
+      const nextPlayT = audio.isPlaying() && !prefersReducedMotion
+        ? `scale(${(1 + metrics.beatPulse * 0.075).toFixed(3)})`
+        : '';
+      if (_lastPlayBtnTransform !== nextPlayT) {
+        _lastPlayBtnTransform = nextPlayT;
+        playBtn.style.transform = nextPlayT;
+      }
     }
 
     if (breathingCoach.active) {
@@ -6901,8 +7102,15 @@ function frame(now) {
       nextTrack();
     }
     const lyricTime = Math.max(0, cur + lyricOffsets.get(track?.uid));
-    lyrics.update(dt, lyricTime, metrics);
-    if ($('chkLyricSculpt')?.checked) {
+    const curTrackUid = track?.uid || '';
+    const lyricTrackChanged = curTrackUid !== _lastLyricTrackUid;
+    if (lyricTrackChanged || !_lastLyricDomAt || now - _lastLyricDomAt >= 30 || prefersReducedMotion) {
+      const ldt = _lastLyricDomAt ? Math.min(0.12, Math.max(0.001, (now - _lastLyricDomAt) / 1000)) : dt;
+      _lastLyricDomAt = now;
+      _lastLyricTrackUid = curTrackUid;
+      lyrics.update(ldt, lyricTime, metrics);
+    }
+    if ($('chkLyricSculpt')?.checked && particles.ready && particles.particleProgReady && !particles.isBootRamping) {
       if (state.customSculptText) {
         particles.updateLyricSculpt(state.customSculptText, 0.5);
       } else {
@@ -6911,11 +7119,23 @@ function frame(now) {
       }
     }
 
-    $('timeCurrent').textContent = formatTime(cur);
-    $('timeTotal').textContent = formatTime(dur);
+    const curStr = formatTime(cur);
+    if (_lastTimeCurStr !== curStr) {
+      _lastTimeCurStr = curStr;
+      $('timeCurrent').textContent = curStr;
+    }
+    const durStr = formatTime(dur);
+    if (_lastTimeDurStr !== durStr) {
+      _lastTimeDurStr = durStr;
+      $('timeTotal').textContent = durStr;
+    }
     const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
-    $('progressFill').style.width = `${pct.toFixed(2)}%`;
-    $('progressThumb').style.left = `${pct.toFixed(2)}%`;
+    const pctStr = `${(Math.round(pct * 5) / 5).toFixed(1)}%`;
+    if (_lastPctStr !== pctStr) {
+      _lastPctStr = pctStr;
+      $('progressFill').style.width = pctStr;
+      $('progressThumb').style.left = pctStr;
+    }
     const _progSecKey = Math.floor(cur) * 10000 + Math.floor(dur);
     if (_progSecKey !== _lastProgressAriaKey) {
       _lastProgressAriaKey = _progSecKey;
@@ -6965,13 +7185,18 @@ function frame(now) {
     console.warn('[Aether Pulse] frame guard caught error:', err?.message || err);
   }
 
+  const isActiveNow =
+    audio.isPlaying() ||
+    audio.isMicActive() ||
+    visualStudio.isRecording() ||
+    breathingCoach.active ||
+    particles.isBootRamping ||
+    particles.morphProgress < 0.99 ||
+    state.wallpaperMode ||
+    IS_STAGE_ONLY_WINDOW;
+
   if (prefersReducedMotion) {
-    const needsCalmTick =
-      audio.isPlaying() ||
-      audio.isMicActive() ||
-      visualStudio.isRecording() ||
-      breathingCoach.active;
-    if (needsCalmTick && !reducedMotionTimer) {
+    if (isActiveNow && !reducedMotionTimer) {
       reducedMotionTimer = setTimeout(() => {
         reducedMotionTimer = 0;
         scheduleNextFrame();
@@ -6980,16 +7205,45 @@ function frame(now) {
     return;
   }
 
-  scheduleNextFrame();
+  if (!isActiveNow && now - lastInteractionAt >= IDLE_STOP_MS) {
+    state.idlePaused = true;
+    return;
+  }
+
+  schedulePacedFrame(frameStartMs, activeTargetFps);
 }
 
 async function boot() {
   const bootProfiler = new BootProfiler();
   const isMobile = window.innerWidth <= 940;
   const initDensity = isMobile ? 0.58 : 0.68; // Calibrated for crisp lyric legibility while keeping rich starlight depth
+  state.glassBlurRawPx = 18;
+  state.targetFps = 60;
+  state.idlePaused = false;
   particles.setDensity(initDensity);
   try {
     window.__AETHER_PARTICLE_METRICS__ = () => particles.getLyricSculptMetrics();
+    window.__AETHER_PERF_STATS__ = () => ({
+      perfTier: state.performanceTier || 'auto',
+      resolvedTier: state.resolvedPerfTier || 'ultra',
+      targetFps: state.targetFps || 60,
+      renderer: particles.rendererName || '',
+      isSoftwareRenderer: Boolean(particles.isSoftwareRenderer),
+      ready: Boolean(particles.ready),
+      particleProgReady: Boolean(particles.particleProgReady),
+      isBootRamping: Boolean(particles.isBootRamping),
+      activeParticles: particles.activeParticles,
+      maxParticles: particles.maxParticles,
+      fluidTrailsEnabled: Boolean(particles.fluidTrailsEnabled),
+      glassBlurPx: Number.isFinite(state.effectiveGlassBlurPx) ? state.effectiveGlassBlurPx : 18,
+      rafRunning: Boolean(rafId || rafPacerTimer),
+      renderedFrames,
+      idlePaused: Boolean(state.idlePaused),
+      windowFocused,
+      pageVisible,
+      powerPaused: Boolean(state.powerPaused),
+      bootProfile: bootProfiler.summary(),
+    });
     window.__AETHER_RESILIENCE__ = () => {
       const b = resilienceBanner.getState();
       const cur = state.queue[state.currentIndex];
@@ -7023,7 +7277,7 @@ async function boot() {
   if (state.uiLocale === 'en') applyPlayerI18n(document, 'en');
   bindEvents();
 
-  // Paint initial cover & start WebGL2 particle stage IMMEDIATELY before remote/storage state hydration (<16ms first frame!)
+  // Paint UI shell & cover immediately before WebGL2 context/shader compile or remote state hydration
   const first = state.queue[0];
   state.currentLyricPayload = first.lyric || null;
   updateNowPlayingUI(first, '无损原声');
@@ -7032,10 +7286,37 @@ async function boot() {
     setWallpaperMode(true);
     showToast('已连接主控窗口 · 双屏纯净粒子舞台就绪');
   }
+
+  let particlesBootStarted = false;
+  const startParticlesDeferred = () => {
+    if (particlesBootStarted) return;
+    particlesBootStarted = true;
+    particles._onGpuInfo = ({ isSoftwareRenderer }) => {
+      if (isSoftwareRenderer && state.performanceTier === 'auto') {
+        applyPerformanceTier('auto', { persist: false });
+      }
+    };
+    particles._onReady = () => {
+      bootProfiler.mark('particles_ready');
+      try { window.__AETHER_BOOT_PROFILE__ = bootProfiler.summary(); } catch {}
+    };
+    particles.initGL({ deferTrailsMs: 450, rampDurationMs: 700 });
+    particles.setDensity(particles.density);
+    applyPerformanceTier(state.performanceTier || 'auto', { persist: false });
+    if (particles.isSoftwareRenderer && $('chkFluidTrails')) {
+      $('chkFluidTrails').checked = false;
+    }
+    try { window.__AETHER_BOOT_PROFILE__ = bootProfiler.summary(); } catch {}
+    resumeRenderLoop();
+  };
+
   requestAnimationFrame(() => {
     updateHaloAnchorFromCover();
     bootProfiler.mark('first_frame');
     scheduleNextFrame();
+    requestAnimationFrame(() => {
+      setTimeout(startParticlesDeferred, 80);
+    });
   });
 
   // Defer secondary updater check, WebGPU compute probe & wallpaper sync to browser idle slices
@@ -7049,7 +7330,7 @@ async function boot() {
         bootProfiler.mark('webgpu_probed');
       })
       .catch(() => {});
-  }, { timeoutMs: 900 });
+  }, { timeoutMs: 3500 });
 
   await fetchInitialState();
   restorePlaybackSession();

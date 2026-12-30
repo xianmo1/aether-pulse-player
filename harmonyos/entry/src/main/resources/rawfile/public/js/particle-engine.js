@@ -184,6 +184,7 @@ uniform float uBgLyricDim;
 uniform float uSculptPointMax;
 uniform float uSculptCoreAlpha;
 uniform float uSculptEdgeAlpha;
+uniform float uStartupFade;
 uniform float uGravityPull;
 uniform float uGravityRecoil;
 uniform float uGravitySwirl;
@@ -1004,7 +1005,7 @@ void main() {
   vCloudMix = cloudBlend * (1.0 - isSculpted * 0.8);
   float ambientAlpha = (0.125 + portrait * 0.11 + hero * 0.58 + specVal * 0.40 + smoothKick * 0.22 + rippleGlow * 0.55 + cloudBlend * (0.28 + aCloudColor.a * 0.38) + contourLine * 0.35) * vDepth * (1.0 - bokehFactor * 0.45) * (1.0 - farDust * 0.35) * mix(1.0, uBgLyricDim, lyricZoneMask);
   float sculptAlpha = mix(uSculptEdgeAlpha, uSculptCoreAlpha, pow(coreWeight, 1.45)) * (0.92 + smoothKick * 0.08);
-  vAlpha = clamp(mix(ambientAlpha, sculptAlpha, isSculpted), 0.04, 0.98);
+  vAlpha = clamp(mix(ambientAlpha, sculptAlpha, isSculpted), 0.04, 0.98) * clamp(uStartupFade, 0.0, 1.0);
 }
 `;
 
@@ -1136,8 +1137,36 @@ function createProgram(gl, vertSrc, fragSrc) {
   return prog;
 }
 
+function startProgramAsync(gl, vertSrc, fragSrc) {
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, vertSrc);
+  gl.compileShader(vs);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, fragSrc);
+  gl.compileShader(fs);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  return { prog, vs, fs };
+}
+
+function finalizeProgramAsync(gl, entry, label) {
+  const ok = gl.getProgramParameter(entry.prog, gl.LINK_STATUS);
+  const vsLog = ok ? '' : gl.getShaderInfoLog(entry.vs);
+  const fsLog = ok ? '' : gl.getShaderInfoLog(entry.fs);
+  const pLog = ok ? '' : gl.getProgramInfoLog(entry.prog);
+  gl.deleteShader(entry.vs);
+  gl.deleteShader(entry.fs);
+  if (!ok) {
+    gl.deleteProgram(entry.prog);
+    throw new Error(`Async program link error (${label}): ${pLog || vsLog || fsLog}`);
+  }
+  return entry.prog;
+}
+
 export class WebGLParticleEngine {
-  constructor(canvas, { maxParticles = 105000, maxDpr = 2, mobileFastNebula = false } = {}) {
+  constructor(canvas, { maxParticles = 105000, maxDpr = 2, mobileFastNebula = false, deferInit = false, onGpuInfo = null, onReady = null } = {}) {
     this.canvas = canvas;
     this.maxParticles = maxParticles;
     this.maxDpr = maxDpr;
@@ -1187,10 +1216,29 @@ export class WebGLParticleEngine {
     this.lyricClarityProfile = resolveLyricClarityProfile();
     this.lastSculptActiveCount = 0;
     this.lastSculptLayout = null;
-    this.morphTargetData = new Float32Array(maxParticles * 4);
-    // v1.7.2 Album Cover RGB Point-Cloud buffers
-    this.cloudPosData = new Float32Array(maxParticles * 4);
-    this.cloudColData = new Float32Array(maxParticles * 4);
+    this.morphTargetData = null;
+    // v1.7.2 Album Cover RGB Point-Cloud buffers (lazily allocated on demand)
+    this.cloudPosData = null;
+    this.cloudColData = null;
+    this._pendingCoverImg = null;
+    this._pendingCoverPalette = null;
+    this._coverCloudDirty = false;
+    // v2.10.1 Non-blocking startup & parallel shader compile state
+    this.initialized = false;
+    this.nebulaReady = false;
+    this.particleProgReady = false;
+    this.trailProgReady = false;
+    this.rendererName = '';
+    this.isSoftwareRenderer = false;
+    this._parallelExt = null;
+    this._pendingPrograms = null;
+    this._bootRampStart = 0;
+    this._bootRampDurationMs = 700;
+    this.bootRampProgress = 1.0;
+    this.startupFade = 1.0;
+    this._trailsDelayUntil = 0;
+    this._onGpuInfo = typeof onGpuInfo === 'function' ? onGpuInfo : null;
+    this._onReady = typeof onReady === 'function' ? onReady : null;
     // v1.7.3 Rolling 3D Acoustic Wave Terrain History (64x32 R8 spectrogram texture)
     this.terrainHistory = new AcousticTerrainHistory({ cols: 64, rows: 32 });
     this.terrainPushAccum = 0;
@@ -1210,6 +1258,11 @@ export class WebGLParticleEngine {
         e.preventDefault();
         this.contextLost = true;
         this.ready = false;
+        this.initialized = false;
+        this.nebulaReady = false;
+        this.particleProgReady = false;
+        this.trailProgReady = false;
+        this._pendingPrograms = null;
         this.trailReady = false;
         this.trailFbos = [null, null];
         this.trailTexs = [null, null];
@@ -1219,6 +1272,11 @@ export class WebGLParticleEngine {
       });
       this.canvas.addEventListener('webglcontextrestored', () => {
         this.contextLost = false;
+        this.initialized = false;
+        this.nebulaReady = false;
+        this.particleProgReady = false;
+        this.trailProgReady = false;
+        this._pendingPrograms = null;
         this.trailReady = false;
         this.trailFbos = [null, null];
         this.trailTexs = [null, null];
@@ -1229,10 +1287,146 @@ export class WebGLParticleEngine {
       });
     }
 
-    this.initGL();
+    if (!deferInit) {
+      this.initGL();
+    }
   }
 
-  initGL() {
+  get isBootRamping() {
+    return Boolean(this.initialized && (!this.particleProgReady || this.bootRampProgress < 1.0));
+  }
+
+  _bindNebulaUniforms(gl) {
+    this.uNebula = {
+      res: gl.getUniformLocation(this.nebulaProg, 'uResolution'),
+      time: gl.getUniformLocation(this.nebulaProg, 'uTime'),
+      bass: gl.getUniformLocation(this.nebulaProg, 'uBass'),
+      mid: gl.getUniformLocation(this.nebulaProg, 'uMid'),
+      treble: gl.getUniformLocation(this.nebulaProg, 'uTreble'),
+      beat: gl.getUniformLocation(this.nebulaProg, 'uBeat'),
+      mouse: gl.getUniformLocation(this.nebulaProg, 'uMouse'),
+      colorA: gl.getUniformLocation(this.nebulaProg, 'uColorA'),
+      colorB: gl.getUniformLocation(this.nebulaProg, 'uColorB'),
+      colorC: gl.getUniformLocation(this.nebulaProg, 'uColorC'),
+      mobileMode: gl.getUniformLocation(this.nebulaProg, 'uMobileMode'),
+    };
+  }
+
+  _bindTrailUniforms(gl) {
+    this.uTrail = {
+      tex: gl.getUniformLocation(this.trailProg, 'uTex'),
+      decay: gl.getUniformLocation(this.trailProg, 'uDecay'),
+      prismShift: gl.getUniformLocation(this.trailProg, 'uPrismShift'),
+      bloomLift: gl.getUniformLocation(this.trailProg, 'uBloomLift'),
+    };
+  }
+
+  _bindParticleUniforms(gl) {
+    this.uParticle = {
+      res: gl.getUniformLocation(this.particleProg, 'uResolution'),
+      time: gl.getUniformLocation(this.particleProg, 'uTime'),
+      bass: gl.getUniformLocation(this.particleProg, 'uBass'),
+      mid: gl.getUniformLocation(this.particleProg, 'uMid'),
+      treble: gl.getUniformLocation(this.particleProg, 'uTreble'),
+      beat: gl.getUniformLocation(this.particleProg, 'uBeat'),
+      snare: gl.getUniformLocation(this.particleProg, 'uSnare'),
+      energy: gl.getUniformLocation(this.particleProg, 'uEnergy'),
+      fromPreset: gl.getUniformLocation(this.particleProg, 'uFromPreset'),
+      toPreset: gl.getUniformLocation(this.particleProg, 'uToPreset'),
+      morph: gl.getUniformLocation(this.particleProg, 'uMorph'),
+      mouse: gl.getUniformLocation(this.particleProg, 'uMouse'),
+      mouseVel: gl.getUniformLocation(this.particleProg, 'uMouseVel'),
+      mouseActive: gl.getUniformLocation(this.particleProg, 'uMouseActive'),
+      mouseDwell: gl.getUniformLocation(this.particleProg, 'uMouseDwell'),
+      mouseCharge: gl.getUniformLocation(this.particleProg, 'uMouseCharge'),
+      densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
+      sculptStrength: gl.getUniformLocation(this.particleProg, 'uSculptStrength'),
+      sculptDisperse: gl.getUniformLocation(this.particleProg, 'uSculptDisperse'),
+      lyricSafeZone: gl.getUniformLocation(this.particleProg, 'uLyricSafeZone'),
+      bgLyricDim: gl.getUniformLocation(this.particleProg, 'uBgLyricDim'),
+      sculptPointMax: gl.getUniformLocation(this.particleProg, 'uSculptPointMax'),
+      sculptCoreAlpha: gl.getUniformLocation(this.particleProg, 'uSculptCoreAlpha'),
+      sculptEdgeAlpha: gl.getUniformLocation(this.particleProg, 'uSculptEdgeAlpha'),
+      startupFade: gl.getUniformLocation(this.particleProg, 'uStartupFade'),
+      gravityPull: gl.getUniformLocation(this.particleProg, 'uGravityPull'),
+      gravityRecoil: gl.getUniformLocation(this.particleProg, 'uGravityRecoil'),
+      gravitySwirl: gl.getUniformLocation(this.particleProg, 'uGravitySwirl'),
+      camRig: gl.getUniformLocation(this.particleProg, 'uCamRig'),
+      terrainTex: gl.getUniformLocation(this.particleProg, 'uTerrainTex'),
+      spectrum: gl.getUniformLocation(this.particleProg, 'uSpectrum[0]'),
+      bursts: gl.getUniformLocation(this.particleProg, 'uBursts[0]'),
+      colorA: gl.getUniformLocation(this.particleProg, 'uColorA'),
+      colorB: gl.getUniformLocation(this.particleProg, 'uColorB'),
+      colorC: gl.getUniformLocation(this.particleProg, 'uColorC'),
+    };
+  }
+
+  _pollParallelPrograms(gl) {
+    const pending = this._pendingPrograms;
+    const ext = this._parallelExt;
+    if (!pending || !ext) return;
+    const statusParam = ext.COMPLETION_STATUS_KHR;
+
+    if (pending.nebula && gl.getProgramParameter(pending.nebula.prog, statusParam)) {
+      const entry = pending.nebula;
+      pending.nebula = null;
+      try {
+        this.nebulaProg = finalizeProgramAsync(gl, entry, 'nebula');
+        this._bindNebulaUniforms(gl);
+        this.nebulaReady = true;
+      } catch (err) {
+        console.warn('[Aether Pulse] Nebula shader async link failed:', err?.message || err);
+      }
+    }
+
+    if (pending.trail && gl.getProgramParameter(pending.trail.prog, statusParam)) {
+      const entry = pending.trail;
+      pending.trail = null;
+      try {
+        this.trailProg = finalizeProgramAsync(gl, entry, 'trail');
+        this._bindTrailUniforms(gl);
+        this.trailProgReady = true;
+      } catch (err) {
+        console.warn('[Aether Pulse] Trail shader async link failed:', err?.message || err);
+      }
+    }
+
+    if (pending.particle && gl.getProgramParameter(pending.particle.prog, statusParam)) {
+      const entry = pending.particle;
+      pending.particle = null;
+      try {
+        this.particleProg = finalizeProgramAsync(gl, entry, 'particle');
+        this._bindParticleUniforms(gl);
+        this.particleProgReady = true;
+        this._bootRampStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        if (this.morphTargetData && this.morphTargetBuf) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.morphTargetBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.morphTargetData);
+        }
+        if (this._coverCloudDirty && this._pendingCoverImg && (this.toPreset === 8 || this.fromPreset === 8)) {
+          this.updateCoverPointCloud(this._pendingCoverImg, this._pendingCoverPalette);
+        } else if (this.cloudPosData && this.cloudColData && this.cloudPosBuf && this.cloudColBuf) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudPosBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.cloudPosData);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudColBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.cloudColData);
+        }
+        this._onReady?.({
+          rendererName: this.rendererName,
+          isSoftwareRenderer: this.isSoftwareRenderer,
+        });
+      } catch (err) {
+        console.warn('[Aether Pulse] Particle shader async link failed:', err?.message || err);
+      }
+    }
+
+    if (!pending.nebula && !pending.trail && !pending.particle) {
+      this._pendingPrograms = null;
+    }
+  }
+
+  initGL({ deferTrailsMs = 450, rampDurationMs = 700 } = {}) {
+    if (this.initialized && this.gl && !this.gl.isContextLost()) return;
     try {
       const gl = this.canvas?.getContext('webgl2', {
         alpha: false,
@@ -1244,15 +1438,58 @@ export class WebGLParticleEngine {
       if (!gl) return;
       this.gl = gl;
 
-      this.nebulaProg = createProgram(gl, NEBULA_VERT, NEBULA_FRAG);
-      this.particleProg = createProgram(gl, PARTICLE_VERT, PARTICLE_FRAG);
-      this.trailProg = createProgram(gl, NEBULA_VERT, TRAIL_DECAY_FRAG);
-      this.uTrail = {
-        tex: gl.getUniformLocation(this.trailProg, 'uTex'),
-        decay: gl.getUniformLocation(this.trailProg, 'uDecay'),
-        prismShift: gl.getUniformLocation(this.trailProg, 'uPrismShift'),
-        bloomLift: gl.getUniformLocation(this.trailProg, 'uBloomLift'),
-      };
+      try {
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        this.rendererName = String(
+          dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || ''
+        );
+      } catch {
+        this.rendererName = '';
+      }
+      this.isSoftwareRenderer = /swiftshader|microsoft basic render|llvmpipe|softpipe|warp|software/i.test(this.rendererName);
+      if (this.isSoftwareRenderer) {
+        this.fluidTrailsEnabled = false;
+        this.mobileFastNebula = true;
+        this.maxDpr = Math.min(this.maxDpr || 1, 1.0);
+      }
+      this._onGpuInfo?.({
+        rendererName: this.rendererName,
+        isSoftwareRenderer: this.isSoftwareRenderer,
+      });
+
+      this._parallelExt = gl.getExtension('KHR_parallel_shader_compile');
+      const useAsyncCompile = Boolean(this._parallelExt && this._parallelExt.COMPLETION_STATUS_KHR);
+      this.nebulaReady = false;
+      this.particleProgReady = false;
+      this.trailProgReady = false;
+
+      if (useAsyncCompile) {
+        // Kick off nebula first so aurora background paints almost immediately while particle uber-shader links off-thread
+        this._pendingPrograms = {
+          nebula: startProgramAsync(gl, NEBULA_VERT, NEBULA_FRAG),
+          particle: startProgramAsync(gl, PARTICLE_VERT, PARTICLE_FRAG),
+          trail: this.isSoftwareRenderer ? null : startProgramAsync(gl, NEBULA_VERT, TRAIL_DECAY_FRAG),
+        };
+        this.bootRampProgress = 0.0;
+        this.startupFade = 0.0;
+        this._bootRampDurationMs = Math.max(0, Number(rampDurationMs) || 700);
+        this._trailsDelayUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + Math.max(0, Number(deferTrailsMs) || 0);
+      } else {
+        this.nebulaProg = createProgram(gl, NEBULA_VERT, NEBULA_FRAG);
+        this.particleProg = createProgram(gl, PARTICLE_VERT, PARTICLE_FRAG);
+        this.trailProg = createProgram(gl, NEBULA_VERT, TRAIL_DECAY_FRAG);
+        this._bindNebulaUniforms(gl);
+        this._bindParticleUniforms(gl);
+        this._bindTrailUniforms(gl);
+        this.nebulaReady = true;
+        this.particleProgReady = true;
+        this.trailProgReady = true;
+        this.bootRampProgress = 1.0;
+        this.startupFade = 1.0;
+        this._trailsDelayUntil = 0;
+        this._pendingPrograms = null;
+      }
+
       this.nebulaVao = gl.createVertexArray();
 
     const seeds = new Float32Array(this.maxParticles * 4);
@@ -1281,21 +1518,23 @@ export class WebGLParticleEngine {
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
 
+    // Allocate dynamic morph/cloud GPU buffers without CPU zero-array allocation or 5MB upfront upload
+    const vec4Bytes = this.maxParticles * 16;
     this.morphTargetBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.morphTargetBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.morphTargetData, gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, this.morphTargetData || vec4Bytes, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(2);
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
 
     this.cloudPosBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudPosBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.cloudPosData, gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, this.cloudPosData || vec4Bytes, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(3);
     gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0);
 
     this.cloudColBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cloudColBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, this.cloudColData, gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, this.cloudColData || vec4Bytes, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(4);
     gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
 
@@ -1322,63 +1561,20 @@ export class WebGLParticleEngine {
       this.terrainHistory.data
     );
 
-    this.uNebula = {
-      res: gl.getUniformLocation(this.nebulaProg, 'uResolution'),
-      time: gl.getUniformLocation(this.nebulaProg, 'uTime'),
-      bass: gl.getUniformLocation(this.nebulaProg, 'uBass'),
-      mid: gl.getUniformLocation(this.nebulaProg, 'uMid'),
-      treble: gl.getUniformLocation(this.nebulaProg, 'uTreble'),
-      beat: gl.getUniformLocation(this.nebulaProg, 'uBeat'),
-      mouse: gl.getUniformLocation(this.nebulaProg, 'uMouse'),
-      colorA: gl.getUniformLocation(this.nebulaProg, 'uColorA'),
-      colorB: gl.getUniformLocation(this.nebulaProg, 'uColorB'),
-      colorC: gl.getUniformLocation(this.nebulaProg, 'uColorC'),
-      mobileMode: gl.getUniformLocation(this.nebulaProg, 'uMobileMode'),
-    };
-
-    this.uParticle = {
-      res: gl.getUniformLocation(this.particleProg, 'uResolution'),
-      time: gl.getUniformLocation(this.particleProg, 'uTime'),
-      bass: gl.getUniformLocation(this.particleProg, 'uBass'),
-      mid: gl.getUniformLocation(this.particleProg, 'uMid'),
-      treble: gl.getUniformLocation(this.particleProg, 'uTreble'),
-      beat: gl.getUniformLocation(this.particleProg, 'uBeat'),
-      snare: gl.getUniformLocation(this.particleProg, 'uSnare'),
-      energy: gl.getUniformLocation(this.particleProg, 'uEnergy'),
-      fromPreset: gl.getUniformLocation(this.particleProg, 'uFromPreset'),
-      toPreset: gl.getUniformLocation(this.particleProg, 'uToPreset'),
-      morph: gl.getUniformLocation(this.particleProg, 'uMorph'),
-      mouse: gl.getUniformLocation(this.particleProg, 'uMouse'),
-      mouseVel: gl.getUniformLocation(this.particleProg, 'uMouseVel'),
-      mouseActive: gl.getUniformLocation(this.particleProg, 'uMouseActive'),
-      mouseDwell: gl.getUniformLocation(this.particleProg, 'uMouseDwell'),
-      mouseCharge: gl.getUniformLocation(this.particleProg, 'uMouseCharge'),
-      densityScale: gl.getUniformLocation(this.particleProg, 'uDensityScale'),
-      sculptStrength: gl.getUniformLocation(this.particleProg, 'uSculptStrength'),
-      sculptDisperse: gl.getUniformLocation(this.particleProg, 'uSculptDisperse'),
-      lyricSafeZone: gl.getUniformLocation(this.particleProg, 'uLyricSafeZone'),
-      bgLyricDim: gl.getUniformLocation(this.particleProg, 'uBgLyricDim'),
-      sculptPointMax: gl.getUniformLocation(this.particleProg, 'uSculptPointMax'),
-      sculptCoreAlpha: gl.getUniformLocation(this.particleProg, 'uSculptCoreAlpha'),
-      sculptEdgeAlpha: gl.getUniformLocation(this.particleProg, 'uSculptEdgeAlpha'),
-      gravityPull: gl.getUniformLocation(this.particleProg, 'uGravityPull'),
-      gravityRecoil: gl.getUniformLocation(this.particleProg, 'uGravityRecoil'),
-      gravitySwirl: gl.getUniformLocation(this.particleProg, 'uGravitySwirl'),
-      camRig: gl.getUniformLocation(this.particleProg, 'uCamRig'),
-      terrainTex: gl.getUniformLocation(this.particleProg, 'uTerrainTex'),
-      spectrum: gl.getUniformLocation(this.particleProg, 'uSpectrum[0]'),
-      bursts: gl.getUniformLocation(this.particleProg, 'uBursts[0]'),
-      colorA: gl.getUniformLocation(this.particleProg, 'uColorA'),
-      colorB: gl.getUniformLocation(this.particleProg, 'uColorB'),
-      colorC: gl.getUniformLocation(this.particleProg, 'uColorC'),
-    };
-
     this.burstFlat = new Float32Array(24);
+    this.initialized = true;
     this.ready = true;
     this.setDensity(this.density);
     this.resize();
+    if (!useAsyncCompile) {
+      this._onReady?.({
+        rendererName: this.rendererName,
+        isSoftwareRenderer: this.isSoftwareRenderer,
+      });
+    }
     } catch (err) {
       this.ready = false;
+      this.initialized = false;
       console.warn('[Aether Pulse] WebGL2 init degraded gracefully:', err?.message || err);
     }
   }
@@ -1481,7 +1677,15 @@ export class WebGLParticleEngine {
       for (const prog of [this.nebulaProg, this.particleProg, this.trailProg]) {
         if (prog) gl.deleteProgram(prog);
       }
+      if (this._pendingPrograms) {
+        for (const entry of Object.values(this._pendingPrograms)) {
+          if (entry?.vs) gl.deleteShader(entry.vs);
+          if (entry?.fs) gl.deleteShader(entry.fs);
+          if (entry?.prog) gl.deleteProgram(entry.prog);
+        }
+      }
     }
+    this._pendingPrograms = null;
     this.terrainTex = null;
     this.seedBuf = null;
     this.extraBuf = null;
@@ -1493,11 +1697,18 @@ export class WebGLParticleEngine {
     this.nebulaProg = null;
     this.particleProg = null;
     this.trailProg = null;
+    this.nebulaReady = false;
+    this.particleProgReady = false;
+    this.trailProgReady = false;
+    this.initialized = false;
     this.ready = false;
   }
 
   _ensureTrailBuffers(w, h) {
-    if (!this.gl || !this.fluidTrailsEnabled || w <= 0 || h <= 0) return;
+    if (!this.gl || !this.fluidTrailsEnabled || !this.trailProgReady || w <= 0 || h <= 0) return;
+    if (this._trailsDelayUntil > 0 && (typeof performance !== 'undefined' ? performance.now() : Date.now()) < this._trailsDelayUntil) {
+      return;
+    }
     if (this.trailReady && this.trailWidth === w && this.trailHeight === h) return;
     const gl = this.gl;
     try {
@@ -1548,6 +1759,10 @@ export class WebGLParticleEngine {
     // Mark terrain texture dirty so switching into Acoustic Terrain (preset 9) uploads immediately on next frame
     if (idx === 9) {
       this._terrainTexDirty = true;
+    }
+    // Lazily sample album cover point cloud only when user switches to covercloud (preset 8)
+    if (idx === 8 && this._coverCloudDirty && this._pendingCoverImg) {
+      this.updateCoverPointCloud(this._pendingCoverImg, this._pendingCoverPalette);
     }
   }
 
@@ -1671,6 +1886,20 @@ export class WebGLParticleEngine {
     this.sculptTargetDisperse = env.disperse;
   }
 
+  queueCoverPointCloud(imgOrCanvas, fallbackPalette = null) {
+    this._pendingCoverImg = imgOrCanvas || null;
+    this._pendingCoverPalette = fallbackPalette || null;
+    this._coverCloudDirty = Boolean(imgOrCanvas);
+    if (
+      imgOrCanvas &&
+      this.particleProgReady &&
+      (this.toPreset === 8 || this.fromPreset === 8)
+    ) {
+      return this.updateCoverPointCloud(imgOrCanvas, fallbackPalette);
+    }
+    return 0;
+  }
+
   updateCoverPointCloud(imgOrCanvas, fallbackPalette = null) {
     const res = sampleImageElementToPointCloud(imgOrCanvas, this.maxParticles, {
       gridSize: 96,
@@ -1681,6 +1910,7 @@ export class WebGLParticleEngine {
     });
     this.cloudPosData = res.positions;
     this.cloudColData = res.colors;
+    this._coverCloudDirty = false;
     if (this.ready && this.gl && !this.gl.isContextLost()) {
       if (this.cloudPosBuf) {
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.cloudPosBuf);
@@ -1726,6 +1956,7 @@ export class WebGLParticleEngine {
     if (this.uParticle.sculptPointMax) gl.uniform1f(this.uParticle.sculptPointMax, prof.maxPointPx);
     if (this.uParticle.sculptCoreAlpha) gl.uniform1f(this.uParticle.sculptCoreAlpha, prof.coreAlpha);
     if (this.uParticle.sculptEdgeAlpha) gl.uniform1f(this.uParticle.sculptEdgeAlpha, prof.edgeAlpha);
+    if (this.uParticle.startupFade) gl.uniform1f(this.uParticle.startupFade, this.startupFade);
     gl.uniform1f(this.uParticle.gravityPull, gw.pull);
     gl.uniform1f(this.uParticle.gravityRecoil, gw.recoil);
     gl.uniform1f(this.uParticle.gravitySwirl, gw.swirlBoost);
@@ -1741,7 +1972,10 @@ export class WebGLParticleEngine {
     gl.uniform3fv(this.uParticle.colorB, this.palette.b);
     gl.uniform3fv(this.uParticle.colorC, this.palette.c);
 
-    gl.drawArrays(gl.POINTS, 0, this.activeParticles);
+    const drawCount = this.bootRampProgress < 1.0
+      ? Math.max(1, Math.floor(this.activeParticles * (0.25 + 0.75 * this.bootRampProgress)))
+      : this.activeParticles;
+    gl.drawArrays(gl.POINTS, 0, drawCount);
     gl.bindVertexArray(null);
   }
 
@@ -1768,6 +2002,26 @@ export class WebGLParticleEngine {
   render(dt, audio) {
     if (!this.ready || this.contextLost || !this.gl || this.gl.isContextLost()) return;
     const gl = this.gl;
+    if (this._pendingPrograms) {
+      this._pollParallelPrograms(gl);
+    }
+    if (this.particleProgReady && this.bootRampProgress < 1.0) {
+      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const elapsed = Math.max(0, nowMs - this._bootRampStart);
+      const t = this._bootRampDurationMs > 0 ? Math.min(1.0, elapsed / this._bootRampDurationMs) : 1.0;
+      this.bootRampProgress = t;
+      this.startupFade = t * (2 - t);
+    }
+    if (!this.nebulaReady && !this.particleProgReady) return;
+    if (
+      this.fluidTrailsEnabled &&
+      this.trailProgReady &&
+      !this.trailReady &&
+      this.canvas &&
+      (this._trailsDelayUntil <= 0 || (typeof performance !== 'undefined' ? performance.now() : Date.now()) >= this._trailsDelayUntil)
+    ) {
+      this._ensureTrailBuffers(this.canvas.width, this.canvas.height);
+    }
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     this.time += safeDt * (0.95 + (audio?.energy || 0) * 0.35);
 
@@ -1833,7 +2087,7 @@ export class WebGLParticleEngine {
       mouseActive: pf.active,
     });
 
-    const useTrails = Boolean(this.fluidTrailsEnabled && this.trailReady && this.trailProg);
+    const useTrails = Boolean(this.fluidTrailsEnabled && this.trailReady && this.trailProg && this.trailProgReady && this.nebulaReady && this.particleProgReady);
 
     // Update 64x32 rolling acoustic wave terrain spectrogram at ~28Hz; only upload to GPU when Acoustic Terrain (preset 9) is visible!
     const terrainActive = this.toPreset === 9 || (this.fromPreset === 9 && this.morphProgress < 0.99);
@@ -1906,8 +2160,8 @@ export class WebGLParticleEngine {
       gl.bindVertexArray(null);
       this.trailIdx = writeIdx;
     } else {
-      this._drawNebulaPass(gl, bass, mid, treble);
-      this._drawParticlesPass(gl, bass, mid, treble, energy, pf, gw, cam);
+      if (this.nebulaReady) this._drawNebulaPass(gl, bass, mid, treble);
+      if (this.particleProgReady) this._drawParticlesPass(gl, bass, mid, treble, energy, pf, gw, cam);
     }
   }
 }
